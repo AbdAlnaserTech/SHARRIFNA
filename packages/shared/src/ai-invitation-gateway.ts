@@ -365,7 +365,7 @@ export class CloudRESTAIProviderAdapter implements AIGateway {
 export function createAIGateway(): AIGateway {
   const provider = (process.env.AI_PROVIDER || "MOCK").toUpperCase();
 
-  if (provider === "GEMINI" || provider === "PRODUCTION" || provider === "CLOUD" || process.env.GEMINI_API_KEY) {
+  if (provider !== "MOCK" && (provider === "GEMINI" || provider === "PRODUCTION" || provider === "CLOUD" || process.env.GEMINI_API_KEY)) {
     return new CloudRESTAIProviderAdapter();
   }
 

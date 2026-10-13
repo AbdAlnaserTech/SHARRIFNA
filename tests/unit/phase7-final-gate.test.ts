@@ -355,16 +355,15 @@ describe("Phase 7 Final Acceptance & Robustness Gate", () => {
       process.env.MESSAGING_PROVIDER = "MOCK";
 
       expect(() => resolveMessagingProvider("WHATSAPP")).toThrow(
-        /PRODUCTION CONFIGURATION ERROR: MESSAGING_PROVIDER cannot be set to 'MOCK'/
+        /MESSAGING_PROVIDER_NOT_CONFIGURED/
       );
 
       // Real provider with missing credentials
-      process.env.MESSAGING_PROVIDER = "TWILIO";
-      delete process.env.TWILIO_ACCOUNT_SID;
-      delete process.env.TWILIO_AUTH_TOKEN;
+      process.env.MESSAGING_PROVIDER = "UNIFONIC";
+      delete process.env.UNIFONIC_APP_SID;
 
-      expect(() => resolveMessagingProvider("WHATSAPP")).toThrow(
-        /PRODUCTION CONFIGURATION ERROR: TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN must be configured/
+      expect(() => resolveMessagingProvider("SMS")).toThrow(
+        /PRODUCTION CONFIGURATION ERROR: UNIFONIC_APP_SID must be configured/
       );
     } finally {
       process.env.NODE_ENV = originalEnv;
