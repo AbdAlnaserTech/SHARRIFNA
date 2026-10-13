@@ -170,11 +170,27 @@ export class RedisRateLimitStore implements RateLimitStore {
   }
 }
 
+export function createDefaultRateLimitStore(): RateLimitStore {
+  const isRedisRequested = process.env.RATE_LIMIT_STORE === "REDIS";
+  const hasUpstashConfig = Boolean(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
+  const isProductionOrStaging = process.env.NODE_ENV === "production" || process.env.APP_ENV === "staging";
+
+  if (isRedisRequested || hasUpstashConfig) {
+    return new RedisRateLimitStore();
+  }
+
+  if (isProductionOrStaging && isRedisRequested) {
+    throw new Error("RATE_LIMIT_STORE=REDIS requested in production/staging but UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN are not configured.");
+  }
+
+  return new MemoryRateLimitStore();
+}
+
 export class RateLimiter {
   private store: RateLimitStore;
 
-  constructor(store: RateLimitStore = new MemoryRateLimitStore()) {
-    this.store = store;
+  constructor(store?: RateLimitStore) {
+    this.store = store ?? createDefaultRateLimitStore();
   }
 
   async check(identifier: string, category: RateLimitCategory): Promise<RateLimitCheckResult> {
