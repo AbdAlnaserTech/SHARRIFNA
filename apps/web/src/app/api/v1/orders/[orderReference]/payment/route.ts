@@ -82,6 +82,20 @@ export async function POST(request: Request, { params }: RouteParams) {
       });
     }
 
+    // In staging / production, mock provider success paths must NOT be executed silently
+    if ((process.env.APP_ENV === "staging" || process.env.NODE_ENV === "production") && process.env.NODE_ENV !== "test") {
+      const isMoyasarConfigured = Boolean(process.env.MOYASAR_API_KEY || (process.env.PAYMENT_PROVIDER === "MOYASAR" && process.env.PAYMENT_API_KEY));
+      if (!isMoyasarConfigured) {
+        return NextResponse.json(
+          createErrorResponse(
+            "INTERNAL_SERVER_ERROR",
+            "External payment provider (Moyasar) is NOT_CONFIGURED in staging. Real payment gateway credentials pending Phase 12 onboarding."
+          ),
+          { status: 503 }
+        );
+      }
+    }
+
     // Process payment success through backend verification
     const result = await processVerifiedPaymentSuccess({
       orderId: order.id,

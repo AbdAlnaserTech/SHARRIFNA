@@ -392,30 +392,27 @@ export function resolveMessagingProvider(channel: ChannelType): MessagingProvide
     return new InAppNotificationProvider();
   }
 
-  if (process.env.NODE_ENV === "production") {
+  if ((process.env.NODE_ENV === "production" || process.env.APP_ENV === "staging") && process.env.NODE_ENV !== "test") {
     if (providerType === "MOCK") {
       throw new Error(
-        "PRODUCTION CONFIGURATION ERROR: MESSAGING_PROVIDER cannot be set to 'MOCK' in production mode. Configure real provider credentials."
+        "MESSAGING_PROVIDER_NOT_CONFIGURED: External messaging providers (Meta WhatsApp, Unifonic SMS, Resend Email) are NOT_CONFIGURED in staging. Real messaging credentials pending Phase 12 onboarding."
       );
     }
     // Verify required real provider credentials exist
-    if (providerType === "TWILIO") {
-      if (!process.env.TWILIO_ACCOUNT_SID || !process.env.TWILIO_AUTH_TOKEN) {
-        throw new Error("PRODUCTION CONFIGURATION ERROR: TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN must be configured in server environment.");
-      }
-    } else if (providerType === "UNIFONIC") {
+    if (providerType === "UNIFONIC") {
       if (!process.env.UNIFONIC_APP_SID) {
         throw new Error("PRODUCTION CONFIGURATION ERROR: UNIFONIC_APP_SID must be configured in server environment.");
+      }
+    } else if (providerType === "META_WHATSAPP" || providerType === "WHATSAPP") {
+      if (!process.env.META_WHATSAPP_TOKEN && !process.env.WHATSAPP_ACCESS_TOKEN) {
+        throw new Error("PRODUCTION CONFIGURATION ERROR: META_WHATSAPP_TOKEN must be configured in server environment.");
       }
     }
   }
 
   if (channel === "WHATSAPP") {
-    if (providerType === "META_WHATSAPP" || providerType === "META") {
+    if (providerType === "META_WHATSAPP" || providerType === "META" || providerType === "WHATSAPP") {
       return new MetaWhatsAppCloudProvider();
-    }
-    if (providerType === "TWILIO") {
-      return new TwilioWhatsAppProvider();
     }
     return new MockWhatsAppProvider();
   }
@@ -423,9 +420,6 @@ export function resolveMessagingProvider(channel: ChannelType): MessagingProvide
   if (channel === "SMS") {
     if (providerType === "UNIFONIC") {
       return new UnifonicSMSProvider();
-    }
-    if (providerType === "TWILIO") {
-      return new TwilioSMSProvider();
     }
     return new MockSMSProvider();
   }

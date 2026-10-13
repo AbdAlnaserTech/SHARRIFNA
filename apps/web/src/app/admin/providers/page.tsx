@@ -55,18 +55,6 @@ const INITIAL_PROVIDERS: ProviderCardProps[] = [
     avgLatencyMs: 185,
     features: ["قوالب معتمدة", "عناوين ديناميكية", "تتبع التسليم والقراءة", "تشفير HMAC"],
   },
-  {
-    id: "twilio-wa",
-    name: "Twilio WhatsApp",
-    domain: "المراسلة الفورية (WhatsApp)",
-    priorityLabel: "احتياطي دولي (Fallback)",
-    configured: false,
-    status: "STANDBY",
-    circuitState: "CLOSED",
-    failureCount: 0,
-    avgLatencyMs: 240,
-    features: ["مراسلة احتياطية", "تغطية عالمية"],
-  },
   // SMS
   {
     id: "unifonic-sms",
@@ -79,18 +67,6 @@ const INITIAL_PROVIDERS: ProviderCardProps[] = [
     failureCount: 0,
     avgLatencyMs: 120,
     features: ["اسم مرسل معتمد (SHARRIFNA)", "دعم الترميز العربي UCS2", "تقارير التسليم DLR"],
-  },
-  {
-    id: "twilio-sms",
-    name: "Twilio SMS",
-    domain: "الرسائل النصية (SMS)",
-    priorityLabel: "احتياطي دولي (Global SMS)",
-    configured: false,
-    status: "STANDBY",
-    circuitState: "CLOSED",
-    failureCount: 0,
-    avgLatencyMs: 230,
-    features: ["تغطية عالمية للمشاركين الدوليين"],
   },
   // Email
   {

@@ -28,7 +28,7 @@ export const envSchema = z.object({
   AUTH_SECRET: z.string().min(16).default("dev-insecure-secret-key-change-in-production-only-32bytes-min"),
   AUTH_SESSION_EXPIRY_SECONDS: z.coerce.number().default(604800),
   PAYMENT_PROVIDER: z.enum(["MOCK", "STRIPE", "MOYASAR", "HYPERPAY"]).default("MOCK"),
-  MESSAGING_PROVIDER: z.enum(["MOCK", "TWILIO", "UNIFONIC", "META_WHATSAPP"]).default("MOCK"),
+  MESSAGING_PROVIDER: z.enum(["MOCK", "UNIFONIC", "META_WHATSAPP", "RESEND"]).default("MOCK"),
   AI_PROVIDER: z.enum(["MOCK", "GEMINI", "ANTHROPIC", "OPENAI"]).default("MOCK"),
   STORAGE_PROVIDER: z.enum(["MOCK", "S3", "R2", "GCS"]).default("MOCK"),
 });

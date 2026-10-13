@@ -365,11 +365,22 @@ export class CloudRESTAIProviderAdapter implements AIGateway {
 export function createAIGateway(): AIGateway {
   const provider = (process.env.AI_PROVIDER || "MOCK").toUpperCase();
 
-  if (provider === "GEMINI" || provider === "PRODUCTION" || provider === "CLOUD") {
+  if (provider === "GEMINI" || provider === "PRODUCTION" || provider === "CLOUD" || process.env.GEMINI_API_KEY) {
     return new CloudRESTAIProviderAdapter();
   }
 
-  // Default to SafeDeterministicAIGateway for tests, local dev, and CI
+  // SafeDeterministicAIGateway is strictly for development, test, and CI
+  if ((process.env.NODE_ENV === "production" || process.env.APP_ENV === "staging") && process.env.NODE_ENV !== "test") {
+    // In staging / production without credentials, throw NOT_CONFIGURED
+    return new Proxy({} as AIGateway, {
+      get(_, prop) {
+        return () => {
+          throw new Error("AI_PROVIDER_NOT_CONFIGURED: External AI providers (Google Gemini / OpenAI / Anthropic) are NOT_CONFIGURED in staging. Real AI credentials pending Phase 12 onboarding.");
+        };
+      },
+    });
+  }
+
   return new SafeDeterministicAIGateway();
 }
 

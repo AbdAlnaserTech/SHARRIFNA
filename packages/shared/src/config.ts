@@ -13,7 +13,7 @@ export const productionEnvSchema = z.object({
   PAYMENT_PROVIDER: z.enum(["MOCK", "STRIPE", "MOYASAR", "HYPERPAY"]).default("MOCK"),
   PAYMENT_WEBHOOK_SECRET: z.string().optional(),
   
-  MESSAGING_PROVIDER: z.enum(["MOCK", "TWILIO", "UNIFONIC"]).default("MOCK"),
+  MESSAGING_PROVIDER: z.enum(["MOCK", "UNIFONIC", "WHATSAPP", "RESEND"]).default("MOCK"),
   MESSAGING_WEBHOOK_SECRET: z.string().optional(),
   
   AI_PROVIDER: z.enum(["MOCK", "GEMINI"]).default("MOCK"),
@@ -59,8 +59,10 @@ export function validateEnvironmentConfig(env: Record<string, string | undefined
       errors.push("Production cannot use insecure placeholder AUTH_SECRET");
     }
 
-    // 2. Prohibit mock providers in true production (staging uses controlled mocks)
-    if (env.NODE_ENV === "production" && env.APP_ENV !== "staging") {
+    // 2. Provider configuration verification
+    if (env.APP_ENV === "staging") {
+      warnings.push("Staging external providers (Moyasar, Meta WhatsApp, Unifonic, Resend, AI) are NOT_CONFIGURED (CONTRACT_TESTED). Real external credentials pending onboarding.");
+    } else if (env.NODE_ENV === "production") {
       if (values.AI_PROVIDER === "MOCK") {
         errors.push("Production cannot use MOCK AI_PROVIDER. Valid provider credentials required.");
       }
