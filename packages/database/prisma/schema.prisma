@@ -1,0 +1,1013 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  OWNER
+  ORGANIZER
+  STAFF
+}
+
+enum PlatformRole {
+  SUPER_ADMIN
+  ADMIN
+  SUPPORT
+  ANALYST
+}
+
+enum OrganizationStatus {
+  ACTIVE
+  SUSPENDED
+  CLOSED
+}
+
+enum EventType {
+  WEDDING
+  ENGAGEMENT
+  BIRTHDAY
+  GRADUATION
+  PRIVATE
+  CONFERENCE
+  EXHIBITION
+  WORKSHOP
+  CORPORATE
+  PRODUCT_LAUNCH
+  OTHER
+}
+
+enum AccessModel {
+  PRIVATE_INVITATION
+  FREE_REGISTRATION
+  PAID_TICKETS
+  MIXED
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum RsvpStatus {
+  PENDING
+  CONFIRMED
+  DECLINED
+}
+
+enum AccessType {
+  VIP
+  GENERAL
+  STAFF
+}
+
+enum RegistrationStatus {
+  ACTIVE
+  CANCELLED
+}
+
+enum TicketTypeStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  SOLD_OUT
+  ENDED
+}
+
+enum OrderStatus {
+  PENDING
+  AWAITING_PAYMENT
+  PAID
+  FAILED
+  CANCELLED
+  EXPIRED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+enum TicketStatus {
+  VALID
+  CANCELLED
+  REFUNDED
+}
+
+model User {
+  id           String        @id @default(uuid())
+  email        String        @unique
+  fullName     String
+  phoneNumber  String?
+  passwordHash String?
+  isVerified   Boolean       @default(false)
+  platformRole PlatformRole? // Explicit Platform Admin privilege boundary (SUPER_ADMIN, ADMIN, SUPPORT, ANALYST)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  deletedAt    DateTime?
+
+  memberships  OrganizationMember[]
+  createdEvents Event[]             @relation("EventCreator")
+  auditLogs    AuditLog[]
+  creditAdjustments AICreditAdjustment[] @relation("AdminAdjuster")
+
+  @@index([platformRole])
+  @@map("users")
+}
+
+model Organization {
+  id               String             @id @default(uuid())
+  name             String
+  slug             String             @unique
+  logoUrl          String?
+  aiCreditBalance  Int                @default(0)
+  planTier         String             @default("FREE")
+  status           OrganizationStatus @default(ACTIVE)
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  deletedAt        DateTime?
+
+  members          OrganizationMember[]
+  events           Event[]
+  auditLogs        AuditLog[]
+  aiWallet         AIWallet?
+  aiUsages         AIUsage[]
+  subscriptions    OrganizationSubscription[]
+  creditAdjustments AICreditAdjustment[]
+
+  @@index([status])
+  @@map("organizations")
+}
+
+model OrganizationMember {
+  id             String       @id @default(uuid())
+  organizationId String
+  userId         String
+  role           Role         @default(ORGANIZER)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@map("organization_members")
+}
+
+model Event {
+  id               String       @id @default(uuid())
+  organizationId   String
+  createdById      String
+  name             String
+  slug             String       @unique
+  eventType        EventType    @default(WEDDING)
+  accessModel      AccessModel  @default(PRIVATE_INVITATION)
+  status           EventStatus  @default(DRAFT)
+  shortDescription String?
+  description      String?      @db.Text
+  startDateTime    DateTime?
+  endDateTime      DateTime?
+  timezone         String       @default("Asia/Riyadh")
+  venueName        String?
+  address          String?
+  locationData     Json?
+  instructions     String?      @db.Text
+  coverImage       String?
+
+  guestModeEnabled    Boolean   @default(false)
+  registrationEnabled Boolean   @default(false)
+  ticketingEnabled    Boolean   @default(false)
+
+  // Free Registration configurations
+  registrationCapacity     Int?
+  registrationOpenAt       DateTime?
+  registrationCloseAt      DateTime?
+
+  version          Int          @default(1)
+  publishedAt      DateTime?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  deletedAt        DateTime?
+
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy        User         @relation("EventCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  schedules        EventSchedule[]
+  brand            EventBrand?
+  guestGroups      GuestGroup[]
+  guests           Guest[]
+  registrations    Registration[]
+  ticketTypes      TicketType[]
+  orders           Order[]
+  tickets          Ticket[]
+  gates            Gate[]
+  admissionCredentials AdmissionCredential[]
+  checkIns         CheckIn[]
+  auditLogs        AuditLog[]
+  invitation       Invitation?
+  aiUsages         AIUsage[]
+  messageCampaigns MessageCampaign[]
+  communicationPreferences CommunicationPreference[]
+
+  @@index([organizationId])
+  @@index([status])
+  @@index([slug])
+  @@map("events")
+}
+
+model EventSchedule {
+  id          String   @id @default(uuid())
+  eventId     String
+  title       String
+  description String?
+  time        String?
+  sortOrder   Int      @default(0)
+  isVisible   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId, sortOrder])
+  @@map("event_schedules")
+}
+
+model EventBrand {
+  id                 String   @id @default(uuid())
+  eventId            String   @unique
+  logo               String?
+  primaryColor       String   @default("#BC9368")
+  secondaryColor     String   @default("#252322")
+  accentColor        String?  @default("#D5B490")
+  backgroundColor    String?  @default("#1B1B1B")
+  textColor          String?  @default("#FFFFFF")
+  fontPreference     String   @default("IBM Plex Sans Arabic")
+  headingFont        String?  @default("IBM Plex Sans Arabic")
+  bodyFont           String?  @default("IBM Plex Sans Arabic")
+  coverImage         String?
+  backgroundImageUrl String?
+  borderRadiusPreset String?  @default("rounded-2xl")
+  visualStyle        String?  @default("LUXURY_MINIMAL")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  event              Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@map("event_brands")
+}
+
+model GuestGroup {
+  id          String   @id @default(uuid())
+  eventId     String
+  name        String
+  description String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  guests      Guest[]
+
+  @@index([eventId, sortOrder])
+  @@map("guest_groups")
+}
+
+model Guest {
+  id                       String     @id @default(uuid())
+  eventId                  String
+  guestGroupId             String?
+  name                     String
+  mobile                   String?
+  email                    String?
+  companionsAllowed        Int        @default(0)
+  companionsConfirmed      Int        @default(0)
+  rsvpStatus               RsvpStatus @default(PENDING)
+  accessType               AccessType @default(GENERAL)
+
+  // Security: store hash of the opaque invitation access token
+  invitationTokenHash      String?    @unique
+  invitationTokenCreatedAt DateTime?
+  invitationTokenRevokedAt DateTime?
+
+  notes                    String?    @db.Text
+  neverResponded           Boolean    @default(true)
+  respondedAt              DateTime?
+  createdAt                DateTime   @default(now())
+  updatedAt                DateTime   @updatedAt
+
+  event                    Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  group                    GuestGroup? @relation(fields: [guestGroupId], references: [id], onDelete: SetNull)
+  messageRecipients        MessageRecipient[]
+  rsvpRecords              RSVP[]
+  admissionCredential      AdmissionCredential?
+  checkIns                 CheckIn[]
+
+  @@index([eventId])
+  @@index([guestGroupId])
+  @@index([rsvpStatus])
+  @@map("guests")
+}
+
+model RSVP {
+  id                  String     @id @default(uuid())
+  guestId             String
+  status              RsvpStatus
+  companionsConfirmed Int        @default(0)
+  companionNames      Json?      // Normalized array of companion names e.g. ["Sarah", "Fahad"]
+  notes               String?
+  respondedAt         DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+
+  guest               Guest      @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  @@index([guestId])
+  @@map("rsvps")
+}
+
+model AuditLog {
+  id             String        @id @default(uuid())
+  organizationId String?
+  userId         String?
+  eventId        String?
+  action         String
+  entityType     String
+  entityId       String
+  metadata       Json?
+  createdAt      DateTime      @default(now())
+
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  user           User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  event          Event?        @relation(fields: [eventId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([eventId])
+  @@index([action])
+  @@map("audit_logs")
+}
+
+model Registration {
+  id              String             @id @default(uuid())
+  eventId         String
+  publicReference String             @unique
+  name            String
+  mobile          String?
+  email           String?
+  status          RegistrationStatus @default(ACTIVE)
+  registeredAt    DateTime           @default(now())
+  cancelledAt     DateTime?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  event           Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  admissionCredential AdmissionCredential?
+  checkIns        CheckIn[]
+  messageRecipients MessageRecipient[]
+
+  @@index([eventId])
+  @@index([eventId, email])
+  @@index([eventId, mobile])
+  @@index([status])
+  @@map("registrations")
+}
+
+model TicketType {
+  id           String           @id @default(uuid())
+  eventId      String
+  name         String
+  description  String?
+  priceMinor   Int              @default(0) // Integer minor units (e.g. 14900 = 149.00 SAR)
+  currency     String           @default("SAR")
+  capacity     Int
+  reservedCount Int             @default(0)
+  soldCount    Int              @default(0)
+  saleStartAt  DateTime?
+  saleEndAt    DateTime?
+  minPerOrder  Int              @default(1)
+  maxPerOrder  Int              @default(10)
+  isVisible    Boolean          @default(true)
+  status       TicketTypeStatus @default(ACTIVE)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  event        Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  orderItems   OrderItem[]
+  tickets      Ticket[]
+
+  @@index([eventId])
+  @@index([status])
+  @@map("ticket_types")
+}
+
+model Order {
+  id               String      @id @default(uuid())
+  eventId          String
+  organizationId   String
+  publicReference  String      @unique // High entropy public identifier
+
+  buyerName        String
+  buyerEmail       String
+  buyerMobile      String?
+
+  currency         String      @default("SAR")
+  subtotalMinor    Int
+  platformFeeMinor Int         @default(0)
+  gatewayFeeMinor  Int         @default(0)
+  totalMinor       Int
+
+  status           OrderStatus @default(PENDING)
+  expiresAt        DateTime    // Inventory reservation release cutoff
+  paidAt           DateTime?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  event            Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  items            OrderItem[]
+  payments         Payment[]
+  tickets          Ticket[]
+
+  @@index([eventId])
+  @@index([organizationId])
+  @@index([status])
+  @@index([publicReference])
+  @@map("orders")
+}
+
+model OrderItem {
+  id                 String     @id @default(uuid())
+  orderId            String
+  ticketTypeId       String
+  ticketNameSnapshot String     // Snapshot at time of order
+  quantity           Int
+  unitPriceMinor     Int        // Snapshot unit price
+  lineTotalMinor     Int
+
+  order              Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  ticketType         TicketType @relation(fields: [ticketTypeId], references: [id], onDelete: Restrict)
+  tickets            Ticket[]
+
+  @@index([orderId])
+  @@index([ticketTypeId])
+  @@map("order_items")
+}
+
+model Payment {
+  id                String        @id @default(uuid())
+  orderId           String
+  provider          String        @default("MOCK") // MOCK, STRIPE, MOYASAR, etc.
+  providerReference String?       @unique
+  amountMinor       Int
+  currency          String        @default("SAR")
+  status            PaymentStatus @default(PENDING)
+  paidAt            DateTime?
+  failedAt          DateTime?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  order             Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([status])
+  @@map("payments")
+}
+
+model Ticket {
+  id              String       @id @default(uuid())
+  eventId         String
+  orderId         String
+  orderItemId     String
+  ticketTypeId    String
+  publicReference String       @unique // Unique secure token / reference
+  holderName      String
+  status          TicketStatus @default(VALID)
+  issuedAt        DateTime     @default(now())
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  event           Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  order           Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderItem       OrderItem    @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  ticketType      TicketType   @relation(fields: [ticketTypeId], references: [id], onDelete: Restrict)
+  admissionCredential AdmissionCredential?
+  checkIns        CheckIn[]
+  messageRecipients MessageRecipient[]
+
+  @@index([eventId])
+  @@index([orderId])
+  @@index([ticketTypeId])
+  @@index([status])
+  @@index([publicReference])
+  @@map("tickets")
+}
+
+// ==========================================
+// PHASE 5: GATES, CREDENTIALS, AND CHECK-INS
+// ==========================================
+
+enum CredentialType {
+  TICKET
+  REGISTRATION_PASS
+  GUEST_INVITATION
+}
+
+enum CredentialStatus {
+  ACTIVE
+  REVOKED
+  EXPIRED
+}
+
+enum CheckInStatus {
+  VALID_CHECKED_IN
+  REVERSED
+}
+
+model Gate {
+  id          String   @id @default(uuid())
+  eventId     String
+  name        String
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  checkIns    CheckIn[]
+
+  @@index([eventId])
+  @@map("gates")
+}
+
+model AdmissionCredential {
+  id             String           @id @default(uuid())
+  eventId        String
+  credentialType CredentialType
+  ticketId       String?          @unique
+  registrationId String?          @unique
+  guestId        String?          @unique
+
+  tokenHash      String           @unique // Cryptographic SHA-256 hash of high-entropy token
+  displayCode    String           @unique // Human-readable short reference for manual lookup
+  status         CredentialStatus @default(ACTIVE)
+  issuedAt       DateTime         @default(now())
+  revokedAt      DateTime?
+  expiresAt      DateTime?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  event          Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  ticket         Ticket?          @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  registration   Registration?    @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  guest          Guest?           @relation(fields: [guestId], references: [id], onDelete: Cascade)
+  checkIns       CheckIn[]
+
+  @@index([eventId])
+  @@index([tokenHash])
+  @@index([displayCode])
+  @@index([status])
+  @@map("admission_credentials")
+}
+
+model CheckIn {
+  id                String        @id @default(uuid())
+  eventId           String
+  credentialId      String
+  ticketId          String?
+  registrationId    String?
+  guestId           String?
+  gateId            String?
+
+  checkedInAt       DateTime      @default(now())
+  checkedInByUserId String?
+  deviceId          String?
+  status            CheckInStatus @default(VALID_CHECKED_IN)
+  isReversed        Boolean       @default(false)
+  reversedAt        DateTime?
+  reversedByUserId  String?
+  reversalReason    String?
+
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  event             Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  credential        AdmissionCredential @relation(fields: [credentialId], references: [id], onDelete: Cascade)
+  ticket            Ticket?       @relation(fields: [ticketId], references: [id], onDelete: SetNull)
+  registration      Registration? @relation(fields: [registrationId], references: [id], onDelete: SetNull)
+  guest             Guest?        @relation(fields: [guestId], references: [id], onDelete: SetNull)
+  gate              Gate?         @relation(fields: [gateId], references: [id], onDelete: SetNull)
+
+  // Enforce single active successful check-in per credential at the database level
+  @@index([eventId])
+  @@index([credentialId])
+  @@index([checkedInAt])
+  @@map("check_ins")
+}
+
+// ==========================================
+// PHASE 6: INVITATION ENGINE & AI CREDITS
+// ==========================================
+
+enum InvitationStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum AIUsageStatus {
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+model InvitationTemplate {
+  id                  String       @id @default(uuid())
+  name                String
+  slug                String       @unique
+  category            String
+  description         String?
+  thumbnailUrl        String?
+  supportedEventTypes String[]     @default([])
+  layoutSchema        Json?
+  styleSchema         Json?
+  isActive            Boolean      @default(true)
+  isPremium           Boolean      @default(false)
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+
+  invitations         Invitation[]
+
+  @@index([category])
+  @@index([isActive])
+  @@map("invitation_templates")
+}
+
+model Invitation {
+  id             String           @id @default(uuid())
+  eventId        String           @unique
+  templateId     String?
+
+  status         InvitationStatus @default(DRAFT)
+  version        Int              @default(1)
+
+  headline       String?
+  subheadline    String?
+  body           String?          @db.Text
+
+  layoutConfig   Json?
+  styleConfig    Json?
+  sectionConfig  Json?
+
+  publishedAt    DateTime?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  event          Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  template       InvitationTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+
+  @@index([eventId])
+  @@index([status])
+  @@map("invitations")
+}
+
+model AIWallet {
+  id             String       @id @default(uuid())
+  organizationId String       @unique
+  balance        Int          @default(0)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("ai_wallets")
+}
+
+model AIUsage {
+  id                 String        @id @default(uuid())
+  organizationId     String
+  userId             String
+  eventId            String?
+
+  feature            String
+  provider           String        @default("MOCK_GATEWAY")
+  modelAlias         String        @default("sharrifna-creativity-v1")
+
+  creditsUsed        Int
+  estimatedCostMinor Int?
+
+  requestReference   String        @unique
+  status             AIUsageStatus @default(SUCCEEDED)
+
+  createdAt          DateTime      @default(now())
+
+  organization       Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  event              Event?        @relation(fields: [eventId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([eventId])
+  @@index([requestReference])
+  @@map("ai_usages")
+}
+
+// ==========================================
+// PHASE 7: OMNICHANNEL MESSAGING & CAMPAIGNS
+// ==========================================
+
+enum MessageChannel {
+  WHATSAPP
+  SMS
+  EMAIL
+  IN_APP
+}
+
+enum MessageCampaignStatus {
+  DRAFT
+  SCHEDULED
+  QUEUED
+  PROCESSING
+  COMPLETED
+  PARTIAL_FAILURE
+  FAILED
+  CANCELLED
+}
+
+enum MessageRecipientStatus {
+  PENDING
+  QUEUED
+  SENT
+  DELIVERED
+  READ
+  FAILED
+  BOUNCED
+  CANCELLED
+}
+
+enum MessageTemplateCategory {
+  INVITATION
+  RSVP_REMINDER
+  EVENT_REMINDER
+  REGISTRATION_CONFIRMATION
+  TICKET_CONFIRMATION
+  PAYMENT_CONFIRMATION
+  CHECKIN_REMINDER
+  CUSTOM
+}
+
+model MessageTemplate {
+  id             String                  @id @default(uuid())
+  organizationId String?
+  category       MessageTemplateCategory
+  channel        MessageChannel
+  name           String
+  description    String?
+  subject        String?
+  content        String                  @db.Text
+  isSystem       Boolean                 @default(false)
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+
+  campaigns      MessageCampaign[]
+
+  @@index([organizationId])
+  @@index([category])
+  @@index([channel])
+  @@map("message_templates")
+}
+
+model MessageCampaign {
+  id             String                @id @default(uuid())
+  eventId        String
+  templateId     String?
+  channel        MessageChannel
+  title          String
+  subject        String?
+  content        String                @db.Text
+  targetAudience String                // ALL_GUESTS, CONFIRMED, DECLINED, NO_RESPONSE, REGISTRANTS, TICKET_HOLDERS, GROUP, MANUAL
+  targetGroupId  String?
+  status         MessageCampaignStatus @default(DRAFT)
+  scheduledFor   DateTime?
+  startedAt      DateTime?
+  completedAt    DateTime?
+  totalRecipients Int                  @default(0)
+  sentCount      Int                   @default(0)
+  deliveredCount Int                   @default(0)
+  readCount      Int                   @default(0)
+  failedCount    Int                   @default(0)
+  metadata       Json?
+  createdById    String
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+
+  event          Event                 @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  template       MessageTemplate?      @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  recipients     MessageRecipient[]
+  deliveryEvents MessageDeliveryEvent[]
+
+  @@index([eventId])
+  @@index([status])
+  @@index([channel])
+  @@map("message_campaigns")
+}
+
+model MessageRecipient {
+  id              String                 @id @default(uuid())
+  campaignId      String
+  guestId         String?
+  registrationId  String?
+  ticketId        String?
+  destination     String                 // Phone number or email
+  recipientName   String
+  renderedSubject String?
+  renderedContent String                 @db.Text
+  status          MessageRecipientStatus @default(PENDING)
+  providerMessageId String?              @unique
+  sentAt          DateTime?
+  deliveredAt     DateTime?
+  readAt          DateTime?
+  failedAt        DateTime?
+  failureReason   String?
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  campaign        MessageCampaign        @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  guest           Guest?                 @relation(fields: [guestId], references: [id], onDelete: SetNull)
+  registration    Registration?          @relation(fields: [registrationId], references: [id], onDelete: SetNull)
+  ticket          Ticket?                @relation(fields: [ticketId], references: [id], onDelete: SetNull)
+  deliveryEvents  MessageDeliveryEvent[]
+
+  @@index([campaignId])
+  @@index([status])
+  @@index([destination])
+  @@index([providerMessageId])
+  @@map("message_recipients")
+}
+
+model MessageDeliveryEvent {
+  id              String                 @id @default(uuid())
+  campaignId      String
+  recipientId     String
+  provider        String                 // MOCK_WHATSAPP, MOCK_SMS, MOCK_EMAIL, TWILIO, UNIFONIC, SENDGRID
+  providerEventId String                 @unique
+  status          MessageRecipientStatus
+  rawPayload      Json?
+  occurredAt      DateTime               @default(now())
+  createdAt       DateTime               @default(now())
+
+  campaign        MessageCampaign        @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  recipient       MessageRecipient       @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId])
+  @@index([recipientId])
+  @@index([occurredAt])
+  @@map("message_delivery_events")
+}
+
+model CommunicationPreference {
+  id             String          @id @default(uuid())
+  eventId        String
+  destination    String          // Phone or email
+  channel        MessageChannel
+  optedOut       Boolean         @default(false)
+  optedOutAt     DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  event          Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, destination, channel])
+  @@index([destination])
+  @@map("communication_preferences")
+}
+
+// ==========================================
+// PHASE 8: PLATFORM ADMIN, PLANS & ENTITLEMENTS
+// ==========================================
+
+enum PlanAudience {
+  B2C
+  B2B
+}
+
+enum BillingModel {
+  PER_EVENT
+  MONTHLY
+  YEARLY
+  CUSTOM
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  TRIALING
+  PAST_DUE
+  CANCELLED
+  EXPIRED
+}
+
+enum EntitlementValueType {
+  BOOLEAN
+  INTEGER
+  STRING
+}
+
+model Plan {
+  id           String       @id @default(uuid())
+  code         String       @unique // e.g. B2C_ECONOMY, B2C_LUXURY, B2B_STARTER, B2B_BUSINESS
+  name         String
+  description  String?
+  audienceType PlanAudience @default(B2C)
+  billingModel BillingModel @default(PER_EVENT)
+  priceMinor   Int?         // nullable for custom/enterprise
+  currency     String       @default("SAR")
+  isActive     Boolean      @default(true)
+  isPublic     Boolean      @default(true)
+  sortOrder    Int          @default(0)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  entitlements  PlanEntitlement[]
+  subscriptions OrganizationSubscription[]
+
+  @@index([audienceType])
+  @@index([isActive])
+  @@map("plans")
+}
+
+model PlanEntitlement {
+  id           String               @id @default(uuid())
+  planId       String
+  featureKey   String               // e.g. MAX_EVENTS, MAX_GUESTS_PER_EVENT, AI_CREDITS_INCLUDED, PREMIUM_TEMPLATES, PAID_TICKETS, WHATSAPP, SMS, EMAIL
+  valueType    EntitlementValueType @default(BOOLEAN)
+  booleanValue Boolean?
+  integerValue Int?
+  stringValue  String?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  plan         Plan                 @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, featureKey])
+  @@index([planId])
+  @@index([featureKey])
+  @@map("plan_entitlements")
+}
+
+model OrganizationSubscription {
+  id                String             @id @default(uuid())
+  organizationId    String
+  planId            String
+  status            SubscriptionStatus @default(ACTIVE)
+  startsAt          DateTime           @default(now())
+  endsAt            DateTime?
+  trialEndsAt       DateTime?
+  billingMode       BillingModel       @default(PER_EVENT)
+  externalReference String?
+  notes             String?            @db.Text
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  organization      Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  plan              Plan               @relation(fields: [planId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId])
+  @@index([planId])
+  @@index([status])
+  @@map("organization_subscriptions")
+}
+
+model AICreditAdjustment {
+  id             String       @id @default(uuid())
+  organizationId String
+  adminUserId    String
+  amount         Int          // positive or negative
+  balanceBefore  Int
+  balanceAfter   Int
+  reason         String
+  reference      String?
+  createdAt      DateTime     @default(now())
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  adminUser      User         @relation("AdminAdjuster", fields: [adminUserId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId])
+  @@index([adminUserId])
+  @@index([createdAt])
+  @@map("ai_credit_adjustments")
+}
+
+model PlatformSetting {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  value       String   @db.Text
+  description String?
+  isPublic    Boolean  @default(false)
+  updatedBy   String?
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+
+  @@index([key])
+  @@map("platform_settings")
+}
+

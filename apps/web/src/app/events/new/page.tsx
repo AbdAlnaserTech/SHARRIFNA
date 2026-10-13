@@ -1,0 +1,768 @@
+"use client";
+
+import React, { useEffect, useState, useRef, useCallback, Suspense } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useDirection } from "@/providers/DirectionProvider";
+import { Navigation } from "@/components/Navigation";
+import {
+  Button,
+  Input,
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  CardFooter,
+  Badge,
+} from "@sharrifna/ui";
+import {
+  Check,
+  ArrowRight,
+  ArrowLeft,
+  Sparkles,
+  Shield,
+  Users,
+  Calendar,
+  Palette,
+  Send,
+  Plus,
+  Trash2,
+  Eye,
+  Heart,
+  Award,
+  Layers,
+  Flame,
+} from "lucide-react";
+
+function WizardContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const existingEventId = searchParams.get("id");
+
+  const { locale, direction } = useDirection();
+  const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
+  const BackArrowIcon = direction === "rtl" ? ArrowRight : ArrowLeft;
+
+  const [currentStep, setCurrentStep] = useState(1);
+  const [eventId, setEventId] = useState<string | null>(existingEventId);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<"idle" | "saved" | "saving" | "error">("idle");
+  const [publishError, setPublishError] = useState<string | null>(null);
+
+  // Form State
+  const [formData, setFormData] = useState({
+    name: "زفاف أحمد وسارة",
+    eventType: "WEDDING",
+    accessModel: "PRIVATE_INVITATION",
+    shortDescription: "نتشرف بدعوتكم لحضور حفل الزفاف ومشاركتنا فرحتنا",
+    description: "يسرنا دعوتكم لمشاركتنا فرحة العمر في قاعة الخزامى الفاخرة بالرياض",
+    startDate: "2026-11-20",
+    startTime: "20:00",
+    endDate: "2026-11-21",
+    endTime: "02:00",
+    timezone: "Asia/Riyadh",
+    venueName: "قاعة الخزامى الكبرى",
+    address: "طريق الملك فهد، الرياض، المملكة العربية السعودية",
+    instructions: "يرجى إبراز بطاقة الدخول عند البوابة الرئيسية",
+    primaryColor: "#BC9368",
+    secondaryColor: "#252322",
+    fontPreference: "Tajawal",
+    guestModeEnabled: true,
+    registrationEnabled: false,
+    ticketingEnabled: false,
+    schedules: [
+      { id: "1", title: "استقبال الضيوف والترحيب", time: "08:00 م", description: "تقديم القهوة السعودية والبخور" },
+      { id: "2", title: "مراسم الزفة والاحتفال", time: "10:30 م", description: "دخول العروسين والعرضة" },
+      { id: "3", title: "مأدبة العشاء الفاخرة", time: "11:30 م", description: "بوفيه العشاء المفتوح" },
+    ],
+    version: 1,
+  });
+
+  const steps = [
+    { id: 1, titleAr: "نوع المناسبة", titleEn: "Event Type", icon: Calendar },
+    { id: 2, titleAr: "نموذج الوصول", titleEn: "Access Model", icon: Shield },
+    { id: 3, titleAr: "بيانات المناسبة", titleEn: "Information", icon: Sparkles },
+    { id: 4, titleAr: "جدول الأعمال", titleEn: "Schedule", icon: Calendar },
+    { id: 5, titleAr: "الهوية والدعوة", titleEn: "Brand & Identity", icon: Palette },
+    { id: 6, titleAr: "إعدادات الدخول", titleEn: "Access Setup", icon: Users },
+    { id: 7, titleAr: "المراجعة والنشر", titleEn: "Review & Publish", icon: Send },
+  ];
+
+  // Initialize or fetch draft
+  useEffect(() => {
+    async function initDraft() {
+      try {
+        if (existingEventId) {
+          const res = await fetch(`/api/v1/events/${existingEventId}`);
+          if (res.ok) {
+            const json = await res.json();
+            const e = json.data;
+            setFormData((prev) => ({
+              ...prev,
+              name: e.name || prev.name,
+              eventType: e.eventType || prev.eventType,
+              accessModel: e.accessModel || prev.accessModel,
+              shortDescription: e.shortDescription || "",
+              description: e.description || "",
+              venueName: e.venueName || "",
+              address: e.address || "",
+              instructions: e.instructions || "",
+              startDate: e.startDateTime ? e.startDateTime.split("T")[0] : prev.startDate,
+              primaryColor: e.brand?.primaryColor || prev.primaryColor,
+              secondaryColor: e.brand?.secondaryColor || prev.secondaryColor,
+              guestModeEnabled: e.guestModeEnabled,
+              registrationEnabled: e.registrationEnabled,
+              ticketingEnabled: e.ticketingEnabled,
+              schedules: e.schedules?.length > 0 ? e.schedules : prev.schedules,
+              version: e.version || 1,
+            }));
+            setEventId(existingEventId);
+            return;
+          }
+        }
+
+        // Auto-create initial draft if none specified
+        const createRes = await fetch("/api/v1/events", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: "مناسبة جديدة",
+            eventType: "WEDDING",
+            accessModel: "PRIVATE_INVITATION",
+          }),
+        });
+
+        if (createRes.ok) {
+          const createJson = await createRes.json();
+          setEventId(createJson.data.id);
+        }
+      } catch (err) {
+        console.error("Draft init error", err);
+      }
+    }
+    initDraft();
+  }, [existingEventId]);
+
+  // Persist draft to backend
+  const saveDraft = useCallback(
+    async (showStatus = true) => {
+      if (!eventId) return;
+      if (showStatus) setIsSaving(true);
+      setSaveStatus("saving");
+
+      try {
+        const startDateTime = formData.startDate
+          ? new Date(`${formData.startDate}T${formData.startTime || "00:00"}:00Z`)
+          : undefined;
+        const endDateTime = formData.endDate
+          ? new Date(`${formData.endDate}T${formData.endTime || "00:00"}:00Z`)
+          : undefined;
+
+        const res = await fetch(`/api/v1/events/${eventId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: formData.name,
+            eventType: formData.eventType,
+            accessModel: formData.accessModel,
+            shortDescription: formData.shortDescription,
+            description: formData.description,
+            startDateTime,
+            endDateTime,
+            timezone: formData.timezone,
+            venueName: formData.venueName,
+            address: formData.address,
+            instructions: formData.instructions,
+            guestModeEnabled: formData.guestModeEnabled,
+            registrationEnabled: formData.registrationEnabled,
+            ticketingEnabled: formData.ticketingEnabled,
+            brand: {
+              primaryColor: formData.primaryColor,
+              secondaryColor: formData.secondaryColor,
+              fontPreference: formData.fontPreference,
+            },
+            schedules: formData.schedules,
+            clientVersion: formData.version,
+          }),
+        });
+
+        if (res.ok) {
+          const json = await res.json();
+          setFormData((prev) => ({ ...prev, version: json.data.version }));
+          setSaveStatus("saved");
+        } else {
+          setSaveStatus("error");
+        }
+      } catch {
+        setSaveStatus("error");
+      } finally {
+        if (showStatus) setIsSaving(false);
+      }
+    },
+    [eventId, formData]
+  );
+
+  // Auto-save debounced when data changes
+  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const handleFieldChange = (field: string, value: any) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+    setSaveStatus("saving");
+
+    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    saveTimeoutRef.current = setTimeout(() => {
+      saveDraft(false);
+    }, 1500);
+  };
+
+  // Publish event handler
+  const handlePublish = async () => {
+    if (!eventId) return;
+    setIsSaving(true);
+    setPublishError(null);
+
+    // Save latest state first
+    await saveDraft(false);
+
+    try {
+      const res = await fetch(`/api/v1/events/${eventId}/publish`, {
+        method: "POST",
+      });
+      const json = await res.json();
+
+      if (!res.ok) {
+        throw new Error(json.error?.message || "فشل نشر المناسبة");
+      }
+
+      router.push(`/events/${eventId}`);
+    } catch (err: any) {
+      setPublishError(err.message);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#1B1B1B] text-[#FFFFFF] flex flex-col">
+      <Navigation />
+
+      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#5A5759]/30 pb-6">
+          <div className="text-start">
+            <h1 className="text-2xl font-bold text-[#FFFFFF]">
+              {locale === "ar" ? "معالج إنشاء المناسبة" : "Create Event Wizard"}
+            </h1>
+            <p className="text-xs text-[#D4D0CD] mt-1">
+              {locale === "ar"
+                ? `الخطوة ${currentStep} من 7: ${steps[currentStep - 1]?.titleAr}`
+                : `Step ${currentStep} of 7: ${steps[currentStep - 1]?.titleEn}`}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Badge variant={saveStatus === "error" ? "danger" : saveStatus === "saving" ? "warning" : "gold"}>
+              {saveStatus === "saving"
+                ? locale === "ar"
+                  ? "جارٍ الحفظ في السيرفر..."
+                  : "Saving to database..."
+                : saveStatus === "error"
+                ? locale === "ar"
+                  ? "فشل الحفظ التلقائي"
+                  : "Save Error"
+                : locale === "ar"
+                ? "تم الحفظ تلقائياً في قاعدة البيانات"
+                : "Saved to PostgreSQL"}
+            </Badge>
+
+            {eventId && (
+              <Link href={`/events/${eventId}`}>
+                <Button variant="outline" size="sm">
+                  <Eye className="w-3.5 h-3.5 me-1.5" />
+                  {locale === "ar" ? "معاينة مساحة العمل" : "Workspace"}
+                </Button>
+              </Link>
+            )}
+          </div>
+        </div>
+
+        {/* Stepper Navigation */}
+        <div className="grid grid-cols-7 gap-2 overflow-x-auto pb-2">
+          {steps.map((s) => {
+            const isCompleted = s.id < currentStep;
+            const isCurrent = s.id === currentStep;
+
+            return (
+              <button
+                key={s.id}
+                onClick={() => {
+                  saveDraft(false);
+                  setCurrentStep(s.id);
+                }}
+                className={`flex flex-col items-center gap-1.5 p-2 rounded-xl text-center transition-all cursor-pointer ${
+                  isCurrent
+                    ? "bg-[#252322] border border-[#BC9368] text-[#FFFFFF]"
+                    : isCompleted
+                    ? "bg-[#1B1B1B] border border-[#BC9368]/40 text-[#D5B490]"
+                    : "opacity-40 hover:opacity-75 text-[#D4D0CD]"
+                }`}
+              >
+                <div
+                  className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${
+                    isCompleted
+                      ? "bg-[#BC9368] text-[#0C0A0A]"
+                      : isCurrent
+                      ? "border border-[#BC9368] text-[#D5B490]"
+                      : "bg-[#252322] text-[#D4D0CD]"
+                  }`}
+                >
+                  {isCompleted ? <Check className="w-3.5 h-3.5" /> : s.id}
+                </div>
+                <span className="text-[10px] font-medium hidden sm:block truncate max-w-full">
+                  {locale === "ar" ? s.titleAr : s.titleEn}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Publish error indicator */}
+        {publishError && (
+          <div className="p-3.5 rounded-xl bg-red-950/30 border border-red-500/50 text-xs text-red-300">
+            {publishError}
+          </div>
+        )}
+
+        {/* Step Content Container */}
+        <Card variant="elevated">
+          <CardHeader>
+            <CardTitle>{locale === "ar" ? steps[currentStep - 1]?.titleAr : steps[currentStep - 1]?.titleEn}</CardTitle>
+            <CardDescription>
+              {currentStep === 1 && (locale === "ar" ? "حدد نوع المناسبة لتخصيص محركات الحضور" : "Select occasion category")}
+              {currentStep === 2 && (locale === "ar" ? "حدد نموذج الدخول المناسب لمناسبتك" : "Choose access model")}
+              {currentStep === 3 && (locale === "ar" ? "أدخل تفاصيل التوقيت والمكان والتعليمات" : "Enter event details and venue")}
+              {currentStep === 4 && (locale === "ar" ? "إعداد فقرات الجدول الزمني والمحطات" : "Configure schedule milestones")}
+              {currentStep === 5 && (locale === "ar" ? "تخصيص الهوية البصرية والألوان الفاخرة" : "Customize dark luxury visual theme")}
+              {currentStep === 6 && (locale === "ar" ? "تحديد بوابات الدخول (الضيوف، التسجيل، التذاكر)" : "Configure access intents")}
+              {currentStep === 7 && (locale === "ar" ? "مراجعة كامل البيانات واعتماد النشر المباشر" : "Review data and publish")}
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent className="space-y-6 pt-2">
+            {/* Step 1: Event Type (Matching Reference Mockups) */}
+            {currentStep === 1 && (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                {[
+                  { id: "WEDDING", ar: "زفاف (أعراس)", en: "Wedding", icon: Heart, descAr: "دعوات مذهبة وتأكيد مرافقين" },
+                  { id: "CONFERENCE", ar: "مؤتمر ومنتدى", en: "Conference", icon: Award, descAr: "تذاكر وجداول أعمال" },
+                  { id: "EXHIBITION", ar: "معرض", en: "Exhibition", icon: Layers, descAr: "تسجيل فوري وتفويج زوار" },
+                  { id: "PRIVATE", ar: "مناسبة خاصة / عشاء", en: "Private Event", icon: Flame, descAr: "دعوة مقيدة وسرية تامة" },
+                  { id: "GRADUATION", ar: "حفل وتكريم", en: "Celebration", icon: Sparkles, descAr: "احتفاء وإبراز إنجاز" },
+                  { id: "CORPORATE", ar: "فعالية شركات", en: "Corporate", icon: Shield, descAr: "اجتماعات ومؤتمرات أعمال" },
+                  { id: "ENGAGEMENT", ar: "خطوبة وعقد قران", en: "Engagement", icon: Heart, descAr: "أمسيات عائلية راقية" },
+                  { id: "BIRTHDAY", ar: "ذكرى سنوية / ميلاد", en: "Anniversary", icon: Calendar, descAr: "حفلات خاصة مصغرة" },
+                  { id: "OTHER", ar: "أخرى", en: "Other", icon: Plus, descAr: "تخصيص كامل لكافة الفعاليات" },
+                ].map((type) => {
+                  const TypeIcon = type.icon;
+                  const isSelected = formData.eventType === type.id;
+                  return (
+                    <button
+                      key={type.id}
+                      type="button"
+                      onClick={() => handleFieldChange("eventType", type.id)}
+                      className={`p-5 rounded-2xl border text-start transition-all cursor-pointer flex flex-col justify-between h-32 group ${
+                        isSelected
+                          ? "border-[#BC9368] bg-[#BC9368]/15 shadow-[0_4px_20px_rgba(188,147,104,0.25)] text-[#FFFFFF]"
+                          : "border-[#5A5759]/30 bg-[#252322] text-[#D4D0CD] hover:border-[#BC9368]/50 hover:bg-[#2F2C2B]"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between w-full">
+                        <div
+                          className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
+                            isSelected
+                              ? "bg-[#BC9368] text-[#0C0A0A]"
+                              : "bg-[#1B1B1B] text-[#BC9368] border border-[#BC9368]/30 group-hover:border-[#BC9368]"
+                          }`}
+                        >
+                          <TypeIcon className="w-4 h-4" />
+                        </div>
+                        {isSelected && <Check className="w-4 h-4 text-[#BC9368]" />}
+                      </div>
+                      <div>
+                        <div className="font-bold text-sm text-[#FFFFFF] font-arabic">
+                          {locale === "ar" ? type.ar : type.en}
+                        </div>
+                        <div className="text-[11px] text-[#D4D0CD]/70 mt-0.5">
+                          {locale === "ar" ? type.descAr : type.en}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Step 2: Access Model */}
+            {currentStep === 2 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {[
+                  {
+                    id: "PRIVATE_INVITATION",
+                    ar: "دعوة خاصة (Private Invitation)",
+                    descAr: "دعوات مخصصة بروابط VIP فردية مع إدارة المرافقين والاعتذارات",
+                    descEn: "Tokenized VIP links with companion tracking",
+                  },
+                  {
+                    id: "FREE_REGISTRATION",
+                    ar: "تسجيل مجاني (Free Registration)",
+                    descAr: "صفحة عامة للتسجيل وإصدار فوري لبطاقة الدخول مع رمز QR",
+                    descEn: "Public form with instant digital pass issuance",
+                  },
+                  {
+                    id: "PAID_TICKETS",
+                    ar: "تذاكر مدفوعة (Paid Tickets)",
+                    descAr: "فئات تذاكر متعددة مع حجز السعة وبوابات الدفع الإلكترونية",
+                    descEn: "Tiered ticketing with 15-minute inventory locks",
+                  },
+                  {
+                    id: "MIXED",
+                    ar: "نموذج مدمج (Mixed Access)",
+                    descAr: "دمج الدعوات الخاصة للـ VIP مع تسجيل عام أو تذاكر مدفوعة",
+                    descEn: "Combine private invitations with public registration",
+                  },
+                ].map((m) => (
+                  <button
+                    key={m.id}
+                    onClick={() => handleFieldChange("accessModel", m.id)}
+                    className={`p-5 rounded-2xl border text-start transition-all cursor-pointer ${
+                      formData.accessModel === m.id
+                        ? "border-[#BC9368] bg-[#BC9368]/10 text-[#FFFFFF]"
+                        : "border-[#5A5759]/40 bg-[#1B1B1B] text-[#D4D0CD] hover:border-[#5A5759]"
+                    }`}
+                  >
+                    <div className="font-bold text-sm text-[#BC9368] mb-1">{m.ar}</div>
+                    <div className="text-xs text-[#D4D0CD] leading-relaxed">{locale === "ar" ? m.descAr : m.descEn}</div>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Step 3: Event Information */}
+            {currentStep === 3 && (
+              <div className="space-y-4">
+                <Input
+                  label={locale === "ar" ? "اسم المناسبة *" : "Event Name *"}
+                  value={formData.name}
+                  onChange={(e) => handleFieldChange("name", e.target.value)}
+                  placeholder="مثال: حفل زفاف فهد ونورة"
+                />
+
+                <Input
+                  label={locale === "ar" ? "وصف مختصر" : "Short Description"}
+                  value={formData.shortDescription}
+                  onChange={(e) => handleFieldChange("shortDescription", e.target.value)}
+                  placeholder="عبارة ترحيبية تظهر في بطاقة الدعوة"
+                />
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Input
+                    label={locale === "ar" ? "تاريخ البداية *" : "Start Date *"}
+                    type="date"
+                    value={formData.startDate}
+                    onChange={(e) => handleFieldChange("startDate", e.target.value)}
+                  />
+                  <Input
+                    label={locale === "ar" ? "وقت البداية" : "Start Time"}
+                    type="time"
+                    value={formData.startTime}
+                    onChange={(e) => handleFieldChange("startTime", e.target.value)}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Input
+                    label={locale === "ar" ? "اسم القاعة / المكان" : "Venue Name"}
+                    value={formData.venueName}
+                    onChange={(e) => handleFieldChange("venueName", e.target.value)}
+                    placeholder="قاعة الفخامة الكبرى"
+                  />
+                  <Input
+                    label={locale === "ar" ? "العنوان أو المدينة" : "Address / City"}
+                    value={formData.address}
+                    onChange={(e) => handleFieldChange("address", e.target.value)}
+                    placeholder="الرياض، طريق التخصصي"
+                  />
+                </div>
+
+                <Input
+                  label={locale === "ar" ? "تعليمات خاصة للحضور" : "Guest Instructions"}
+                  value={formData.instructions}
+                  onChange={(e) => handleFieldChange("instructions", e.target.value)}
+                  placeholder="مثال: نعتذر عن قبول التصوير / يرجى إبراز رمز الدخول عند البوابة"
+                />
+              </div>
+            )}
+
+            {/* Step 4: Schedule */}
+            {currentStep === 4 && (
+              <div className="space-y-4 text-start">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-semibold text-[#FFFFFF]">
+                    {locale === "ar" ? "فقرات البرنامج والجدول الزمني" : "Timeline Schedule Items"}
+                  </h3>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      const newSchedules = [
+                        ...formData.schedules,
+                        { id: Date.now().toString(), title: "فقرة جديدة", time: "09:00 م", description: "" },
+                      ];
+                      handleFieldChange("schedules", newSchedules);
+                    }}
+                  >
+                    <Plus className="w-3.5 h-3.5 me-1" />
+                    {locale === "ar" ? "إضافة فقرة" : "Add Milestone"}
+                  </Button>
+                </div>
+
+                <div className="space-y-3">
+                  {formData.schedules.map((item, idx) => (
+                    <div key={item.id} className="p-4 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/40 flex gap-4 items-start">
+                      <div className="w-8 h-8 rounded-full bg-[#252322] border border-[#BC9368]/30 flex items-center justify-center text-xs font-bold text-[#BC9368]">
+                        {idx + 1}
+                      </div>
+                      <div className="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <Input
+                          label={locale === "ar" ? "الوقت" : "Time"}
+                          value={item.time || ""}
+                          onChange={(e) => {
+                            const updated = [...formData.schedules];
+                            updated[idx]!.time = e.target.value;
+                            handleFieldChange("schedules", updated);
+                          }}
+                        />
+                        <div className="sm:col-span-2">
+                          <Input
+                            label={locale === "ar" ? "عنوان الفقرة" : "Title"}
+                            value={item.title}
+                            onChange={(e) => {
+                              const updated = [...formData.schedules];
+                              updated[idx]!.title = e.target.value;
+                              handleFieldChange("schedules", updated);
+                            }}
+                          />
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => {
+                          const updated = formData.schedules.filter((_, i) => i !== idx);
+                          handleFieldChange("schedules", updated);
+                        }}
+                        className="mt-6 text-[#5A5759] hover:text-red-400 p-1 cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Step 5: Brand & Identity */}
+            {currentStep === 5 && (
+              <div className="space-y-6 text-start">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <label className="text-xs font-medium text-[#D4D0CD]">
+                      {locale === "ar" ? "اللون الأساسي (Primary Accent)" : "Primary Gold Accent"}
+                    </label>
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="color"
+                        value={formData.primaryColor}
+                        onChange={(e) => handleFieldChange("primaryColor", e.target.value)}
+                        className="w-12 h-10 rounded-lg cursor-pointer bg-transparent border border-[#5A5759]"
+                      />
+                      <span className="font-mono text-sm text-[#BC9368]">{formData.primaryColor}</span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-xs font-medium text-[#D4D0CD]">
+                      {locale === "ar" ? "لون البطاقات والأسطح" : "Surface Container Color"}
+                    </label>
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="color"
+                        value={formData.secondaryColor}
+                        onChange={(e) => handleFieldChange("secondaryColor", e.target.value)}
+                        className="w-12 h-10 rounded-lg cursor-pointer bg-transparent border border-[#5A5759]"
+                      />
+                      <span className="font-mono text-sm text-[#D4D0CD]">{formData.secondaryColor}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/40">
+                  <span className="text-xs font-medium text-[#D5B490] block mb-1">
+                    {locale === "ar" ? "خط العرض والطباعة المعتمد" : "Typography Direction"}
+                  </span>
+                  <p className="text-sm text-[#FFFFFF] font-medium">IBM Plex Sans Arabic & Inter</p>
+                  <p className="text-xs text-[#5A5759] mt-1">
+                    {locale === "ar" ? "يدعم الخطوط الفاخرة للواجهات العربية والإنجليزية" : "Engineered for Dark Luxury hierarchy"}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Step 6: Access Setup */}
+            {currentStep === 6 && (
+              <div className="space-y-4 text-start">
+                <div className="p-4 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/40 flex items-center justify-between">
+                  <div>
+                    <div className="font-semibold text-sm text-[#FFFFFF]">
+                      {locale === "ar" ? "نظام إدارة الضيوف والدعوات الخاصة" : "Guest Management & VIP Links"}
+                    </div>
+                    <div className="text-xs text-[#D4D0CD]">
+                      {locale === "ar" ? "تفعيل استيراد القوائم وتتبع الموافقات والمرافقين" : "Enable guestlist imports and RSVP tracking"}
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={formData.guestModeEnabled}
+                    onChange={(e) => handleFieldChange("guestModeEnabled", e.target.checked)}
+                    className="w-5 h-5 accent-[#BC9368] cursor-pointer"
+                  />
+                </div>
+
+                <div className="p-4 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/40 flex items-center justify-between">
+                  <div>
+                    <div className="font-semibold text-sm text-[#FFFFFF]">
+                      {locale === "ar" ? "بوابة التسجيل المجاني" : "Free Registration Portal"}
+                    </div>
+                    <div className="text-xs text-[#D4D0CD]">
+                      {locale === "ar" ? "إصدار بطاقات الحضور الفورية عبر النموذج العام" : "Issue free attendee badges via public form"}
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={formData.registrationEnabled}
+                    onChange={(e) => handleFieldChange("registrationEnabled", e.target.checked)}
+                    className="w-5 h-5 accent-[#BC9368] cursor-pointer"
+                  />
+                </div>
+
+                <div className="p-4 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/40 flex items-center justify-between">
+                  <div>
+                    <div className="font-semibold text-sm text-[#FFFFFF]">
+                      {locale === "ar" ? "فئات التذاكر المدفوعة" : "Paid Ticket Tiering"}
+                    </div>
+                    <div className="text-xs text-[#D4D0CD]">
+                      {locale === "ar" ? "حجز السعة وبوابات الدفع الإلكتروني" : "Inventory locks and checkout integration"}
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={formData.ticketingEnabled}
+                    onChange={(e) => handleFieldChange("ticketingEnabled", e.target.checked)}
+                    className="w-5 h-5 accent-[#BC9368] cursor-pointer"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Step 7: Review & Publish */}
+            {currentStep === 7 && (
+              <div className="space-y-4 text-start">
+                <div className="p-5 rounded-2xl bg-[#1B1B1B] border border-[#BC9368]/40 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-lg font-bold text-[#FFFFFF]">{formData.name}</h3>
+                    <Badge variant="gold">{formData.eventType}</Badge>
+                  </div>
+                  <p className="text-xs text-[#D4D0CD]">{formData.shortDescription}</p>
+
+                  <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-[#5A5759]/30">
+                    <div>
+                      <span className="text-[#5A5759]">{locale === "ar" ? "الموعد: " : "Date: "}</span>
+                      <span className="text-[#FFFFFF]">{formData.startDate}</span>
+                    </div>
+                    <div>
+                      <span className="text-[#5A5759]">{locale === "ar" ? "القاعة: " : "Venue: "}</span>
+                      <span className="text-[#FFFFFF]">{formData.venueName}</span>
+                    </div>
+                    <div>
+                      <span className="text-[#5A5759]">{locale === "ar" ? "نموذج الدخول: " : "Model: "}</span>
+                      <span className="text-[#BC9368]">{formData.accessModel}</span>
+                    </div>
+                    <div>
+                      <span className="text-[#5A5759]">{locale === "ar" ? "فقرات البرنامج: " : "Milestones: "}</span>
+                      <span className="text-[#FFFFFF]">{formData.schedules.length} فقرات</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-xl bg-[#252322] border border-[#5A5759]/30 text-xs text-[#D4D0CD]">
+                  {locale === "ar"
+                    ? "عند النقر على 'اعتماد ونشر المناسبة'، سيتم تفعيل الروابط الرسمية وتوثيق العملية في سجل التدقيق (AuditLog)."
+                    : "Publishing commits the event to PostgreSQL and records an immutable audit log entry."}
+                </div>
+              </div>
+            )}
+          </CardContent>
+
+          <CardFooter className="flex items-center justify-between">
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={currentStep === 1}
+              onClick={() => {
+                saveDraft(false);
+                setCurrentStep((prev) => Math.max(1, prev - 1));
+              }}
+            >
+              <BackArrowIcon className="w-4 h-4 me-1.5" />
+              {locale === "ar" ? "السابق" : "Previous"}
+            </Button>
+
+            <div className="flex items-center gap-3">
+              <Button variant="ghost" size="sm" onClick={() => saveDraft(true)} isLoading={isSaving}>
+                {locale === "ar" ? "حفظ المسودة الآن" : "Save Draft"}
+              </Button>
+
+              {currentStep < 7 ? (
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    saveDraft(false);
+                    setCurrentStep((prev) => Math.min(7, prev + 1));
+                  }}
+                >
+                  {locale === "ar" ? "التالي" : "Next"}
+                  <ArrowIcon className="w-4 h-4 ms-1.5" />
+                </Button>
+              ) : (
+                <Button size="sm" onClick={handlePublish} isLoading={isSaving}>
+                  {locale === "ar" ? "اعتماد ونشر المناسبة" : "Publish Event"}
+                </Button>
+              )}
+            </div>
+          </CardFooter>
+        </Card>
+      </main>
+    </div>
+  );
+}
+
+export default function CreateEventWizardPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#1B1B1B] text-[#FFFFFF] flex items-center justify-center">
+          <Sparkles className="w-8 h-8 text-[#BC9368] animate-spin" />
+        </div>
+      }
+    >
+      <WizardContent />
+    </Suspense>
+  );
+}

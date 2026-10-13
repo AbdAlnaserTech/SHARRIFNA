@@ -1,0 +1,619 @@
+"use client";
+
+import React, { useState, useEffect, use } from "react";
+import Link from "next/link";
+import { useDirection } from "@/providers/DirectionProvider";
+import { InvitationRenderer } from "@/components/InvitationRenderer";
+import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent, Badge } from "@sharrifna/ui";
+import {
+  Calendar,
+  Clock,
+  MapPin,
+  CheckCircle,
+  Ticket,
+  UserCheck,
+  Globe,
+  ArrowRight,
+  ArrowLeft,
+  Sparkles,
+  AlertCircle,
+  Shield,
+} from "lucide-react";
+import { BrandLogo } from "@/components/brand/BrandLogo";
+
+interface PublicEventPageProps {
+  params: Promise<{ slug: string }>;
+}
+
+export default function PublicEventPage({ params }: PublicEventPageProps) {
+  const { slug } = use(params);
+  const { locale, setLocale, direction } = useDirection();
+  const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
+
+  const [event, setEvent] = useState<any>(null);
+  const [ticketTypes, setTicketTypes] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Free Registration State
+  const [showRegModal, setShowRegModal] = useState(false);
+  const [regForm, setRegForm] = useState({ name: "", email: "", mobile: "" });
+  const [isSubmittingReg, setIsSubmittingReg] = useState(false);
+  const [regSuccess, setRegSuccess] = useState<any>(null);
+
+  // Paid Ticket Selection & Checkout State
+  const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
+  const [selectedQuantity, setSelectedQuantity] = useState<number>(1);
+  const [showCheckoutModal, setShowCheckoutModal] = useState(false);
+  const [checkoutBuyer, setCheckoutBuyer] = useState({ name: "", email: "", mobile: "" });
+  const [isCreatingOrder, setIsCreatingOrder] = useState(false);
+  const [createdOrder, setCreatedOrder] = useState<any>(null);
+
+  // Payment Execution State
+  const [isPaying, setIsPaying] = useState(false);
+  const [paymentSuccessOrder, setPaymentSuccessOrder] = useState<any>(null);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function loadEventData() {
+      setIsLoading(true);
+      try {
+        const res = await fetch(`/api/v1/public/events/${slug}`);
+        if (!res.ok) {
+          setError("Event not found or not published");
+          return;
+        }
+        const json = await res.json();
+        setEvent(json.data);
+
+        // If event sells tickets or mixed, load tickets
+        if (json.data.accessModel === "PAID_TICKETS" || json.data.accessModel === "MIXED") {
+          const tRes = await fetch(`/api/v1/public/events/${slug}/tickets`);
+          if (tRes.ok) {
+            const tJson = await tRes.json();
+            setTicketTypes(tJson.data || []);
+            if (tJson.data?.length > 0) {
+              setSelectedTicketId(tJson.data[0].id);
+            }
+          }
+        }
+      } catch (err: any) {
+        setError(err.message || "Failed to load event");
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    loadEventData();
+  }, [slug]);
+
+  // Handle Free Registration
+  const handleRegisterSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!regForm.name.trim()) return;
+
+    setIsSubmittingReg(true);
+    try {
+      const res = await fetch(`/api/v1/public/events/${slug}/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(regForm),
+      });
+
+      const json = await res.json();
+      if (res.ok) {
+        setRegSuccess(json.data);
+      } else {
+        alert(json.error?.message || "Registration failed");
+      }
+    } catch (err: any) {
+      alert(err.message || "Network error");
+    } finally {
+      setIsSubmittingReg(false);
+    }
+  };
+
+  // Handle Checkout Order Creation (Server Authoritative)
+  const handleCreateOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedTicketId || !checkoutBuyer.name.trim() || !checkoutBuyer.email.trim()) return;
+
+    setIsCreatingOrder(true);
+    try {
+      const res = await fetch(`/api/v1/public/events/${slug}/orders`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          buyerName: checkoutBuyer.name.trim(),
+          buyerEmail: checkoutBuyer.email.trim(),
+          buyerMobile: checkoutBuyer.mobile?.trim() || undefined,
+          items: [{ ticketTypeId: selectedTicketId, quantity: selectedQuantity }],
+        }),
+      });
+
+      const json = await res.json();
+      if (res.ok) {
+        setCreatedOrder(json.data);
+      } else {
+        alert(json.error?.message || "Order reservation failed");
+      }
+    } catch (err: any) {
+      alert(err.message || "Network error");
+    } finally {
+      setIsCreatingOrder(false);
+    }
+  };
+
+  // Handle Mock Payment Execution
+  const handlePayOrder = async (simulateFailure = false) => {
+    if (!createdOrder) return;
+    setIsPaying(true);
+    setPaymentError(null);
+
+    try {
+      const res = await fetch(`/api/v1/orders/${createdOrder.publicReference}/payment`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ simulateFailure }),
+      });
+
+      const json = await res.json();
+      if (res.ok) {
+        setPaymentSuccessOrder(json.data);
+      } else {
+        setPaymentError(json.error?.message || "Payment declined");
+      }
+    } catch (err: any) {
+      setPaymentError(err.message || "Payment network error");
+    } finally {
+      setIsPaying(false);
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-[#1B1B1B] text-[#FFFFFF] flex items-center justify-center">
+        <div className="text-center space-y-3">
+          <Sparkles className="w-8 h-8 text-[#BC9368] animate-spin mx-auto" />
+          <p className="text-xs text-[#D4D0CD]">
+            {locale === "ar" ? "جارٍ جلب تفاصيل الفعالية..." : "Loading Event Details..."}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !event) {
+    return (
+      <div className="min-h-screen bg-[#1B1B1B] text-[#FFFFFF] flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-[#252322] border border-[#FF3B30]/40 rounded-2xl p-6 text-center space-y-4">
+          <AlertCircle className="w-12 h-12 text-[#FF3B30] mx-auto" />
+          <h2 className="text-lg font-bold text-[#FFFFFF]">
+            {locale === "ar" ? "الفعالية غير متاحة" : "Event Unavailable"}
+          </h2>
+          <p className="text-xs text-[#D4D0CD] leading-relaxed">
+            {error || (locale === "ar" ? "هذه الفعالية غير منشورة أو غير متاحة للعامة." : "Event is not published.")}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const brandColor = event.brand?.primaryColor || "#BC9368";
+  const selectedTicket = ticketTypes.find((t) => t.id === selectedTicketId);
+
+  return (
+    <div className="min-h-screen bg-[#1B1B1B] text-[#FFFFFF] flex flex-col selection:bg-[#BC9368]/30">
+      {/* Top Navbar */}
+      <header className="w-full border-b border-[#5A5759]/30 bg-[#0C0A0A]/90 backdrop-blur-md sticky top-0 z-40">
+        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <BrandLogo variant="horizontal" width={140} height={36} />
+          </div>
+
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setLocale(locale === "ar" ? "en" : "ar")}
+              className="flex items-center gap-1 text-xs text-[#D4D0CD] bg-[#252322] border border-[#5A5759]/40 px-2.5 py-1 rounded-lg"
+            >
+              <Globe className="w-3.5 h-3.5 text-[#BC9368]" />
+              <span>{locale === "ar" ? "English" : "العربية"}</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Hero & Public Info */}
+      <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-8 space-y-8 text-start">
+        {/* Interactive Invitation View if Published */}
+        {event.invitation ? (
+          <div className="rounded-3xl overflow-hidden border border-[#BC9368]/40 shadow-2xl">
+            <InvitationRenderer
+              event={event}
+              brand={event.brand}
+              invitation={event.invitation}
+              onRegisterClick={() => setShowRegModal(true)}
+              onBuyTicketsClick={() => {
+                if (ticketTypes.length > 0) {
+                  setSelectedTicketId(ticketTypes[0].id);
+                  setShowCheckoutModal(true);
+                }
+              }}
+            />
+          </div>
+        ) : null}
+
+        {/* Event Header Banner Card */}
+        <div className="p-8 sm:p-10 rounded-3xl bg-[#252322] border border-[#BC9368]/40 shadow-xl space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="neutral">{event.eventType}</Badge>
+            <span className="text-xs font-mono text-[#BC9368]">{event.accessModel}</span>
+          </div>
+
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#FFFFFF] tracking-tight">{event.name}</h1>
+          {event.shortDescription && <p className="text-sm text-[#D4D0CD]">{event.shortDescription}</p>}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[#5A5759]/30 text-xs">
+            <div className="flex items-start gap-2.5">
+              <Calendar className="w-4 h-4 text-[#BC9368] shrink-0 mt-0.5" />
+              <div>
+                <span className="text-[#5A5759] block">{locale === "ar" ? "التاريخ والوقت" : "Date & Time"}</span>
+                <span className="font-semibold text-[#FFFFFF]">
+                  {event.startDateTime ? new Date(event.startDateTime).toLocaleString() : "لم يحدد"}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-2.5">
+              <MapPin className="w-4 h-4 text-[#BC9368] shrink-0 mt-0.5" />
+              <div>
+                <span className="text-[#5A5759] block">{locale === "ar" ? "الموقع والقاعة" : "Venue Location"}</span>
+                <span className="font-semibold text-[#FFFFFF]">{event.venueName || "لم يحدد"}</span>
+                {event.address && <p className="text-[11px] text-[#D4D0CD]">{event.address}</p>}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Access CTA Bar depending on Access Model */}
+        <div className="p-6 rounded-2xl bg-[#0C0A0A] border border-[#5A5759]/40 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div>
+            <h3 className="text-base font-bold text-[#FFFFFF]">
+              {event.accessModel === "FREE_REGISTRATION"
+                ? locale === "ar"
+                  ? "التسجيل مجاني ومتاح الآن"
+                  : "Free Registration Open"
+                : event.accessModel === "PAID_TICKETS"
+                ? locale === "ar"
+                  ? "حجز وشراء التذاكر"
+                  : "Tickets Available"
+                : event.accessModel === "PRIVATE_INVITATION"
+                ? locale === "ar"
+                  ? "هذه الفعالية بالدعوات الخاصة فقط"
+                  : "Private by Invitation Only"
+                : locale === "ar"
+                ? "خيارات الدخول والتسجيل"
+                : "Registration & Tickets"}
+            </h3>
+            <p className="text-xs text-[#D4D0CD] mt-0.5">
+              {event.accessModel === "PRIVATE_INVITATION"
+                ? locale === "ar"
+                  ? "الدخول مقتصر على حاملي الروابط المخصصة الصادرة من المنظم."
+                  : "Admission restricted to guests with verified invitation links."
+                : locale === "ar"
+                ? "احجز مقعدك الآن واستلم بطاقتك الرقمية فوراً."
+                : "Reserve your spot and receive your pass instantly."}
+            </p>
+          </div>
+
+          <div>
+            {event.accessModel === "FREE_REGISTRATION" && (
+              <Button variant="primary" onClick={() => setShowRegModal(true)} className="px-6 py-2.5 text-xs font-bold">
+                <UserCheck className="w-4 h-4 me-1.5" />
+                {locale === "ar" ? "سجّل مجاناً الآن" : "Register Now"}
+              </Button>
+            )}
+
+            {(event.accessModel === "PAID_TICKETS" || event.accessModel === "MIXED") && (
+              <Button
+                variant="primary"
+                onClick={() => setShowCheckoutModal(true)}
+                className="px-6 py-2.5 text-xs font-bold"
+              >
+                <Ticket className="w-4 h-4 me-1.5" />
+                {locale === "ar" ? "شراء التذاكر" : "Get Tickets"}
+              </Button>
+            )}
+
+            {event.accessModel === "PRIVATE_INVITATION" && (
+              <Badge variant="neutral">{locale === "ar" ? "دعوات خاصة فقط" : "Invitation Only"}</Badge>
+            )}
+          </div>
+        </div>
+
+        {/* Event Schedule Timeline */}
+        {event.schedules && event.schedules.length > 0 && (
+          <Card className="text-start">
+            <CardHeader>
+              <CardTitle className="text-base flex items-center gap-2">
+                <Clock className="w-4 h-4 text-[#BC9368]" />
+                <span>{locale === "ar" ? "برنامج الفعالية" : "Event Schedule"}</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="divide-y divide-[#5A5759]/20 text-xs">
+              {event.schedules.map((s: any, idx: number) => (
+                <div key={s.id || idx} className="py-3 flex justify-between items-start">
+                  <div>
+                    <h4 className="font-semibold text-[#FFFFFF]">{s.title}</h4>
+                    {s.description && <p className="text-[#D4D0CD] text-[11px] mt-0.5">{s.description}</p>}
+                  </div>
+                  <span className="font-mono text-[#BC9368]">{s.time}</span>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        )}
+      </main>
+
+      {/* MODAL 1: Free Registration Wizard */}
+      {showRegModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+          <div className="bg-[#252322] border border-[#BC9368]/40 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+            {regSuccess ? (
+              <div className="py-6 text-center space-y-4 text-xs">
+                <CheckCircle className="w-12 h-12 text-[#34C759] mx-auto" />
+                <h3 className="text-base font-bold text-[#FFFFFF]">
+                  {locale === "ar" ? "تم تأكيد تسجيلك بنجاح!" : "Registration Confirmed!"}
+                </h3>
+                <div className="p-4 rounded-xl bg-[#1B1B1B] border border-[#BC9368]/30 space-y-1">
+                  <span className="text-[#5A5759] text-[10px] block">
+                    {locale === "ar" ? "رقم التصريح الرقمي (Digital Pass):" : "Digital Pass Reference:"}
+                  </span>
+                  <span className="font-mono text-sm font-bold text-[#BC9368]">{regSuccess.publicReference}</span>
+                </div>
+                <p className="text-[#D4D0CD]">
+                  {locale === "ar" ? "أهلاً بك، تم إدراج اسمك في قائمة حضور الفعالية." : "You have been added to the attendee list."}
+                </p>
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    setShowRegModal(false);
+                    setRegSuccess(null);
+                  }}
+                >
+                  {locale === "ar" ? "تم وإغلاق" : "Done"}
+                </Button>
+              </div>
+            ) : (
+              <div>
+                <h3 className="text-base font-bold text-[#FFFFFF] mb-3">
+                  {locale === "ar" ? "التسجيل في الفعالية" : "Register for Event"}
+                </h3>
+                <form onSubmit={handleRegisterSubmit} className="space-y-3 text-xs text-start">
+                  <div>
+                    <label className="block text-[#D4D0CD] mb-1">{locale === "ar" ? "الاسم الكريم *" : "Name *"}</label>
+                    <input
+                      type="text"
+                      required
+                      value={regForm.name}
+                      onChange={(e) => setRegForm({ ...regForm, name: e.target.value })}
+                      placeholder="خالد السعيد"
+                      className="w-full bg-[#1B1B1B] border border-[#5A5759]/40 rounded-lg p-2.5 text-[#FFFFFF] focus:outline-none focus:border-[#BC9368]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[#D4D0CD] mb-1">{locale === "ar" ? "البريد الإلكتروني *" : "Email *"}</label>
+                    <input
+                      type="email"
+                      required
+                      value={regForm.email}
+                      onChange={(e) => setRegForm({ ...regForm, email: e.target.value })}
+                      placeholder="khaled@example.com"
+                      className="w-full bg-[#1B1B1B] border border-[#5A5759]/40 rounded-lg p-2.5 text-[#FFFFFF] focus:outline-none focus:border-[#BC9368]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[#D4D0CD] mb-1">{locale === "ar" ? "رقم الجوال" : "Mobile"}</label>
+                    <input
+                      type="tel"
+                      value={regForm.mobile}
+                      onChange={(e) => setRegForm({ ...regForm, mobile: e.target.value })}
+                      placeholder="+966500000000"
+                      className="w-full bg-[#1B1B1B] border border-[#5A5759]/40 rounded-lg p-2.5 text-[#FFFFFF] focus:outline-none focus:border-[#BC9368]"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#5A5759]/30">
+                    <Button type="button" variant="secondary" onClick={() => setShowRegModal(false)}>
+                      {locale === "ar" ? "إلغاء" : "Cancel"}
+                    </Button>
+                    <Button type="submit" variant="primary" disabled={isSubmittingReg}>
+                      {isSubmittingReg ? (locale === "ar" ? "جارٍ التسجيل..." : "Submitting...") : locale === "ar" ? "تأكيد التسجيل" : "Register"}
+                    </Button>
+                  </div>
+                </form>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 2: Paid Tickets Checkout & Mock Payment */}
+      {showCheckoutModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+          <div className="bg-[#252322] border border-[#BC9368]/40 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
+            {paymentSuccessOrder ? (
+              <div className="py-6 text-center space-y-4 text-xs">
+                <CheckCircle className="w-12 h-12 text-[#34C759] mx-auto" />
+                <h3 className="text-base font-bold text-[#FFFFFF]">
+                  {locale === "ar" ? "تم تأكيد الدفع وإصدار التذاكر!" : "Payment Confirmed & E-Tickets Issued!"}
+                </h3>
+                <div className="p-4 rounded-xl bg-[#1B1B1B] border border-[#BC9368]/30 space-y-2">
+                  <div className="flex justify-between">
+                    <span className="text-[#5A5759]">{locale === "ar" ? "رقم الطلب:" : "Order Reference:"}</span>
+                    <span className="font-mono text-[#BC9368] font-bold">{paymentSuccessOrder.publicReference}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[#5A5759]">{locale === "ar" ? "عدد التذاكر الصادرة:" : "Tickets Issued:"}</span>
+                    <span className="text-[#FFFFFF] font-bold">{paymentSuccessOrder.tickets?.length || 1}</span>
+                  </div>
+                </div>
+
+                {paymentSuccessOrder.tickets?.map((t: any, idx: number) => (
+                  <div key={idx} className="p-3 rounded-lg bg-[#0C0A0A] border border-[#5A5759]/30 flex justify-between items-center text-start">
+                    <div>
+                      <span className="font-semibold text-[#FFFFFF] block">{t.holderName}</span>
+                      <span className="font-mono text-[10px] text-[#BC9368]">{t.publicReference}</span>
+                    </div>
+                    <Link href={`/tickets/${t.publicReference}`}>
+                      <Button variant="outline" size="sm" className="text-[11px] py-1 px-2.5 h-auto">
+                        {locale === "ar" ? "عرض التذكرة" : "View E-Ticket"}
+                      </Button>
+                    </Link>
+                  </div>
+                ))}
+
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    setShowCheckoutModal(false);
+                    setCreatedOrder(null);
+                    setPaymentSuccessOrder(null);
+                  }}
+                >
+                  {locale === "ar" ? "إغلاق" : "Close"}
+                </Button>
+              </div>
+            ) : createdOrder ? (
+              <div className="space-y-4 text-xs text-start">
+                <h3 className="text-base font-bold text-[#FFFFFF]">
+                  {locale === "ar" ? "سداد قيمة الطلب (Checkout Summary)" : "Complete Order Payment"}
+                </h3>
+
+                <div className="p-4 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/30 space-y-2">
+                  <div className="flex justify-between text-[#D4D0CD]">
+                    <span>{locale === "ar" ? "التذكرة:" : "Ticket:"}</span>
+                    <span className="font-semibold text-[#FFFFFF]">{createdOrder.items?.[0]?.ticketNameSnapshot}</span>
+                  </div>
+                  <div className="flex justify-between text-[#D4D0CD]">
+                    <span>{locale === "ar" ? "الكمية:" : "Quantity:"}</span>
+                    <span className="font-semibold text-[#FFFFFF]">{createdOrder.items?.[0]?.quantity}</span>
+                  </div>
+                  <div className="flex justify-between text-[#D4D0CD]">
+                    <span>{locale === "ar" ? "المجموع الفرعي:" : "Subtotal:"}</span>
+                    <span>{(createdOrder.subtotalMinor / 100).toFixed(2)} {createdOrder.currency}</span>
+                  </div>
+                  <div className="flex justify-between text-[#D4D0CD]">
+                    <span>{locale === "ar" ? "رسوم خدمة شَرِّفنا (5%):" : "Service Fee (5%):"}</span>
+                    <span>{(createdOrder.platformFeeMinor / 100).toFixed(2)} {createdOrder.currency}</span>
+                  </div>
+                  <div className="flex justify-between text-sm font-bold text-[#BC9368] pt-2 border-t border-[#5A5759]/30">
+                    <span>{locale === "ar" ? "الإجمالي النهائي:" : "Total Amount:"}</span>
+                    <span>{(createdOrder.totalMinor / 100).toFixed(2)} {createdOrder.currency}</span>
+                  </div>
+                </div>
+
+                {paymentError && (
+                  <div className="p-3 rounded-lg bg-[#FF3B30]/15 border border-[#FF3B30] text-[#FF3B30]">
+                    {paymentError}
+                  </div>
+                )}
+
+                <div className="space-y-2 pt-2">
+                  <Button
+                    variant="primary"
+                    disabled={isPaying}
+                    onClick={() => handlePayOrder(false)}
+                    className="w-full py-3 font-bold"
+                  >
+                    {isPaying ? (locale === "ar" ? "جارٍ تأكيد الدفع والتحقق..." : "Processing...") : locale === "ar" ? "سداد ناجح (Mock Payment Success)" : "Pay Now (Mock Success)"}
+                  </Button>
+
+                  <Button
+                    variant="secondary"
+                    disabled={isPaying}
+                    onClick={() => handlePayOrder(true)}
+                    className="w-full text-xs text-[#FF3B30] border-[#FF3B30]/30 hover:border-[#FF3B30]"
+                  >
+                    {locale === "ar" ? "محاكاة فشل الدفع (Simulate Card Failure)" : "Simulate Payment Failure"}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4 text-xs text-start">
+                <h3 className="text-base font-bold text-[#FFFFFF]">
+                  {locale === "ar" ? "اختيار التذاكر والحجز" : "Select Tickets & Checkout"}
+                </h3>
+
+                <form onSubmit={handleCreateOrder} className="space-y-3">
+                  <div>
+                    <label className="block text-[#D4D0CD] mb-1">{locale === "ar" ? "فئة التذكرة *" : "Ticket Tier *"}</label>
+                    <select
+                      value={selectedTicketId || ""}
+                      onChange={(e) => setSelectedTicketId(e.target.value)}
+                      className="w-full bg-[#1B1B1B] border border-[#5A5759]/40 rounded-lg p-2.5 text-[#FFFFFF] focus:outline-none focus:border-[#BC9368]"
+                    >
+                      {ticketTypes.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name} — {(t.priceMinor / 100).toFixed(2)} {t.currency}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[#D4D0CD] mb-1">{locale === "ar" ? "العدد المطلوب *" : "Quantity *"}</label>
+                    <input
+                      type="number"
+                      min="1"
+                      max={selectedTicket?.maxPerOrder || 10}
+                      value={selectedQuantity}
+                      onChange={(e) => setSelectedQuantity(Number(e.target.value))}
+                      className="w-full bg-[#1B1B1B] border border-[#5A5759]/40 rounded-lg p-2 text-[#FFFFFF] focus:outline-none focus:border-[#BC9368]"
+                    />
+                  </div>
+
+                  <div className="pt-2 border-t border-[#5A5759]/20 space-y-2">
+                    <div>
+                      <label className="block text-[#D4D0CD] mb-1">{locale === "ar" ? "اسم المشتري *" : "Buyer Name *"}</label>
+                      <input
+                        type="text"
+                        required
+                        value={checkoutBuyer.name}
+                        onChange={(e) => setCheckoutBuyer({ ...checkoutBuyer, name: e.target.value })}
+                        placeholder="فيصل العبداللطيف"
+                        className="w-full bg-[#1B1B1B] border border-[#5A5759]/40 rounded-lg p-2.5 text-[#FFFFFF] focus:outline-none focus:border-[#BC9368]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[#D4D0CD] mb-1">{locale === "ar" ? "البريد الإلكتروني *" : "Buyer Email *"}</label>
+                      <input
+                        type="email"
+                        required
+                        value={checkoutBuyer.email}
+                        onChange={(e) => setCheckoutBuyer({ ...checkoutBuyer, email: e.target.value })}
+                        placeholder="buyer@example.com"
+                        className="w-full bg-[#1B1B1B] border border-[#5A5759]/40 rounded-lg p-2.5 text-[#FFFFFF] focus:outline-none focus:border-[#BC9368]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end gap-2 pt-3 border-t border-[#5A5759]/30">
+                    <Button type="button" variant="secondary" onClick={() => setShowCheckoutModal(false)}>
+                      {locale === "ar" ? "إلغاء" : "Cancel"}
+                    </Button>
+                    <Button type="submit" variant="primary" disabled={isCreatingOrder}>
+                      {isCreatingOrder ? (locale === "ar" ? "جارٍ حجز التذاكر..." : "Reserving...") : locale === "ar" ? "حجز ومتابعة الدفع" : "Reserve & Pay"}
+                    </Button>
+                  </div>
+                </form>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

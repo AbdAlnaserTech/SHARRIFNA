@@ -1,0 +1,48 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-main: #1B1B1B;
+  --bg-header-footer: #0C0A0A;
+  --bg-card: #252322;
+  --bg-card-hover: #2F2C2B;
+  --border-subtle: #5A5759;
+  --gold-primary: #BC9368;
+  --gold-light: #D5B490;
+  --bronze: #977351;
+  --bronze-deep: #77583B;
+  --text-primary: #FFFFFF;
+  --text-secondary: #D4D0CD;
+  --text-warm-beige: #E4D3C4;
+}
+
+body {
+  background-color: var(--bg-main);
+  color: var(--text-primary);
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-arabic, 'IBM Plex Sans Arabic'), system-ui, -apple-system, sans-serif;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Custom scrollbars in Dark Luxury theme */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0C0A0A;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #5A5759;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #BC9368;
+}

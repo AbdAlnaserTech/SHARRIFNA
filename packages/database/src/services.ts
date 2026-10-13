@@ -1,0 +1,6653 @@
+import { prisma } from "./index";
+import {
+  Prisma,
+Role,
+  EventType,
+  AccessModel,
+  EventStatus,
+  RsvpStatus,
+  AccessType,
+  RegistrationStatus,
+  TicketTypeStatus,
+  OrderStatus,
+  PaymentStatus,
+  TicketStatus,
+  CredentialType,
+  CredentialStatus,
+  CheckInStatus,
+  InvitationStatus,
+  AIUsageStatus,
+  MessageChannel,
+  MessageCampaignStatus,
+  MessageRecipientStatus,
+  MessageTemplateCategory,
+  PlatformRole,
+  OrganizationStatus,
+  PlanAudience,
+  BillingModel,
+  SubscriptionStatus,
+  EntitlementValueType,
+} from "@prisma/client";
+import { hashPassword, verifyPassword, generateUniqueSlug, generateSecureToken, hashToken } from "@sharrifna/auth";
+import { DEFAULT_PLANS, ENTITLEMENT_KEYS } from "@sharrifna/shared";
+import crypto from "crypto";
+
+// In-Memory store fallback when PostgreSQL server is offline during development/CI testing
+interface MemoryStore {
+  users: Map<string, any>;
+  organizations: Map<string, any>;
+  organizationMembers: Map<string, any>;
+  events: Map<string, any>;
+  eventSchedules: Map<string, any>;
+  eventBrands: Map<string, any>;
+  guestGroups: Map<string, any>;
+  guests: Map<string, any>;
+  rsvps: Map<string, any>;
+  registrations: Map<string, any>;
+  ticketTypes: Map<string, any>;
+  orders: Map<string, any>;
+  orderItems: Map<string, any>;
+  payments: Map<string, any>;
+  tickets: Map<string, any>;
+  gates: Map<string, any>;
+  admissionCredentials: Map<string, any>;
+  checkIns: Map<string, any>;
+  auditLogs: Map<string, any>;
+  sessions: Map<string, any>;
+  invitationTemplates: Map<string, any>;
+  invitations: Map<string, any>;
+  aiWallets: Map<string, any>;
+  aiUsages: Map<string, any>;
+  messageTemplates: Map<string, any>;
+  messageCampaigns: Map<string, any>;
+  messageRecipients: Map<string, any>;
+  messageDeliveryEvents: Map<string, any>;
+  communicationPreferences: Map<string, any>;
+  plans: Map<string, any>;
+  planEntitlements: Map<string, any>;
+  organizationSubscriptions: Map<string, any>;
+  aiCreditAdjustments: Map<string, any>;
+  platformSettings: Map<string, any>;
+}
+
+export const memoryStore: MemoryStore = {
+  users: new Map(),
+  organizations: new Map(),
+  organizationMembers: new Map(),
+  events: new Map(),
+  eventSchedules: new Map(),
+  eventBrands: new Map(),
+  guestGroups: new Map(),
+  guests: new Map(),
+  rsvps: new Map(),
+  registrations: new Map(),
+  ticketTypes: new Map(),
+  orders: new Map(),
+  orderItems: new Map(),
+  payments: new Map(),
+  tickets: new Map(),
+  gates: new Map(),
+  admissionCredentials: new Map(),
+  checkIns: new Map(),
+  auditLogs: new Map(),
+  sessions: new Map(),
+  invitationTemplates: new Map(),
+  invitations: new Map(),
+  aiWallets: new Map(),
+  aiUsages: new Map(),
+  messageTemplates: new Map(),
+  messageCampaigns: new Map(),
+  messageRecipients: new Map(),
+  messageDeliveryEvents: new Map(),
+  communicationPreferences: new Map(),
+  plans: new Map(),
+  planEntitlements: new Map(),
+  organizationSubscriptions: new Map(),
+  aiCreditAdjustments: new Map(),
+  platformSettings: new Map(),
+};
+
+// Check PostgreSQL connection
+// PRODUCTION ENFORCEMENT: PostgreSQL is the SOLE source of truth in production.
+// In-memory fallback is strictly restricted to development/test environments.
+let isDbConnected: boolean | null = null;
+export async function checkDatabaseConnection(): Promise<boolean> {
+  if (isDbConnected !== null) return isDbConnected;
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    isDbConnected = true;
+    return true;
+  } catch (err: any) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error(
+        `FATAL_DATABASE_ERROR: PostgreSQL connection failed in production. Silent in-memory fallback is strictly forbidden. Details: ${err.message}`
+      );
+    }
+    isDbConnected = false;
+    return false;
+  }
+}
+
+// ==========================================
+// User & Auth Repository
+// ==========================================
+export async function createUser(data: {
+  email: string;
+  fullName: string;
+  password: string;
+  phoneNumber?: string;
+}) {
+  const passwordHash = await hashPassword(data.password);
+  const connected = await checkDatabaseConnection();
+
+  if (connected) {
+    return prisma.user.create({
+      data: {
+        email: data.email.toLowerCase(),
+        fullName: data.fullName,
+        passwordHash,
+        phoneNumber: data.phoneNumber,
+        isVerified: true,
+      },
+    });
+  }
+
+  // Memory fallback
+  const id = `usr_${crypto.randomUUID()}`;
+  const now = new Date();
+  const user = {
+    id,
+    email: data.email.toLowerCase(),
+    fullName: data.fullName,
+    passwordHash,
+    phoneNumber: data.phoneNumber || null,
+    isVerified: true,
+    createdAt: now,
+    updatedAt: now,
+    deletedAt: null,
+  };
+  memoryStore.users.set(id, user);
+  return user;
+}
+
+export async function findUserByEmail(email: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return prisma.user.findUnique({
+      where: { email: email.toLowerCase() },
+      include: {
+        memberships: {
+          include: { organization: true },
+        },
+      },
+    });
+  }
+
+  // Memory fallback
+  for (const user of memoryStore.users.values()) {
+    if (user.email === email.toLowerCase() && !user.deletedAt) {
+      const memberships = Array.from(memoryStore.organizationMembers.values())
+        .filter((m) => m.userId === user.id)
+        .map((m) => ({
+          ...m,
+          organization: memoryStore.organizations.get(m.organizationId),
+        }));
+      return { ...user, memberships };
+    }
+  }
+  return null;
+}
+
+export async function findUserById(id: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return prisma.user.findUnique({
+      where: { id },
+      include: {
+        memberships: {
+          include: { organization: true },
+        },
+      },
+    });
+  }
+
+  const user = memoryStore.users.get(id);
+  if (!user || user.deletedAt) return null;
+  const memberships = Array.from(memoryStore.organizationMembers.values())
+    .filter((m) => m.userId === user.id)
+    .map((m) => ({
+      ...m,
+      organization: memoryStore.organizations.get(m.organizationId),
+    }));
+  return { ...user, memberships };
+}
+
+// ==========================================
+// Organization Repository
+// ==========================================
+export async function createOrganization(data: {
+  name: string;
+  userId: string;
+}) {
+  const slug = generateUniqueSlug(data.name);
+  const connected = await checkDatabaseConnection();
+
+  if (connected) {
+    return prisma.organization.create({
+      data: {
+        name: data.name,
+        slug,
+        aiCreditBalance: 0,
+        planTier: "FREE",
+        members: {
+          create: {
+            userId: data.userId,
+            role: "OWNER",
+          },
+        },
+      },
+      include: {
+        members: true,
+      },
+    });
+  }
+
+  // Memory fallback
+  const id = `org_${crypto.randomUUID()}`;
+  const now = new Date();
+  const org = {
+    id,
+    name: data.name,
+    slug,
+    logoUrl: null,
+    aiCreditBalance: 0,
+    planTier: "FREE",
+    createdAt: now,
+    updatedAt: now,
+    deletedAt: null,
+  };
+  memoryStore.organizations.set(id, org);
+
+  const memberId = `mem_${crypto.randomUUID()}`;
+  const member = {
+    id: memberId,
+    organizationId: id,
+    userId: data.userId,
+    role: "OWNER",
+    createdAt: now,
+    updatedAt: now,
+  };
+  memoryStore.organizationMembers.set(memberId, member);
+
+  return { ...org, members: [member] };
+}
+
+export async function getOrganizationById(id: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return prisma.organization.findUnique({
+      where: { id },
+      include: { members: { include: { user: true } } },
+    });
+  }
+  const org = memoryStore.organizations.get(id);
+  if (!org || org.deletedAt) return null;
+  const members = Array.from(memoryStore.organizationMembers.values())
+    .filter((m) => m.organizationId === id)
+    .map((m) => ({ ...m, user: memoryStore.users.get(m.userId) }));
+  return { ...org, members };
+}
+
+// ==========================================
+// Session Repository
+// ==========================================
+export function createSessionToken(userId: string, organizationId: string, role: string) {
+  const token = `sess_${crypto.randomBytes(32).toString("hex")}`;
+  const session = {
+    token,
+    userId,
+    organizationId,
+    role,
+    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
+  };
+  memoryStore.sessions.set(token, session);
+  return token;
+}
+
+export function getSession(token: string) {
+  const session = memoryStore.sessions.get(token);
+  if (!session || new Date() > session.expiresAt) {
+    if (session) memoryStore.sessions.delete(token);
+    return null;
+  }
+  return session;
+}
+
+export function deleteSession(token: string) {
+  memoryStore.sessions.delete(token);
+}
+
+// ==========================================
+// Event Repository & Validation
+// ==========================================
+export async function createEventDraft(data: {
+  organizationId: string;
+  createdById: string;
+  name?: string;
+  eventType?: EventType;
+  accessModel?: AccessModel;
+  slug?: string;
+  capacity?: number;
+  startDateTime?: Date;
+  endDateTime?: Date;
+  timezone?: string;
+  venueName?: string;
+  address?: string;
+  instructions?: string;
+}) {
+  // Enforce Organization Active Status
+  await verifyOrganizationActive(data.organizationId);
+
+  // Enforce Entitlement: MAX_EVENTS (non-destructive downgrade guard: existing events preserved, new creation blocked if at/over limit)
+  const maxEvents = await getUsageLimit(data.organizationId, ENTITLEMENT_KEYS.MAX_EVENTS);
+  if (maxEvents > 0) {
+    const existingEvents = await getEventsByOrganization(data.organizationId);
+    if (existingEvents.length >= maxEvents) {
+      throw new Error(
+        `ENTITLEMENT_LIMIT_REACHED: Your plan allows a maximum of ${maxEvents} event(s). Please upgrade to create more.`
+      );
+    }
+  }
+
+  const name = data.name || "مناسبة جديدة";
+  const slug = data.slug || generateUniqueSlug(name);
+  const connected = await checkDatabaseConnection();
+
+  if (connected) {
+    return prisma.event.create({
+      data: {
+        organizationId: data.organizationId,
+        createdById: data.createdById,
+        name,
+        slug,
+        eventType: data.eventType || "WEDDING",
+        accessModel: data.accessModel || "PRIVATE_INVITATION",
+        status: "DRAFT",
+        registrationCapacity: data.capacity !== undefined ? data.capacity : null,
+        startDateTime: data.startDateTime || null,
+        endDateTime: data.endDateTime || null,
+        timezone: data.timezone || "Asia/Riyadh",
+        venueName: data.venueName || null,
+        address: data.address || null,
+        instructions: data.instructions || null,
+        version: 1,
+        brand: {
+          create: {
+            primaryColor: "#BC9368",
+            secondaryColor: "#252322",
+            fontPreference: "IBM Plex Sans Arabic",
+          },
+        },
+      },
+      include: {
+        brand: true,
+        schedules: true,
+      },
+    });
+  }
+
+  // Memory fallback
+  const id = `evt_${crypto.randomUUID()}`;
+  const now = new Date();
+  const event = {
+    id,
+    organizationId: data.organizationId,
+    createdById: data.createdById,
+    name,
+    slug,
+    eventType: data.eventType || "WEDDING",
+    accessModel: data.accessModel || "PRIVATE_INVITATION",
+    status: "DRAFT",
+    capacity: data.capacity !== undefined ? data.capacity : null,
+    shortDescription: null,
+    description: null,
+    startDateTime: data.startDateTime || null,
+    endDateTime: data.endDateTime || null,
+    timezone: data.timezone || "Asia/Riyadh",
+    venueName: data.venueName || null,
+    address: data.address || null,
+    locationData: null,
+    instructions: data.instructions || null,
+    coverImage: null,
+    guestModeEnabled: false,
+    registrationEnabled: false,
+    ticketingEnabled: false,
+    version: 1,
+    publishedAt: null,
+    createdAt: now,
+    updatedAt: now,
+    deletedAt: null,
+  };
+  memoryStore.events.set(id, event);
+
+  const brandId = `brd_${crypto.randomUUID()}`;
+  const brand = {
+    id: brandId,
+    eventId: id,
+    logo: null,
+    primaryColor: "#BC9368",
+    secondaryColor: "#252322",
+    fontPreference: "IBM Plex Sans Arabic",
+    coverImage: null,
+    createdAt: now,
+    updatedAt: now,
+  };
+  memoryStore.eventBrands.set(brandId, brand);
+
+  logAudit({
+    organizationId: data.organizationId,
+    userId: data.createdById,
+    eventId: id,
+    action: "EVENT_CREATED",
+    entityType: "EVENT",
+    entityId: id,
+  });
+
+  return { ...event, brand, schedules: [] };
+}
+
+export async function getEventsByOrganization(organizationId: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return prisma.event.findMany({
+      where: { organizationId, deletedAt: null },
+      orderBy: { createdAt: "desc" },
+      include: { brand: true, schedules: true },
+    });
+  }
+
+  return Array.from(memoryStore.events.values())
+    .filter((e) => e.organizationId === organizationId && !e.deletedAt)
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+    .map((e) => ({
+      ...e,
+      brand: Array.from(memoryStore.eventBrands.values()).find((b) => b.eventId === e.id) || null,
+      schedules: Array.from(memoryStore.eventSchedules.values()).filter((s) => s.eventId === e.id),
+    }));
+}
+
+export async function getEventById(id: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return prisma.event.findUnique({
+      where: { id },
+      include: { brand: true, schedules: { orderBy: { sortOrder: "asc" } } },
+    });
+  }
+
+  const event = memoryStore.events.get(id);
+  if (!event || event.deletedAt) return null;
+  const brand = Array.from(memoryStore.eventBrands.values()).find((b) => b.eventId === id) || null;
+  const schedules = Array.from(memoryStore.eventSchedules.values())
+    .filter((s) => s.eventId === id)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+  return { ...event, brand, schedules };
+}
+
+export async function updateEventDraft(
+  id: string,
+  data: Partial<{
+    name: string;
+    eventType: EventType;
+    accessModel: AccessModel;
+    shortDescription: string;
+    description: string;
+    startDateTime: Date;
+    endDateTime: Date;
+    timezone: string;
+    venueName: string;
+    address: string;
+    instructions: string;
+    coverImage: string;
+    guestModeEnabled: boolean;
+    registrationEnabled: boolean;
+    ticketingEnabled: boolean;
+    brand: Partial<{
+      primaryColor: string;
+      secondaryColor: string;
+      fontPreference: string;
+      logo: string;
+    }>;
+    schedules: Array<{
+      id?: string;
+      title: string;
+      time?: string;
+      description?: string;
+      sortOrder?: number;
+    }>;
+    clientVersion?: number;
+  }>
+) {
+  const existing = await getEventById(id);
+  if (!existing) throw new Error("Event not found");
+
+  // Conflict / version check
+  if (data.clientVersion !== undefined && data.clientVersion < existing.version) {
+    throw new Error("VERSION_CONFLICT: Newer draft data exists on server");
+  }
+
+  const connected = await checkDatabaseConnection();
+  const nextVersion = existing.version + 1;
+
+  if (connected) {
+    // Update main event fields
+    const updated = await prisma.event.update({
+      where: { id },
+      data: {
+        ...(data.name ? { name: data.name } : {}),
+        ...(data.eventType ? { eventType: data.eventType } : {}),
+        ...(data.accessModel ? { accessModel: data.accessModel } : {}),
+        ...(data.shortDescription !== undefined ? { shortDescription: data.shortDescription } : {}),
+        ...(data.description !== undefined ? { description: data.description } : {}),
+        ...(data.startDateTime !== undefined ? { startDateTime: data.startDateTime } : {}),
+        ...(data.endDateTime !== undefined ? { endDateTime: data.endDateTime } : {}),
+        ...(data.timezone ? { timezone: data.timezone } : {}),
+        ...(data.venueName !== undefined ? { venueName: data.venueName } : {}),
+        ...(data.address !== undefined ? { address: data.address } : {}),
+        ...(data.instructions !== undefined ? { instructions: data.instructions } : {}),
+        ...(data.coverImage !== undefined ? { coverImage: data.coverImage } : {}),
+        ...(data.guestModeEnabled !== undefined ? { guestModeEnabled: data.guestModeEnabled } : {}),
+        ...(data.registrationEnabled !== undefined ? { registrationEnabled: data.registrationEnabled } : {}),
+        ...(data.ticketingEnabled !== undefined ? { ticketingEnabled: data.ticketingEnabled } : {}),
+        version: nextVersion,
+      },
+      include: { brand: true, schedules: true },
+    });
+
+    logAudit({
+      organizationId: updated.organizationId,
+      eventId: updated.id,
+      action: "EVENT_UPDATED",
+      entityType: "EVENT",
+      entityId: updated.id,
+    });
+
+    return updated;
+  }
+
+  // Memory update
+  const updatedEvent = {
+    ...existing,
+    ...data,
+    version: nextVersion,
+    updatedAt: new Date(),
+  };
+  memoryStore.events.set(id, updatedEvent);
+
+  if (data.brand) {
+    const existingBrand = Array.from(memoryStore.eventBrands.values()).find((b) => b.eventId === id);
+    if (existingBrand) {
+      Object.assign(existingBrand, data.brand, { updatedAt: new Date() });
+    }
+  }
+
+  if (data.schedules) {
+    // Clear and re-populate schedules
+    for (const [sId, s] of memoryStore.eventSchedules.entries()) {
+      if (s.eventId === id) memoryStore.eventSchedules.delete(sId);
+    }
+    data.schedules.forEach((s, idx) => {
+      const sId = s.id || `sch_${crypto.randomUUID()}`;
+      memoryStore.eventSchedules.set(sId, {
+        id: sId,
+        eventId: id,
+        title: s.title,
+        time: s.time || null,
+        description: s.description || null,
+        sortOrder: s.sortOrder !== undefined ? s.sortOrder : idx,
+        isVisible: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+    });
+  }
+
+  logAudit({
+    organizationId: updatedEvent.organizationId,
+    eventId: updatedEvent.id,
+    action: "EVENT_UPDATED",
+    entityType: "EVENT",
+    entityId: updatedEvent.id,
+  });
+
+  return getEventById(id);
+}
+
+export async function publishEvent(id: string) {
+  const event = await getEventById(id);
+  if (!event) throw new Error("Event not found");
+
+  // Publish validation gate
+  if (!event.name || event.name.trim().length === 0) {
+    throw new Error("VALIDATION_ERROR: Event Name is required to publish");
+  }
+  if (!event.eventType) {
+    throw new Error("VALIDATION_ERROR: Event Type is required to publish");
+  }
+  if (!event.accessModel) {
+    throw new Error("VALIDATION_ERROR: Access Model is required to publish");
+  }
+  if (!event.startDateTime) {
+    throw new Error("VALIDATION_ERROR: Start Date/Time is required to publish");
+  }
+  if (event.endDateTime && new Date(event.endDateTime) < new Date(event.startDateTime)) {
+    throw new Error("VALIDATION_ERROR: End time cannot be before start time");
+  }
+
+  const connected = await checkDatabaseConnection();
+  const now = new Date();
+
+  if (connected) {
+    const published = await prisma.event.update({
+      where: { id },
+      data: {
+        status: "PUBLISHED",
+        publishedAt: now,
+      },
+    });
+    logAudit({
+      organizationId: published.organizationId,
+      eventId: published.id,
+      action: "EVENT_PUBLISHED",
+      entityType: "EVENT",
+      entityId: published.id,
+    });
+    return published;
+  }
+
+  event.status = "PUBLISHED";
+  event.publishedAt = now;
+  event.updatedAt = now;
+  memoryStore.events.set(id, event);
+
+  logAudit({
+    organizationId: event.organizationId,
+    eventId: event.id,
+    action: "EVENT_PUBLISHED",
+    entityType: "EVENT",
+    entityId: event.id,
+  });
+
+  return event;
+}
+
+export async function unpublishEvent(id: string) {
+  const event = await getEventById(id);
+  if (!event) throw new Error("Event not found");
+
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return prisma.event.update({
+      where: { id },
+      data: { status: "DRAFT" },
+    });
+  }
+
+  event.status = "DRAFT";
+  event.updatedAt = new Date();
+  memoryStore.events.set(id, event);
+  return event;
+}
+
+export async function archiveEvent(id: string) {
+  const event = await getEventById(id);
+  if (!event) throw new Error("Event not found");
+
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return prisma.event.update({
+      where: { id },
+      data: { status: "ARCHIVED" },
+    });
+  }
+
+  event.status = "ARCHIVED";
+  event.updatedAt = new Date();
+  memoryStore.events.set(id, event);
+  return event;
+}
+
+export function logAudit(data: {
+  organizationId?: string;
+  userId?: string;
+  eventId?: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  metadata?: any;
+}) {
+  const id = `aud_${crypto.randomUUID()}`;
+  memoryStore.auditLogs.set(id, {
+    id,
+    ...data,
+    metadata: data.metadata || null,
+    createdAt: new Date(),
+  });
+}
+
+export async function getAuditLogs(filters?: { organizationId?: string; eventId?: string; limit?: number }) {
+  const limit = filters?.limit || 100;
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return prisma.auditLog.findMany({
+      where: {
+        ...(filters?.organizationId ? { organizationId: filters.organizationId } : {}),
+        ...(filters?.eventId ? { eventId: filters.eventId } : {}),
+      },
+      orderBy: { createdAt: "desc" },
+      take: limit,
+      include: {
+        user: { select: { id: true, email: true, fullName: true, platformRole: true } },
+      },
+    });
+  }
+
+  let list = Array.from(memoryStore.auditLogs.values());
+  if (filters?.organizationId) {
+    list = list.filter((l) => l.organizationId === filters.organizationId);
+  }
+  if (filters?.eventId) {
+    list = list.filter((l) => l.eventId === filters.eventId);
+  }
+
+  return list
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+    .slice(0, limit)
+    .map((l) => {
+      const u = l.userId ? memoryStore.users.get(l.userId) : null;
+      return {
+        ...l,
+        user: u ? { id: u.id, email: u.email, fullName: u.fullName, platformRole: u.platformRole } : null,
+      };
+    });
+}
+
+// ==========================================
+// Guest Groups Repository
+// ==========================================
+export async function createGuestGroup(data: {
+  eventId: string;
+  name: string;
+  description?: string;
+  sortOrder?: number;
+}) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return prisma.guestGroup.create({
+      data: {
+        eventId: data.eventId,
+        name: data.name,
+        description: data.description,
+        sortOrder: data.sortOrder || 0,
+      },
+      include: { _count: { select: { guests: true } } },
+    });
+  }
+
+  const id = `grp_${crypto.randomUUID()}`;
+  const group = {
+    id,
+    eventId: data.eventId,
+    name: data.name,
+    description: data.description || null,
+    sortOrder: data.sortOrder || 0,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    _count: { guests: 0 },
+  };
+  memoryStore.guestGroups.set(id, group);
+  return group;
+}
+
+export async function getGuestGroupsByEvent(eventId: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return prisma.guestGroup.findMany({
+      where: { eventId },
+      orderBy: { sortOrder: "asc" },
+      include: { _count: { select: { guests: true } } },
+    });
+  }
+
+  return Array.from(memoryStore.guestGroups.values())
+    .filter((g) => g.eventId === eventId)
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((g) => {
+      const guestCount = Array.from(memoryStore.guests.values()).filter((gu) => gu.guestGroupId === g.id).length;
+      return { ...g, _count: { guests: guestCount } };
+    });
+}
+
+export async function updateGuestGroup(
+  id: string,
+  data: Partial<{ name: string; description: string; sortOrder: number }>
+) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return prisma.guestGroup.update({
+      where: { id },
+      data,
+    });
+  }
+
+  const group = memoryStore.guestGroups.get(id);
+  if (!group) throw new Error("Guest group not found");
+  Object.assign(group, data, { updatedAt: new Date() });
+  return group;
+}
+
+export async function deleteGuestGroup(id: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return prisma.guestGroup.delete({ where: { id } });
+  }
+
+  // Set guests in this group to null group
+  for (const guest of memoryStore.guests.values()) {
+    if (guest.guestGroupId === id) guest.guestGroupId = null;
+  }
+  memoryStore.guestGroups.delete(id);
+  return { id };
+}
+
+// ==========================================
+// Guests Repository
+// ==========================================
+
+export interface CreateGuestInput {
+  eventId: string;
+  guestGroupId?: string;
+  name: string;
+  mobile?: string;
+  email?: string;
+  companionsAllowed?: number;
+  accessType?: AccessType;
+  notes?: string;
+}
+
+export async function createGuest(data: CreateGuestInput) {
+  const rawToken = generateSecureToken(32);
+  const tokenHash = hashToken(rawToken);
+  const connected = await checkDatabaseConnection();
+
+  if (connected) {
+    const guest = await prisma.guest.create({
+      data: {
+        eventId: data.eventId,
+        guestGroupId: data.guestGroupId || null,
+        name: data.name,
+        mobile: data.mobile || null,
+        email: data.email || null,
+        companionsAllowed: data.companionsAllowed ?? 0,
+        accessType: data.accessType || "GENERAL",
+        notes: data.notes || null,
+        invitationTokenHash: tokenHash,
+        invitationTokenCreatedAt: new Date(),
+      },
+      include: { group: true },
+    });
+    return { ...guest, rawInvitationToken: rawToken };
+  }
+
+  const id = `gst_${crypto.randomUUID()}`;
+  const now = new Date();
+  const guest = {
+    id,
+    eventId: data.eventId,
+    guestGroupId: data.guestGroupId || null,
+    name: data.name,
+    mobile: data.mobile || null,
+    email: data.email || null,
+    companionsAllowed: data.companionsAllowed ?? 0,
+    companionsConfirmed: 0,
+    rsvpStatus: "PENDING" as RsvpStatus,
+    accessType: data.accessType || "GENERAL",
+    invitationTokenHash: tokenHash,
+    invitationTokenCreatedAt: now,
+    invitationTokenRevokedAt: null,
+    notes: data.notes || null,
+    neverResponded: true,
+    respondedAt: null,
+    createdAt: now,
+    updatedAt: now,
+  };
+  memoryStore.guests.set(id, guest);
+  const group = guest.guestGroupId ? memoryStore.guestGroups.get(guest.guestGroupId) : null;
+  return { ...guest, group, rawInvitationToken: rawToken };
+}
+
+export async function getGuestsByEvent(
+  eventId: string,
+  filter?: { groupId?: string; rsvpStatus?: RsvpStatus; search?: string }
+) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return prisma.guest.findMany({
+      where: {
+        eventId,
+        ...(filter?.groupId ? { guestGroupId: filter.groupId } : {}),
+        ...(filter?.rsvpStatus ? { rsvpStatus: filter.rsvpStatus } : {}),
+        ...(filter?.search
+          ? {
+              OR: [
+                { name: { contains: filter.search, mode: "insensitive" } },
+                { mobile: { contains: filter.search } },
+                { email: { contains: filter.search, mode: "insensitive" } },
+              ],
+            }
+          : {}),
+      },
+      orderBy: { createdAt: "desc" },
+      include: { group: true, rsvpRecords: { orderBy: { respondedAt: "desc" }, take: 1 } },
+    });
+  }
+
+  return Array.from(memoryStore.guests.values())
+    .filter((g) => {
+      if (g.eventId !== eventId) return false;
+      if (filter?.groupId && g.guestGroupId !== filter.groupId) return false;
+      if (filter?.rsvpStatus && g.rsvpStatus !== filter.rsvpStatus) return false;
+      if (filter?.search) {
+        const q = filter.search.toLowerCase();
+        const matchesName = g.name.toLowerCase().includes(q);
+        const matchesMobile = g.mobile && g.mobile.includes(q);
+        const matchesEmail = g.email && g.email.toLowerCase().includes(q);
+        if (!matchesName && !matchesMobile && !matchesEmail) return false;
+      }
+      return true;
+    })
+    .map((g) => ({
+      ...g,
+      group: g.guestGroupId ? memoryStore.guestGroups.get(g.guestGroupId) : null,
+      rsvpRecords: Array.from(memoryStore.rsvps.values())
+        .filter((r) => r.guestId === g.id)
+        .sort((a, b) => b.respondedAt.getTime() - a.respondedAt.getTime())
+        .slice(0, 1),
+    }));
+}
+
+export async function getGuestById(id: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return prisma.guest.findUnique({
+      where: { id },
+      include: { group: true, rsvpRecords: true, event: true },
+    });
+  }
+
+  const guest = memoryStore.guests.get(id);
+  if (!guest) return null;
+  const group = guest.guestGroupId ? memoryStore.guestGroups.get(guest.guestGroupId) : null;
+  const rsvpRecords = Array.from(memoryStore.rsvps.values()).filter((r) => r.guestId === guest.id);
+  const event = memoryStore.events.get(guest.eventId);
+  return { ...guest, group, rsvpRecords, event };
+}
+
+export async function updateGuest(
+  id: string,
+  data: Partial<{
+    name: string;
+    mobile: string;
+    email: string;
+    guestGroupId: string | null;
+    companionsAllowed: number;
+    accessType: AccessType;
+    notes: string;
+  }>
+) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return prisma.guest.update({
+      where: { id },
+      data,
+      include: { group: true },
+    });
+  }
+
+  const guest = memoryStore.guests.get(id);
+  if (!guest) throw new Error("Guest not found");
+  Object.assign(guest, data, { updatedAt: new Date() });
+  const group = guest.guestGroupId ? memoryStore.guestGroups.get(guest.guestGroupId) : null;
+  return { ...guest, group };
+}
+
+export async function deleteGuest(id: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return prisma.guest.delete({ where: { id } });
+  }
+
+  memoryStore.guests.delete(id);
+  return { id };
+}
+
+export async function rotateOrIssueInvitationToken(guestId: string) {
+  const rawToken = generateSecureToken(32);
+  const tokenHash = hashToken(rawToken);
+  const now = new Date();
+  const connected = await checkDatabaseConnection();
+
+  if (connected) {
+    await prisma.guest.update({
+      where: { id: guestId },
+      data: {
+        invitationTokenHash: tokenHash,
+        invitationTokenCreatedAt: now,
+        invitationTokenRevokedAt: null,
+      },
+    });
+  } else {
+    const guest = memoryStore.guests.get(guestId);
+    if (!guest) throw new Error("Guest not found");
+    guest.invitationTokenHash = tokenHash;
+    guest.invitationTokenCreatedAt = now;
+    guest.invitationTokenRevokedAt = null;
+    guest.updatedAt = now;
+  }
+
+  return { rawInvitationToken: rawToken, tokenCreatedAt: now };
+}
+
+export async function revokeInvitationToken(guestId: string) {
+  const now = new Date();
+  const connected = await checkDatabaseConnection();
+
+  if (connected) {
+    return prisma.guest.update({
+      where: { id: guestId },
+      data: {
+        invitationTokenRevokedAt: now,
+      },
+    });
+  }
+
+  const guest = memoryStore.guests.get(guestId);
+  if (!guest) throw new Error("Guest not found");
+  guest.invitationTokenRevokedAt = now;
+  guest.updatedAt = now;
+  return guest;
+}
+
+// Find guest by raw invitation token (hashes token and queries database)
+export async function findGuestByInvitationToken(rawToken: string) {
+  if (!rawToken || rawToken.trim().length === 0) return null;
+  const tokenHash = hashToken(rawToken.trim());
+  const connected = await checkDatabaseConnection();
+
+  if (connected) {
+    const guest = await prisma.guest.findUnique({
+      where: { invitationTokenHash: tokenHash },
+      include: {
+        event: { include: { brand: true, schedules: { where: { isVisible: true }, orderBy: { sortOrder: "asc" } } } },
+        group: true,
+        rsvpRecords: { orderBy: { respondedAt: "desc" }, take: 1 },
+      },
+    });
+    if (!guest || guest.invitationTokenRevokedAt) return null;
+    return guest;
+  }
+
+  for (const g of memoryStore.guests.values()) {
+    if (g.invitationTokenHash === tokenHash && !g.invitationTokenRevokedAt) {
+      const event = memoryStore.events.get(g.eventId);
+      const brand = Array.from(memoryStore.eventBrands.values()).find((b) => b.eventId === g.eventId) || null;
+      const schedules = Array.from(memoryStore.eventSchedules.values())
+        .filter((s) => s.eventId === g.eventId && s.isVisible)
+        .sort((a, b) => a.sortOrder - b.sortOrder);
+      const group = g.guestGroupId ? memoryStore.guestGroups.get(g.guestGroupId) : null;
+      const rsvpRecords = Array.from(memoryStore.rsvps.values())
+        .filter((r) => r.guestId === g.id)
+        .sort((a, b) => b.respondedAt.getTime() - a.respondedAt.getTime())
+        .slice(0, 1);
+
+      return {
+        ...g,
+        event: event ? { ...event, brand, schedules } : null,
+        group,
+        rsvpRecords,
+      };
+    }
+  }
+  return null;
+}
+
+// ==========================================
+// RSVP Submission & Metrics
+// ==========================================
+
+export async function submitRsvp(data: {
+  guestId: string;
+  status: RsvpStatus;
+  companionsConfirmed?: number;
+  companionNames?: string[];
+  notes?: string;
+}) {
+  const guest = await getGuestById(data.guestId);
+  if (!guest) throw new Error("Guest not found");
+
+  // Companion limit verification
+  const companionsConfirmed = data.status === "CONFIRMED" ? (data.companionsConfirmed ?? 0) : 0;
+  if (companionsConfirmed > guest.companionsAllowed) {
+    throw new Error(
+      `COMPANION_LIMIT_EXCEEDED: Allowed companions is ${guest.companionsAllowed}, requested ${companionsConfirmed}`
+    );
+  }
+
+  const now = new Date();
+  const connected = await checkDatabaseConnection();
+
+  if (connected) {
+    const [rsvpRecord] = await prisma.$transaction([
+      prisma.rSVP.create({
+        data: {
+          guestId: data.guestId,
+          status: data.status,
+          companionsConfirmed,
+          companionNames: data.companionNames && data.companionNames.length > 0 ? (data.companionNames as any) : null,
+          notes: data.notes || null,
+          respondedAt: now,
+        },
+      }),
+      prisma.guest.update({
+        where: { id: data.guestId },
+        data: {
+          rsvpStatus: data.status,
+          companionsConfirmed,
+          neverResponded: false,
+          respondedAt: now,
+        },
+      }),
+    ]);
+
+    logAudit({
+      eventId: guest.eventId,
+      action: "RSVP_SUBMITTED",
+      entityType: "RSVP",
+      entityId: rsvpRecord.id,
+    });
+
+    return rsvpRecord;
+  }
+
+  // Memory fallback
+  const rsvpId = `rsv_${crypto.randomUUID()}`;
+  const rsvpRecord = {
+    id: rsvpId,
+    guestId: data.guestId,
+    status: data.status,
+    companionsConfirmed,
+    companionNames: data.companionNames || null,
+    notes: data.notes || null,
+    respondedAt: now,
+    updatedAt: now,
+  };
+  memoryStore.rsvps.set(rsvpId, rsvpRecord);
+
+  const memGuest = memoryStore.guests.get(data.guestId);
+  if (memGuest) {
+    memGuest.rsvpStatus = data.status;
+    memGuest.companionsConfirmed = companionsConfirmed;
+    memGuest.neverResponded = false;
+    memGuest.respondedAt = now;
+    memGuest.updatedAt = now;
+  }
+
+  logAudit({
+    eventId: guest.eventId,
+    action: "RSVP_SUBMITTED",
+    entityType: "RSVP",
+    entityId: rsvpId,
+  });
+
+  return rsvpRecord;
+}
+
+export async function getEventRsvpMetrics(eventId: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    const guests = await prisma.guest.findMany({
+      where: { eventId },
+      select: { rsvpStatus: true, companionsConfirmed: true, neverResponded: true },
+    });
+
+    let totalGuests = guests.length;
+    let confirmedGuests = 0;
+    let confirmedCompanions = 0;
+    let declinedGuests = 0;
+    let pendingGuests = 0;
+
+    guests.forEach((g) => {
+      if (g.rsvpStatus === "CONFIRMED") {
+        confirmedGuests += 1;
+        confirmedCompanions += g.companionsConfirmed;
+      } else if (g.rsvpStatus === "DECLINED") {
+        declinedGuests += 1;
+      } else {
+        pendingGuests += 1;
+      }
+    });
+
+    const totalExpectedHeadcount = confirmedGuests + confirmedCompanions;
+    return {
+      totalGuests,
+      confirmedGuests,
+      confirmedCompanions,
+      totalExpectedHeadcount,
+      declinedGuests,
+      pendingGuests,
+      responseRatePercentage: totalGuests > 0 ? Math.round(((totalGuests - pendingGuests) / totalGuests) * 100) : 0,
+    };
+  }
+
+  const guests = Array.from(memoryStore.guests.values()).filter((g) => g.eventId === eventId);
+  let totalGuests = guests.length;
+  let confirmedGuests = 0;
+  let confirmedCompanions = 0;
+  let declinedGuests = 0;
+  let pendingGuests = 0;
+
+  guests.forEach((g) => {
+    if (g.rsvpStatus === "CONFIRMED") {
+      confirmedGuests += 1;
+      confirmedCompanions += g.companionsConfirmed;
+    } else if (g.rsvpStatus === "DECLINED") {
+      declinedGuests += 1;
+    } else {
+      pendingGuests += 1;
+    }
+  });
+
+  const totalExpectedHeadcount = confirmedGuests + confirmedCompanions;
+  return {
+    totalGuests,
+    confirmedGuests,
+    confirmedCompanions,
+    totalExpectedHeadcount,
+    declinedGuests,
+    pendingGuests,
+    responseRatePercentage: totalGuests > 0 ? Math.round(((totalGuests - pendingGuests) / totalGuests) * 100) : 0,
+  };
+}
+
+// Bulk Import Helpers (Parsing, Preview, Commit)
+export interface ParsedGuestRow {
+  name: string;
+  mobile?: string;
+  email?: string;
+  companionsAllowed?: number;
+  groupName?: string;
+  accessType?: AccessType;
+  notes?: string;
+}
+
+export interface ImportPreviewResult {
+  totalRows: number;
+  validRows: ParsedGuestRow[];
+  invalidRows: Array<{ row: number; data: any; issues: string[] }>;
+  duplicateWarnings: Array<{ row: number; name: string; contact: string }>;
+}
+
+export function parseAndValidateGuestRows(
+  rows: Array<Record<string, any>>,
+  existingGuests: Array<{ name: string; mobile?: string | null; email?: string | null }>
+): ImportPreviewResult {
+  const validRows: ParsedGuestRow[] = [];
+  const invalidRows: Array<{ row: number; data: any; issues: string[] }> = [];
+  const duplicateWarnings: Array<{ row: number; name: string; contact: string }> = [];
+
+  const existingContacts = new Set<string>();
+  existingGuests.forEach((g) => {
+    if (g.mobile) existingContacts.add(g.mobile.trim());
+    if (g.email) existingContacts.add(g.email.toLowerCase().trim());
+  });
+
+  rows.forEach((row, index) => {
+    const rowNum = index + 1;
+    const name = (row.name || row["الاسم"] || row["Guest Name"] || "").toString().trim();
+    const mobile = (row.mobile || row.phone || row["الجوال"] || row["الهاتف"] || "").toString().trim() || undefined;
+    const email = (row.email || row["البريد"] || row["البريد الإلكتروني"] || "").toString().trim().toLowerCase() || undefined;
+    const rawCompanions = row.companionsAllowed || row.companions || row["المرافقين"] || row["عدد المرافقين"] || 0;
+    const companionsAllowed = Number.isInteger(Number(rawCompanions)) && Number(rawCompanions) >= 0 ? Number(rawCompanions) : 0;
+    const groupName = (row.group || row.groupName || row["المجموعة"] || "").toString().trim() || undefined;
+    const rawAccess = (row.accessType || row["نوع الدخول"] || "GENERAL").toString().toUpperCase().trim();
+    const accessType: AccessType = rawAccess === "VIP" ? "VIP" : rawAccess === "STAFF" ? "STAFF" : "GENERAL";
+    const notes = (row.notes || row["ملاحظات"] || "").toString().trim() || undefined;
+
+    const issues: string[] = [];
+    if (!name || name.length < 2) {
+      issues.push("Name is required and must have at least 2 characters");
+    }
+
+    if (issues.length > 0) {
+      invalidRows.push({ row: rowNum, data: row, issues });
+      return;
+    }
+
+    // Check duplicate warnings against existing contacts
+    if (mobile && existingContacts.has(mobile)) {
+      duplicateWarnings.push({ row: rowNum, name, contact: mobile });
+    } else if (email && existingContacts.has(email)) {
+      duplicateWarnings.push({ row: rowNum, name, contact: email });
+    }
+
+    validRows.push({
+      name,
+      mobile,
+      email,
+      companionsAllowed,
+      groupName,
+      accessType,
+      notes,
+    });
+  });
+
+  return {
+    totalRows: rows.length,
+    validRows,
+    invalidRows,
+    duplicateWarnings,
+  };
+}
+
+export async function commitGuestImport(eventId: string, guestsToCreate: ParsedGuestRow[]) {
+  // 1. Resolve or create unique groups
+  const existingGroups = await getGuestGroupsByEvent(eventId);
+  const groupMap = new Map<string, string>(); // groupName -> groupId
+  existingGroups.forEach((g: any) => groupMap.set(g.name.toLowerCase(), g.id));
+
+  for (const g of guestsToCreate) {
+    if (g.groupName && !groupMap.has(g.groupName.toLowerCase())) {
+      const created = await createGuestGroup({ eventId, name: g.groupName });
+      groupMap.set(g.groupName.toLowerCase(), created.id);
+    }
+  }
+
+  // 2. Insert guests
+  const results = [];
+  for (const g of guestsToCreate) {
+    const groupId = g.groupName ? groupMap.get(g.groupName.toLowerCase()) : undefined;
+    const created = await createGuest({
+      eventId,
+      guestGroupId: groupId,
+      name: g.name,
+      mobile: g.mobile,
+      email: g.email,
+      companionsAllowed: g.companionsAllowed ?? 0,
+      accessType: g.accessType,
+      notes: g.notes,
+    });
+    results.push(created);
+  }
+
+  return {
+    importedCount: results.length,
+    guests: results,
+  };
+}
+
+// Native XLSX Workbook Parser
+import * as XLSX from "xlsx";
+
+export function parseXlsxWorkbookBuffer(
+  buffer: Buffer | ArrayBuffer,
+  existingGuests: Array<{ name: string; mobile?: string | null; email?: string | null }> = []
+): ImportPreviewResult {
+  const buf = Buffer.isBuffer(buffer) ? buffer : Buffer.from(buffer);
+
+  // Validate spreadsheet binary signatures:
+  // ZIP (PK.. for .xlsx): 0x50, 0x4B
+  // OLE2 (Compound Doc for .xls): 0xD0, 0xCF
+  const isZip = buf.length >= 2 && buf[0] === 0x50 && buf[1] === 0x4b;
+  const isOle = buf.length >= 2 && buf[0] === 0xd0 && buf[1] === 0xcf;
+
+  if (!isZip && !isOle) {
+    throw new Error("INVALID_XLSX: File is not a valid Excel spreadsheet archive");
+  }
+
+  let workbook: XLSX.WorkBook;
+  try {
+    workbook = XLSX.read(buf, { type: "buffer" });
+  } catch (err: any) {
+    throw new Error(`INVALID_XLSX: Unable to read workbook file. ${err.message}`);
+  }
+
+  const sheetNames = workbook?.SheetNames;
+  if (!sheetNames || !Array.isArray(sheetNames) || sheetNames.length === 0) {
+    throw new Error("INVALID_XLSX: File is not a valid spreadsheet or contains no sheets");
+  }
+
+  const firstSheetName = sheetNames[0];
+  if (!firstSheetName) {
+    throw new Error("EMPTY_XLSX: Workbook sheet name is invalid");
+  }
+
+  const worksheet = workbook.Sheets[firstSheetName];
+  if (!worksheet) {
+    throw new Error("EMPTY_XLSX: First sheet is empty");
+  }
+
+  // Parse worksheet to array of row objects
+  const rawRows = XLSX.utils.sheet_to_json<Record<string, any>>(worksheet, { defval: "" });
+  if (rawRows.length === 0) {
+    return {
+      totalRows: 0,
+      validRows: [],
+      invalidRows: [],
+      duplicateWarnings: [],
+    };
+  }
+
+  return parseAndValidateGuestRows(rawRows, existingGuests);
+}
+
+// ==========================================
+// PHASE 4: Free Registration Repository
+// ==========================================
+
+export async function createRegistration(data: {
+  eventId: string;
+  name: string;
+  email?: string;
+  mobile?: string;
+}) {
+  const event = await getEventById(data.eventId);
+  if (!event) throw new Error("EVENT_NOT_FOUND: Event does not exist");
+
+  // Status checks: only published events allow registration
+  if (event.status !== "PUBLISHED") {
+    throw new Error(`EVENT_UNAVAILABLE: Cannot register for ${event.status.toLowerCase()} event`);
+  }
+
+  // Window validation
+  const now = new Date();
+  if (event.registrationOpenAt && now < new Date(event.registrationOpenAt)) {
+    throw new Error("REGISTRATION_NOT_STARTED: Registration is not open yet");
+  }
+  if (event.registrationCloseAt && now > new Date(event.registrationCloseAt)) {
+    throw new Error("REGISTRATION_CLOSED: Registration has ended for this event");
+  }
+
+  const normalizedEmail = data.email?.toLowerCase().trim() || null;
+  const normalizedMobile = data.mobile?.trim() || null;
+
+  const connected = await checkDatabaseConnection();
+
+  if (connected) {
+    // Capacity check: check registrationCapacity or capacity
+    const effectiveCapacity = event.registrationCapacity ?? (event as any).capacity ?? null;
+    if (effectiveCapacity !== null && effectiveCapacity !== undefined) {
+      const activeCount = await prisma.registration.count({
+        where: { eventId: data.eventId, status: "ACTIVE" },
+      });
+      if (activeCount >= effectiveCapacity) {
+        throw new Error("CAPACITY_EXCEEDED: Registration capacity for this event has been reached");
+      }
+    }
+
+    // Intelligent duplicate check: Only reject if BOTH name AND contact (email or mobile) match
+    // Families, assistants, and colleagues sharing email/mobile with different names are permitted!
+    const normalizedName = data.name.trim().toLowerCase();
+    const existing = await prisma.registration.findFirst({
+      where: {
+        eventId: data.eventId,
+        status: "ACTIVE",
+        name: { equals: data.name.trim(), mode: "insensitive" },
+        OR: [
+          ...(normalizedEmail ? [{ email: normalizedEmail }] : []),
+          ...(normalizedMobile ? [{ mobile: normalizedMobile }] : []),
+        ],
+      },
+    });
+
+    if (existing) {
+      throw new Error("DUPLICATE_REGISTRATION: An active registration with this identical name and contact details already exists for this event");
+    }
+
+    const publicRef = `REG-${crypto.randomBytes(4).toString("hex").toUpperCase()}-${Date.now().toString(36).toUpperCase()}`;
+
+    const reg = await prisma.registration.create({
+      data: {
+        eventId: data.eventId,
+        publicReference: publicRef,
+        name: data.name.trim(),
+        email: normalizedEmail,
+        mobile: normalizedMobile,
+        status: "ACTIVE",
+      },
+      include: { event: true },
+    });
+
+    logAudit({
+      eventId: data.eventId,
+      action: "REGISTRATION_CREATED",
+      entityType: "REGISTRATION",
+      entityId: reg.id,
+    });
+
+    return {
+      ...reg,
+      registrationReference: reg.publicReference,
+      status: "CONFIRMED", // UI / Pass confirmation contract alias
+      qrPayload: JSON.stringify({
+        ref: reg.publicReference,
+        name: reg.name,
+        eventId: reg.eventId,
+        type: "FREE_PASS",
+      }),
+    };
+  }
+
+  // Memory fallback
+  const activeRegs = Array.from(memoryStore.registrations.values()).filter(
+    (r) => r.eventId === data.eventId && r.status === "ACTIVE"
+  );
+
+  const effectiveCapacity = event.registrationCapacity ?? (event as any).capacity ?? null;
+  if (effectiveCapacity !== null && effectiveCapacity !== undefined) {
+    if (activeRegs.length >= effectiveCapacity) {
+      throw new Error("CAPACITY_EXCEEDED: Registration capacity for this event has been reached");
+    }
+  }
+
+  const normalizedName = data.name.trim().toLowerCase();
+  const isDuplicate = activeRegs.some(
+    (r: any) => r.name.trim().toLowerCase() === normalizedName &&
+      ((normalizedEmail && r.email === normalizedEmail) ||
+        (normalizedMobile && r.mobile === normalizedMobile))
+  );
+
+  if (isDuplicate) {
+    throw new Error("DUPLICATE_REGISTRATION: An active registration with this identical name and contact details already exists for this event");
+  }
+
+  const id = `reg_${crypto.randomUUID()}`;
+  const publicRef = `REG-${crypto.randomBytes(4).toString("hex").toUpperCase()}-${Date.now().toString(36).toUpperCase()}`;
+  const reg = {
+    id,
+    eventId: data.eventId,
+    publicReference: publicRef,
+    name: data.name.trim(),
+    email: normalizedEmail,
+    mobile: normalizedMobile,
+    status: "ACTIVE" as RegistrationStatus,
+    registeredAt: now,
+    cancelledAt: null,
+    createdAt: now,
+    updatedAt: now,
+    event,
+  };
+  memoryStore.registrations.set(id, reg);
+
+  logAudit({
+    eventId: data.eventId,
+    action: "REGISTRATION_CREATED",
+    entityType: "REGISTRATION",
+    entityId: id,
+  });
+
+  return {
+    ...reg,
+    registrationReference: publicRef,
+    status: "CONFIRMED",
+    qrPayload: JSON.stringify({
+      ref: publicRef,
+      name: reg.name,
+      eventId: reg.eventId,
+      type: "FREE_PASS",
+    }),
+  };
+}
+
+export async function getRegistrationByReference(publicReference: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    const res = await prisma.registration.findUnique({
+      where: { publicReference },
+      include: { event: { include: { brand: true } } },
+    });
+    if (!res) return null;
+    return {
+      ...res,
+      registrationReference: res.publicReference,
+      status: "CONFIRMED",
+      qrPayload: JSON.stringify({ ref: res.publicReference, name: res.name, eventId: res.eventId }),
+    };
+  }
+
+  for (const reg of memoryStore.registrations.values()) {
+    if (reg.publicReference === publicReference) {
+      const event = memoryStore.events.get(reg.eventId);
+      const brand = Array.from(memoryStore.eventBrands.values()).find((b) => b.eventId === reg.eventId) || null;
+      return {
+        ...reg,
+        registrationReference: reg.publicReference,
+        status: "CONFIRMED",
+        qrPayload: JSON.stringify({ ref: reg.publicReference, name: reg.name, eventId: reg.eventId }),
+        event: event ? { ...event, brand } : null,
+      };
+    }
+  }
+  return null;
+}
+
+export async function getRegistrationsByEvent(
+  eventId: string,
+  filter?: { search?: string; status?: RegistrationStatus }
+) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    const list = await prisma.registration.findMany({
+      where: {
+        eventId,
+        ...(filter?.status ? { status: filter.status } : {}),
+        ...(filter?.search
+          ? {
+              OR: [
+                { name: { contains: filter.search, mode: "insensitive" } },
+                { email: { contains: filter.search, mode: "insensitive" } },
+                { mobile: { contains: filter.search } },
+              ],
+            }
+          : {}),
+      },
+      orderBy: { registeredAt: "desc" },
+    });
+    return list.map((r) => ({
+      ...r,
+      registrationReference: r.publicReference,
+      status: "CONFIRMED",
+      qrPayload: JSON.stringify({ ref: r.publicReference, name: r.name, eventId: r.eventId }),
+    }));
+  }
+
+  return Array.from(memoryStore.registrations.values())
+    .filter((r) => {
+      if (r.eventId !== eventId) return false;
+      if (filter?.status && r.status !== filter.status) return false;
+      if (filter?.search) {
+        const q = filter.search.toLowerCase();
+        const mName = r.name.toLowerCase().includes(q);
+        const mEmail = r.email && r.email.toLowerCase().includes(q);
+        const mMobile = r.mobile && r.mobile.includes(q);
+        if (!mName && !mEmail && !mMobile) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => b.registeredAt.getTime() - a.registeredAt.getTime())
+    .map((r) => ({
+      ...r,
+      registrationReference: r.publicReference,
+      status: "CONFIRMED",
+      qrPayload: JSON.stringify({ ref: r.publicReference, name: r.name, eventId: r.eventId }),
+    }));
+}
+
+export async function cancelRegistration(id: string) {
+  const now = new Date();
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    const reg = await prisma.registration.update({
+      where: { id },
+      data: { status: "CANCELLED", cancelledAt: now },
+    });
+    logAudit({
+      eventId: reg.eventId,
+      action: "REGISTRATION_CANCELLED",
+      entityType: "REGISTRATION",
+      entityId: reg.id,
+    });
+    return reg;
+  }
+
+  const reg = memoryStore.registrations.get(id);
+  if (!reg) throw new Error("Registration not found");
+  reg.status = "CANCELLED";
+  reg.cancelledAt = now;
+  reg.updatedAt = now;
+
+  logAudit({
+    eventId: reg.eventId,
+    action: "REGISTRATION_CANCELLED",
+    entityType: "REGISTRATION",
+    entityId: id,
+  });
+
+  return reg;
+}
+
+// ==========================================
+// PHASE 4: Ticket Types Repository
+// ==========================================
+
+export async function createTicketType(data: {
+  eventId: string;
+  name: string;
+  description?: string;
+  priceMinor: number;
+  currency?: string;
+  capacity: number;
+  saleStartAt?: Date;
+  saleEndAt?: Date;
+  minPerOrder?: number;
+  maxPerOrder?: number;
+  isVisible?: boolean;
+}) {
+  if (data.capacity < 1) {
+    throw new Error("VALIDATION_ERROR: Ticket capacity must be at least 1");
+  }
+  if (data.priceMinor < 0) {
+    throw new Error("VALIDATION_ERROR: Price cannot be negative");
+  }
+  if (data.saleStartAt && data.saleEndAt && new Date(data.saleEndAt) < new Date(data.saleStartAt)) {
+    throw new Error("VALIDATION_ERROR: Sale end date cannot be before sale start date");
+  }
+
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return prisma.ticketType.create({
+      data: {
+        eventId: data.eventId,
+        name: data.name.trim(),
+        description: data.description,
+        priceMinor: Math.round(data.priceMinor),
+        currency: (data.currency || "SAR").toUpperCase(),
+        capacity: data.capacity,
+        reservedCount: 0,
+        soldCount: 0,
+        saleStartAt: data.saleStartAt,
+        saleEndAt: data.saleEndAt,
+        minPerOrder: data.minPerOrder || 1,
+        maxPerOrder: data.maxPerOrder || 10,
+        isVisible: data.isVisible !== undefined ? data.isVisible : true,
+        status: "ACTIVE",
+      },
+    });
+  }
+
+  const id = `tt_${crypto.randomUUID()}`;
+  const now = new Date();
+  const tt = {
+    id,
+    eventId: data.eventId,
+    name: data.name.trim(),
+    description: data.description || null,
+    priceMinor: Math.round(data.priceMinor),
+    currency: (data.currency || "SAR").toUpperCase(),
+    capacity: data.capacity,
+    reservedCount: 0,
+    soldCount: 0,
+    saleStartAt: data.saleStartAt || null,
+    saleEndAt: data.saleEndAt || null,
+    minPerOrder: data.minPerOrder || 1,
+    maxPerOrder: data.maxPerOrder || 10,
+    isVisible: data.isVisible !== undefined ? data.isVisible : true,
+    status: "ACTIVE" as TicketTypeStatus,
+    createdAt: now,
+    updatedAt: now,
+  };
+  memoryStore.ticketTypes.set(id, tt);
+
+  logAudit({
+    eventId: data.eventId,
+    action: "TICKET_TYPE_CREATED",
+    entityType: "TICKET_TYPE",
+    entityId: id,
+  });
+
+  return tt;
+}
+
+export async function getTicketTypesByEvent(eventId: string, publicOnly = false) {
+  const connected = await checkDatabaseConnection();
+  const now = new Date();
+
+  if (connected) {
+    // RELIABLE LAZY EXPIRATION: Release any expired PENDING orders for this event before returning availability
+    const expiredOrders = await prisma.order.findMany({
+      where: {
+        eventId,
+        status: "PENDING",
+        expiresAt: { lte: now },
+      },
+      include: { items: true },
+    });
+
+    for (const expOrder of expiredOrders) {
+      await prisma.$transaction(async (tx: any) => {
+        for (const item of expOrder.items) {
+          await tx.ticketType.update({
+            where: { id: item.ticketTypeId },
+            data: { reservedCount: { decrement: item.quantity } },
+          });
+        }
+        await tx.order.update({
+          where: { id: expOrder.id },
+          data: { status: "EXPIRED" },
+        });
+      });
+    }
+
+    return prisma.ticketType.findMany({
+      where: {
+        eventId,
+        ...(publicOnly
+          ? {
+              isVisible: true,
+              status: "ACTIVE",
+              AND: [
+                { OR: [{ saleStartAt: null }, { saleStartAt: { lte: now } }] },
+                { OR: [{ saleEndAt: null }, { saleEndAt: { gte: now } }] },
+              ],
+            }
+          : {}),
+      },
+      orderBy: { priceMinor: "asc" },
+    });
+  }
+
+  // Memory fallback lazy expiration
+  for (const order of memoryStore.orders.values()) {
+    if (order.eventId === eventId && order.status === "PENDING" && order.expiresAt <= now) {
+      const items = Array.from(memoryStore.orderItems.values()).filter((oi) => oi.orderId === order.id);
+      for (const item of items) {
+        const tt = memoryStore.ticketTypes.get(item.ticketTypeId);
+        if (tt) {
+          tt.reservedCount = Math.max(0, tt.reservedCount - item.quantity);
+        }
+      }
+      order.status = "EXPIRED";
+      order.updatedAt = now;
+    }
+  }
+
+  return Array.from(memoryStore.ticketTypes.values())
+    .filter((t) => {
+      if (t.eventId !== eventId) return false;
+      if (publicOnly) {
+        if (!t.isVisible || t.status !== "ACTIVE") return false;
+        if (t.saleStartAt && new Date(t.saleStartAt) > now) return false;
+        if (t.saleEndAt && new Date(t.saleEndAt) < now) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => a.priceMinor - b.priceMinor);
+}
+
+export async function updateTicketType(
+  id: string,
+  data: Partial<{
+    name: string;
+    description: string;
+    priceMinor: number;
+    capacity: number;
+    saleStartAt: Date;
+    saleEndAt: Date;
+    minPerOrder: number;
+    maxPerOrder: number;
+    isVisible: boolean;
+    status: TicketTypeStatus;
+  }>
+) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return prisma.ticketType.update({
+      where: { id },
+      data,
+    });
+  }
+
+  const tt = memoryStore.ticketTypes.get(id);
+  if (!tt) throw new Error("TicketType not found");
+  Object.assign(tt, data, { updatedAt: new Date() });
+  return tt;
+}
+
+export async function deleteTicketType(id: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return prisma.ticketType.delete({ where: { id } });
+  }
+  memoryStore.ticketTypes.delete(id);
+  return { id };
+}
+
+// ==========================================
+// PHASE 4: Order Creation & Atomic Reservation
+// ==========================================
+
+export interface CreateOrderInput {
+  eventId: string;
+  items: Array<{ ticketTypeId: string; quantity: number }>;
+  buyerName?: string;
+  customerName?: string;
+  buyerEmail?: string;
+  customerEmail?: string;
+  buyerMobile?: string;
+  customerMobile?: string;
+  reservationMinutes?: number;
+}
+
+export async function createOrderWithReservation(input: CreateOrderInput) {
+  const event = await getEventById(input.eventId);
+  if (!event) throw new Error("EVENT_NOT_FOUND: Event does not exist");
+  if (event.status !== "PUBLISHED") {
+    throw new Error(`EVENT_UNAVAILABLE: Cannot purchase tickets for ${event.status.toLowerCase()} event`);
+  }
+
+  const buyerName = (input.buyerName || input.customerName || "").trim();
+  const buyerEmail = (input.buyerEmail || input.customerEmail || "").toLowerCase().trim();
+  const buyerMobile = (input.buyerMobile || input.customerMobile || "").trim() || null;
+
+  if (!buyerName) throw new Error("VALIDATION_ERROR: Buyer name is required");
+  if (!buyerEmail) throw new Error("VALIDATION_ERROR: Buyer email is required");
+
+  if (!input.items || input.items.length === 0) {
+    throw new Error("VALIDATION_ERROR: Order must contain at least one ticket item");
+  }
+
+  const reservationMs = (input.reservationMinutes || 15) * 60 * 1000;
+  const expiresAt = new Date(Date.now() + reservationMs);
+  const now = new Date();
+
+  const connected = await checkDatabaseConnection();
+
+  if (connected) {
+    // RELIABLE LAZY EXPIRATION: Release any expired reservations for this event prior to evaluating order capacity
+    const expiredOrders = await prisma.order.findMany({
+      where: {
+        eventId: input.eventId,
+        status: "PENDING",
+        expiresAt: { lte: now },
+      },
+      include: { items: true },
+    });
+
+    for (const expOrder of expiredOrders) {
+      await prisma.$transaction(async (tx: any) => {
+        for (const item of expOrder.items) {
+          await tx.ticketType.update({
+            where: { id: item.ticketTypeId },
+            data: { reservedCount: { decrement: item.quantity } },
+          });
+        }
+        await tx.order.update({
+          where: { id: expOrder.id },
+          data: { status: "EXPIRED" },
+        });
+      });
+    }
+
+    // Execute atomic transaction for inventory reservation and order creation
+    return prisma.$transaction(async (tx: any): Promise<CheckInResult> => {
+      let subtotalMinor = 0;
+      let orderCurrency = "SAR";
+      const resolvedItems: Array<{
+        ticketType: any;
+        quantity: number;
+        lineTotalMinor: number;
+      }> = [];
+
+      for (const item of input.items) {
+        if (item.quantity <= 0) {
+          throw new Error("VALIDATION_ERROR: Item quantity must be greater than 0");
+        }
+
+        const tt = await tx.ticketType.findUnique({
+          where: { id: item.ticketTypeId },
+        });
+
+        if (!tt || tt.eventId !== input.eventId) {
+          throw new Error(`TICKET_NOT_FOUND: Ticket type ${item.ticketTypeId} not found for this event`);
+        }
+
+        // Sale window and active status check
+        if (tt.status !== "ACTIVE" || !tt.isVisible) {
+          throw new Error(`TICKET_UNAVAILABLE: Ticket type ${tt.name} is not available for purchase`);
+        }
+        if (tt.saleStartAt && now < tt.saleStartAt) {
+          throw new Error(`SALE_NOT_STARTED: Ticket sales for ${tt.name} have not started`);
+        }
+        if (tt.saleEndAt && now > tt.saleEndAt) {
+          throw new Error(`SALE_ENDED: Ticket sales for ${tt.name} have ended`);
+        }
+
+        if (item.quantity < tt.minPerOrder || item.quantity > tt.maxPerOrder) {
+          throw new Error(
+            `QUANTITY_LIMIT: Quantity for ${tt.name} must be between ${tt.minPerOrder} and ${tt.maxPerOrder}`
+          );
+        }
+
+        // ATOMIC INVENTORY CHECK: available = capacity - (soldCount + reservedCount)
+        const available = tt.capacity - (tt.soldCount + tt.reservedCount);
+        if (item.quantity > available) {
+          throw new Error(
+            `INVENTORY_EXCEEDED: Insufficient tickets remaining for ${tt.name}. Requested: ${item.quantity}, Available: ${available}`
+          );
+        }
+
+        // Atomically increment reserved count
+        await tx.ticketType.update({
+          where: { id: tt.id },
+          data: { reservedCount: { increment: item.quantity } },
+        });
+
+        orderCurrency = tt.currency;
+        const lineTotalMinor = tt.priceMinor * item.quantity;
+        subtotalMinor += lineTotalMinor;
+        resolvedItems.push({ ticketType: tt, quantity: item.quantity, lineTotalMinor });
+      }
+
+      // Transparent platform fees: 5% service fee foundation
+      const platformFeeMinor = Math.round(subtotalMinor * 0.05);
+      const gatewayFeeMinor = 0;
+      const totalMinor = subtotalMinor + platformFeeMinor + gatewayFeeMinor;
+      const publicReference = `ORD-${crypto.randomBytes(4).toString("hex").toUpperCase()}-${Date.now().toString(36).toUpperCase()}`;
+
+      const order = await tx.order.create({
+        data: {
+          eventId: input.eventId,
+          organizationId: event.organizationId,
+          publicReference,
+          buyerName,
+          buyerEmail,
+          buyerMobile,
+          currency: orderCurrency,
+          subtotalMinor,
+          platformFeeMinor,
+          gatewayFeeMinor,
+          totalMinor,
+          status: "PENDING",
+          expiresAt,
+          items: {
+            create: resolvedItems.map((ri) => ({
+              ticketTypeId: ri.ticketType.id,
+              ticketNameSnapshot: ri.ticketType.name,
+              quantity: ri.quantity,
+              unitPriceMinor: ri.ticketType.priceMinor,
+              lineTotalMinor: ri.lineTotalMinor,
+            })),
+          },
+        },
+        include: { items: true, event: true },
+      });
+
+      return {
+        ...order,
+        orderReference: order.publicReference,
+        customerName: order.buyerName,
+        customerEmail: order.buyerEmail,
+        customerMobile: order.buyerMobile,
+        feeMinor: order.platformFeeMinor,
+        status: "PENDING_PAYMENT",
+        items: order.items.map((i: any) => ({ ...i, subtotalMinor: i.lineTotalMinor })),
+      };
+    });
+  }
+
+  // Memory fallback with atomic reservation guarantees
+  // Release any expired pending orders for this event before processing
+  for (const order of memoryStore.orders.values()) {
+    if (order.eventId === input.eventId && order.status === "PENDING" && order.expiresAt <= now) {
+      const items = Array.from(memoryStore.orderItems.values()).filter((oi) => oi.orderId === order.id);
+      for (const item of items) {
+        const tt = memoryStore.ticketTypes.get(item.ticketTypeId);
+        if (tt) {
+          tt.reservedCount = Math.max(0, tt.reservedCount - item.quantity);
+        }
+      }
+      order.status = "EXPIRED";
+      order.updatedAt = now;
+    }
+  }
+
+  let subtotalMinor = 0;
+  let orderCurrency = "SAR";
+  const resolvedItems: Array<{
+    ticketType: any;
+    quantity: number;
+    lineTotalMinor: number;
+  }> = [];
+
+  for (const item of input.items) {
+    if (item.quantity <= 0) {
+      throw new Error("VALIDATION_ERROR: Item quantity must be greater than 0");
+    }
+
+    const tt = memoryStore.ticketTypes.get(item.ticketTypeId);
+    if (!tt || tt.eventId !== input.eventId) {
+      throw new Error(`TICKET_NOT_FOUND: Ticket type ${item.ticketTypeId} not found for this event`);
+    }
+
+    if (tt.status !== "ACTIVE" || !tt.isVisible) {
+      throw new Error(`TICKET_UNAVAILABLE: Ticket type ${tt.name} is not available for purchase`);
+    }
+    if (tt.saleStartAt && now < new Date(tt.saleStartAt)) {
+      throw new Error(`SALE_NOT_STARTED: Ticket sales for ${tt.name} have not started`);
+    }
+    if (tt.saleEndAt && now > new Date(tt.saleEndAt)) {
+      throw new Error(`SALE_ENDED: Ticket sales for ${tt.name} have ended`);
+    }
+
+    if (item.quantity < tt.minPerOrder || item.quantity > tt.maxPerOrder) {
+      throw new Error(
+        `QUANTITY_LIMIT: Quantity for ${tt.name} must be between ${tt.minPerOrder} and ${tt.maxPerOrder}`
+      );
+    }
+
+    const available = tt.capacity - (tt.soldCount + tt.reservedCount);
+    if (item.quantity > available) {
+      throw new Error(
+        `INVENTORY_EXCEEDED: Insufficient tickets remaining for ${tt.name}. Requested: ${item.quantity}, Available: ${available}`
+      );
+    }
+
+    // Atomically increment reserved count in memory
+    tt.reservedCount += item.quantity;
+    orderCurrency = tt.currency;
+    const lineTotalMinor = tt.priceMinor * item.quantity;
+    subtotalMinor += lineTotalMinor;
+    resolvedItems.push({ ticketType: tt, quantity: item.quantity, lineTotalMinor });
+  }
+
+  const platformFeeMinor = Math.round(subtotalMinor * 0.05);
+  const gatewayFeeMinor = 0;
+  const totalMinor = subtotalMinor + platformFeeMinor + gatewayFeeMinor;
+  const publicReference = `ORD-${crypto.randomBytes(4).toString("hex").toUpperCase()}-${Date.now().toString(36).toUpperCase()}`;
+
+  const orderId = `ord_${crypto.randomUUID()}`;
+  const orderItems = resolvedItems.map((ri) => ({
+    id: `oi_${crypto.randomUUID()}`,
+    orderId,
+    ticketTypeId: ri.ticketType.id,
+    ticketNameSnapshot: ri.ticketType.name,
+    quantity: ri.quantity,
+    unitPriceMinor: ri.ticketType.priceMinor,
+    lineTotalMinor: ri.lineTotalMinor,
+  }));
+
+  orderItems.forEach((oi) => memoryStore.orderItems.set(oi.id, oi));
+
+  const order = {
+    id: orderId,
+    eventId: input.eventId,
+    organizationId: event.organizationId,
+    publicReference,
+    buyerName,
+    buyerEmail,
+    buyerMobile,
+    currency: orderCurrency,
+    subtotalMinor,
+    platformFeeMinor,
+    gatewayFeeMinor,
+    totalMinor,
+    status: "PENDING" as OrderStatus,
+    expiresAt,
+    paidAt: null,
+    createdAt: now,
+    updatedAt: now,
+    items: orderItems,
+    event,
+  };
+  memoryStore.orders.set(orderId, order);
+
+  logAudit({
+    eventId: input.eventId,
+    action: "ORDER_CREATED",
+    entityType: "ORDER",
+    entityId: orderId,
+  });
+
+  return {
+    ...order,
+    orderReference: publicReference,
+    customerName: buyerName,
+    customerEmail: buyerEmail,
+    customerMobile: buyerMobile,
+    feeMinor: platformFeeMinor,
+    status: "PENDING_PAYMENT",
+    items: orderItems.map((i) => ({ ...i, subtotalMinor: i.lineTotalMinor })),
+  };
+}
+
+export async function getOrderByReference(publicReference: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    const res = await prisma.order.findUnique({
+      where: { publicReference },
+      include: {
+        items: true,
+        payments: true,
+        tickets: true,
+        event: { include: { brand: true } },
+      },
+    });
+    if (!res) return null;
+    return {
+      ...res,
+      orderReference: res.publicReference,
+      feeMinor: res.platformFeeMinor,
+    };
+  }
+
+  for (const order of memoryStore.orders.values()) {
+    if (order.publicReference === publicReference) {
+      const items = Array.from(memoryStore.orderItems.values()).filter((oi) => oi.orderId === order.id);
+      const payments = Array.from(memoryStore.payments.values()).filter((p) => p.orderId === order.id);
+      const tickets = Array.from(memoryStore.tickets.values()).filter((t) => t.orderId === order.id);
+      const event = memoryStore.events.get(order.eventId);
+      const brand = Array.from(memoryStore.eventBrands.values()).find((b) => b.eventId === order.eventId) || null;
+      return {
+        ...order,
+        orderReference: order.publicReference,
+        feeMinor: order.platformFeeMinor,
+        items,
+        payments,
+        tickets,
+        event: event ? { ...event, brand } : null,
+      };
+    }
+  }
+  return null;
+}
+
+export async function getOrdersByEvent(eventId: string, filter?: { status?: OrderStatus }) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return prisma.order.findMany({
+      where: {
+        eventId,
+        ...(filter?.status ? { status: filter.status } : {}),
+      },
+      orderBy: { createdAt: "desc" },
+      include: { items: true, payments: true, tickets: true },
+    });
+  }
+
+  return Array.from(memoryStore.orders.values())
+    .filter((o) => {
+      if (o.eventId !== eventId) return false;
+      if (filter?.status && o.status !== filter.status) return false;
+      return true;
+    })
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+    .map((o) => ({
+      ...o,
+      items: Array.from(memoryStore.orderItems.values()).filter((oi) => oi.orderId === o.id),
+      payments: Array.from(memoryStore.payments.values()).filter((p) => p.orderId === o.id),
+      tickets: Array.from(memoryStore.tickets.values()).filter((t) => t.orderId === o.id),
+    }));
+}
+
+// Release Expired Order Inventory
+export async function releaseExpiredOrder(orderId: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return prisma.$transaction(async (tx: any) => {
+      const order = await tx.order.findUnique({
+        where: { id: orderId },
+        include: { items: true },
+      });
+      if (!order || order.status !== "PENDING") return null;
+
+      // Release reserved counts
+      for (const item of order.items) {
+        await tx.ticketType.update({
+          where: { id: item.ticketTypeId },
+          data: { reservedCount: { decrement: item.quantity } },
+        });
+      }
+
+      return tx.order.update({
+        where: { id: orderId },
+        data: { status: "EXPIRED" },
+      });
+    });
+  }
+
+  const order = memoryStore.orders.get(orderId);
+  if (!order || order.status !== "PENDING") return null;
+
+  const items = Array.from(memoryStore.orderItems.values()).filter((oi) => oi.orderId === orderId);
+  for (const item of items) {
+    const tt = memoryStore.ticketTypes.get(item.ticketTypeId);
+    if (tt) {
+      tt.reservedCount = Math.max(0, tt.reservedCount - item.quantity);
+    }
+  }
+
+  order.status = "EXPIRED";
+  order.updatedAt = new Date();
+  return order;
+}
+
+// ==========================================
+// PHASE 4: Payment Verification & E-Ticket Issuance
+// ==========================================
+
+export async function processVerifiedPaymentSuccess(params: {
+  orderId: string;
+  provider: string;
+  providerReference?: string;
+  paymentReference?: string;
+  amountMinor?: number;
+  currency?: string;
+  providerPayload?: any;
+}) {
+  const connected = await checkDatabaseConnection();
+  const now = new Date();
+  const providerRef = params.providerReference || params.paymentReference || `PAY-${crypto.randomUUID()}`;
+
+  if (connected) {
+    return prisma.$transaction(async (tx: any) => {
+      const order = await tx.order.findUnique({
+        where: { id: params.orderId },
+        include: { items: true, tickets: true },
+      });
+
+      if (!order) throw new Error("ORDER_NOT_FOUND");
+
+      // IDEMPOTENCY CHECK: If already paid, return existing state without duplicate issuance
+      if (order.status === "PAID") {
+        const mappedTickets = (order.tickets || []).map((t: any) => ({
+          ...t,
+          ticketReference: t.publicReference,
+          status: "ISSUED",
+          qrPayload: JSON.stringify({ ref: t.publicReference, orderId: t.orderId }),
+        }));
+        return { order, tickets: mappedTickets, alreadyProcessed: true };
+      }
+
+      const expectedAmount = params.amountMinor !== undefined ? params.amountMinor : order.totalMinor;
+      const expectedCurrency = params.currency || order.currency;
+
+      // Check payment currency and amount match
+      if (order.totalMinor !== expectedAmount || order.currency !== expectedCurrency) {
+        throw new Error(
+          `PAYMENT_MISMATCH: Expected ${order.totalMinor} ${order.currency}, received ${expectedAmount} ${expectedCurrency}`
+        );
+      }
+
+      // Record payment
+      const payment = await tx.payment.create({
+        data: {
+          orderId: order.id,
+          provider: params.provider,
+          providerReference: providerRef,
+          amountMinor: order.totalMinor,
+          currency: order.currency,
+          status: "SUCCEEDED",
+          paidAt: now,
+        },
+      });
+
+      // Update inventory: deduct from reservedCount and add to soldCount
+      for (const item of order.items) {
+        await tx.ticketType.update({
+          where: { id: item.ticketTypeId },
+          data: {
+            reservedCount: { decrement: item.quantity },
+            soldCount: { increment: item.quantity },
+          },
+        });
+      }
+
+      // Issue E-Tickets (one ticket per individual unit purchased)
+      const ticketsToCreate = [];
+      for (const item of order.items) {
+        for (let i = 1; i <= item.quantity; i++) {
+          const publicReference = `TKT-${crypto.randomBytes(4).toString("hex").toUpperCase()}-${Date.now().toString(36).toUpperCase()}`;
+          ticketsToCreate.push({
+            eventId: order.eventId,
+            orderId: order.id,
+            orderItemId: item.id,
+            ticketTypeId: item.ticketTypeId,
+            publicReference,
+            holderName: order.buyerName,
+            status: "VALID" as TicketStatus,
+            issuedAt: now,
+          });
+        }
+      }
+
+      await tx.ticket.createMany({ data: ticketsToCreate });
+
+      // Transition order to PAID
+      const updatedOrder = await tx.order.update({
+        where: { id: order.id },
+        data: {
+          status: "PAID",
+          paidAt: now,
+        },
+        include: { items: true, tickets: true, payments: true },
+      });
+
+      logAudit({
+        eventId: order.eventId,
+        action: "ORDER_PAID",
+        entityType: "ORDER",
+        entityId: order.id,
+      });
+
+      const createdTickets = await tx.ticket.findMany({
+        where: { orderId: order.id },
+      });
+
+      const mappedTickets = createdTickets.map((t: any) => ({
+        ...t,
+        ticketReference: t.publicReference,
+        status: "ISSUED",
+        qrPayload: JSON.stringify({ ref: t.publicReference, orderId: t.orderId }),
+      }));
+
+      return { order: updatedOrder, tickets: mappedTickets, alreadyProcessed: false };
+    });
+  }
+
+  // Memory fallback with idempotency
+  const order = memoryStore.orders.get(params.orderId);
+  if (!order) throw new Error("ORDER_NOT_FOUND");
+
+  if (order.status === "PAID") {
+    const existingTickets = Array.from(memoryStore.tickets.values())
+      .filter((t) => t.orderId === order.id)
+      .map((t) => ({
+        ...t,
+        ticketReference: t.publicReference,
+        status: "ISSUED",
+        qrPayload: JSON.stringify({ ref: t.publicReference, orderId: t.orderId }),
+      }));
+    return { order, tickets: existingTickets, alreadyProcessed: true };
+  }
+
+  const expectedAmount = params.amountMinor !== undefined ? params.amountMinor : order.totalMinor;
+  const expectedCurrency = params.currency || order.currency;
+
+  if (order.totalMinor !== expectedAmount || order.currency !== expectedCurrency) {
+    throw new Error(
+      `PAYMENT_MISMATCH: Expected ${order.totalMinor} ${order.currency}, received ${expectedAmount} ${expectedCurrency}`
+    );
+  }
+
+  const paymentId = `pmt_${crypto.randomUUID()}`;
+  const payment = {
+    id: paymentId,
+    orderId: order.id,
+    provider: params.provider,
+    providerReference: providerRef,
+    amountMinor: order.totalMinor,
+    currency: order.currency,
+    status: "SUCCEEDED" as PaymentStatus,
+    paidAt: now,
+    failedAt: null,
+    createdAt: now,
+    updatedAt: now,
+  };
+  memoryStore.payments.set(paymentId, payment);
+
+  const items = Array.from(memoryStore.orderItems.values()).filter((oi) => oi.orderId === order.id);
+  const issuedTickets = [];
+
+  for (const item of items) {
+    const tt = memoryStore.ticketTypes.get(item.ticketTypeId);
+    if (tt) {
+      tt.reservedCount = Math.max(0, tt.reservedCount - item.quantity);
+      tt.soldCount += item.quantity;
+    }
+
+    for (let i = 1; i <= item.quantity; i++) {
+      const ticketId = `tkt_${crypto.randomUUID()}`;
+      const publicReference = `TKT-${crypto.randomBytes(4).toString("hex").toUpperCase()}-${Date.now().toString(36).toUpperCase()}`;
+      const ticket = {
+        id: ticketId,
+        eventId: order.eventId,
+        orderId: order.id,
+        orderItemId: item.id,
+        ticketTypeId: item.ticketTypeId,
+        publicReference,
+        holderName: order.buyerName,
+        status: "VALID" as TicketStatus,
+        issuedAt: now,
+        createdAt: now,
+        updatedAt: now,
+      };
+      memoryStore.tickets.set(ticketId, ticket);
+      issuedTickets.push({
+        ...ticket,
+        ticketReference: publicReference,
+        status: "ISSUED",
+        qrPayload: JSON.stringify({ ref: publicReference, orderId: order.id }),
+      });
+    }
+  }
+
+  order.status = "PAID";
+  order.paidAt = now;
+  order.updatedAt = now;
+
+  logAudit({
+    eventId: order.eventId,
+    action: "ORDER_PAID",
+    entityType: "ORDER",
+    entityId: order.id,
+  });
+
+  return {
+    order: { ...order, items, tickets: issuedTickets, payments: [payment] },
+    tickets: issuedTickets,
+    alreadyProcessed: false,
+  };
+}
+
+export async function processPaymentFailure(params: {
+  orderId: string;
+  provider: string;
+  providerReference?: string;
+  errorMessage?: string;
+}) {
+  const connected = await checkDatabaseConnection();
+  const now = new Date();
+
+  if (connected) {
+    return prisma.$transaction(async (tx: any) => {
+      const order = await tx.order.findUnique({
+        where: { id: params.orderId },
+        include: { items: true },
+      });
+      if (!order) return null;
+
+      // Release reserved inventory immediately on failed payment
+      if (order.status === "PENDING") {
+        for (const item of order.items) {
+          await tx.ticketType.update({
+            where: { id: item.ticketTypeId },
+            data: { reservedCount: { decrement: item.quantity } },
+          });
+        }
+      }
+
+      await tx.payment.create({
+        data: {
+          orderId: order.id,
+          provider: params.provider,
+          providerReference: params.providerReference || null,
+          amountMinor: order.totalMinor,
+          currency: order.currency,
+          status: "FAILED",
+          failedAt: now,
+        },
+      });
+
+      return tx.order.update({
+        where: { id: order.id },
+        data: { status: "FAILED" },
+      });
+    });
+  }
+
+  const order = memoryStore.orders.get(params.orderId);
+  if (!order) return null;
+
+  if (order.status === "PENDING") {
+    const items = Array.from(memoryStore.orderItems.values()).filter((oi) => oi.orderId === order.id);
+    for (const item of items) {
+      const tt = memoryStore.ticketTypes.get(item.ticketTypeId);
+      if (tt) {
+        tt.reservedCount = Math.max(0, tt.reservedCount - item.quantity);
+      }
+    }
+  }
+
+  const paymentId = `pmt_${crypto.randomUUID()}`;
+  memoryStore.payments.set(paymentId, {
+    id: paymentId,
+    orderId: order.id,
+    provider: params.provider,
+    providerReference: params.providerReference || null,
+    amountMinor: order.totalMinor,
+    currency: order.currency,
+    status: "FAILED" as PaymentStatus,
+    paidAt: null,
+    failedAt: now,
+    createdAt: now,
+    updatedAt: now,
+  });
+
+  order.status = "FAILED";
+  order.updatedAt = now;
+  return order;
+}
+
+export async function getTicketByReference(publicReference: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    const res = await prisma.ticket.findUnique({
+      where: { publicReference },
+      include: {
+        ticketType: true,
+        order: true,
+        event: { include: { brand: true } },
+      },
+    });
+    if (!res) return null;
+    return {
+      ...res,
+      ticketReference: res.publicReference,
+      status: "ISSUED",
+      qrPayload: JSON.stringify({ ref: res.publicReference, orderId: res.orderId }),
+      order: res.order
+        ? {
+            ...res.order,
+            customerName: res.order.buyerName,
+            customerEmail: res.order.buyerEmail,
+          }
+        : res.order,
+    };
+  }
+
+  for (const t of memoryStore.tickets.values()) {
+    if (t.publicReference === publicReference) {
+      const ticketType = memoryStore.ticketTypes.get(t.ticketTypeId);
+      const order = memoryStore.orders.get(t.orderId);
+      const event = memoryStore.events.get(t.eventId);
+      const brand = Array.from(memoryStore.eventBrands.values()).find((b) => b.eventId === t.eventId) || null;
+      return {
+        ...t,
+        ticketReference: t.publicReference,
+        status: "ISSUED",
+        qrPayload: JSON.stringify({ ref: t.publicReference, orderId: t.orderId }),
+        ticketType,
+        order: order
+          ? {
+              ...order,
+              customerName: order.buyerName,
+              customerEmail: order.buyerEmail,
+            }
+          : null,
+        event: event ? { ...event, brand } : null,
+      };
+    }
+  }
+  return null;
+}
+
+export async function getTicketsByEvent(eventId: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return prisma.ticket.findMany({
+      where: { eventId },
+      include: {
+        ticketType: true,
+        order: true,
+      },
+    });
+  }
+
+  return Array.from(memoryStore.tickets.values())
+    .filter((t) => t.eventId === eventId)
+    .map((t) => {
+      const ticketType = memoryStore.ticketTypes.get(t.ticketTypeId);
+      const order = memoryStore.orders.get(t.orderId);
+      return {
+        ...t,
+        ticketType,
+        order,
+      };
+    });
+}
+
+// ==========================================
+// PHASE 4: Telemetry & Revenue Metrics
+// ==========================================
+
+export async function getEventCommerceMetrics(eventId: string) {
+  const connected = await checkDatabaseConnection();
+  const event = await getEventById(eventId);
+
+  if (connected) {
+    const [regs, ticketTypes, orders] = await Promise.all([
+      prisma.registration.findMany({ where: { eventId } }),
+      prisma.ticketType.findMany({ where: { eventId } }),
+      prisma.order.findMany({ where: { eventId } }),
+    ]);
+
+    const activeRegs = regs.filter((r: any) => r.status === "ACTIVE").length;
+    const regCapacity = event?.registrationCapacity || 0;
+    const remainingRegCapacity = regCapacity > 0 ? Math.max(0, regCapacity - activeRegs) : 999999;
+
+    let ticketsSold = 0;
+    let ticketsReserved = 0;
+    let totalCapacity = 0;
+    ticketTypes.forEach((tt) => {
+      ticketsSold += tt.soldCount;
+      ticketsReserved += tt.reservedCount;
+      totalCapacity += tt.capacity;
+    });
+    const ticketsRemaining = Math.max(0, totalCapacity - (ticketsSold + ticketsReserved));
+
+    let totalOrders = orders.length;
+    let paidOrders = 0;
+    let failedOrders = 0;
+    let expiredOrders = 0;
+    let grossRevenueMinor = 0;
+    let platformFeesMinor = 0;
+    let gatewayFeesMinor = 0;
+
+    orders.forEach((o) => {
+      if (o.status === "PAID") {
+        paidOrders += 1;
+        grossRevenueMinor += o.totalMinor;
+        platformFeesMinor += o.platformFeeMinor;
+        gatewayFeesMinor += o.gatewayFeeMinor;
+      } else if (o.status === "FAILED") {
+        failedOrders += 1;
+      } else if (o.status === "EXPIRED") {
+        expiredOrders += 1;
+      }
+    });
+
+    return {
+      totalRegistrations: activeRegs,
+      registrationCapacity: regCapacity,
+      remainingRegistrationCapacity: remainingRegCapacity,
+
+      ticketTypesCount: ticketTypes.length,
+      ticketsSold,
+      ticketsReserved,
+      ticketsRemaining,
+      totalTicketsIssued: ticketsSold,
+
+      totalOrders,
+      paidOrders,
+      failedOrders,
+      expiredOrders,
+
+      grossRevenueMinor,
+      platformFeeMinor: platformFeesMinor,
+      platformFeesMinor,
+      gatewayFeesMinor,
+      netRevenueMinor: grossRevenueMinor - (platformFeesMinor + gatewayFeesMinor),
+    };
+  }
+
+  // Memory fallback
+  const regs = Array.from(memoryStore.registrations.values()).filter((r) => r.eventId === eventId);
+  const activeRegs = regs.filter((r: any) => r.status === "ACTIVE").length;
+  const regCapacity = event?.registrationCapacity || 0;
+  const remainingRegCapacity = regCapacity > 0 ? Math.max(0, regCapacity - activeRegs) : 999999;
+
+  const ticketTypes = Array.from(memoryStore.ticketTypes.values()).filter((tt) => tt.eventId === eventId);
+  let ticketsSold = 0;
+  let ticketsReserved = 0;
+  let totalCapacity = 0;
+  ticketTypes.forEach((tt) => {
+    ticketsSold += tt.soldCount;
+    ticketsReserved += tt.reservedCount;
+    totalCapacity += tt.capacity;
+  });
+  const ticketsRemaining = Math.max(0, totalCapacity - (ticketsSold + ticketsReserved));
+
+  const orders = Array.from(memoryStore.orders.values()).filter((o) => o.eventId === eventId);
+  let totalOrders = orders.length;
+  let paidOrders = 0;
+  let failedOrders = 0;
+  let expiredOrders = 0;
+  let grossRevenueMinor = 0;
+  let platformFeesMinor = 0;
+  let gatewayFeesMinor = 0;
+
+  orders.forEach((o) => {
+    if (o.status === "PAID") {
+      paidOrders += 1;
+      grossRevenueMinor += o.totalMinor;
+      platformFeesMinor += o.platformFeeMinor;
+      gatewayFeesMinor += o.gatewayFeeMinor;
+    } else if (o.status === "FAILED") {
+      failedOrders += 1;
+    } else if (o.status === "EXPIRED") {
+      expiredOrders += 1;
+    }
+  });
+
+  return {
+    totalRegistrations: activeRegs,
+    registrationCapacity: regCapacity,
+    remainingRegistrationCapacity: remainingRegCapacity,
+
+    ticketTypesCount: ticketTypes.length,
+    ticketsSold,
+    ticketsReserved,
+    ticketsRemaining,
+    totalTicketsIssued: ticketsSold,
+
+    totalOrders,
+    paidOrders,
+    failedOrders,
+    expiredOrders,
+
+    grossRevenueMinor,
+    platformFeeMinor: platformFeesMinor,
+    platformFeesMinor,
+    gatewayFeesMinor,
+    netRevenueMinor: grossRevenueMinor - (platformFeesMinor + gatewayFeesMinor),
+  };
+}
+
+// ==========================================
+// PHASE 5: GATES & ADMISSION CREDENTIALS
+// ==========================================
+
+export async function createGate(data: {
+  eventId: string;
+  name?: string;
+  nameEn?: string;
+  nameAr?: string;
+  gateType?: string;
+  description?: string;
+}) {
+  const gateName = (data.name || data.nameAr || data.nameEn || "General Gate").trim();
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    const gate = await prisma.gate.create({
+      data: {
+        eventId: data.eventId,
+        name: gateName,
+        description: data.description?.trim() || null,
+        isActive: true,
+      },
+    });
+    logAudit({
+      eventId: data.eventId,
+      action: "GATE_CREATED",
+      entityType: "GATE",
+      entityId: gate.id,
+    });
+    return gate;
+  }
+
+  const id = `gate_${crypto.randomUUID()}`;
+  const now = new Date();
+  const gate = {
+    id,
+    eventId: data.eventId,
+    name: gateName,
+    description: data.description?.trim() || null,
+    isActive: true,
+    createdAt: now,
+    updatedAt: now,
+  };
+  memoryStore.gates.set(id, gate);
+  logAudit({
+    eventId: data.eventId,
+    action: "GATE_CREATED",
+    entityType: "GATE",
+    entityId: id,
+  });
+  return gate;
+}
+
+export async function getGatesByEvent(eventId: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return prisma.gate.findMany({
+      where: { eventId },
+      orderBy: { createdAt: "asc" },
+    });
+  }
+  return Array.from(memoryStore.gates.values())
+    .filter((g) => g.eventId === eventId)
+    .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+}
+
+export async function updateGate(
+  gateId: string,
+  data: Partial<{ name: string; description: string; isActive: boolean }>
+) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    const gate = await prisma.gate.update({
+      where: { id: gateId },
+      data: {
+        ...(data.name ? { name: data.name.trim() } : {}),
+        ...(data.description !== undefined ? { description: data.description.trim() } : {}),
+        ...(data.isActive !== undefined ? { isActive: data.isActive } : {}),
+      },
+    });
+    logAudit({
+      eventId: gate.eventId,
+      action: "GATE_UPDATED",
+      entityType: "GATE",
+      entityId: gate.id,
+    });
+    return gate;
+  }
+
+  const gate = memoryStore.gates.get(gateId);
+  if (!gate) throw new Error("GATE_NOT_FOUND");
+  if (data.name) gate.name = data.name.trim();
+  if (data.description !== undefined) gate.description = data.description.trim();
+  if (data.isActive !== undefined) gate.isActive = data.isActive;
+  gate.updatedAt = new Date();
+  logAudit({
+    eventId: gate.eventId,
+    action: "GATE_UPDATED",
+    entityType: "GATE",
+    entityId: gate.id,
+  });
+  return gate;
+}
+
+// Issue Admission Credential for a source entity
+export async function issueAdmissionCredential(params: {
+  eventId: string;
+  credentialType: CredentialType;
+  ticketId?: string;
+  registrationId?: string;
+  guestId?: string;
+}) {
+  // 256 bits (32 bytes) of cryptographic entropy for opaque credential token
+  const token = `CRED-${crypto.randomBytes(32).toString("hex").toUpperCase()}`;
+  const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+  // 40 bits (5 bytes) of entropy: ~1.1 trillion combinations, event-scoped & throttled
+  const displayCode = `ADMIT-${crypto.randomBytes(5).toString("hex").toUpperCase()}`;
+  const connected = await checkDatabaseConnection();
+  const now = new Date();
+
+  if (connected) {
+    const cred = await prisma.admissionCredential.create({
+      data: {
+        eventId: params.eventId,
+        credentialType: params.credentialType,
+        ticketId: params.ticketId || null,
+        registrationId: params.registrationId || null,
+        guestId: params.guestId || null,
+        tokenHash,
+        displayCode,
+        status: "ACTIVE",
+        issuedAt: now,
+      },
+    });
+
+    logAudit({
+      eventId: params.eventId,
+      action: "ADMISSION_CREDENTIAL_ISSUED",
+      entityType: "ADMISSION_CREDENTIAL",
+      entityId: cred.id,
+    });
+
+    return {
+      credential: cred,
+      token, // Plaintext opaque token returned ONLY upon issuance to display in QR
+      displayCode,
+    };
+  }
+
+  const id = `cred_${crypto.randomUUID()}`;
+  const cred = {
+    id,
+    eventId: params.eventId,
+    credentialType: params.credentialType,
+    ticketId: params.ticketId || null,
+    registrationId: params.registrationId || null,
+    guestId: params.guestId || null,
+    token,
+    tokenHash,
+    displayCode,
+    status: "ACTIVE" as CredentialStatus,
+    issuedAt: now,
+    revokedAt: null,
+    expiresAt: null,
+    createdAt: now,
+    updatedAt: now,
+  };
+  memoryStore.admissionCredentials.set(id, cred);
+
+  logAudit({
+    eventId: params.eventId,
+    action: "ADMISSION_CREDENTIAL_ISSUED",
+    entityType: "ADMISSION_CREDENTIAL",
+    entityId: id,
+  });
+
+  return {
+    credential: cred,
+    token,
+    displayCode,
+  };
+}
+
+// Ensure credential exists for Ticket (e.g. lazy-create on demand if not issued yet)
+export async function getOrCreateTicketCredential(ticketId: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    const existing = await prisma.admissionCredential.findUnique({
+      where: { ticketId },
+      include: { ticket: true },
+    });
+    if (existing) return existing;
+    const ticket = await prisma.ticket.findUnique({ where: { id: ticketId } });
+    if (!ticket) throw new Error("TICKET_NOT_FOUND");
+    const { credential } = await issueAdmissionCredential({
+      eventId: ticket.eventId,
+      credentialType: "TICKET",
+      ticketId: ticket.id,
+    });
+    return credential;
+  }
+
+  for (const c of memoryStore.admissionCredentials.values()) {
+    if (c.ticketId === ticketId) return c;
+  }
+  const ticket = memoryStore.tickets.get(ticketId);
+  if (!ticket) throw new Error("TICKET_NOT_FOUND");
+  const { credential } = await issueAdmissionCredential({
+    eventId: ticket.eventId,
+    credentialType: "TICKET",
+    ticketId: ticket.id,
+  });
+  return credential;
+}
+
+// Ensure credential exists for Registration
+export async function getOrCreateRegistrationCredential(registrationId: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    const existing = await prisma.admissionCredential.findUnique({
+      where: { registrationId },
+      include: { registration: true },
+    });
+    if (existing) return existing;
+    const reg = await prisma.registration.findUnique({ where: { id: registrationId } });
+    if (!reg) throw new Error("REGISTRATION_NOT_FOUND");
+    const { credential } = await issueAdmissionCredential({
+      eventId: reg.eventId,
+      credentialType: "REGISTRATION_PASS",
+      registrationId: reg.id,
+    });
+    return credential;
+  }
+
+  for (const c of memoryStore.admissionCredentials.values()) {
+    if (c.registrationId === registrationId) return c;
+  }
+  const reg = memoryStore.registrations.get(registrationId);
+  if (!reg) throw new Error("REGISTRATION_NOT_FOUND");
+  const { credential } = await issueAdmissionCredential({
+    eventId: reg.eventId,
+    credentialType: "REGISTRATION_PASS",
+    registrationId: reg.id,
+  });
+  return credential;
+}
+
+// Revoke an admission credential
+export async function revokeAdmissionCredential(credentialId: string, reason?: string) {
+  const connected = await checkDatabaseConnection();
+  const now = new Date();
+  if (connected) {
+    const cred = await prisma.admissionCredential.update({
+      where: { id: credentialId },
+      data: { status: "REVOKED", revokedAt: now },
+    });
+    logAudit({
+      eventId: cred.eventId,
+      action: "ADMISSION_CREDENTIAL_REVOKED",
+      entityType: "ADMISSION_CREDENTIAL",
+      entityId: cred.id,
+      metadata: { reason },
+    });
+    return cred;
+  }
+
+  const cred = memoryStore.admissionCredentials.get(credentialId);
+  if (!cred) throw new Error("CREDENTIAL_NOT_FOUND");
+  cred.status = "REVOKED";
+  cred.revokedAt = now;
+  cred.updatedAt = now;
+  logAudit({
+    eventId: cred.eventId,
+    action: "ADMISSION_CREDENTIAL_REVOKED",
+    entityType: "ADMISSION_CREDENTIAL",
+    entityId: cred.id,
+    metadata: { reason },
+  });
+  return cred;
+}
+
+// ==========================================
+// PHASE 5: ATOMIC CHECK-IN ENGINE
+// ==========================================
+
+export interface CheckInScanInput {
+  eventId: string;
+  credentialToken?: string; // The raw scanned token string OR display code
+  token?: string; // Convenient alias
+  gateId?: string;
+  staffUserId?: string;
+  scannedBy?: string;
+  deviceId?: string;
+  deviceInfo?: string;
+}
+
+export interface CheckInResult {
+  status:
+    | "VALID_CHECKED_IN"
+    | "ALREADY_CHECKED_IN"
+    | "INVALID_CREDENTIAL"
+    | "INVALID_TOKEN"
+    | "REVOKED"
+    | "CREDENTIAL_REVOKED"
+    | "CANCELLED"
+    | "REFUNDED"
+    | "WRONG_EVENT"
+    | "EVENT_NOT_ACTIVE"
+    | "CREDENTIAL_EXPIRED";
+  success?: boolean;
+  message: string;
+  checkIn?: any;
+  checkInId?: string;
+  attendeeName?: string;
+  firstCheckedInAt?: Date;
+  attendeeSummary?: {
+    name: string;
+    credentialType: string;
+    tierOrRole?: string;
+    displayCode?: string;
+    checkedInAt?: Date;
+    gateName?: string;
+  };
+}
+
+export async function processAtomicCheckIn(input: CheckInScanInput): Promise<any> {
+  const rawToken = input.credentialToken || input.token || "";
+  const tokenInput = rawToken.trim();
+  if (!tokenInput) {
+    return {
+      success: false,
+      status: "INVALID_CREDENTIAL",
+      message: "رمز الدخول غير صالح أو فارغ",
+    };
+  }
+
+  // Calculate SHA-256 hash of scanned token
+  const tokenHash = crypto.createHash("sha256").update(tokenInput).digest("hex");
+  const now = new Date();
+  const connected = await checkDatabaseConnection();
+
+  if (connected) {
+    return prisma.$transaction(async (tx: any) => {
+      // 1. Resolve credential by tokenHash OR displayCode
+      const cred = await tx.admissionCredential.findFirst({
+        where: {
+          OR: [{ tokenHash }, { displayCode: tokenInput.toUpperCase() }],
+        },
+        include: {
+          ticket: { include: { ticketType: true, order: true } },
+          registration: true,
+          guest: true,
+          event: true,
+        },
+      });
+
+      if (!cred) {
+        logAudit({
+          eventId: input.eventId,
+          action: "CHECK_IN_REJECTED",
+          entityType: "CHECK_IN",
+          entityId: "UNKNOWN",
+          metadata: { reason: "CREDENTIAL_NOT_FOUND", staffUserId: input.staffUserId },
+        });
+        return {
+          success: false,
+          status: "INVALID_TOKEN",
+          message: "رمز الدخول غير مسجل في النظام",
+        };
+      }
+
+      // 2. Validate Event matching
+      if (cred.eventId !== input.eventId) {
+        logAudit({
+          eventId: input.eventId,
+          action: "CHECK_IN_REJECTED",
+          entityType: "CHECK_IN",
+          entityId: cred.id,
+          metadata: { reason: "WRONG_EVENT", targetEvent: cred.eventId },
+        });
+        return {
+          success: false,
+          status: "WRONG_EVENT",
+          message: "التذكرة تخص فعالية أخرى وليست هذه الفعالية",
+        };
+      }
+
+      // 3. Validate Credential lifecycle status
+      if (cred.status === "REVOKED") {
+        return {
+          success: false,
+          status: "CREDENTIAL_REVOKED",
+          message: "تم إلغاء صلاحية هذا الرمز مسبقاً",
+        };
+      }
+      if (cred.status === "EXPIRED" || (cred.expiresAt && cred.expiresAt < now)) {
+        return {
+          success: false,
+          status: "CREDENTIAL_EXPIRED",
+          message: "انتهت صلاحية تذكرة الدخول",
+        };
+      }
+
+      // 4. Validate source entity state
+      let attendeeName = "ضيف";
+      let tierOrRole = "دخول عام";
+
+      if (cred.credentialType === "TICKET" && cred.ticket) {
+        if (cred.ticket.status === "REFUNDED") {
+          return { success: false, status: "REFUNDED", message: "تم استرجاع قيمة هذه التذكرة" };
+        }
+        if (cred.ticket.status === "CANCELLED") {
+          return { success: false, status: "CANCELLED", message: "تم إلغاء هذه التذكرة" };
+        }
+        attendeeName = cred.ticket.holderName;
+        tierOrRole = cred.ticket.ticketType.name;
+      } else if (cred.credentialType === "REGISTRATION_PASS" && cred.registration) {
+        if (cred.registration.status === "CANCELLED") {
+          return { success: false, status: "CANCELLED", message: "تم إلغاء هذا التسجيل مسبقاً" };
+        }
+        attendeeName = cred.registration.name;
+        tierOrRole = "تسجيل مجاني";
+      } else if (cred.credentialType === "GUEST_INVITATION" && cred.guest) {
+        attendeeName = cred.guest.name;
+        tierOrRole = "دعوة خاصة";
+      }
+
+      // 5. ATOMIC DUPLICATE CHECK: Verify no existing active (non-reversed) check-in
+      const existingCheckIn = await tx.checkIn.findFirst({
+        where: {
+          credentialId: cred.id,
+          status: "VALID_CHECKED_IN",
+          isReversed: false,
+        },
+        include: { gate: true },
+      });
+
+      if (existingCheckIn) {
+        logAudit({
+          eventId: input.eventId,
+          action: "CHECK_IN_DUPLICATE_ATTEMPT",
+          entityType: "CHECK_IN",
+          entityId: existingCheckIn.id,
+          metadata: {
+            credentialId: cred.id,
+            previousTime: existingCheckIn.checkedInAt,
+            staffUserId: input.staffUserId,
+          },
+        });
+        return {
+          success: false,
+          status: "ALREADY_CHECKED_IN",
+          firstCheckedInAt: existingCheckIn.checkedInAt,
+          message: "تم تحضير هذا الحاضر مسبقاً",
+          attendeeSummary: {
+            name: attendeeName,
+            credentialType: cred.credentialType,
+            tierOrRole,
+            displayCode: cred.displayCode,
+            checkedInAt: existingCheckIn.checkedInAt,
+            gateName: existingCheckIn.gate?.name || "البوابة الرئيسية",
+          },
+        };
+      }
+
+      // 6. Record successful check-in atomically
+      const checkIn = await tx.checkIn.create({
+        data: {
+          eventId: input.eventId,
+          credentialId: cred.id,
+          ticketId: cred.ticketId,
+          registrationId: cred.registrationId,
+          guestId: cred.guestId,
+          gateId: input.gateId || null,
+          checkedInAt: now,
+          checkedInByUserId: input.staffUserId || null,
+          deviceId: input.deviceId || null,
+          status: "VALID_CHECKED_IN",
+        },
+        include: { gate: true },
+      });
+
+      logAudit({
+        eventId: input.eventId,
+        action: "CHECK_IN_SUCCEEDED",
+        entityType: "CHECK_IN",
+        entityId: checkIn.id,
+        metadata: {
+          credentialId: cred.id,
+          gateId: input.gateId,
+          staffUserId: input.staffUserId,
+        },
+      });
+
+      return {
+        success: true,
+        status: "VALID_CHECKED_IN",
+        checkInId: checkIn.id,
+        attendeeName,
+        message: "تم تسجيل الدخول بنجاح، مرحباً بك!",
+        checkIn,
+        attendeeSummary: {
+          name: attendeeName,
+          credentialType: cred.credentialType,
+          tierOrRole,
+          displayCode: cred.displayCode,
+          checkedInAt: now,
+          gateName: checkIn.gate?.name || "البوابة الرئيسية",
+        },
+      };
+    });
+  }
+
+  // Memory fallback with atomic check-in semantics
+  let cred: any = null;
+  for (const c of memoryStore.admissionCredentials.values()) {
+    if (c.tokenHash === tokenHash || c.displayCode === tokenInput.toUpperCase()) {
+      cred = c;
+      break;
+    }
+  }
+
+  if (!cred) {
+    logAudit({
+      eventId: input.eventId,
+      action: "CHECK_IN_REJECTED",
+      entityType: "CHECK_IN",
+      entityId: "UNKNOWN",
+      metadata: { reason: "CREDENTIAL_NOT_FOUND" },
+    });
+    return {
+      success: false,
+      status: "INVALID_TOKEN",
+      message: "رمز الدخول غير مسجل في النظام",
+    };
+  }
+
+  if (cred.eventId !== input.eventId) {
+    logAudit({
+      eventId: input.eventId,
+      action: "CHECK_IN_REJECTED",
+      entityType: "CHECK_IN",
+      entityId: cred.id,
+      metadata: { reason: "WRONG_EVENT" },
+    });
+    return {
+      success: false,
+      status: "WRONG_EVENT",
+      message: "التذكرة تخص فعالية أخرى وليست هذه الفعالية",
+    };
+  }
+
+  if (cred.status === "REVOKED") {
+    return { success: false, status: "CREDENTIAL_REVOKED", message: "تم إلغاء صلاحية هذا الرمز مسبقاً" };
+  }
+  if (cred.status === "EXPIRED" || (cred.expiresAt && cred.expiresAt < now)) {
+    return { success: false, status: "CREDENTIAL_EXPIRED", message: "انتهت صلاحية تذكرة الدخول" };
+  }
+
+  let attendeeName = "ضيف";
+  let tierOrRole = "دخول عام";
+
+  if (cred.credentialType === "TICKET" && cred.ticketId) {
+    const ticket = memoryStore.tickets.get(cred.ticketId);
+    if (!ticket || ticket.status === "REFUNDED") {
+      return { success: false, status: "REFUNDED", message: "تم استرجاع قيمة هذه التذكرة" };
+    }
+    if (ticket.status === "CANCELLED") {
+      return { success: false, status: "CANCELLED", message: "تم إلغاء هذه التذكرة" };
+    }
+    const tt = memoryStore.ticketTypes.get(ticket.ticketTypeId);
+    attendeeName = ticket.holderName;
+    tierOrRole = tt?.name || "تذكرة";
+  } else if (cred.credentialType === "REGISTRATION_PASS" && cred.registrationId) {
+    const reg = memoryStore.registrations.get(cred.registrationId);
+    if (!reg || reg.status === "CANCELLED") {
+      return { success: false, status: "CANCELLED", message: "تم إلغاء هذا التسجيل مسبقاً" };
+    }
+    attendeeName = reg.name;
+    tierOrRole = "تسجيل مجاني";
+  }
+
+  // Memory atomic check-in duplicate check
+  const existingCheckIn = Array.from(memoryStore.checkIns.values()).find(
+    (ci) => ci.credentialId === cred.id && ci.status === "VALID_CHECKED_IN" && !ci.isReversed
+  );
+
+  if (existingCheckIn) {
+    const gate = existingCheckIn.gateId ? memoryStore.gates.get(existingCheckIn.gateId) : null;
+    logAudit({
+      eventId: input.eventId,
+      action: "CHECK_IN_DUPLICATE_ATTEMPT",
+      entityType: "CHECK_IN",
+      entityId: existingCheckIn.id,
+      metadata: { credentialId: cred.id, staffUserId: input.staffUserId },
+    });
+    return {
+      success: false,
+      status: "ALREADY_CHECKED_IN",
+      firstCheckedInAt: existingCheckIn.checkedInAt,
+      message: "تم تحضير هذا الحاضر مسبقاً",
+      attendeeSummary: {
+        name: attendeeName,
+        credentialType: cred.credentialType,
+        tierOrRole,
+        displayCode: cred.displayCode,
+        checkedInAt: existingCheckIn.checkedInAt,
+        gateName: gate?.name || "البوابة الرئيسية",
+      },
+    };
+  }
+
+  const checkInId = `chk_${crypto.randomUUID()}`;
+  const gate = input.gateId ? memoryStore.gates.get(input.gateId) : null;
+  const checkIn = {
+    id: checkInId,
+    eventId: input.eventId,
+    credentialId: cred.id,
+    ticketId: cred.ticketId,
+    registrationId: cred.registrationId,
+    guestId: cred.guestId,
+    gateId: input.gateId || null,
+    checkedInAt: now,
+    checkedInByUserId: input.staffUserId || null,
+    deviceId: input.deviceId || null,
+    status: "VALID_CHECKED_IN" as CheckInStatus,
+    isReversed: false,
+    reversedAt: null,
+    reversedByUserId: null,
+    reversalReason: null,
+    createdAt: now,
+    updatedAt: now,
+    gate,
+  };
+  memoryStore.checkIns.set(checkInId, checkIn);
+
+  logAudit({
+    eventId: input.eventId,
+    action: "CHECK_IN_SUCCEEDED",
+    entityType: "CHECK_IN",
+    entityId: checkInId,
+    metadata: { credentialId: cred.id, staffUserId: input.staffUserId },
+  });
+
+  return {
+    success: true,
+    status: "VALID_CHECKED_IN",
+    checkInId,
+    attendeeName,
+    message: "تم تسجيل الدخول بنجاح، مرحباً بك!",
+    checkIn,
+    attendeeSummary: {
+      name: attendeeName,
+      credentialType: cred.credentialType,
+      tierOrRole,
+      displayCode: cred.displayCode,
+      checkedInAt: now,
+      gateName: gate?.name || "البوابة الرئيسية",
+    },
+  };
+}
+
+// In-memory brute-force throttle tracking: key -> { count, lockUntil }
+const manualAttemptThrottles = new Map<string, { attempts: number; lockUntil: number }>();
+
+export function checkAndIncrementManualThrottle(key: string): { allowed: boolean; retryAfterSeconds?: number } {
+  const now = Date.now();
+  const entry = manualAttemptThrottles.get(key) || { attempts: 0, lockUntil: 0 };
+
+  if (entry.lockUntil > now) {
+    return { allowed: false, retryAfterSeconds: Math.ceil((entry.lockUntil - now) / 1000) };
+  }
+
+  // If previous lock expired, reset
+  if (entry.lockUntil > 0 && entry.lockUntil <= now) {
+    entry.attempts = 0;
+    entry.lockUntil = 0;
+  }
+
+  return { allowed: true };
+}
+
+export function recordManualAttemptFailure(key: string) {
+  const now = Date.now();
+  const entry = manualAttemptThrottles.get(key) || { attempts: 0, lockUntil: 0 };
+  entry.attempts += 1;
+
+  // After 5 consecutive failed manual code attempts, lock for 60 seconds
+  if (entry.attempts >= 5) {
+    entry.lockUntil = now + 60 * 1000;
+  }
+  manualAttemptThrottles.set(key, entry);
+}
+
+export function resetManualAttemptThrottle(key: string) {
+  manualAttemptThrottles.delete(key);
+}
+
+// Manual Check-In by Attendee ID / Source Record OR Display Code
+export async function processManualCheckIn(params: {
+  eventId: string;
+  sourceType?: "TICKET" | "REGISTRATION" | "GUEST";
+  sourceId?: string;
+  displayCode?: string;
+  gateId?: string;
+  staffUserId?: string;
+  deviceId?: string;
+  clientIp?: string;
+  checkedInBy?: string;
+  notes?: string;
+  reason?: string;
+}): Promise<CheckInResult> {
+  // Throttling key: scoped per staff/device/event
+  const throttleKey = `throttle_${params.eventId}_${params.staffUserId || params.checkedInBy || params.deviceId || "anon"}`;
+  const throttleStatus = checkAndIncrementManualThrottle(throttleKey);
+
+  if (!throttleStatus.allowed) {
+    logAudit({
+      eventId: params.eventId,
+      action: "MANUAL_CHECK_IN_THROTTLED",
+      entityType: "CHECK_IN",
+      entityId: "THROTTLED",
+      metadata: { retryAfterSeconds: throttleStatus.retryAfterSeconds },
+    });
+    return {
+      success: false,
+      status: "THROTTLED" as any,
+      message: `تم تجاوز الحد المسموح لمحاولات الإدخال اليدوي. يرجى المحاولة بعد ${throttleStatus.retryAfterSeconds} ثانية.`,
+    };
+  }
+
+  let tokenToValidate = params.displayCode;
+
+  if (!tokenToValidate) {
+    let cred: any = null;
+    if (params.sourceType === "TICKET" && params.sourceId) {
+      cred = await getOrCreateTicketCredential(params.sourceId);
+    } else if (params.sourceType === "REGISTRATION" && params.sourceId) {
+      cred = await getOrCreateRegistrationCredential(params.sourceId);
+    } else {
+      throw new Error("UNSUPPORTED_MANUAL_SOURCE");
+    }
+    tokenToValidate = cred.displayCode;
+  }
+
+  // Use the exact same atomic validation flow via displayCode
+  const result = await processAtomicCheckIn({
+    eventId: params.eventId,
+    credentialToken: tokenToValidate,
+    gateId: params.gateId,
+    staffUserId: params.staffUserId || params.checkedInBy,
+  });
+
+  if (result.status === "VALID_CHECKED_IN") {
+    resetManualAttemptThrottle(throttleKey);
+    logAudit({
+      eventId: params.eventId,
+      action: "CHECK_IN_MANUAL",
+      entityType: "CHECK_IN",
+      entityId: result.checkIn?.id || result.checkInId || "MANUAL",
+      metadata: { reason: params.reason || params.notes, staffUserId: params.staffUserId || params.checkedInBy },
+    });
+  } else {
+    // Record failed attempt against rate-limiter
+    recordManualAttemptFailure(throttleKey);
+  }
+
+  return result;
+}
+
+// Reversal / Undo Check-in
+export async function reverseCheckIn(
+  paramsOrId:
+    | string
+    | {
+        eventId?: string;
+        checkInId: string;
+        staffUserId?: string;
+        reason?: string;
+      },
+  optionalReason?: string
+) {
+  const checkInId = typeof paramsOrId === "string" ? paramsOrId : paramsOrId.checkInId;
+  const reason = typeof paramsOrId === "string" ? (optionalReason || "Check-in reversed") : (paramsOrId.reason || "Check-in reversed");
+  const staffUserId = typeof paramsOrId === "object" ? paramsOrId.staffUserId : "system";
+  const eventId = typeof paramsOrId === "object" ? paramsOrId.eventId : undefined;
+
+  const connected = await checkDatabaseConnection();
+  const now = new Date();
+
+  if (connected) {
+    const checkIn = await prisma.checkIn.findUnique({
+      where: { id: checkInId },
+    });
+
+    if (!checkIn || (eventId && checkIn.eventId !== eventId)) {
+      throw new Error("CHECK_IN_NOT_FOUND");
+    }
+    if (checkIn.isReversed) {
+      throw new Error("CHECK_IN_ALREADY_REVERSED");
+    }
+
+    const updated = await prisma.checkIn.update({
+      where: { id: checkInId },
+      data: {
+        isReversed: true,
+        status: "REVERSED",
+        reversedAt: now,
+        reversedByUserId: staffUserId || null,
+        reversalReason: reason,
+      },
+    });
+
+    logAudit({
+      eventId: checkIn.eventId,
+      action: "CHECK_IN_REVERSED",
+      entityType: "CHECK_IN",
+      entityId: updated.id,
+      metadata: { reason, staffUserId },
+    });
+
+    return {
+      success: true,
+      status: "REVERSED",
+      checkIn: updated,
+    };
+  }
+
+  const checkIn = memoryStore.checkIns.get(checkInId);
+  if (!checkIn || (eventId && checkIn.eventId !== eventId)) {
+    throw new Error("CHECK_IN_NOT_FOUND");
+  }
+  if (checkIn.isReversed) {
+    throw new Error("CHECK_IN_ALREADY_REVERSED");
+  }
+
+  checkIn.isReversed = true;
+  checkIn.status = "REVERSED";
+  checkIn.reversedAt = now;
+  checkIn.reversedByUserId = staffUserId || null;
+  checkIn.reversalReason = reason;
+  checkIn.updatedAt = now;
+
+  logAudit({
+    eventId: checkIn.eventId,
+    action: "CHECK_IN_REVERSED",
+    entityType: "CHECK_IN",
+    entityId: checkIn.id,
+    metadata: { reason, staffUserId },
+  });
+
+  return {
+    success: true,
+    status: "REVERSED",
+    checkIn,
+  };
+}
+
+// ==========================================
+// PHASE 5: ATTENDANCE TELEMETRY & FEED
+// ==========================================
+
+export async function getEventAttendanceMetrics(eventId: string) {
+  const connected = await checkDatabaseConnection();
+
+  if (connected) {
+    const [tickets, regs, checkIns, gates] = await Promise.all([
+      prisma.ticket.findMany({ where: { eventId, status: "VALID" } }),
+      prisma.registration.findMany({ where: { eventId, status: "ACTIVE" } }),
+      prisma.checkIn.findMany({
+        where: { eventId, status: "VALID_CHECKED_IN", isReversed: false },
+        include: { ticket: true, registration: true, gate: true },
+      }),
+      prisma.gate.findMany({ where: { eventId } }),
+    ]);
+
+    const totalEligible = tickets.length + regs.length;
+    const checkedInCount = checkIns.length;
+    const remainingCount = Math.max(0, totalEligible - checkedInCount);
+    const checkInRate = totalEligible > 0 ? Math.round((checkedInCount / totalEligible) * 100) : 0;
+
+    const paidTicketCheckedIn = checkIns.filter((ci) => !!ci.ticketId).length;
+    const freeRegCheckedIn = checkIns.filter((ci) => !!ci.registrationId).length;
+
+    return {
+      totalEligible,
+      checkedIn: checkedInCount,
+      notCheckedIn: remainingCount,
+      checkInRate,
+      paidTicketAttendance: paidTicketCheckedIn,
+      freeRegistrationAttendance: freeRegCheckedIn,
+      activeGatesCount: gates.filter((g) => g.isActive).length,
+    };
+  }
+
+  const validTickets = Array.from(memoryStore.tickets.values()).filter(
+    (t) => t.eventId === eventId && t.status === "VALID"
+  );
+  const activeRegs = Array.from(memoryStore.registrations.values()).filter(
+    (r) => r.eventId === eventId && r.status === "ACTIVE"
+  );
+  const validCheckIns = Array.from(memoryStore.checkIns.values()).filter(
+    (ci) => ci.eventId === eventId && ci.status === "VALID_CHECKED_IN" && !ci.isReversed
+  );
+  const eventGates = Array.from(memoryStore.gates.values()).filter((g) => g.eventId === eventId);
+
+  const totalEligible = validTickets.length + activeRegs.length;
+  const checkedInCount = validCheckIns.length;
+  const remainingCount = Math.max(0, totalEligible - checkedInCount);
+  const checkInRate = totalEligible > 0 ? Math.round((checkedInCount / totalEligible) * 100) : 0;
+
+  return {
+    totalEligible,
+    checkedIn: checkedInCount,
+    notCheckedIn: remainingCount,
+    checkInRate,
+    paidTicketAttendance: validCheckIns.filter((ci) => !!ci.ticketId).length,
+    freeRegistrationAttendance: validCheckIns.filter((ci) => !!ci.registrationId).length,
+    activeGatesCount: eventGates.filter((g) => g.isActive).length,
+  };
+}
+
+export async function getEventCheckInFeed(eventId: string, limit = 50) {
+  const connected = await checkDatabaseConnection();
+
+  if (connected) {
+    const checkIns = await prisma.checkIn.findMany({
+      where: { eventId },
+      orderBy: { checkedInAt: "desc" },
+      take: limit,
+      include: {
+        ticket: { include: { ticketType: true } },
+        registration: true,
+        gate: true,
+      },
+    });
+
+    return checkIns.map((ci) => ({
+      id: ci.id,
+      checkedInAt: ci.checkedInAt,
+      status: ci.status,
+      isReversed: ci.isReversed,
+      gateName: ci.gate?.name || "البوابة الرئيسية",
+      attendeeName: ci.ticket?.holderName || ci.registration?.name || "ضيف",
+      credentialType: ci.ticket ? "TICKET" : ci.registration ? "REGISTRATION_PASS" : "GUEST",
+      detail: ci.ticket?.ticketType.name || (ci.registration ? "تسجيل مجاني" : "دعوة"),
+    }));
+  }
+
+  return Array.from(memoryStore.checkIns.values())
+    .filter((ci) => ci.eventId === eventId)
+    .sort((a, b) => b.checkedInAt.getTime() - a.checkedInAt.getTime())
+    .slice(0, limit)
+    .map((ci) => {
+      const ticket = ci.ticketId ? memoryStore.tickets.get(ci.ticketId) : null;
+      const reg = ci.registrationId ? memoryStore.registrations.get(ci.registrationId) : null;
+      const tt = ticket ? memoryStore.ticketTypes.get(ticket.ticketTypeId) : null;
+      const gate = ci.gateId ? memoryStore.gates.get(ci.gateId) : null;
+
+      return {
+        id: ci.id,
+        checkedInAt: ci.checkedInAt,
+        status: ci.status,
+        isReversed: ci.isReversed,
+        gateName: gate?.name || "البوابة الرئيسية",
+        attendeeName: ticket?.holderName || reg?.name || "ضيف",
+        credentialType: ticket ? "TICKET" : reg ? "REGISTRATION_PASS" : "GUEST",
+        detail: tt?.name || (reg ? "تسجيل مجاني" : "دعوة"),
+      };
+    });
+}
+
+// Search eligible attendees for Manual Check-In
+export async function searchEventAttendees(eventId: string, query: string) {
+  const q = query.trim().toLowerCase();
+  const connected = await checkDatabaseConnection();
+
+  if (connected) {
+    const [tickets, regs, checkIns] = await Promise.all([
+      prisma.ticket.findMany({
+        where: {
+          eventId,
+          status: "VALID",
+          OR: [
+            { holderName: { contains: q, mode: "insensitive" } },
+            { publicReference: { contains: q, mode: "insensitive" } },
+          ],
+        },
+        include: { ticketType: true, admissionCredential: true },
+      }),
+      prisma.registration.findMany({
+        where: {
+          eventId,
+          status: "ACTIVE",
+          OR: [
+            { name: { contains: q, mode: "insensitive" } },
+            { email: { contains: q, mode: "insensitive" } },
+            { mobile: { contains: q } },
+            { publicReference: { contains: q, mode: "insensitive" } },
+          ],
+        },
+        include: { admissionCredential: true },
+      }),
+      prisma.checkIn.findMany({
+        where: { eventId, status: "VALID_CHECKED_IN", isReversed: false },
+      }),
+    ]);
+
+    const checkedInCredIds = new Set(checkIns.map((ci) => ci.credentialId));
+
+    const results = [
+      ...tickets.map((t) => ({
+        sourceType: "TICKET" as const,
+        id: t.id,
+        name: t.holderName,
+        reference: t.publicReference,
+        displayCode: t.admissionCredential?.displayCode,
+        detail: t.ticketType.name,
+        isCheckedIn: t.admissionCredential ? checkedInCredIds.has(t.admissionCredential.id) : false,
+      })),
+      ...regs.map((r) => ({
+        sourceType: "REGISTRATION" as const,
+        id: r.id,
+        name: r.name,
+        reference: r.publicReference,
+        displayCode: r.admissionCredential?.displayCode,
+        detail: "تسجيل مجاني",
+        contact: r.mobile || r.email,
+        isCheckedIn: r.admissionCredential ? checkedInCredIds.has(r.admissionCredential.id) : false,
+      })),
+    ];
+
+    return results;
+  }
+
+  // Memory search
+  const checkIns = Array.from(memoryStore.checkIns.values()).filter(
+    (ci) => ci.eventId === eventId && ci.status === "VALID_CHECKED_IN" && !ci.isReversed
+  );
+  const checkedInCredIds = new Set(checkIns.map((ci) => ci.credentialId));
+
+  const tickets = Array.from(memoryStore.tickets.values())
+    .filter(
+      (t) =>
+        t.eventId === eventId &&
+        t.status === "VALID" &&
+        (t.holderName.toLowerCase().includes(q) || t.publicReference.toLowerCase().includes(q))
+    )
+    .map((t) => {
+      const tt = memoryStore.ticketTypes.get(t.ticketTypeId);
+      const cred = Array.from(memoryStore.admissionCredentials.values()).find((c) => c.ticketId === t.id);
+      return {
+        sourceType: "TICKET" as const,
+        id: t.id,
+        name: t.holderName,
+        reference: t.publicReference,
+        displayCode: cred?.displayCode,
+        detail: tt?.name || "تذكرة",
+        isCheckedIn: cred ? checkedInCredIds.has(cred.id) : false,
+      };
+    });
+
+  const regs = Array.from(memoryStore.registrations.values())
+    .filter(
+      (r) =>
+        r.eventId === eventId &&
+        r.status === "ACTIVE" &&
+        (r.name.toLowerCase().includes(q) ||
+          (r.email && r.email.toLowerCase().includes(q)) ||
+          (r.mobile && r.mobile.includes(q)) ||
+          r.publicReference.toLowerCase().includes(q))
+    )
+    .map((r) => {
+      const cred = Array.from(memoryStore.admissionCredentials.values()).find((c) => c.registrationId === r.id);
+      return {
+        sourceType: "REGISTRATION" as const,
+        id: r.id,
+        name: r.name,
+        reference: r.publicReference,
+        displayCode: cred?.displayCode,
+        detail: "تسجيل مجاني",
+        contact: r.mobile || r.email,
+        isCheckedIn: cred ? checkedInCredIds.has(cred.id) : false,
+      };
+    });
+
+  return [...tickets, ...regs];
+}
+
+// ==========================================
+// PHASE 6: EVENT BRAND REPOSITORY
+// ==========================================
+
+export async function getEventBrand(eventId: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    let brand = await prisma.eventBrand.findUnique({ where: { eventId } });
+    if (!brand) {
+      brand = await prisma.eventBrand.create({
+        data: {
+          eventId,
+          primaryColor: "#BC9368",
+          secondaryColor: "#252322",
+          accentColor: "#D5B490",
+          backgroundColor: "#1B1B1B",
+          textColor: "#FFFFFF",
+          fontPreference: "IBM Plex Sans Arabic",
+          headingFont: "IBM Plex Sans Arabic",
+          bodyFont: "IBM Plex Sans Arabic",
+          borderRadiusPreset: "rounded-2xl",
+          visualStyle: "LUXURY_MINIMAL",
+        },
+      });
+    }
+    return brand;
+  }
+
+  // Memory fallback
+  for (const b of memoryStore.eventBrands.values()) {
+    if (b.eventId === eventId) return b;
+  }
+  const id = `brd_${crypto.randomUUID()}`;
+  const now = new Date();
+  const brand = {
+    id,
+    eventId,
+    logo: null,
+    primaryColor: "#BC9368",
+    secondaryColor: "#252322",
+    accentColor: "#D5B490",
+    backgroundColor: "#1B1B1B",
+    textColor: "#FFFFFF",
+    fontPreference: "IBM Plex Sans Arabic",
+    headingFont: "IBM Plex Sans Arabic",
+    bodyFont: "IBM Plex Sans Arabic",
+    coverImage: null,
+    backgroundImageUrl: null,
+    borderRadiusPreset: "rounded-2xl",
+    visualStyle: "LUXURY_MINIMAL",
+    createdAt: now,
+    updatedAt: now,
+  };
+  memoryStore.eventBrands.set(id, brand);
+  return brand;
+}
+
+export async function updateEventBrand(
+  eventId: string,
+  data: Partial<{
+    logo: string | null;
+    primaryColor: string;
+    secondaryColor: string;
+    accentColor: string;
+    backgroundColor: string;
+    textColor: string;
+    fontPreference: string;
+    headingFont: string;
+    bodyFont: string;
+    coverImage: string | null;
+    backgroundImageUrl: string | null;
+    borderRadiusPreset: string;
+    visualStyle: string;
+  }>
+) {
+  const connected = await checkDatabaseConnection();
+  const now = new Date();
+
+  if (connected) {
+    const updated = await prisma.eventBrand.upsert({
+      where: { eventId },
+      update: {
+        ...data,
+        updatedAt: now,
+      },
+      create: {
+        eventId,
+        primaryColor: data.primaryColor || "#BC9368",
+        secondaryColor: data.secondaryColor || "#252322",
+        accentColor: data.accentColor || "#D5B490",
+        backgroundColor: data.backgroundColor || "#1B1B1B",
+        textColor: data.textColor || "#FFFFFF",
+        fontPreference: data.fontPreference || "IBM Plex Sans Arabic",
+        headingFont: data.headingFont || "IBM Plex Sans Arabic",
+        bodyFont: data.bodyFont || "IBM Plex Sans Arabic",
+        borderRadiusPreset: data.borderRadiusPreset || "rounded-2xl",
+        visualStyle: data.visualStyle || "LUXURY_MINIMAL",
+        ...data,
+      },
+    });
+
+    logAudit({
+      eventId,
+      action: "EVENT_BRAND_UPDATED",
+      entityType: "EVENT_BRAND",
+      entityId: updated.id,
+    });
+    return updated;
+  }
+
+  // Memory fallback
+  const existing = await getEventBrand(eventId);
+  Object.assign(existing, data, { updatedAt: now });
+
+  logAudit({
+    eventId,
+    action: "EVENT_BRAND_UPDATED",
+    entityType: "EVENT_BRAND",
+    entityId: existing.id,
+  });
+  return existing;
+}
+
+// ==========================================
+// PHASE 6: INVITATION TEMPLATES REPOSITORY
+// ==========================================
+
+export const DEFAULT_INVITATION_TEMPLATES = [
+  {
+    name: "الفخامة الملكية (Royal Elegance)",
+    slug: "royal-elegance",
+    category: "Luxury",
+    description: "تصميم فاخر للمناسبات الكبرى وحفلات الزفاف الراقية مع تفاصيل مذهبة وإطار ناعم.",
+    supportedEventTypes: ["WEDDING", "GALA", "PRIVATE_PARTY"],
+    isPremium: false,
+    layoutSchema: { headerStyle: "CENTERED_MONOGRAM", sectionSpacing: "COMFORTABLE", cardStyle: "FROSTED_GLASS" },
+    styleSchema: { primary: "#BC9368", background: "#1B1B1B", accent: "#D5B490", font: "IBM Plex Sans Arabic" },
+  },
+  {
+    name: "قمة المستقبل (Futuristic Summit)",
+    slug: "futuristic-summit",
+    category: "Conference",
+    description: "طابع تقني حديث مستوحى من قمم الابتكار والمؤتمرات العالمية مع تباين داكن أنيق.",
+    supportedEventTypes: ["CONFERENCE", "EXHIBITION", "WORKSHOP"],
+    isPremium: false,
+    layoutSchema: { headerStyle: "MODERN_SPLIT", sectionSpacing: "COMPACT", cardStyle: "NEO_DARK" },
+    styleSchema: { primary: "#D5B490", background: "#0C0A0A", accent: "#BC9368", font: "IBM Plex Sans Arabic" },
+  },
+  {
+    name: "أرابيسك عصري (Minimal Arabesque)",
+    slug: "minimal-arabesque",
+    category: "Minimal",
+    description: "تصميم هادئ بلمسات هندسية عربية بسيطة مع تناغم لوني دافئ يبرز روح المناسبة.",
+    supportedEventTypes: ["BIRTHDAY", "GRADUATION", "PRIVATE_PARTY", "WEDDING"],
+    isPremium: false,
+    layoutSchema: { headerStyle: "MINIMAL_TITLE", sectionSpacing: "BALANCED", cardStyle: "SOLID_ELEGANT" },
+    styleSchema: { primary: "#977351", background: "#1B1B1B", accent: "#E4D3C4", font: "IBM Plex Sans Arabic" },
+  },
+  {
+    name: "ملتقى الأعمال الراقي (Corporate Gala)",
+    slug: "corporate-gala",
+    category: "Corporate",
+    description: "قالب رسمي متزن مصمم للندوات والمؤتمرات وحفلات تكريم الموظفين وشركاء النجاح.",
+    supportedEventTypes: ["CONFERENCE", "WORKSHOP", "GALA"],
+    isPremium: true,
+    layoutSchema: { headerStyle: "CORPORATE_BANNER", sectionSpacing: "COMFORTABLE", cardStyle: "BORDERED" },
+    styleSchema: { primary: "#BC9368", background: "#252322", accent: "#D5B490", font: "IBM Plex Sans Arabic" },
+  },
+  {
+    name: "واحة الثقافة والتراث (Cultural Heritage)",
+    slug: "cultural-heritage",
+    category: "Cultural",
+    description: "قالب يحتفي بالأصالة والثقافة المحلية بتفاصيل خطية عربية أنيقة وألوان صحراوية دافئة.",
+    supportedEventTypes: ["EXHIBITION", "GALA", "PRIVATE_PARTY"],
+    isPremium: false,
+    layoutSchema: { headerStyle: "CENTERED_MONOGRAM", sectionSpacing: "COMFORTABLE", cardStyle: "FROSTED_GLASS" },
+    styleSchema: { primary: "#BC9368", background: "#1B1B1B", accent: "#E4D3C4", font: "IBM Plex Sans Arabic" },
+  },
+  {
+    name: "إكليل الفرح والبهجة (Celebration Joy)",
+    slug: "celebration-joy",
+    category: "Social",
+    description: "تصميم احتفالي مفعم بالحياة والبهجة للمناسبات العائلية والأعياد واللقاءات السنوية.",
+    supportedEventTypes: ["PRIVATE_PARTY", "BIRTHDAY", "GRADUATION"],
+    isPremium: false,
+    layoutSchema: { headerStyle: "MODERN_SPLIT", sectionSpacing: "BALANCED", cardStyle: "NEO_DARK" },
+    styleSchema: { primary: "#D5B490", background: "#1B1B1B", accent: "#BC9368", font: "IBM Plex Sans Arabic" },
+  },
+  {
+    name: "تتويج الإنجاز والتميز (Graduation Honors)",
+    slug: "graduation-honors",
+    category: "Academic",
+    description: "قالب مخصص لاحتفالات التخرج والتفوق الأكاديمي مع بطاقات تقدير وشعارات التميز.",
+    supportedEventTypes: ["GRADUATION", "PRIVATE_PARTY"],
+    isPremium: false,
+    layoutSchema: { headerStyle: "MINIMAL_TITLE", sectionSpacing: "COMPACT", cardStyle: "SOLID_ELEGANT" },
+    styleSchema: { primary: "#BC9368", background: "#0C0A0A", accent: "#D5B490", font: "IBM Plex Sans Arabic" },
+  },
+  {
+    name: "ميدان التحدي والرياضة (Championship Arena)",
+    slug: "championship-arena",
+    category: "Sports",
+    description: "تصميم ديناميكي عالي الطاقة للبطولات الرياضية والسباقات وفعاليات اللياقة والمغامرة.",
+    supportedEventTypes: ["SPORTS", "COMMUNITY", "FESTIVAL"],
+    isPremium: false,
+    layoutSchema: { headerStyle: "MODERN_SPLIT", sectionSpacing: "COMPACT", cardStyle: "NEO_DARK" },
+    styleSchema: { primary: "#D5B490", background: "#1B1B1B", accent: "#977351", font: "IBM Plex Sans Arabic" },
+  },
+  {
+    name: "نغم وأوتار الفن (Harmonic Arts)",
+    slug: "harmonic-arts",
+    category: "Entertainment",
+    description: "قالب سينمائي مفعم بالجمال للمسارح والحفلات الفنية والعروض الأدائية الحية.",
+    supportedEventTypes: ["ENTERTAINMENT", "FESTIVAL", "GALA"],
+    isPremium: true,
+    layoutSchema: { headerStyle: "CENTERED_MONOGRAM", sectionSpacing: "COMFORTABLE", cardStyle: "FROSTED_GLASS" },
+    styleSchema: { primary: "#BC9368", background: "#0C0A0A", accent: "#D5B490", font: "IBM Plex Sans Arabic" },
+  },
+  {
+    name: "أهل الجود والعطاء (Charity Foundation)",
+    slug: "charity-foundation",
+    category: "Charity",
+    description: "تصميم وقور شفاف مخصص للمزادات الخيرية والحملات الإنسانية وحفلات جمع التبرعات.",
+    supportedEventTypes: ["CHARITY", "GALA", "COMMUNITY"],
+    isPremium: false,
+    layoutSchema: { headerStyle: "CORPORATE_BANNER", sectionSpacing: "BALANCED", cardStyle: "BORDERED" },
+    styleSchema: { primary: "#BC9368", background: "#1B1B1B", accent: "#E4D3C4", font: "IBM Plex Sans Arabic" },
+  },
+  {
+    name: "رابطة وتآلف المجتمع (Community Unity)",
+    slug: "community-unity",
+    category: "Community",
+    description: "قالب تفاعلي دافئ للملتقيات المجتمعية وحفلات الأحياء والمبادرات التطوعية.",
+    supportedEventTypes: ["COMMUNITY", "WORKSHOP"],
+    isPremium: false,
+    layoutSchema: { headerStyle: "MINIMAL_TITLE", sectionSpacing: "COMFORTABLE", cardStyle: "SOLID_ELEGANT" },
+    styleSchema: { primary: "#977351", background: "#1B1B1B", accent: "#D5B490", font: "IBM Plex Sans Arabic" },
+  },
+  {
+    name: "كرنفال الفرح والمرح (Grand Festival)",
+    slug: "grand-festival",
+    category: "Festival",
+    description: "طابع كرنفالي جذاب للفعاليات والمواسم الترفيهية والمهرجانات الجماهيرية الكبرى.",
+    supportedEventTypes: ["FESTIVAL", "ENTERTAINMENT", "EXHIBITION"],
+    isPremium: true,
+    layoutSchema: { headerStyle: "MODERN_SPLIT", sectionSpacing: "COMPACT", cardStyle: "NEO_DARK" },
+    styleSchema: { primary: "#D5B490", background: "#0C0A0A", accent: "#BC9368", font: "IBM Plex Sans Arabic" },
+  },
+  {
+    name: "أفق الإبداع والريادة (Executive Summit)",
+    slug: "executive-summit",
+    category: "Executive",
+    description: "دعوة رفيعة المستوى لملتقيات الرؤساء التنفيذيين والمجالس الاستشارية المغلقة.",
+    supportedEventTypes: ["CONFERENCE", "GALA"],
+    isPremium: true,
+    layoutSchema: { headerStyle: "CORPORATE_BANNER", sectionSpacing: "COMFORTABLE", cardStyle: "FROSTED_GLASS" },
+    styleSchema: { primary: "#BC9368", background: "#1B1B1B", accent: "#D5B490", font: "IBM Plex Sans Arabic" },
+  },
+  {
+    name: "بطاقة الذهب الخالص (Modern Chic)",
+    slug: "modern-chic",
+    category: "Creative",
+    description: "تصميم عصري مبهر يمزج بين الأناقة الراقية والجرأة الفنية للمعارض والافتتاحات الخاصة.",
+    supportedEventTypes: ["EXHIBITION", "PRIVATE_PARTY", "WEDDING"],
+    isPremium: false,
+    layoutSchema: { headerStyle: "CENTERED_MONOGRAM", sectionSpacing: "BALANCED", cardStyle: "FROSTED_GLASS" },
+    styleSchema: { primary: "#BC9368", background: "#252322", accent: "#D5B490", font: "IBM Plex Sans Arabic" },
+  },
+];
+
+export async function seedDefaultInvitationTemplates() {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    for (const t of DEFAULT_INVITATION_TEMPLATES) {
+      await prisma.invitationTemplate.upsert({
+        where: { slug: t.slug },
+        update: { ...t },
+        create: { ...t },
+      });
+    }
+    return;
+  }
+
+  // Memory fallback seed
+  if (memoryStore.invitationTemplates.size === 0) {
+    for (const t of DEFAULT_INVITATION_TEMPLATES) {
+      const id = `tpl_${crypto.randomUUID()}`;
+      const now = new Date();
+      memoryStore.invitationTemplates.set(id, {
+        id,
+        ...t,
+        thumbnailUrl: null,
+        isActive: true,
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
+  }
+}
+
+export async function getInvitationTemplates(filter?: { category?: string; activeOnly?: boolean }) {
+  await seedDefaultInvitationTemplates();
+  const connected = await checkDatabaseConnection();
+
+  if (connected) {
+    return prisma.invitationTemplate.findMany({
+      where: {
+        ...(filter?.category ? { category: { equals: filter.category, mode: "insensitive" } } : {}),
+        ...(filter?.activeOnly !== false ? { isActive: true } : {}),
+      },
+      orderBy: { createdAt: "asc" },
+    });
+  }
+
+  return Array.from(memoryStore.invitationTemplates.values()).filter((t) => {
+    if (filter?.category && t.category.toLowerCase() !== filter.category.toLowerCase()) return false;
+    if (filter?.activeOnly !== false && !t.isActive) return false;
+    return true;
+  });
+}
+
+export async function getInvitationTemplateById(id: string) {
+  await seedDefaultInvitationTemplates();
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return prisma.invitationTemplate.findUnique({ where: { id } });
+  }
+  return memoryStore.invitationTemplates.get(id) || null;
+}
+
+// ==========================================
+// PHASE 6: INVITATION WORKSPACE REPOSITORY
+// ==========================================
+
+export async function getInvitationByEvent(eventId: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return prisma.invitation.findUnique({
+      where: { eventId },
+      include: { template: true },
+    });
+  }
+
+  for (const inv of memoryStore.invitations.values()) {
+    if (inv.eventId === eventId) {
+      const template = inv.templateId ? memoryStore.invitationTemplates.get(inv.templateId) : null;
+      return { ...inv, template };
+    }
+  }
+  return null;
+}
+
+
+// ==========================================
+// PHASE 6: TEMPLATE ENTITLEMENT ACCESS CHECK
+// ==========================================
+
+export async function checkTemplateEntitlement(organizationId: string, templateId: string): Promise<{ allowed: boolean; reason?: string }> {
+  const template = await getInvitationTemplateById(templateId);
+  if (!template) return { allowed: false, reason: "TEMPLATE_NOT_FOUND" };
+
+  if (template.isPremium) {
+    // In Phase 6, premium templates require an active plan or tier entitlement hook
+    // Default foundation: organization must not be locked or explicitly restricted
+    const org = await getOrganizationById(organizationId);
+    if (!org) return { allowed: false, reason: "ORGANIZATION_NOT_FOUND" };
+    // Hook available for future subscription plan / stripe check
+    return { allowed: true };
+  }
+
+  return { allowed: true };
+}
+
+export async function upsertInvitationDraft(params: {
+  eventId: string;
+  templateId?: string;
+  headline?: string;
+  subheadline?: string;
+  body?: string;
+  layoutConfig?: any;
+  styleConfig?: any;
+  sectionConfig?: any;
+}) {
+  const event = await getEventById(params.eventId);
+  if (!event) throw new Error("EVENT_NOT_FOUND");
+
+  const connected = await checkDatabaseConnection();
+  const now = new Date();
+
+  if (connected) {
+    const existing = await prisma.invitation.findUnique({ where: { eventId: params.eventId } });
+    if (existing) {
+      const updated = await prisma.invitation.update({
+        where: { eventId: params.eventId },
+        data: {
+          ...(params.templateId !== undefined ? { templateId: params.templateId } : {}),
+          ...(params.headline !== undefined ? { headline: params.headline } : {}),
+          ...(params.subheadline !== undefined ? { subheadline: params.subheadline } : {}),
+          ...(params.body !== undefined ? { body: params.body } : {}),
+          ...(params.layoutConfig !== undefined ? { layoutConfig: params.layoutConfig } : {}),
+          ...(params.styleConfig !== undefined ? { styleConfig: params.styleConfig } : {}),
+          ...(params.sectionConfig !== undefined ? { sectionConfig: params.sectionConfig } : {}),
+          updatedAt: now,
+        },
+        include: { template: true },
+      });
+      return updated;
+    }
+
+    const created = await prisma.invitation.create({
+      data: {
+        eventId: params.eventId,
+        templateId: params.templateId || null,
+        headline: params.headline || `دعوة لحضور ${event.name}`,
+        subheadline: params.subheadline || "يسعدنا ويشرفنا تواجدكم معنا",
+        body: params.body || event.description || "أهلاً وسهلاً بكم في مناسبتنا المميزة.",
+        layoutConfig: params.layoutConfig || { showHeroImage: true, showCountdown: true },
+        styleConfig: params.styleConfig || { animationPreset: "smooth" },
+        sectionConfig: params.sectionConfig || {
+          details: true,
+          schedule: true,
+          venue: true,
+          cta: true,
+        },
+        status: "DRAFT",
+        version: 1,
+      },
+      include: { template: true },
+    });
+    return created;
+  }
+
+  // Memory fallback
+  let existing: any = null;
+  for (const inv of memoryStore.invitations.values()) {
+    if (inv.eventId === params.eventId) {
+      existing = inv;
+      break;
+    }
+  }
+
+  if (existing) {
+    if (params.templateId !== undefined) existing.templateId = params.templateId;
+    if (params.headline !== undefined) existing.headline = params.headline;
+    if (params.subheadline !== undefined) existing.subheadline = params.subheadline;
+    if (params.body !== undefined) existing.body = params.body;
+    if (params.layoutConfig !== undefined) existing.layoutConfig = params.layoutConfig;
+    if (params.styleConfig !== undefined) existing.styleConfig = params.styleConfig;
+    if (params.sectionConfig !== undefined) existing.sectionConfig = params.sectionConfig;
+    existing.updatedAt = now;
+    const template = existing.templateId ? memoryStore.invitationTemplates.get(existing.templateId) : null;
+    return { ...existing, template };
+  }
+
+  const id = `inv_${crypto.randomUUID()}`;
+  const invitation = {
+    id,
+    eventId: params.eventId,
+    templateId: params.templateId || null,
+    headline: params.headline || `دعوة لحضور ${event.name}`,
+    subheadline: params.subheadline || "يسعدنا ويشرفنا تواجدكم معنا",
+    body: params.body || event.description || "أهلاً وسهلاً بكم في مناسبتنا المميزة.",
+    layoutConfig: params.layoutConfig || { showHeroImage: true, showCountdown: true },
+    styleConfig: params.styleConfig || { animationPreset: "smooth" },
+    sectionConfig: params.sectionConfig || {
+      details: true,
+      schedule: true,
+      venue: true,
+      cta: true,
+    },
+    status: "DRAFT" as InvitationStatus,
+    version: 1,
+    publishedAt: null,
+    createdAt: now,
+    updatedAt: now,
+  };
+  memoryStore.invitations.set(id, invitation);
+  const template = invitation.templateId ? memoryStore.invitationTemplates.get(invitation.templateId) : null;
+  return { ...invitation, template };
+}
+
+export async function publishInvitation(eventId: string) {
+  const event = await getEventById(eventId);
+  if (!event) throw new Error("EVENT_NOT_FOUND");
+
+  const invitation = await getInvitationByEvent(eventId);
+  if (!invitation) throw new Error("INVITATION_NOT_FOUND: Create draft invitation before publishing");
+
+  const connected = await checkDatabaseConnection();
+  const now = new Date();
+  const nextVersion = invitation.version + 1;
+
+  if (connected) {
+    const published = await prisma.invitation.update({
+      where: { eventId },
+      data: {
+        status: "PUBLISHED",
+        version: nextVersion,
+        publishedAt: now,
+        updatedAt: now,
+      },
+      include: { template: true },
+    });
+
+    logAudit({
+      eventId,
+      action: "INVITATION_PUBLISHED",
+      entityType: "INVITATION",
+      entityId: published.id,
+      metadata: { version: nextVersion },
+    });
+    return published;
+  }
+
+  // Memory fallback
+  for (const inv of memoryStore.invitations.values()) {
+    if (inv.eventId === eventId) {
+      inv.status = "PUBLISHED";
+      inv.version = nextVersion;
+      inv.publishedAt = now;
+      inv.updatedAt = now;
+      break;
+    }
+  }
+  invitation.status = "PUBLISHED";
+  invitation.version = nextVersion;
+  invitation.publishedAt = now;
+  invitation.updatedAt = now;
+
+  logAudit({
+    eventId,
+    action: "INVITATION_PUBLISHED",
+    entityType: "INVITATION",
+    entityId: invitation.id,
+    metadata: { version: nextVersion },
+  });
+  return invitation;
+}
+
+// ==========================================
+// PHASE 6: AI CREDITS WALLET & USAGE LEDGER
+// ==========================================
+
+export async function getOrCreateAIWallet(organizationId: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    let wallet = await (prisma as any).aIWallet.findUnique({ where: { organizationId } });
+    if (!wallet) {
+      wallet = await (prisma as any).aIWallet.create({
+        data: { organizationId, balance: 0 },
+      });
+    }
+    return wallet;
+  }
+
+  // Memory fallback
+  for (const w of memoryStore.aiWallets.values()) {
+    if (w.organizationId === organizationId) return w;
+  }
+  const id = `wal_${crypto.randomUUID()}`;
+  const now = new Date();
+  const wallet = {
+    id,
+    organizationId,
+    balance: 0,
+    createdAt: now,
+    updatedAt: now,
+  };
+  memoryStore.aiWallets.set(id, wallet);
+  return wallet;
+}
+
+export async function addAICredits(organizationId: string, amount: number) {
+  if (amount <= 0) throw new Error("INVALID_AMOUNT: Credit top-up must be positive");
+  const connected = await checkDatabaseConnection();
+  const now = new Date();
+
+  if (connected) {
+    const wallet = await (prisma as any).aIWallet.upsert({
+      where: { organizationId },
+      update: {
+        balance: { increment: amount },
+        updatedAt: now,
+      },
+      create: {
+        organizationId,
+        balance: amount,
+      },
+    });
+    return wallet;
+  }
+
+  // Memory fallback
+  const wallet = await getOrCreateAIWallet(organizationId);
+  wallet.balance += amount;
+  wallet.updatedAt = now;
+  return wallet;
+}
+
+export interface DeductAICreditsInput {
+  organizationId: string;
+  userId: string;
+  eventId?: string;
+  feature: string;
+  creditsRequired: number;
+  requestReference: string;
+  provider?: string;
+  modelAlias?: string;
+}
+
+export async function deductAICreditsAtomically(input: DeductAICreditsInput) {
+  if (input.creditsRequired < 0) throw new Error("INVALID_CREDIT_AMOUNT");
+
+  const connected = await checkDatabaseConnection();
+  const now = new Date();
+
+  // IDEMPOTENCY CHECK: if requestReference was already processed, return existing record without double-deduction
+  if (connected) {
+    return prisma.$transaction(async (tx: any) => {
+      const existingUsage = await tx.aIUsage.findUnique({
+        where: { requestReference: input.requestReference },
+      });
+      if (existingUsage) {
+        return {
+          success: true,
+          alreadyProcessed: true,
+          usage: existingUsage,
+          remainingBalance: (await tx.aIWallet.findUnique({ where: { organizationId: input.organizationId } }))?.balance || 0,
+        };
+      }
+
+      // Check current wallet balance
+      let wallet = await tx.aIWallet.findUnique({ where: { organizationId: input.organizationId } });
+      if (!wallet) {
+        wallet = await tx.aIWallet.create({ data: { organizationId: input.organizationId, balance: 0 } });
+      }
+
+      if (wallet.balance < input.creditsRequired) {
+        throw new Error(
+          `INSUFFICIENT_AI_CREDITS: Required ${input.creditsRequired} credits, available balance is ${wallet.balance}`
+        );
+      }
+
+      // Atomic deduction
+      const updatedWallet = await tx.aIWallet.update({
+        where: { organizationId: input.organizationId },
+        data: {
+          balance: { decrement: input.creditsRequired },
+          updatedAt: now,
+        },
+      });
+
+      // Record in immutable ledger
+      const usage = await tx.aIUsage.create({
+        data: {
+          organizationId: input.organizationId,
+          userId: input.userId,
+          eventId: input.eventId || null,
+          feature: input.feature,
+          provider: input.provider || "SHARRIFNA_AI_GATEWAY",
+          modelAlias: input.modelAlias || "creativity-v1",
+          creditsUsed: input.creditsRequired,
+          requestReference: input.requestReference,
+          status: "SUCCEEDED",
+        },
+      });
+
+      return {
+        success: true,
+        alreadyProcessed: false,
+        usage,
+        remainingBalance: updatedWallet.balance,
+      };
+    });
+  }
+
+  // Memory fallback with atomic check and idempotency
+  for (const u of memoryStore.aiUsages.values()) {
+    if (u.requestReference === input.requestReference) {
+      const wallet = await getOrCreateAIWallet(input.organizationId);
+      return {
+        success: true,
+        alreadyProcessed: true,
+        usage: u,
+        remainingBalance: wallet.balance,
+      };
+    }
+  }
+
+  const wallet = await getOrCreateAIWallet(input.organizationId);
+  if (wallet.balance < input.creditsRequired) {
+    throw new Error(
+      `INSUFFICIENT_AI_CREDITS: Required ${input.creditsRequired} credits, available balance is ${wallet.balance}`
+    );
+  }
+
+  wallet.balance -= input.creditsRequired;
+  wallet.updatedAt = now;
+
+  const id = `use_${crypto.randomUUID()}`;
+  const usage = {
+    id,
+    organizationId: input.organizationId,
+    userId: input.userId,
+    eventId: input.eventId || null,
+    feature: input.feature,
+    provider: input.provider || "SHARRIFNA_AI_GATEWAY",
+    modelAlias: input.modelAlias || "creativity-v1",
+    creditsUsed: input.creditsRequired,
+    requestReference: input.requestReference,
+    status: "SUCCEEDED" as AIUsageStatus,
+    createdAt: now,
+  };
+  memoryStore.aiUsages.set(id, usage);
+
+  return {
+    success: true,
+    alreadyProcessed: false,
+    usage,
+    remainingBalance: wallet.balance,
+  };
+}
+
+export async function refundAICredits(requestReference: string, reason = "Provider execution failed") {
+  const connected = await checkDatabaseConnection();
+  const now = new Date();
+
+  if (connected) {
+    return prisma.$transaction(async (tx: any) => {
+      const usage = await tx.aIUsage.findUnique({ where: { requestReference } });
+      if (!usage || usage.status !== "SUCCEEDED") return null;
+
+      await tx.aIUsage.update({
+        where: { id: usage.id },
+        data: { status: "REFUNDED" },
+      });
+
+      const wallet = await tx.aIWallet.update({
+        where: { organizationId: usage.organizationId },
+        data: {
+          balance: { increment: usage.creditsUsed },
+          updatedAt: now,
+        },
+      });
+
+      logAudit({
+        organizationId: usage.organizationId,
+        action: "AI_CREDITS_REFUNDED",
+        entityType: "AI_WALLET",
+        entityId: wallet.id,
+        metadata: { requestReference, refundedCredits: usage.creditsUsed, reason },
+      });
+
+      return { refunded: true, balance: wallet.balance };
+    });
+  }
+
+  // Memory fallback
+  for (const u of memoryStore.aiUsages.values()) {
+    if (u.requestReference === requestReference && u.status === "SUCCEEDED") {
+      u.status = "REFUNDED";
+      const wallet = await getOrCreateAIWallet(u.organizationId);
+      wallet.balance += u.creditsUsed;
+      wallet.updatedAt = now;
+
+      logAudit({
+        organizationId: u.organizationId,
+        action: "AI_CREDITS_REFUNDED",
+        entityType: "AI_WALLET",
+        entityId: wallet.id,
+        metadata: { requestReference, refundedCredits: u.creditsUsed, reason },
+      });
+      return { refunded: true, balance: wallet.balance };
+    }
+  }
+  return null;
+}
+
+export async function getAIUsageLedger(organizationId: string, limit = 50) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return (prisma as any).aIUsage.findMany({
+      where: { organizationId },
+      orderBy: { createdAt: "desc" },
+      take: limit,
+      include: { event: true },
+    });
+  }
+
+  return Array.from(memoryStore.aiUsages.values())
+    .filter((u) => u.organizationId === organizationId)
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+    .slice(0, limit);
+}
+
+// ==========================================
+// PHASE 7: MESSAGING & CAMPAIGNS SERVICES
+// ==========================================
+
+export const SYSTEM_MESSAGE_TEMPLATES = [
+  {
+    id: "sys_tpl_invitation_whatsapp",
+    category: "INVITATION" as MessageTemplateCategory,
+    channel: "WHATSAPP" as MessageChannel,
+    name: "دعوة رسمية خاصة - واتساب",
+    description: "قالب دعوة خاص بالضيوف يشمل رابط الدعوة التفاعلية والاسم",
+    subject: null,
+    content: "مرحباً {{guest_name}}،\n\nيسرنا دعوتكم لحضور {{event_name}}.\n\n📅 التاريخ: {{event_date}}\n⏰ الوقت: {{event_time}}\n📍 المكان: {{venue_name}}\n\nلرؤية تفاصيل الدعوة وتأكيد الحضور:\n{{invitation_link}}\n\nنتشرف بحضوركم!",
+    isSystem: true,
+  },
+  {
+    id: "sys_tpl_rsvp_reminder_whatsapp",
+    category: "RSVP_REMINDER" as MessageTemplateCategory,
+    channel: "WHATSAPP" as MessageChannel,
+    name: "تذكير تأكيد الحضور - واتساب",
+    description: "تذكير لطيف للضيوف الذين لم يؤكدوا الحضور بعد",
+    subject: null,
+    content: "عزيزنا {{guest_name}}،\n\nنود تذكيركم بتأكيد حضوركم لـ {{event_name}} في موعد أقصاه القريب.\n\nلتأكيد أو الاعتذار:\n{{rsvp_link}}\n\nنسعد بلقائكم!",
+    isSystem: true,
+  },
+  {
+    id: "sys_tpl_event_reminder_sms",
+    category: "EVENT_REMINDER" as MessageTemplateCategory,
+    channel: "SMS" as MessageChannel,
+    name: "تذكير بموعد الفعالية - رسالة نصية",
+    description: "رسالة SMS سريعة ومختصرة قبل موعد الحدث",
+    subject: null,
+    content: "تذكير: موعد {{event_name}} غداً في {{event_time}} بـ {{venue_name}}. بطاقتكم وتفاصيلكم: {{invitation_link}}",
+    isSystem: true,
+  },
+  {
+    id: "sys_tpl_reg_confirm_email",
+    category: "REGISTRATION_CONFIRMATION" as MessageTemplateCategory,
+    channel: "EMAIL" as MessageChannel,
+    name: "تأكيد التسجيل - بريد إلكتروني",
+    description: "بريد رسمي لتأكيد التسجيل في الفعالية المفتوحة",
+    subject: "تم تأكيد تسجيلك في {{event_name}}",
+    content: "مرحباً {{guest_name}}،\n\nتم استلام تسجيلك بنجاح في {{event_name}}.\n\nرقم المرجع: {{order_reference}}\nالتاريخ: {{event_date}}\nالموقع: {{venue_name}}\n\nيمكنك الاطلاع على تصريح الدخول الرقمي عبر الرابط التالي:\n{{registration_link}}\n\nمع خالص التحية،\nفريق التنظيم",
+    isSystem: true,
+  },
+  {
+    id: "sys_tpl_ticket_confirm_email",
+    category: "TICKET_CONFIRMATION" as MessageTemplateCategory,
+    channel: "EMAIL" as MessageChannel,
+    name: "تأكيد التذاكر والدخول - بريد إلكتروني",
+    description: "بريد تسليم التذكرة الإلكترونية مع رابط التذكرة",
+    subject: "تذكرتك لـ {{event_name}} جاهزة",
+    content: "مرحباً {{guest_name}}،\n\nشكراً لطلبك. تذكرتك لـ {{event_name}} جاهزة الآن.\n\nرقم الطلب: {{order_reference}}\nالموعد: {{event_date}} - {{event_time}}\nالمكان: {{venue_name}}\n\nعرض التذكرة والباركود:\n{{ticket_link}}\n\nنتمنى لك وقتاً ممتعاً!",
+    isSystem: true,
+  },
+];
+
+export async function listMessageTemplates(channel?: MessageChannel, category?: MessageTemplateCategory) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    const where: any = {};
+    if (channel) where.channel = channel;
+    if (category) where.category = category;
+    const dbTemplates = await (prisma as any).messageTemplate.findMany({
+      where,
+      orderBy: { createdAt: "asc" },
+    });
+    if (dbTemplates.length > 0) return dbTemplates;
+  }
+
+  // Memory fallback with system templates
+  let list = Array.from(memoryStore.messageTemplates.values());
+  if (list.length === 0) {
+    for (const t of SYSTEM_MESSAGE_TEMPLATES) {
+      memoryStore.messageTemplates.set(t.id, {
+        ...t,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+    }
+    list = Array.from(memoryStore.messageTemplates.values());
+  }
+
+  return list.filter((t) => {
+    if (channel && t.channel !== channel) return false;
+    if (category && t.category !== category) return false;
+    return true;
+  });
+}
+
+export async function createMessageTemplate(data: {
+  organizationId?: string;
+  category: MessageTemplateCategory;
+  channel: MessageChannel;
+  name: string;
+  description?: string;
+  subject?: string;
+  content: string;
+  isSystem?: boolean;
+}) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return (prisma as any).messageTemplate.create({ data });
+  }
+
+  const id = `tpl_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+  const template = {
+    id,
+    ...data,
+    isSystem: data.isSystem ?? false,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  };
+  memoryStore.messageTemplates.set(id, template);
+  return template;
+}
+
+export async function listCampaignsByEvent(eventId: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return (prisma as any).messageCampaign.findMany({
+      where: { eventId },
+      orderBy: { createdAt: "desc" },
+      include: {
+        template: true,
+        _count: { select: { recipients: true, deliveryEvents: true } },
+      },
+    });
+  }
+
+  return Array.from(memoryStore.messageCampaigns.values())
+    .filter((c) => c.eventId === eventId)
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+    .map((c) => {
+      const template = c.templateId ? memoryStore.messageTemplates.get(c.templateId) : null;
+      const recs = Array.from(memoryStore.messageRecipients.values()).filter((r) => r.campaignId === c.id);
+      return {
+        ...c,
+        template,
+        _count: { recipients: recs.length, deliveryEvents: 0 },
+      };
+    });
+}
+
+export async function getCampaignById(campaignId: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return (prisma as any).messageCampaign.findUnique({
+      where: { id: campaignId },
+      include: {
+        template: true,
+        recipients: {
+          orderBy: { createdAt: "asc" },
+          take: 200,
+        },
+      },
+    });
+  }
+
+  const campaign = memoryStore.messageCampaigns.get(campaignId);
+  if (!campaign) return null;
+  const template = campaign.templateId ? memoryStore.messageTemplates.get(campaign.templateId) : null;
+  const recipients = Array.from(memoryStore.messageRecipients.values())
+    .filter((r) => r.campaignId === campaignId)
+    .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+
+  return {
+    ...campaign,
+    template,
+    recipients,
+  };
+}
+
+export async function createMessageCampaign(data: {
+  eventId: string;
+  templateId?: string;
+  channel: MessageChannel;
+  title: string;
+  subject?: string;
+  content: string;
+  targetAudience: string;
+  targetGroupId?: string;
+  scheduledFor?: Date;
+  metadata?: any;
+  createdById: string;
+}) {
+  const connected = await checkDatabaseConnection();
+  const status = data.scheduledFor ? "SCHEDULED" : "DRAFT";
+  if (connected) {
+    return (prisma as any).messageCampaign.create({
+      data: {
+        ...data,
+        status,
+      },
+    });
+  }
+
+  const id = `cmp_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+  const campaign = {
+    id,
+    ...data,
+    status,
+    totalRecipients: 0,
+    sentCount: 0,
+    deliveredCount: 0,
+    readCount: 0,
+    failedCount: 0,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  };
+  memoryStore.messageCampaigns.set(id, campaign);
+  return campaign;
+}
+
+export async function updateCampaignStatus(
+  campaignId: string,
+  status: MessageCampaignStatus,
+  counts?: { total?: number; sent?: number; delivered?: number; read?: number; failed?: number }
+) {
+  const connected = await checkDatabaseConnection();
+  const updatePayload: any = { status, updatedAt: new Date() };
+  if (status === "PROCESSING" || status === "QUEUED") updatePayload.startedAt = new Date();
+  if (status === "COMPLETED" || status === "PARTIAL_FAILURE" || status === "FAILED") updatePayload.completedAt = new Date();
+  if (counts) {
+    if (counts.total !== undefined) updatePayload.totalRecipients = counts.total;
+    if (counts.sent !== undefined) updatePayload.sentCount = counts.sent;
+    if (counts.delivered !== undefined) updatePayload.deliveredCount = counts.delivered;
+    if (counts.read !== undefined) updatePayload.readCount = counts.read;
+    if (counts.failed !== undefined) updatePayload.failedCount = counts.failed;
+  }
+
+  if (connected) {
+    return (prisma as any).messageCampaign.update({
+      where: { id: campaignId },
+      data: updatePayload,
+    });
+  }
+
+  const cmp = memoryStore.messageCampaigns.get(campaignId);
+  if (cmp) {
+    Object.assign(cmp, updatePayload);
+  }
+  return cmp;
+}
+
+export async function createMessageRecipientsBatch(
+  campaignId: string,
+  recipientsData: Array<{
+    guestId?: string;
+    registrationId?: string;
+    ticketId?: string;
+    destination: string;
+    recipientName: string;
+    renderedSubject?: string;
+    renderedContent: string;
+  }>
+) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    const dataWithIds = recipientsData.map((r) => ({
+      ...r,
+      campaignId,
+      status: "PENDING" as MessageRecipientStatus,
+    }));
+    await (prisma as any).messageRecipient.createMany({ data: dataWithIds });
+    return (prisma as any).messageRecipient.findMany({ where: { campaignId } });
+  }
+
+  const created: any[] = [];
+  for (const r of recipientsData) {
+    const id = `rcp_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+    const rec = {
+      id,
+      campaignId,
+      ...r,
+      status: "PENDING" as MessageRecipientStatus,
+      providerMessageId: null,
+      sentAt: null,
+      deliveredAt: null,
+      readAt: null,
+      failedAt: null,
+      failureReason: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    memoryStore.messageRecipients.set(id, rec);
+    created.push(rec);
+  }
+  return created;
+}
+
+export async function getCampaignRecipients(campaignId: string, limit = 100, offset = 0) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return (prisma as any).messageRecipient.findMany({
+      where: { campaignId },
+      orderBy: { createdAt: "asc" },
+      skip: offset,
+      take: limit,
+    });
+  }
+
+  return Array.from(memoryStore.messageRecipients.values())
+    .filter((r) => r.campaignId === campaignId)
+    .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+    .slice(offset, offset + limit);
+}
+
+export async function updateRecipientStatus(
+  recipientId: string,
+  update: {
+    status: MessageRecipientStatus;
+    providerMessageId?: string;
+    sentAt?: Date;
+    deliveredAt?: Date;
+    readAt?: Date;
+    failedAt?: Date;
+    failureReason?: string;
+  }
+) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return (prisma as any).messageRecipient.update({
+      where: { id: recipientId },
+      data: { ...update, updatedAt: new Date() },
+    });
+  }
+
+  const rec = memoryStore.messageRecipients.get(recipientId);
+  if (rec) {
+    Object.assign(rec, update, { updatedAt: new Date() });
+  }
+  return rec;
+}
+
+export async function findRecipientByProviderMessageId(providerMessageId: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return (prisma as any).messageRecipient.findUnique({
+      where: { providerMessageId },
+    });
+  }
+
+  for (const r of memoryStore.messageRecipients.values()) {
+    if (r.providerMessageId === providerMessageId) return r;
+  }
+  return null;
+}
+
+export async function recordDeliveryEvent(data: {
+  campaignId: string;
+  recipientId: string;
+  provider: string;
+  providerEventId: string;
+  status: MessageRecipientStatus;
+  rawPayload?: any;
+  occurredAt?: Date;
+}) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return (prisma as any).messageDeliveryEvent.create({
+      data: {
+        ...data,
+        occurredAt: data.occurredAt || new Date(),
+      },
+    });
+  }
+
+  const id = `mde_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+  const event = {
+    id,
+    ...data,
+    occurredAt: data.occurredAt || new Date(),
+    createdAt: new Date(),
+  };
+  memoryStore.messageDeliveryEvents.set(data.providerEventId, event);
+  return event;
+}
+
+export async function getCommunicationPreference(eventId: string, destination: string, channel: MessageChannel) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return (prisma as any).communicationPreference.findUnique({
+      where: {
+        eventId_destination_channel: {
+          eventId,
+          destination,
+          channel,
+        },
+      },
+    });
+  }
+
+  const key = `${eventId}_${destination}_${channel}`;
+  return memoryStore.communicationPreferences.get(key) || null;
+}
+
+export async function setCommunicationPreference(eventId: string, destination: string, channel: MessageChannel, optedOut: boolean) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return (prisma as any).communicationPreference.upsert({
+      where: {
+        eventId_destination_channel: {
+          eventId,
+          destination,
+          channel,
+        },
+      },
+      create: {
+        eventId,
+        destination,
+        channel,
+        optedOut,
+        optedOutAt: optedOut ? new Date() : null,
+      },
+      update: {
+        optedOut,
+        optedOutAt: optedOut ? new Date() : null,
+        updatedAt: new Date(),
+      },
+    });
+  }
+
+  const key = `${eventId}_${destination}_${channel}`;
+  const existing = memoryStore.communicationPreferences.get(key);
+  const record = {
+    id: existing?.id || `cmp_pref_${Date.now()}`,
+    eventId,
+    destination,
+    channel,
+    optedOut,
+    optedOutAt: optedOut ? new Date() : null,
+    createdAt: existing?.createdAt || new Date(),
+    updatedAt: new Date(),
+  };
+  memoryStore.communicationPreferences.set(key, record);
+  return record;
+}
+
+export async function processDueScheduledCampaigns(now = new Date()): Promise<string[]> {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    const dueCampaigns = await (prisma as any).messageCampaign.findMany({
+      where: {
+        status: "SCHEDULED",
+        scheduledFor: { lte: now },
+      },
+    });
+
+    const activatedIds: string[] = [];
+    for (const cmp of dueCampaigns) {
+      await (prisma as any).messageCampaign.update({
+        where: { id: cmp.id },
+        data: { status: "QUEUED", startedAt: now, updatedAt: now },
+      });
+      activatedIds.push(cmp.id);
+    }
+    return activatedIds;
+  }
+
+  const activatedIds: string[] = [];
+  for (const cmp of memoryStore.messageCampaigns.values()) {
+    if (cmp.status === "SCHEDULED" && cmp.scheduledFor && new Date(cmp.scheduledFor).getTime() <= now.getTime()) {
+      cmp.status = "QUEUED";
+      cmp.startedAt = now;
+      cmp.updatedAt = now;
+      activatedIds.push(cmp.id);
+    }
+  }
+  return activatedIds;
+}
+
+// ==========================================
+// Phase 8: Platform Admin, Plans & Entitlements Services
+// ==========================================
+
+export async function seedDefaultPlansIfEmpty(): Promise<void> {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    const count = await (prisma as any).plan.count();
+    if (count === 0) {
+      for (const def of DEFAULT_PLANS) {
+        const plan = await (prisma as any).plan.create({
+          data: {
+            code: def.code,
+            name: def.name,
+            description: def.description,
+            audienceType: def.audienceType,
+            billingModel: def.billingModel,
+            priceMinor: def.priceMinor,
+            currency: def.currency,
+            isPublic: def.isPublic,
+            sortOrder: def.sortOrder,
+          },
+        });
+
+        for (const [featKey, featVal] of Object.entries(def.entitlements)) {
+          await (prisma as any).planEntitlement.create({
+            data: {
+              planId: plan.id,
+              featureKey: featKey,
+              valueType: featVal.type,
+              booleanValue: featVal.type === "BOOLEAN" ? (featVal.value as boolean) : null,
+              integerValue: featVal.type === "INTEGER" ? (featVal.value as number) : null,
+              stringValue: featVal.type === "STRING" ? (featVal.value as string) : null,
+            },
+          });
+        }
+      }
+    }
+    return;
+  }
+
+  // Memory store seed
+  if (memoryStore.plans.size === 0) {
+    for (const def of DEFAULT_PLANS) {
+      const planId = `plan_${def.code.toLowerCase()}`;
+      const now = new Date();
+      const plan = {
+        id: planId,
+        code: def.code,
+        name: def.name,
+        description: def.description,
+        audienceType: def.audienceType,
+        billingModel: def.billingModel,
+        priceMinor: def.priceMinor,
+        currency: def.currency,
+        isActive: true,
+        isPublic: def.isPublic,
+        sortOrder: def.sortOrder,
+        createdAt: now,
+        updatedAt: now,
+      };
+      memoryStore.plans.set(planId, plan);
+
+      for (const [featKey, featVal] of Object.entries(def.entitlements)) {
+        const entId = `ent_${planId}_${featKey.toLowerCase()}`;
+        const ent = {
+          id: entId,
+          planId,
+          featureKey: featKey,
+          valueType: featVal.type,
+          booleanValue: featVal.type === "BOOLEAN" ? (featVal.value as boolean) : null,
+          integerValue: featVal.type === "INTEGER" ? (featVal.value as number) : null,
+          stringValue: featVal.type === "STRING" ? (featVal.value as string) : null,
+          createdAt: now,
+          updatedAt: now,
+        };
+        memoryStore.planEntitlements.set(entId, ent);
+      }
+    }
+  }
+}
+
+// Plan Management
+export async function getPlans(filters?: { audienceType?: PlanAudience; isActive?: boolean }) {
+  await seedDefaultPlansIfEmpty();
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return (prisma as any).plan.findMany({
+      where: {
+        ...(filters?.audienceType ? { audienceType: filters.audienceType } : {}),
+        ...(typeof filters?.isActive === "boolean" ? { isActive: filters.isActive } : {}),
+      },
+      include: {
+        entitlements: true,
+      },
+      orderBy: { sortOrder: "asc" },
+    });
+  }
+
+  let list = Array.from(memoryStore.plans.values());
+  if (filters?.audienceType) {
+    list = list.filter((p) => p.audienceType === filters.audienceType);
+  }
+  if (typeof filters?.isActive === "boolean") {
+    list = list.filter((p) => p.isActive === filters.isActive);
+  }
+  return list.sort((a, b) => a.sortOrder - b.sortOrder).map((p) => {
+    const entitlements = Array.from(memoryStore.planEntitlements.values()).filter((e) => e.planId === p.id);
+    return { ...p, entitlements };
+  });
+}
+
+export async function getPlanById(planId: string) {
+  await seedDefaultPlansIfEmpty();
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return (prisma as any).plan.findUnique({
+      where: { id: planId },
+      include: { entitlements: true },
+    });
+  }
+
+  const plan = memoryStore.plans.get(planId);
+  if (!plan) return null;
+  const entitlements = Array.from(memoryStore.planEntitlements.values()).filter((e) => e.planId === plan.id);
+  return { ...plan, entitlements };
+}
+
+export async function getPlanByCode(code: string) {
+  await seedDefaultPlansIfEmpty();
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return (prisma as any).plan.findUnique({
+      where: { code },
+      include: { entitlements: true },
+    });
+  }
+
+  const plan = Array.from(memoryStore.plans.values()).find((p) => p.code === code);
+  if (!plan) return null;
+  const entitlements = Array.from(memoryStore.planEntitlements.values()).filter((e) => e.planId === plan.id);
+  return { ...plan, entitlements };
+}
+
+export async function createPlan(data: {
+  code: string;
+  name: string;
+  description?: string;
+  audienceType?: PlanAudience;
+  billingModel?: BillingModel;
+  priceMinor?: number | null;
+  currency?: string;
+  isActive?: boolean;
+  isPublic?: boolean;
+  sortOrder?: number;
+  entitlements?: Array<{
+    featureKey: string;
+    valueType: EntitlementValueType;
+    booleanValue?: boolean;
+    integerValue?: number;
+    stringValue?: string;
+  }>;
+}) {
+  await seedDefaultPlansIfEmpty();
+  const existing = await getPlanByCode(data.code);
+  if (existing) {
+    throw new Error(`PLAN_CODE_EXISTS: Plan with code '${data.code}' already exists`);
+  }
+
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return (prisma as any).plan.create({
+      data: {
+        code: data.code,
+        name: data.name,
+        description: data.description || null,
+        audienceType: data.audienceType || "B2C",
+        billingModel: data.billingModel || "PER_EVENT",
+        priceMinor: data.priceMinor !== undefined ? data.priceMinor : null,
+        currency: data.currency || "SAR",
+        isActive: data.isActive !== undefined ? data.isActive : true,
+        isPublic: data.isPublic !== undefined ? data.isPublic : true,
+        sortOrder: data.sortOrder || 0,
+        ...(data.entitlements && data.entitlements.length > 0
+          ? {
+              entitlements: {
+                create: data.entitlements.map((e) => ({
+                  featureKey: e.featureKey,
+                  valueType: e.valueType,
+                  booleanValue: e.booleanValue,
+                  integerValue: e.integerValue,
+                  stringValue: e.stringValue,
+                })),
+              },
+            }
+          : {}),
+      },
+      include: { entitlements: true },
+    });
+  }
+
+  const planId = `plan_${crypto.randomUUID()}`;
+  const now = new Date();
+  const newPlan = {
+    id: planId,
+    code: data.code,
+    name: data.name,
+    description: data.description || null,
+    audienceType: data.audienceType || "B2C",
+    billingModel: data.billingModel || "PER_EVENT",
+    priceMinor: data.priceMinor !== undefined ? data.priceMinor : null,
+    currency: data.currency || "SAR",
+    isActive: data.isActive !== undefined ? data.isActive : true,
+    isPublic: data.isPublic !== undefined ? data.isPublic : true,
+    sortOrder: data.sortOrder || 0,
+    createdAt: now,
+    updatedAt: now,
+  };
+  memoryStore.plans.set(planId, newPlan);
+
+  const createdEntitlements: any[] = [];
+  if (data.entitlements) {
+    for (const e of data.entitlements) {
+      const entId = `ent_${crypto.randomUUID()}`;
+      const ent = {
+        id: entId,
+        planId,
+        featureKey: e.featureKey,
+        valueType: e.valueType,
+        booleanValue: e.booleanValue ?? null,
+        integerValue: e.integerValue ?? null,
+        stringValue: e.stringValue ?? null,
+        createdAt: now,
+        updatedAt: now,
+      };
+      memoryStore.planEntitlements.set(entId, ent);
+      createdEntitlements.push(ent);
+    }
+  }
+
+  return { ...newPlan, entitlements: createdEntitlements };
+}
+
+export async function updatePlan(
+  planId: string,
+  data: {
+    name?: string;
+    description?: string;
+    audienceType?: PlanAudience;
+    billingModel?: BillingModel;
+    priceMinor?: number | null;
+    currency?: string;
+    isActive?: boolean;
+    isPublic?: boolean;
+    sortOrder?: number;
+  }
+) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return (prisma as any).plan.update({
+      where: { id: planId },
+      data: {
+        ...data,
+        updatedAt: new Date(),
+      },
+      include: { entitlements: true },
+    });
+  }
+
+  const plan = memoryStore.plans.get(planId);
+  if (!plan) throw new Error("Plan not found");
+  const updated = {
+    ...plan,
+    ...data,
+    updatedAt: new Date(),
+  };
+  memoryStore.plans.set(planId, updated);
+  const entitlements = Array.from(memoryStore.planEntitlements.values()).filter((e) => e.planId === planId);
+  return { ...updated, entitlements };
+}
+
+export async function upsertPlanEntitlements(
+  planId: string,
+  entitlements: Array<{
+    featureKey: string;
+    valueType: EntitlementValueType;
+    booleanValue?: boolean;
+    integerValue?: number;
+    stringValue?: string;
+  }>
+) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    for (const ent of entitlements) {
+      await (prisma as any).planEntitlement.upsert({
+        where: {
+          planId_featureKey: {
+            planId,
+            featureKey: ent.featureKey,
+          },
+        },
+        create: {
+          planId,
+          featureKey: ent.featureKey,
+          valueType: ent.valueType,
+          booleanValue: ent.booleanValue,
+          integerValue: ent.integerValue,
+          stringValue: ent.stringValue,
+        },
+        update: {
+          valueType: ent.valueType,
+          booleanValue: ent.booleanValue,
+          integerValue: ent.integerValue,
+          stringValue: ent.stringValue,
+          updatedAt: new Date(),
+        },
+      });
+    }
+    return (prisma as any).planEntitlement.findMany({ where: { planId } });
+  }
+
+  for (const ent of entitlements) {
+    const existing = Array.from(memoryStore.planEntitlements.values()).find(
+      (e) => e.planId === planId && e.featureKey === ent.featureKey
+    );
+    if (existing) {
+      existing.valueType = ent.valueType;
+      existing.booleanValue = ent.booleanValue ?? null;
+      existing.integerValue = ent.integerValue ?? null;
+      existing.stringValue = ent.stringValue ?? null;
+      existing.updatedAt = new Date();
+    } else {
+      const id = `ent_${crypto.randomUUID()}`;
+      memoryStore.planEntitlements.set(id, {
+        id,
+        planId,
+        featureKey: ent.featureKey,
+        valueType: ent.valueType,
+        booleanValue: ent.booleanValue ?? null,
+        integerValue: ent.integerValue ?? null,
+        stringValue: ent.stringValue ?? null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+    }
+  }
+
+  return Array.from(memoryStore.planEntitlements.values()).filter((e) => e.planId === planId);
+}
+
+// Subscription & Organization Entitlement Resolution
+export async function assignOrganizationPlan(data: {
+  organizationId: string;
+  planId: string;
+  adminUserId: string;
+  billingMode?: BillingModel;
+  externalReference?: string;
+  notes?: string;
+}) {
+  const plan = await getPlanById(data.planId);
+  if (!plan) throw new Error("Plan not found");
+
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    // Deactivate previous active subscriptions
+    await (prisma as any).organizationSubscription.updateMany({
+      where: {
+        organizationId: data.organizationId,
+        status: "ACTIVE",
+      },
+      data: {
+        status: "CANCELLED",
+        endsAt: new Date(),
+        updatedAt: new Date(),
+      },
+    });
+
+    const sub = await (prisma as any).organizationSubscription.create({
+      data: {
+        organizationId: data.organizationId,
+        planId: data.planId,
+        status: "ACTIVE",
+        startsAt: new Date(),
+        billingMode: data.billingMode || plan.billingModel,
+        externalReference: data.externalReference,
+        notes: data.notes,
+      },
+      include: {
+        plan: { include: { entitlements: true } },
+      },
+    });
+
+    logAudit({
+      userId: data.adminUserId,
+      action: "ORGANIZATION_PLAN_ASSIGNED",
+      entityType: "ORGANIZATION_SUBSCRIPTION",
+      entityId: sub.id,
+      metadata: {
+        organizationId: data.organizationId,
+        planCode: plan.code,
+        planName: plan.name,
+      },
+    });
+
+    return sub;
+  }
+
+  // Memory fallback
+  for (const s of memoryStore.organizationSubscriptions.values()) {
+    if (s.organizationId === data.organizationId && s.status === "ACTIVE") {
+      s.status = "CANCELLED";
+      s.endsAt = new Date();
+      s.updatedAt = new Date();
+    }
+  }
+
+  const subId = `sub_${crypto.randomUUID()}`;
+  const now = new Date();
+  const sub = {
+    id: subId,
+    organizationId: data.organizationId,
+    planId: data.planId,
+    status: "ACTIVE",
+    startsAt: now,
+    endsAt: null,
+    trialEndsAt: null,
+    billingMode: data.billingMode || plan.billingModel,
+    externalReference: data.externalReference || null,
+    notes: data.notes || null,
+    createdAt: now,
+    updatedAt: now,
+    plan,
+  };
+  memoryStore.organizationSubscriptions.set(subId, sub);
+
+  logAudit({
+    userId: data.adminUserId,
+    action: "ORGANIZATION_PLAN_ASSIGNED",
+    entityType: "ORGANIZATION_SUBSCRIPTION",
+    entityId: subId,
+    metadata: {
+      organizationId: data.organizationId,
+      planCode: plan.code,
+      planName: plan.name,
+    },
+  });
+
+  return sub;
+}
+
+export async function getActiveOrganizationSubscription(organizationId: string) {
+  await seedDefaultPlansIfEmpty();
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    const sub = await (prisma as any).organizationSubscription.findFirst({
+      where: {
+        organizationId,
+        status: "ACTIVE",
+      },
+      include: {
+        plan: { include: { entitlements: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+    if (sub) return sub;
+  } else {
+    const sub = Array.from(memoryStore.organizationSubscriptions.values())
+      .filter((s) => s.organizationId === organizationId && s.status === "ACTIVE")
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
+    if (sub) {
+      const plan = await getPlanById(sub.planId);
+      return { ...sub, plan };
+    }
+  }
+
+  // If no explicit subscription has been assigned yet, return null
+  return null;
+}
+
+export async function getOrganizationEntitlements(organizationId: string): Promise<Record<string, any>> {
+  const sub = await getActiveOrganizationSubscription(organizationId);
+  const entitlements: Record<string, any> = {};
+  if (!sub || !sub.plan || !sub.plan.entitlements) return entitlements;
+
+  for (const ent of sub.plan.entitlements) {
+    if (ent.valueType === "BOOLEAN") {
+      entitlements[ent.featureKey] = ent.booleanValue ?? false;
+    } else if (ent.valueType === "INTEGER") {
+      entitlements[ent.featureKey] = ent.integerValue ?? 0;
+    } else {
+      entitlements[ent.featureKey] = ent.stringValue ?? "";
+    }
+  }
+  return entitlements;
+}
+
+export async function checkEntitlement(organizationId: string, featureKey: string): Promise<boolean> {
+  const ents = await getOrganizationEntitlements(organizationId);
+  const val = ents[featureKey];
+  if (typeof val === "boolean") return val;
+  if (typeof val === "number") return val > 0;
+  return Boolean(val);
+}
+
+export async function getUsageLimit(organizationId: string, featureKey: string): Promise<number> {
+  const ents = await getOrganizationEntitlements(organizationId);
+  const val = ents[featureKey];
+  if (typeof val === "number") return val;
+  return 0;
+}
+
+export async function requireEntitlement(organizationId: string, featureKey: string): Promise<void> {
+  const allowed = await checkEntitlement(organizationId, featureKey);
+  if (!allowed) {
+    throw new Error(
+      `ENTITLEMENT_FORBIDDEN: Feature '${featureKey}' is not included in current plan. Please upgrade your plan.`
+    );
+  }
+}
+
+// Atomic AI Credit Adjustments with Ledger and Negative-Balance Prevention
+export async function adjustAICredits(params: {
+  organizationId: string;
+  adminUserId: string;
+  amount: number; // positive or negative
+  reason: string;
+  reference?: string;
+}) {
+  if (params.amount === 0) {
+    throw new Error("INVALID_AMOUNT: Adjustment amount cannot be zero");
+  }
+  if (!params.reason || params.reason.trim().length === 0) {
+    throw new Error("REASON_REQUIRED: A valid reason must be specified for manual credit adjustments");
+  }
+
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return prisma.$transaction(async (tx) => {
+      const org = await tx.organization.findUnique({
+        where: { id: params.organizationId },
+      });
+      if (!org) throw new Error("ORGANIZATION_NOT_FOUND: Organization does not exist");
+
+      const balanceBefore = org.aiCreditBalance;
+      const balanceAfter = balanceBefore + params.amount;
+
+      if (balanceAfter < 0) {
+        throw new Error(
+          `INSUFFICIENT_CREDITS: Cannot adjust balance below zero. Current: ${balanceBefore}, Adjustment: ${params.amount}`
+        );
+      }
+
+      await tx.organization.update({
+        where: { id: params.organizationId },
+        data: { aiCreditBalance: balanceAfter },
+      });
+
+      // Synchronize with AIWallet if it exists
+      await (tx as any).aIWallet.updateMany({
+        where: { organizationId: params.organizationId },
+        data: { balance: balanceAfter, updatedAt: new Date() },
+      });
+
+      const adjustment = await (tx as any).aICreditAdjustment.create({
+        data: {
+          organizationId: params.organizationId,
+          adminUserId: params.adminUserId,
+          amount: params.amount,
+          balanceBefore,
+          balanceAfter,
+          reason: params.reason.trim(),
+          reference: params.reference || null,
+        },
+        include: {
+          organization: true,
+          adminUser: {
+            select: { id: true, email: true, fullName: true, platformRole: true },
+          },
+        },
+      });
+
+      logAudit({
+        userId: params.adminUserId,
+        action: "AI_CREDITS_ADJUSTED",
+        entityType: "AI_CREDIT_ADJUSTMENT",
+        entityId: adjustment.id,
+        metadata: {
+          organizationId: params.organizationId,
+          amount: params.amount,
+          balanceBefore,
+          balanceAfter,
+          reason: params.reason.trim(),
+        },
+      });
+
+      return adjustment;
+    });
+  }
+
+  // Memory fallback with atomic check
+  const org = memoryStore.organizations.get(params.organizationId);
+  if (!org) throw new Error("ORGANIZATION_NOT_FOUND: Organization does not exist");
+
+  const balanceBefore = org.aiCreditBalance ?? 0;
+  const balanceAfter = balanceBefore + params.amount;
+
+  if (balanceAfter < 0) {
+    throw new Error(
+      `INSUFFICIENT_CREDITS: Cannot adjust balance below zero. Current: ${balanceBefore}, Adjustment: ${params.amount}`
+    );
+  }
+
+  org.aiCreditBalance = balanceAfter;
+  org.updatedAt = new Date();
+
+  // Update AI wallet if present
+  const wallet = Array.from(memoryStore.aiWallets.values()).find((w) => w.organizationId === params.organizationId);
+  if (wallet) {
+    wallet.balance = balanceAfter;
+    wallet.updatedAt = new Date();
+  }
+
+  const adjId = `adj_${crypto.randomUUID()}`;
+  const now = new Date();
+  const adminUser = memoryStore.users.get(params.adminUserId);
+  const adjustment = {
+    id: adjId,
+    organizationId: params.organizationId,
+    adminUserId: params.adminUserId,
+    amount: params.amount,
+    balanceBefore,
+    balanceAfter,
+    reason: params.reason.trim(),
+    reference: params.reference || null,
+    createdAt: now,
+    organization: org,
+    adminUser: adminUser
+      ? { id: adminUser.id, email: adminUser.email, fullName: adminUser.fullName, platformRole: adminUser.platformRole }
+      : null,
+  };
+  memoryStore.aiCreditAdjustments.set(adjId, adjustment);
+
+  logAudit({
+    userId: params.adminUserId,
+    action: "AI_CREDITS_ADJUSTED",
+    entityType: "AI_CREDIT_ADJUSTMENT",
+    entityId: adjId,
+    metadata: {
+      organizationId: params.organizationId,
+      amount: params.amount,
+      balanceBefore,
+      balanceAfter,
+      reason: params.reason.trim(),
+    },
+  });
+
+  return adjustment;
+}
+
+export async function getAICreditAdjustments(organizationId?: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return (prisma as any).aICreditAdjustment.findMany({
+      where: organizationId ? { organizationId } : {},
+      include: {
+        organization: { select: { id: true, name: true, slug: true } },
+        adminUser: { select: { id: true, email: true, fullName: true, platformRole: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+  }
+
+  let list = Array.from(memoryStore.aiCreditAdjustments.values());
+  if (organizationId) {
+    list = list.filter((a) => a.organizationId === organizationId);
+  }
+  // Reverse to ensure newest inserted items are first when createdAt timestamps are within the same millisecond
+  return list.reverse();
+}
+
+// Organization Lifecycle & Suspension
+export async function setOrganizationStatus(data: {
+  organizationId: string;
+  status: OrganizationStatus;
+  adminUserId: string;
+  reason: string;
+}) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    const org = await (prisma as any).organization.update({
+      where: { id: data.organizationId },
+      data: {
+        status: data.status,
+        updatedAt: new Date(),
+      },
+    });
+
+    logAudit({
+      userId: data.adminUserId,
+      action: `ORGANIZATION_${data.status}`,
+      entityType: "ORGANIZATION",
+      entityId: data.organizationId,
+      metadata: {
+        status: data.status,
+        reason: data.reason,
+      },
+    });
+
+    return org;
+  }
+
+  const org = memoryStore.organizations.get(data.organizationId);
+  if (!org) throw new Error("ORGANIZATION_NOT_FOUND");
+  org.status = data.status;
+  org.updatedAt = new Date();
+
+  logAudit({
+    userId: data.adminUserId,
+    action: `ORGANIZATION_${data.status}`,
+    entityType: "ORGANIZATION",
+    entityId: data.organizationId,
+    metadata: {
+      status: data.status,
+      reason: data.reason,
+    },
+  });
+
+  return org;
+}
+
+export async function verifyOrganizationActive(organizationId: string): Promise<void> {
+  const connected = await checkDatabaseConnection();
+  let status: OrganizationStatus = "ACTIVE";
+  if (connected) {
+    const org = await (prisma as any).organization.findUnique({
+      where: { id: organizationId },
+      select: { status: true },
+    });
+    if (org) status = org.status || "ACTIVE";
+  } else {
+    const org = memoryStore.organizations.get(organizationId);
+    if (org) status = org.status || "ACTIVE";
+  }
+
+  if (status === "SUSPENDED") {
+    throw new Error("ORGANIZATION_SUSPENDED: This organization is currently suspended. Operational actions are blocked.");
+  }
+  if (status === "CLOSED") {
+    throw new Error("ORGANIZATION_CLOSED: This organization is closed.");
+  }
+}
+
+// Platform Settings & Emergency Feature Flags
+// Safety-critical global feature flags fail-safe definitions:
+// In the event of a settings-store failure or missing config:
+// - Costly/risky operations (AI generation, Bulk messaging dispatches, Paid commerce) FAIL-SAFE CLOSED (false).
+// - Core admission operations require authoritative credential validation.
+export const CRITICAL_FEATURE_FAIL_SAFE: Record<string, boolean> = {
+  FEATURE_AI_STUDIO: false,          // FAIL-SAFE CLOSED: Prevent runaway costs / unbilled usage
+  FEATURE_MESSAGING_DISPATCH: false, // FAIL-SAFE CLOSED: Prevent message floods / unmetered credits
+  FEATURE_PAID_TICKETING: false,     // FAIL-SAFE CLOSED: Prevent unverified transactions
+  FEATURE_GATE_CHECKIN: true,        // Admission engine verified via credential hash
+};
+
+export async function getPlatformSetting(key: string, defaultValue?: string): Promise<string | null> {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    try {
+      const setting = await (prisma as any).platformSetting.findUnique({ where: { key } });
+      if (setting) return setting.value;
+      return defaultValue ?? null;
+    } catch {
+      // On query error, return explicit fail-safe default
+      return defaultValue ?? null;
+    }
+  }
+
+  const setting = memoryStore.platformSettings.get(key);
+  if (setting) return setting.value;
+  return defaultValue ?? null;
+}
+
+export async function isFeatureFlagEnabled(key: string): Promise<boolean> {
+  const failSafeDefault = CRITICAL_FEATURE_FAIL_SAFE[key] !== undefined
+    ? String(CRITICAL_FEATURE_FAIL_SAFE[key])
+    : "false"; // Default to false (fail-safe closed) for unlisted flags
+  const val = await getPlatformSetting(key, failSafeDefault);
+  return val === "true" || val === "1" || val === "enabled";
+}
+
+export async function setPlatformSetting(data: {
+  key: string;
+  value: string;
+  description?: string;
+  isPublic?: boolean;
+  adminUserId?: string;
+}) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    const setting = await (prisma as any).platformSetting.upsert({
+      where: { key: data.key },
+      create: {
+        key: data.key,
+        value: data.value,
+        description: data.description || null,
+        isPublic: data.isPublic || false,
+        updatedBy: data.adminUserId || null,
+      },
+      update: {
+        value: data.value,
+        description: data.description !== undefined ? data.description : undefined,
+        isPublic: data.isPublic !== undefined ? data.isPublic : undefined,
+        updatedBy: data.adminUserId || null,
+        updatedAt: new Date(),
+      },
+    });
+
+    if (data.adminUserId) {
+      logAudit({
+        userId: data.adminUserId,
+        action: "PLATFORM_SETTING_UPDATED",
+        entityType: "PLATFORM_SETTING",
+        entityId: setting.id,
+        metadata: { key: data.key, value: data.value },
+      });
+    }
+
+    return setting;
+  }
+
+  const existing = memoryStore.platformSettings.get(data.key);
+  const id = existing?.id || `set_${crypto.randomUUID()}`;
+  const now = new Date();
+  const setting = {
+    id,
+    key: data.key,
+    value: data.value,
+    description: data.description !== undefined ? data.description : existing?.description || null,
+    isPublic: data.isPublic !== undefined ? data.isPublic : existing?.isPublic || false,
+    updatedBy: data.adminUserId || null,
+    createdAt: existing?.createdAt || now,
+    updatedAt: now,
+  };
+  memoryStore.platformSettings.set(data.key, setting);
+
+  if (data.adminUserId) {
+    logAudit({
+      userId: data.adminUserId,
+      action: "PLATFORM_SETTING_UPDATED",
+      entityType: "PLATFORM_SETTING",
+      entityId: id,
+      metadata: { key: data.key, value: data.value },
+    });
+  }
+
+  return setting;
+}
+
+export async function getAllPlatformSettings(onlyPublic = false) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return (prisma as any).platformSetting.findMany({
+      where: onlyPublic ? { isPublic: true } : {},
+      orderBy: { key: "asc" },
+    });
+  }
+
+  let list = Array.from(memoryStore.platformSettings.values());
+  if (onlyPublic) list = list.filter((s) => s.isPublic);
+  return list.sort((a, b) => a.key.localeCompare(b.key));
+}
+
+// User Admin Management
+export async function getAdminUsersList(params?: {
+  search?: string;
+  platformRole?: PlatformRole;
+  page?: number;
+  limit?: number;
+}) {
+  const page = params?.page || 1;
+  const limit = params?.limit || 20;
+  const skip = (page - 1) * limit;
+
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    const where: any = {
+      ...(params?.platformRole ? { platformRole: params.platformRole } : {}),
+      ...(params?.search
+        ? {
+            OR: [
+              { fullName: { contains: params.search, mode: "insensitive" } },
+              { email: { contains: params.search, mode: "insensitive" } },
+            ],
+          }
+        : {}),
+    };
+
+    const [total, users] = await Promise.all([
+      prisma.user.count({ where }),
+      prisma.user.findMany({
+        where,
+        select: {
+          id: true,
+          email: true,
+          fullName: true,
+          phoneNumber: true,
+          isVerified: true,
+          platformRole: true,
+          createdAt: true,
+          updatedAt: true,
+          deletedAt: true,
+          _count: {
+            select: { memberships: true, createdEvents: true },
+          },
+        },
+        skip,
+        take: limit,
+        orderBy: { createdAt: "desc" },
+      }),
+    ]);
+
+    return { total, page, limit, users };
+  }
+
+  let list = Array.from(memoryStore.users.values()).map((u) => ({
+    id: u.id,
+    email: u.email,
+    fullName: u.fullName,
+    phoneNumber: u.phoneNumber,
+    isVerified: u.isVerified,
+    platformRole: u.platformRole || null,
+    createdAt: u.createdAt,
+    updatedAt: u.updatedAt,
+    deletedAt: u.deletedAt,
+    _count: {
+      memberships: Array.from(memoryStore.organizationMembers.values()).filter((m) => m.userId === u.id).length,
+      createdEvents: Array.from(memoryStore.events.values()).filter((e) => e.createdById === u.id).length,
+    },
+  }));
+
+  if (params?.platformRole) {
+    list = list.filter((u) => u.platformRole === params.platformRole);
+  }
+  if (params?.search) {
+    const s = params.search.toLowerCase();
+    list = list.filter((u) => u.fullName.toLowerCase().includes(s) || u.email.toLowerCase().includes(s));
+  }
+
+  const total = list.length;
+  const users = list.slice(skip, skip + limit);
+  return { total, page, limit, users };
+}
+
+export async function updateUserPlatformRole(data: {
+  userId: string;
+  platformRole: PlatformRole | null;
+  adminUserId: string;
+}) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    const updated = await prisma.user.update({
+      where: { id: data.userId },
+      data: { platformRole: data.platformRole },
+      select: { id: true, email: true, fullName: true, platformRole: true },
+    });
+
+    logAudit({
+      userId: data.adminUserId,
+      action: "USER_PLATFORM_ROLE_UPDATED",
+      entityType: "USER",
+      entityId: data.userId,
+      metadata: { newPlatformRole: data.platformRole },
+    });
+
+    return updated;
+  }
+
+  const user = memoryStore.users.get(data.userId);
+  if (!user) throw new Error("User not found");
+  user.platformRole = data.platformRole;
+  user.updatedAt = new Date();
+
+  logAudit({
+    userId: data.adminUserId,
+    action: "USER_PLATFORM_ROLE_UPDATED",
+    entityType: "USER",
+    entityId: data.userId,
+    metadata: { newPlatformRole: data.platformRole },
+  });
+
+  return { id: user.id, email: user.email, fullName: user.fullName, platformRole: user.platformRole };
+}
+
+// Operational Dashboard & Platform Metrics
+export async function getAdminDashboardMetrics() {
+  await seedDefaultPlansIfEmpty();
+  const connected = await checkDatabaseConnection();
+
+  if (connected) {
+    const [
+      totalUsers,
+      totalOrgs,
+      activeOrgs,
+      suspendedOrgs,
+      totalEvents,
+      totalOrders,
+      totalTickets,
+      totalMessages,
+      totalAIUsages,
+    ] = await Promise.all([
+      prisma.user.count(),
+      prisma.organization.count(),
+      prisma.organization.count({ where: { status: "ACTIVE" } }),
+      prisma.organization.count({ where: { status: "SUSPENDED" } }),
+      prisma.event.count(),
+      prisma.order.count(),
+      prisma.ticket.count(),
+      (prisma as any).messageRecipient.count(),
+      (prisma as any).aIUsage.count(),
+    ]);
+
+    // Financial calculations
+    const paidOrders = await prisma.order.findMany({
+      where: { status: "PAID" },
+      select: { totalMinor: true },
+    });
+
+    const gmvMinor = paidOrders.reduce((acc, o) => acc + (o.totalMinor || 0), 0);
+    // Platform fee policy: 5% of GMV
+    const platformFeePercentage = 0.05;
+    const platformFeesMinor = Math.round(gmvMinor * platformFeePercentage);
+
+    return {
+      users: { total: totalUsers },
+      organizations: { total: totalOrgs, active: activeOrgs, suspended: suspendedOrgs },
+      events: { total: totalEvents },
+      commerce: {
+        totalOrders,
+        totalTickets,
+        gmvMinor,
+        gmvCurrency: "SAR",
+        platformFeesMinor,
+        platformFeesCurrency: "SAR",
+      },
+      messaging: { totalRecipients: totalMessages },
+      ai: { totalInvocations: totalAIUsages },
+    };
+  }
+
+  // Memory fallback
+  const totalUsers = memoryStore.users.size;
+  const totalOrgs = memoryStore.organizations.size;
+  const activeOrgs = Array.from(memoryStore.organizations.values()).filter((o) => (o.status || "ACTIVE") === "ACTIVE").length;
+  const suspendedOrgs = Array.from(memoryStore.organizations.values()).filter((o) => o.status === "SUSPENDED").length;
+  const totalEvents = memoryStore.events.size;
+  const totalOrders = memoryStore.orders.size;
+  const totalTickets = memoryStore.tickets.size;
+  const totalMessages = memoryStore.messageRecipients.size;
+  const totalAIUsages = memoryStore.aiUsages.size;
+
+  const paidOrders = Array.from(memoryStore.orders.values()).filter((o) => o.status === "PAID");
+  const gmvMinor = paidOrders.reduce((acc, o) => acc + (o.totalMinor || o.totalAmountMinor || 0), 0);
+  const platformFeesMinor = Math.round(gmvMinor * 0.05);
+
+  return {
+    users: { total: totalUsers },
+    organizations: { total: totalOrgs, active: activeOrgs, suspended: suspendedOrgs },
+    events: { total: totalEvents },
+    commerce: {
+      totalOrders,
+      totalTickets,
+      gmvMinor,
+      gmvCurrency: "SAR",
+      platformFeesMinor,
+      platformFeesCurrency: "SAR",
+    },
+    messaging: { totalRecipients: totalMessages },
+    ai: { totalInvocations: totalAIUsages },
+  };
+}
+
+export async function getAdminOrganizationsList(params?: {
+  search?: string;
+  status?: OrganizationStatus;
+  page?: number;
+  limit?: number;
+}) {
+  await seedDefaultPlansIfEmpty();
+  const page = params?.page || 1;
+  const limit = params?.limit || 20;
+  const skip = (page - 1) * limit;
+
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    const where: any = {
+      ...(params?.status ? { status: params.status } : {}),
+      ...(params?.search
+        ? {
+            OR: [
+              { name: { contains: params.search, mode: "insensitive" } },
+              { slug: { contains: params.search, mode: "insensitive" } },
+            ],
+          }
+        : {}),
+    };
+
+    const [total, orgs] = await Promise.all([
+      prisma.organization.count({ where }),
+      prisma.organization.findMany({
+        where,
+        include: {
+          subscriptions: {
+            where: { status: "ACTIVE" },
+            include: { plan: true },
+            take: 1,
+          },
+          _count: {
+            select: { members: true, events: true },
+          },
+        },
+        skip,
+        take: limit,
+        orderBy: { createdAt: "desc" },
+      }),
+    ]);
+
+    const formatted = orgs.map((o) => ({
+      id: o.id,
+      name: o.name,
+      slug: o.slug,
+      status: o.status,
+      aiCreditBalance: o.aiCreditBalance,
+      planTier: o.planTier,
+      activePlan: o.subscriptions[0]?.plan || null,
+      membersCount: o._count.members,
+      eventsCount: o._count.events,
+      createdAt: o.createdAt,
+      updatedAt: o.updatedAt,
+    }));
+
+    return { total, page, limit, organizations: formatted };
+  }
+
+  let list = Array.from(memoryStore.organizations.values()).map((o) => {
+    const activeSub = Array.from(memoryStore.organizationSubscriptions.values()).find(
+      (s) => s.organizationId === o.id && s.status === "ACTIVE"
+    );
+    const plan = activeSub ? memoryStore.plans.get(activeSub.planId) : null;
+    return {
+      id: o.id,
+      name: o.name,
+      slug: o.slug,
+      status: o.status || "ACTIVE",
+      aiCreditBalance: o.aiCreditBalance ?? 0,
+      planTier: o.planTier || "FREE",
+      activePlan: plan || null,
+      membersCount: Array.from(memoryStore.organizationMembers.values()).filter((m) => m.organizationId === o.id).length,
+      eventsCount: Array.from(memoryStore.events.values()).filter((e) => e.organizationId === o.id).length,
+      createdAt: o.createdAt,
+      updatedAt: o.updatedAt,
+    };
+  });
+
+  if (params?.status) {
+    list = list.filter((o) => o.status === params.status);
+  }
+  if (params?.search) {
+    const s = params.search.toLowerCase();
+    list = list.filter((o) => o.name.toLowerCase().includes(s) || o.slug.toLowerCase().includes(s));
+  }
+
+  const total = list.length;
+  const orgs = list.slice(skip, skip + limit);
+  return { total, page, limit, organizations: orgs };
+}
+
+// Operational Reports (Commerce, Messaging, AI)
+export async function getAdminCommerceReport(params?: { from?: Date; to?: Date }) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    const orders = await prisma.order.findMany({
+      where: {
+        status: "PAID",
+        ...(params?.from ? { createdAt: { gte: params.from } } : {}),
+        ...(params?.to ? { createdAt: { lte: params.to } } : {}),
+      },
+      include: {
+        event: { select: { id: true, name: true, organizationId: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    const gmvMinor = orders.reduce((acc, o) => acc + (o.totalMinor || 0), 0);
+    const platformFeesMinor = orders.reduce((acc, o) => acc + (o.platformFeeMinor || 0), 0) || Math.round(gmvMinor * 0.05);
+    const gatewayFeesMinor = orders.reduce((acc, o) => acc + (o.gatewayFeeMinor || 0), 0);
+    const refundedOrders = await prisma.order.findMany({
+      where: {
+        status: "REFUNDED",
+        ...(params?.from ? { createdAt: { gte: params.from } } : {}),
+        ...(params?.to ? { createdAt: { lte: params.to } } : {}),
+      },
+      select: { totalMinor: true },
+    });
+    const refundsMinor = refundedOrders.reduce((acc, o) => acc + (o.totalMinor || 0), 0);
+
+    return {
+      totalOrders: orders.length,
+      gmvMinor,
+      platformFeesMinor,
+      gatewayFeesMinor,
+      refundsMinor,
+      currency: "SAR",
+      orders: orders.map((o) => ({
+        id: o.id,
+        orderReference: o.publicReference,
+        customerName: o.buyerName,
+        customerEmail: o.buyerEmail,
+        totalAmountMinor: o.totalMinor,
+        eventTitle: o.event.name,
+        createdAt: o.createdAt,
+      })),
+    };
+  }
+
+  const orders = Array.from(memoryStore.orders.values()).filter((o) => o.status === "PAID");
+  const gmvMinor = orders.reduce((acc, o) => acc + (o.totalMinor || o.totalAmountMinor || 0), 0);
+  const platformFeesMinor = orders.reduce((acc, o) => acc + (o.platformFeeMinor || 0), 0) || Math.round(gmvMinor * 0.05);
+  const gatewayFeesMinor = orders.reduce((acc, o) => acc + (o.gatewayFeeMinor || 0), 0);
+  const refundedOrders = Array.from(memoryStore.orders.values()).filter((o) => o.status === "REFUNDED");
+  const refundsMinor = refundedOrders.reduce((acc, o) => acc + (o.totalMinor || o.totalAmountMinor || 0), 0);
+
+  return {
+    totalOrders: orders.length,
+    gmvMinor,
+    platformFeesMinor,
+    gatewayFeesMinor,
+    refundsMinor,
+    currency: "SAR",
+    orders: orders.map((o) => {
+      const event = memoryStore.events.get(o.eventId);
+      return {
+        id: o.id,
+        orderReference: o.publicReference || o.orderReference,
+        customerName: o.buyerName || o.customerName,
+        customerEmail: o.buyerEmail || o.customerEmail,
+        totalAmountMinor: o.totalMinor || o.totalAmountMinor,
+        eventTitle: event?.name || event?.title || "N/A",
+        createdAt: o.createdAt,
+      };
+    }),
+  };
+}
+
+export async function getAdminMessagingReport() {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    const campaigns = await (prisma as any).messageCampaign.findMany({
+      include: {
+        event: { select: { id: true, title: true } },
+        _count: { select: { recipients: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    const totalRecipients = await (prisma as any).messageRecipient.count();
+    const deliveredCount = await (prisma as any).messageRecipient.count({ where: { status: "DELIVERED" } });
+    const failedCount = await (prisma as any).messageRecipient.count({ where: { status: "FAILED" } });
+
+    return {
+      totalCampaigns: campaigns.length,
+      totalRecipients,
+      deliveredCount,
+      failedCount,
+      campaigns: campaigns.map((c: any) => ({
+        id: c.id,
+        name: c.name,
+        channel: c.channel,
+        status: c.status,
+        eventTitle: c.event.title,
+        recipientsCount: c._count.recipients,
+        createdAt: c.createdAt,
+      })),
+    };
+  }
+
+  const campaigns = Array.from(memoryStore.messageCampaigns.values());
+  const totalRecipients = memoryStore.messageRecipients.size;
+  const deliveredCount = Array.from(memoryStore.messageRecipients.values()).filter((r) => r.status === "DELIVERED").length;
+  const failedCount = Array.from(memoryStore.messageRecipients.values()).filter((r) => r.status === "FAILED").length;
+
+  return {
+    totalCampaigns: campaigns.length,
+    totalRecipients,
+    deliveredCount,
+    failedCount,
+    campaigns: campaigns.map((c) => {
+      const event = memoryStore.events.get(c.eventId);
+      const rCount = Array.from(memoryStore.messageRecipients.values()).filter((r) => r.campaignId === c.id).length;
+      return {
+        id: c.id,
+        name: c.name,
+        channel: c.channel,
+        status: c.status,
+        eventTitle: event?.title || "N/A",
+        recipientsCount: rCount,
+        createdAt: c.createdAt,
+      };
+    }),
+  };
+}
+
+export async function getAdminAIReport() {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    const usages = await (prisma as any).aIUsage.findMany({
+      include: {
+        event: { select: { id: true, title: true, organizationId: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+    });
+
+    const totalCreditsDeducted = usages.reduce((acc: number, u: any) => acc + (u.creditsDeducted || 0), 0);
+
+    return {
+      totalUsages: usages.length,
+      totalCreditsDeducted,
+      usages: usages.map((u: any) => ({
+        id: u.id,
+        operationType: u.operationType,
+        creditsDeducted: u.creditsDeducted,
+        status: u.status,
+        eventTitle: u.event?.name || u.event?.title || "N/A",
+        createdAt: u.createdAt,
+      })),
+    };
+  }
+
+  const usages = Array.from(memoryStore.aiUsages.values());
+  const totalCreditsDeducted = usages.reduce((acc, u) => acc + (u.creditsDeducted || 0), 0);
+
+  return {
+    totalUsages: usages.length,
+    totalCreditsDeducted,
+    usages: usages.map((u) => {
+      const event = memoryStore.events.get(u.eventId);
+      return {
+        id: u.id,
+        operationType: u.operationType,
+        creditsDeducted: u.creditsDeducted,
+        status: u.status,
+        eventTitle: event?.name || event?.title || "N/A",
+        createdAt: u.createdAt,
+      };
+    }),
+  };
+}
+
+export async function getAdminOrganizationsReport() {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    const orgs = await prisma.organization.findMany({
+      include: {
+        subscriptions: { where: { status: "ACTIVE" }, include: { plan: true }, take: 1 },
+        _count: { select: { members: true, events: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+    return {
+      totalOrganizations: orgs.length,
+      organizations: orgs.map((o) => ({
+        id: o.id,
+        name: o.name,
+        slug: o.slug,
+        status: o.status,
+        planName: o.subscriptions[0]?.plan?.name || "Economy",
+        membersCount: o._count.members,
+        eventsCount: o._count.events,
+        createdAt: o.createdAt,
+      })),
+    };
+  }
+
+  const orgs = Array.from(memoryStore.organizations.values());
+  return {
+    totalOrganizations: orgs.length,
+    organizations: orgs.map((o) => {
+      const sub = Array.from(memoryStore.organizationSubscriptions.values()).find(
+        (s) => s.organizationId === o.id && s.status === "ACTIVE"
+      );
+      const plan = sub ? memoryStore.plans.get(sub.planId) : null;
+      return {
+        id: o.id,
+        name: o.name,
+        slug: o.slug,
+        status: o.status || "ACTIVE",
+        planName: plan?.name || "Economy",
+        membersCount: Array.from(memoryStore.organizationMembers.values()).filter((m) => m.organizationId === o.id).length,
+        eventsCount: Array.from(memoryStore.events.values()).filter((e) => e.organizationId === o.id).length,
+        createdAt: o.createdAt,
+      };
+    }),
+  };
+}
+
+export async function getAdminEventsReport() {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    const events = await prisma.event.findMany({
+      include: {
+        organization: { select: { id: true, name: true } },
+        _count: { select: { registrations: true, tickets: true, checkIns: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+    return {
+      totalEvents: events.length,
+      events: events.map((e) => ({
+        id: e.id,
+        name: e.name,
+        slug: e.slug,
+        status: e.status,
+        organizationName: e.organization.name,
+        registrationsCount: e._count.registrations,
+        ticketsCount: e._count.tickets,
+        checkInsCount: e._count.checkIns,
+        createdAt: e.createdAt,
+      })),
+    };
+  }
+
+  const events = Array.from(memoryStore.events.values());
+  return {
+    totalEvents: events.length,
+    events: events.map((e) => {
+      const org = memoryStore.organizations.get(e.organizationId);
+      return {
+        id: e.id,
+        name: e.name,
+        slug: e.slug,
+        status: e.status,
+        organizationName: org?.name || "N/A",
+        registrationsCount: Array.from(memoryStore.registrations.values()).filter((r) => r.eventId === e.id).length,
+        ticketsCount: Array.from(memoryStore.tickets.values()).filter((t) => t.eventId === e.id).length,
+        checkInsCount: Array.from(memoryStore.checkIns.values()).filter((c) => c.eventId === e.id).length,
+        createdAt: e.createdAt,
+      };
+    }),
+  };
+}
+
+
+
