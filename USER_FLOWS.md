@@ -87,7 +87,7 @@ sequenceDiagram
     Visitor->>Landing: Submits Name, Company, Job Title, Email
     Landing->>System: POST `/api/v1/events/[id]/register`
     System->>System: Checks capacity limits -> Inserts Registration record
-    System->>System: Issues Registration E-Badge with HMAC QR Token
+    System->>System: Issues Registration E-Badge with Secure Digital Admission Pass (256-bit Token)
     System->>Visitor: Displays Instant Success Screen + Sends Pass Link via Email/SMS
     Visitor->>Scanner: Arrives at gate and displays digital pass
     Scanner->>System: Scans QR Token
@@ -116,7 +116,7 @@ sequenceDiagram
     Portal->>Attendee: Displays Dark Luxury Checkout (Apple Pay, Mada, Credit Card)
     Attendee->>Gateway: Submits Payment
     Gateway-->>Backend: Asynchronous Webhook `payment.succeeded` (HMAC Signed)
-    Backend->>Backend: Reconciles Order -> Generates Ticket records & Cryptographic QR
+    Backend->>Backend: Reconciles Order -> Generates Ticket records & Secure Digital Admission Pass
     Backend-->>Portal: Redirects to `/e/ai-summit/confirmation/[orderId]`
     Portal->>Attendee: Shows E-Ticket & Receipt (`/pass/[ticketToken]`)
     

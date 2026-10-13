@@ -32,11 +32,10 @@ The UI must present as **dark charcoal luxury**, never pure flat `#000000`. Gold
 ## 2. Typography System
 
 ### Arabic Fonts (RTL Primary)
-- **Display & Headings:** `IBM Plex Sans Arabic` (Bold / SemiBold) or `Noto Kufi Arabic` for crisp luxury hierarchy.
-- **Body & Controls:** `IBM Plex Sans Arabic` (Regular / Medium).
+- **Primary & Display:** `Tajawal` (Bold / SemiBold / Regular / Medium). Clean, modern, luxury geometric Arabic sans-serif.
 
 ### Latin Fonts (LTR Supporting)
-- **Headings & Body:** `Inter` or `Plus Jakarta Sans`.
+- **Primary & Display:** `Inter` (Regular / Medium / SemiBold / Bold). Precise, neutral, and readable across all screen sizes.
 
 ### Scale & Hierarchy
 - **Display 1 (Hero Title):** `48px` (Mobile) / `72px` (Desktop) | Line height `1.15` | Weight `700`

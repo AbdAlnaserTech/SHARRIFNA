@@ -71,19 +71,23 @@
 - `GET  /api/v1/tickets/:ticketToken`: Fetch verified pass details for public display.
 
 ### 2.5 Gate Check-In & Scanner Operations (`/api/v1/check-in`)
-- `POST /api/v1/check-in/scan`:
-  - **Payload:** `{ "qrPayload": "<RAW_SCANNED_STRING>", "gateName": "Gate A" }`
+- `POST /api/v1/events/:id/check-in/scan`:
+  - **Payload:** `{ "token": "<RAW_256BIT_CSPRNG_TOKEN>", "gateId": "gate_1" }`
+  - **Verification:** Hashes token with SHA-256 and validates against `admission_credentials.tokenHash` with atomic duplicate prevention.
   - **Responses:**
     - `200 OK`: `{ "status": "VALID", "attendee": { "name": "...", "ticketTier": "VIP" } }`
     - `409 Conflict`: `{ "status": "ALREADY_CHECKED_IN", "firstCheckInAt": "...", "gate": "Main Gate" }`
-    - `400 Bad Request`: `{ "status": "INVALID_SIGNATURE" }`
-- `GET  /api/v1/events/:id/check-in/stats`: Live gate throughput counters.
-- `POST /api/v1/events/:id/check-in/manual`: Fallback check-in by guest ID.
+    - `400 Bad Request`: `{ "status": "INVALID_TOKEN" }`
+- `GET  /api/v1/events/:id/check-ins`: Live gate throughput counters and attendance list.
+- `POST /api/v1/events/:id/check-in/manual`: Fallback check-in using event-scoped manual code (`displayCode`, e.g. `ADMIT-STG1`).
 
-### 2.6 AI Invitation Studio Gateway (`/api/v1/ai`)
-- `POST /api/v1/ai/generate-copy`:
-  - Input: `{ "occasion": "WEDDING", "names": ["أحمد", "سارة"], "style": "POETIC_CLASSICAL" }`
+### 2.6 AI Invitation Studio Gateway (`/api/v1/events/:id/ai`)
+- `POST /api/v1/events/:id/ai/invitation-copy`:
+  - Input: `{ "eventName": "...", "eventType": "WEDDING", "tone": "FORMAL_ROYAL", "language": "ar" }`
   - Consumes: 1 AI Credit.
-- `POST /api/v1/ai/generate-background`:
-  - Input: `{ "prompt": "Dark charcoal luxury abstract gold waves", "aspectRatio": "9:16" }`
-  - Consumes: 5 AI Credits.
+- `POST /api/v1/events/:id/ai/rewrite`:
+  - Input: `{ "currentCopy": "...", "targetTone": "POETIC_ARABIC", "language": "ar" }`
+  - Consumes: 1 AI Credit.
+- `POST /api/v1/events/:id/ai/theme-suggestion`:
+  - Input: `{ "eventType": "GALA", "vibe": "luxury" }`
+  - Consumes: 0 Credits (curated palette and typography matching).

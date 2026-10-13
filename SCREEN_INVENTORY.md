@@ -28,12 +28,12 @@ Every screen is engineered with 4 standard UI lifecycle states:
 | Screen ID | Route | Screen Name | Key Components & Micro-interactions |
 | :--- | :--- | :--- | :--- |
 | `ATT-01` | `/e/[slug]` | Public Event Landing | Dynamic Cover banner, Countdown timer, Speaker cards, Agenda timeline, Venue map embed, Sticky RSVP / Register / Buy button. |
-| `ATT-02` | `/e/[slug]/invitation/[token]` | VIP Interactive Invitation | Luxury envelope seal animation, ambient background audio toggle, calligraphy typography, RSVP decision buttons, Companion input modal. |
+| `ATT-02` | `/e/[slug]/invitation/[token]` | VIP Interactive Invitation | Luxury envelope seal animation, ambient background audio toggle, refined Arabic typography (Tajawal), RSVP decision buttons, Companion input modal. |
 | `ATT-03` | `/e/[slug]/register` | Free Registration Form | Form fields (Name, Email, Custom Questions), Instant validation, Terms checkbox, Submit button with loading spinner. |
 | `ATT-04` | `/e/[slug]/tickets` | Ticket Selection Tier | Tier cards (VIP, General, Early Bird), Quantity incrementor, Remaining seat scarcity badge, Subtotal calculation bar. |
 | `ATT-05` | `/e/[slug]/checkout/[orderId]` | Payment & Billing Screen | 15-minute countdown reserve timer, Order summary drawer, Payment method tabs (Mada, Apple Pay, Credit Card), Secure payment button. |
 | `ATT-06` | `/e/[slug]/confirmation/[orderId]`| Order Confirmation | Animated luxury gold checkmark, Order ID, Invoice download link, E-ticket quick-link button, Add to Calendar (.ics). |
-| `ATT-07` | `/pass/[ticketToken]` | Live E-Ticket Pass | High-contrast dynamic QR pass, Anti-screenshot subtle timestamp shimmer, Event details, Venue directions, Apple Wallet badge. |
+| `ATT-07` | `/pass/[ticketToken]` | Live E-Ticket Pass | High-contrast dynamic QR pass (256-bit CSPRNG token), live timestamp freshness indicator, event-scoped manual admission code, Venue directions, Apple Wallet badge. |
 
 ---
 

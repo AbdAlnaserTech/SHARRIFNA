@@ -22,7 +22,7 @@ The Admin Console strictly complies with SHARRIFNA's **Dark Luxury Brand Identit
 - **Surfaces / Cards**: `#252322` (Warm Dark Gray)
 - **Primary Accents**: `#BC9368` (Brand Gold)
 - **Secondary Accents / Highlights**: `#D5B490` (Light Gold)
-- **Typography**: IBM Plex Sans Arabic (RTL native with English fallback)
+- **Typography**: Tajawal for Arabic (RTL native with English fallback via Inter)
 - **Status Semantic Feedback**:
   - Active / Confirmed: `#34C759` (Emerald Green)
   - Suspended / Danger: `#FF3B30` (Crimson Red)

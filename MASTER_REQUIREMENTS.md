@@ -72,9 +72,9 @@ SHARRIFNA serves two primary macro-tiers across Arabic and Global markets:
 7. **Review & Publish:** Status management (`DRAFT`, `PUBLISHED`, `UNPUBLISHED`, `ARCHIVED`), shareable links, live preview.
 
 ### 3.4 AI Invitation Studio (MVP Foundation)
-- Generative text/copy assistant for Arabic & English rhyming, traditional formal poetry, and corporate wording.
-- Visual backdrop generation via curated presets and AI diffusion models.
-- AI Credit Economy: Organization-level credit balance, ledger debits per generation, replenish packs.
+- Generative text/copy assistant for Arabic & English rhyming, traditional formal poetry, and corporate tone rewriting.
+- Curated luxury design themes, typographic presets, and visual styling.
+- AI Credit Economy: Organization-level credit balance, ledger debits per text generation/rewrite, replenish packs.
 
 ### 3.5 Guest Management, RSVP & Registration Engine
 - **Import/Export:** Robust CSV & Excel parser with column auto-mapping, deduplication, and error highlighting.
@@ -88,10 +88,10 @@ SHARRIFNA serves two primary macro-tiers across Arabic and Global markets:
 - **Payment Gateway Integration:** Modular payment driver supporting card payments, Mada, Apple Pay with end-to-end server verification and asynchronous webhook reconciliations.
 - **Anti-Fraud & Idempotency:** Double-spend prevention, strict ledger validation.
 
-### 3.7 E-Tickets, Cryptographic QR & Gate Check-in
+### 3.7 E-Tickets, Digital Admission & Gate Check-in
 - **Pass Delivery:** Apple Wallet pass generation foundation, PDF download, live web pass.
-- **QR Security:** HMAC-SHA256 cryptographically signed payload encoding `(ticket_id, event_id, nonce, issued_at)`.
-- **Gate Scanner Application:** Mobile-optimized camera scanner with offline sync capability, sub-second validation, anti-duplicate scan alert, and manual lookup fallback.
+- **Pass Security:** 256-bit CSPRNG opaque admission credential token, SHA-256 hash stored server-side with authoritative lookup.
+- **Gate Scanner Application:** Mobile-optimized camera scanner, sub-second validation, atomic anti-duplicate check-in constraint, and event-scoped manual display code fallback.
 
 ### 3.8 Real-time Analytics & Operational Reporting
 - Live dashboard counters: Registrations, Ticket Revenue, RSVP Breakdown (Accepted, Declined, Pending), Checked-in vs. Absent.

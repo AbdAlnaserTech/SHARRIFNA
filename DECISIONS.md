@@ -18,12 +18,13 @@
 
 ---
 
-## ADR-003: Cryptographic QR Generation & Anti-Duplicate Check-In
+## ADR-003: Opaque Admission Tokens & Anti-Duplicate Check-In
 - **Context:** QR codes can be screenshotted, duplicated, or shared across multiple attendees.
 - **Decision:**
-  1. Each QR token payload includes an HMAC-SHA256 signature generated using a per-event private rotating key.
-  2. The check-in validation executes an atomic PostgreSQL transaction inserting into `check_ins` with a strict `UNIQUE(qr_token_id)`.
-  3. A duplicate scan attempt causes an instant database constraint conflict returning HTTP 409 and alerting gate staff with the exact timestamp of prior admission.
+  1. Each digital admission pass uses a 256-bit CSPRNG opaque token. Its SHA-256 hash (`token_hash`) is stored securely server-side in `admission_credentials`. No deterministic signing key is required or exposed.
+  2. The gate check-in performs an authoritative server-side lookup of the hash and executes an atomic PostgreSQL transaction inserting into `check_ins` with a strict `UNIQUE(credential_id)`.
+  3. A duplicate scan attempt causes an instant database constraint conflict returning HTTP 409 (`ALREADY_CHECKED_IN`) and alerting gate staff with the exact timestamp of prior admission.
+  4. An event-scoped manual display code (`display_code`, e.g., `ADMIT-STG1`) serves as a manual entry backup for damaged screens.
 
 ---
 

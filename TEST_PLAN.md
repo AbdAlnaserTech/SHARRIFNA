@@ -68,6 +68,6 @@
 ---
 
 ## 3. Security, Penetration & Robustness Cases
-- **Tampered QR Signature:** Altering `tid` or `nonce` in the QR payload must trigger an immediate `400 INVALID_SIGNATURE` rejection.
+- **Invalid or Forged Admission Token:** Submitting a forged, malformed, or nonexistent opaque token must trigger an immediate `400 INVALID_TOKEN` rejection upon authoritative server hash lookup.
 - **Client-Side Price Manipulation:** Altering the unit price in the checkout POST payload must be rejected; the server recalculates all line items strictly from the `ticket_types` database table.
 - **RTL / LTR Visual Regression:** Automated screenshot comparison verifying no clipped text, mirrored navigation bars, or layout breakage across Arabic and English.

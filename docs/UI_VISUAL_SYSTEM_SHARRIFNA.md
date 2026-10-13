@@ -73,7 +73,7 @@ The system adheres strictly to ONE normalized authoritative color foundation:
 
 Located in `apps/web/public/brand/` directly extracted from official brand archives:
 1. **Emblem / Mark (`symbol_logo.svg`):**
-   - The iconic falcon calligraphy feather motif.
+   - The iconic falcon feather emblem motif.
    - Used for app icon, favicon, mobile header, wax seals, stamps.
 2. **Horizontal Lockup (`single-line_lockup.svg`):**
    - Falcon emblem + Arabic "شَرِّفنا" + English "SHARRIFNA".

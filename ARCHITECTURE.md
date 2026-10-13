@@ -63,34 +63,29 @@
 
 ---
 
-## 3. Cryptographic QR Check-In Engine
+## 3. Cryptographic Admission & Check-In Engine
 
 To eliminate counterfeiting, screenshot reselling, and brute-force scanning:
-- Each issued ticket or guest invitation receives a deterministic `QRToken` record.
-- **Payload Structure:**
-  ```json
-  {
-    "tid": "tkt_01HZX87K...",
-    "eid": "evt_01HZX86A...",
-    "nonce": "7f8b9a2c",
-    "iat": 1775898000,
-    "sig": "HMAC_SHA256(tid + eid + nonce + iat, EVENT_SIGNING_KEY)"
-  }
-  ```
+- Each issued ticket or guest invitation receives a secure 256-bit CSPRNG opaque `AdmissionCredential` token.
+- **Token Format:** 64-character high-entropy hex string (`generateSecureToken()`).
+- **Server Storage:** Only the cryptographic SHA-256 hash (`hashToken()`) is stored server-side in `admission_credentials.tokenHash`. No signing keys are required.
 - **Validation Pipeline:**
-  1. The Gate Scanner decodes the JSON payload.
-  2. The server or edge verifier computes HMAC-SHA256 signature using the event's private rotation key.
-  3. If invalid -> Rejection (`INVALID_SIGNATURE`).
-  4. If valid -> Atomically query and mutate `tickets` / `check_ins` table inside a PostgreSQL transaction.
-  5. If already checked in -> Return `409 Conflict` with timestamp and initial gate location.
+  1. The Gate Scanner reads the opaque token from the attendee's pass.
+  2. The server hashes the presented token using SHA-256.
+  3. Queries `admission_credentials` for matching `tokenHash` within the active event scope.
+  4. If not found or status is not `ACTIVE` -> Rejection (`INVALID_TOKEN` or `REVOKED`).
+  5. If valid -> Atomically inserts into `check_ins` table inside a PostgreSQL transaction.
+  6. If already checked in -> Returns `409 Conflict` (`ALREADY_CHECKED_IN`) with timestamp and initial gate location.
+  7. **Manual Gate Backup:** Event-scoped human-readable display code (`displayCode`, e.g. `ADMIT-STG1`) allows authorized gate staff to admit attendees if camera hardware fails.
 
 ---
 
 ## 4. AI Gateway & Credit Economy Architecture
 
 1. **Credit Ledger:**
-   - Every generation (invitation poetry, bilingual proofreading, visual background diffusion) has a fixed credit cost.
-   - Credits are managed in an append-only `ai_credit_transactions` table to prevent balance drift.
-2. **Provider Agnostic Gateway:**
-   - The backend exposes internal interfaces for Gemini AI models.
-   - Generation jobs run asynchronously if response times exceed 3 seconds, returning a polling job token to the UI.
+   - Every creative copywriting generation or tone rewriting consumes a fixed credit cost (1 AI Credit).
+   - Credits are managed in an atomic append-only ledger (`ai_credit_adjustments` and `organization_wallets`) to prevent balance drift and negative balances.
+2. **Multi-Provider Routing Engine:**
+   - The backend routes requests dynamically through `AIRouter` across Google Gemini, Anthropic Claude, and OpenAI.
+   - Strategy-driven routing: `COMPLEX_REASONING` (Claude / OpenAI), `COST_OPTIMIZED` (Gemini), and `DEFAULT`.
+   - Automatic circuit breaker failover guarantees zero duplicate credit consumption during provider outages.

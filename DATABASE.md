@@ -89,7 +89,6 @@ erDiagram
   - `venue_name`: VARCHAR(255)
   - `venue_address`: TEXT
   - `venue_latitude`, `venue_longitude`: DOUBLE PRECISION
-  - `qr_signing_key`: VARCHAR(255) NOT NULL (Rotating secret for HMAC)
   - `created_at`, `updated_at`: TIMESTAMPTZ NOT NULL
 
 - **`event_brands`**
@@ -98,10 +97,9 @@ erDiagram
   - `primary_color`: VARCHAR(20) DEFAULT '#BC9368'
   - `secondary_color`: VARCHAR(20) DEFAULT '#252322'
   - `background_color`: VARCHAR(20) DEFAULT '#1B1B1B'
-  - `font_family_ar`: VARCHAR(100) DEFAULT 'IBM Plex Sans Arabic'
+  - `font_family_ar`: VARCHAR(100) DEFAULT 'Tajawal'
   - `font_family_en`: VARCHAR(100) DEFAULT 'Inter'
   - `cover_image_url`: TEXT
-  - `music_track_url`: TEXT
 
 - **`event_schedules`**
   - `id`: UUID (Primary Key)
@@ -208,26 +206,28 @@ erDiagram
 
 ---
 
-### 2.5 QR Tokens, Gate Check-In & Attendance
-- **`qr_tokens`**
+### 2.5 Admission Credentials, Gate Check-In & Attendance
+- **`admission_credentials`**
   - `id`: UUID (Primary Key)
   - `event_id`: UUID REFERENCES events(id) ON DELETE CASCADE
   - `ticket_id`: UUID UNIQUE REFERENCES tickets(id) ON DELETE CASCADE
   - `guest_id`: UUID UNIQUE REFERENCES guests(id) ON DELETE CASCADE
   - `registration_id`: UUID UNIQUE REFERENCES registrations(id) ON DELETE CASCADE
-  - `token_nonce`: VARCHAR(64) NOT NULL
-  - `signature`: VARCHAR(255) NOT NULL
+  - `token_hash`: VARCHAR(64) UNIQUE NOT NULL (SHA-256 hash of 256-bit CSPRNG opaque admission token)
+  - `display_code`: VARCHAR(20) NOT NULL (Event-scoped manual admission fallback code, e.g. 'ADMIT-STG1')
+  - `status`: VARCHAR(50) DEFAULT 'ACTIVE' NOT NULL
+  - `credential_type`: VARCHAR(50) NOT NULL (e.g. 'TICKET', 'GUEST_INVITATION', 'REGISTRATION')
   - `issued_at`: TIMESTAMPTZ NOT NULL
   - *Constraint:* Exactly one of `(ticket_id, guest_id, registration_id)` must be non-null.
 
 - **`check_ins`**
   - `id`: UUID (Primary Key)
-  - `qr_token_id`: UUID REFERENCES qr_tokens(id) ON DELETE RESTRICT
+  - `credential_id`: UUID REFERENCES admission_credentials(id) ON DELETE RESTRICT
   - `event_id`: UUID REFERENCES events(id) ON DELETE CASCADE
   - `scanned_by_user_id`: UUID REFERENCES users(id) ON DELETE SET NULL
   - `gate_name`: VARCHAR(100) DEFAULT 'Main Gate' NOT NULL
   - `scanned_at`: TIMESTAMPTZ NOT NULL
-  - *Unique Index:* `(qr_token_id)` (Guarantees absolute atomic single check-in!)
+  - *Unique Index:* `(credential_id)` (Guarantees absolute atomic single check-in!)
 
 ---
 
@@ -237,7 +237,7 @@ erDiagram
   - `organization_id`: UUID REFERENCES organizations(id) ON DELETE CASCADE
   - `amount`: INTEGER NOT NULL (Positive for purchases, negative for generations)
   - `balance_after`: INTEGER NOT NULL
-  - `reason`: VARCHAR(255) NOT NULL (e.g., 'POETRY_GENERATION', 'IMAGE_DIFFUSION_HERO')
+  - `reason`: VARCHAR(255) NOT NULL (e.g., 'COPYWRITING_INVITATION', 'TONE_REWRITE', 'POETRY_GENERATION')
   - `created_at`: TIMESTAMPTZ NOT NULL
 
 ---
