@@ -2,5 +2,5 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "buildCommand": "npm run db:generate && npm run build --workspace=@sharrifna/web",
-  "outputDirectory": "apps/web/.next"
+  "outputDirectory": ".next"
 }
