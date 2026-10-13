@@ -59,8 +59,8 @@ export function validateEnvironmentConfig(env: Record<string, string | undefined
       errors.push("Production cannot use insecure placeholder AUTH_SECRET");
     }
 
-    // 2. Prohibit mock providers in true production
-    if (env.NODE_ENV === "production") {
+    // 2. Prohibit mock providers in true production (staging uses controlled mocks)
+    if (env.NODE_ENV === "production" && env.APP_ENV !== "staging") {
       if (values.AI_PROVIDER === "MOCK") {
         errors.push("Production cannot use MOCK AI_PROVIDER. Valid provider credentials required.");
       }

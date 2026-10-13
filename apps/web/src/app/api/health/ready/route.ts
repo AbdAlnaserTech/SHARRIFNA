@@ -59,6 +59,7 @@ export async function GET() {
         configuration: configCheck.isValid ? "valid" : "invalid",
         providers,
       },
+      errors: configCheck.errors,
       warnings: configCheck.warnings,
       uptimeSeconds: Math.floor(process.uptime()),
     },
