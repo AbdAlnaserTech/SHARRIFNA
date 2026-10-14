@@ -166,12 +166,9 @@ export const FeatureStrip: React.FC = () => {
             <div
               key={f.id}
               dir="rtl"
-              tabIndex={0}
               onMouseEnter={() => setHoveredIdx(idx)}
               onMouseLeave={() => setHoveredIdx(null)}
-              onFocus={() => setHoveredIdx(idx)}
-              onBlur={() => setHoveredIdx(null)}
-              className={`group flex items-center gap-4 px-4 sm:px-6 py-2 transition-all duration-300 rounded-xl cursor-default outline-none focus-visible:ring-1 focus-visible:ring-[#BC9368]/50 ${
+              className={`group flex items-center gap-4 px-4 sm:px-6 py-2 transition-all duration-300 rounded-xl cursor-default ${
                 hoveredIdx === idx ? "bg-[#252322]/40" : ""
               }`}
             >
