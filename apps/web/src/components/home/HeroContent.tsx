@@ -15,9 +15,9 @@ export const HeroContent: React.FC<HeroContentProps> = ({ onOpenDemo }) => {
 
   return (
     <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-16 lg:pt-16 lg:pb-24 w-full flex flex-col justify-center min-h-[580px] lg:min-h-[640px]" dir="ltr">
-      <div className="max-w-2xl text-start" dir="rtl">
+      <div className="w-full md:w-[48%] xl:w-[46%] max-w-xl xl:max-w-2xl text-start" dir="rtl">
         {/* Official Hero Headline (Exact Phrasing: Line 1 White, Line 2 Champagne Gold) */}
-        <h1 className="text-3xl sm:text-5xl lg:text-7xl font-extrabold tracking-tight text-[#FFFFFF] leading-[1.2] sm:leading-[1.15] mb-5 sm:mb-6 font-arabic select-none drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)]">
+        <h1 className="text-3xl sm:text-4xl md:text-4xl lg:text-5xl xl:text-7xl font-extrabold tracking-tight text-[#FFFFFF] leading-[1.2] sm:leading-[1.15] mb-5 sm:mb-6 font-arabic select-none drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)]">
           {locale === "ar" ? (
             <>
               <span className="block overflow-hidden py-1">
@@ -48,7 +48,7 @@ export const HeroContent: React.FC<HeroContentProps> = ({ onOpenDemo }) => {
         </h1>
 
         {/* 3. Official Hero Description */}
-        <p className="text-base sm:text-lg lg:text-xl text-[#D4D0CD] leading-relaxed mb-8 sm:mb-10 max-w-xl font-normal font-sans drop-shadow-md hero-fade-reveal">
+        <p className="text-sm sm:text-base md:text-sm lg:text-base xl:text-xl text-[#D4D0CD] leading-relaxed mb-6 sm:mb-8 lg:mb-10 max-w-xl font-normal font-sans drop-shadow-md hero-fade-reveal">
           {locale === "ar"
             ? "صمّم دعوات استثنائية بالذكاء الاصطناعي، وأدر تجربة مناسبتك وضيوفك بكل سهولة."
             : "Design extraordinary AI invitations, and seamlessly orchestrate your event experience and guest journey."}
@@ -56,7 +56,7 @@ export const HeroContent: React.FC<HeroContentProps> = ({ onOpenDemo }) => {
 
         {/* 4. Dual Hero Action Buttons (Primary Gold Pill + Secondary Glass Play Pill) */}
         <div
-          className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 sm:gap-5 w-full sm:w-auto hero-fade-reveal"
+          className="flex flex-col sm:flex-row md:flex-col lg:flex-row items-stretch sm:items-center md:items-stretch lg:items-center gap-3.5 sm:gap-4 lg:gap-5 w-full sm:w-auto hero-fade-reveal"
           style={{ animationDelay: "0.7s" }}
         >
           {/* Primary CTA: ابدأ التصميم الآن */}

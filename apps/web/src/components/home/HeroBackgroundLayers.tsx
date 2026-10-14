@@ -66,9 +66,13 @@ export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
       className="absolute inset-0 overflow-hidden pointer-events-none select-none z-0 bg-[#0C0A0A]"
       aria-hidden="true"
     >
-      {/* 1. Cinematic Luxury Venue Photographic Background */}
+      {/* ========================================================
+          RIGHT HALF (approx. 52-55% on md/lg): LUXURY EVENT SCENE SIDE
+          Venue architecture, tables, chairs, glassware, florals,
+          and warm golden lighting - crisp, bright and radiant.
+          ======================================================== */}
       <div
-        className="absolute inset-0 w-full h-full transition-transform duration-700 ease-out will-change-transform"
+        className="absolute inset-y-0 right-0 w-full md:w-[55%] lg:w-[54%] xl:w-[52%] h-full transition-transform duration-700 ease-out will-change-transform overflow-hidden pointer-events-none"
         style={{ transform: bgTransform }}
       >
         <Image
@@ -76,28 +80,38 @@ export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
           alt=""
           fill
           priority
-          sizes="100vw"
-          quality={92}
-          className="object-cover object-[center_right] sm:object-center"
+          sizes="(max-width: 768px) 100vw, 54vw"
+          quality={94}
+          className="object-cover object-[78%_center] sm:object-[75%_center] md:object-right"
         />
+
+        {/* Soft Cinematic Left Feathering Gradient around Center (48%-54% area) */}
+        {/* Blends seamlessly from pure #0C0A0A into the bright venue photography */}
+        <div className="hidden md:block absolute inset-y-0 left-0 w-28 md:w-36 lg:w-44 xl:w-52 bg-gradient-to-r from-[#0C0A0A] via-[#0C0A0A]/70 to-transparent z-10 pointer-events-none" />
+
+        {/* Mobile-Only Darkening Overlay (Keeps text legible when collapsed on mobile < 768px) */}
+        <div className="block md:hidden absolute inset-0 bg-gradient-to-t from-[#0C0A0A] via-[#0C0A0A]/80 to-[#0C0A0A]/45 z-10 pointer-events-none" />
+
+        {/* Top Navbar Shadow & Bottom Floor Blending Gradients */}
+        <div className="absolute top-0 inset-x-0 h-32 bg-gradient-to-b from-[#0C0A0A]/90 via-[#0C0A0A]/30 to-transparent z-10 pointer-events-none" />
+        <div className="absolute bottom-0 inset-x-0 h-40 bg-gradient-to-t from-[#0C0A0A] via-[#0C0A0A]/70 to-transparent z-10 pointer-events-none" />
       </div>
 
-      {/* 2. Multi-Tiered Atmospheric Gradient Overlay (Left Dark Text Vignette matching Reference Image) */}
-      <div className="absolute inset-0 bg-gradient-to-r from-[#0C0A0A]/95 via-[#0C0A0A]/75 to-transparent w-full lg:w-3/5" />
-      <div className="absolute inset-y-0 left-0 w-full sm:w-2/3 lg:w-1/2 bg-gradient-to-r from-[#0C0A0A] via-[#0C0A0A]/80 to-transparent" />
+      {/* ========================================================
+          LEFT HALF (approx. 45-50% on md/lg): DARK CINEMATIC CONTENT SIDE
+          Pure #0C0A0A dark atmosphere with minimal visual noise,
+          maximum text contrast and luxury serenity.
+          ======================================================== */}
+      <div className="hidden md:block absolute inset-y-0 left-0 w-[45%] lg:w-[48%] xl:w-[50%] bg-[#0C0A0A] z-0 pointer-events-none" />
 
-      {/* B. Top Navbar Shadow & Bottom Blending Gradients */}
-      <div className="absolute top-0 inset-x-0 h-40 bg-gradient-to-b from-[#0C0A0A]/90 via-[#0C0A0A]/40 to-transparent" />
-      <div className="absolute bottom-0 inset-x-0 h-48 bg-gradient-to-t from-[#0C0A0A] via-[#0C0A0A]/80 to-transparent" />
-
-      {/* 3. Subtle Warm Ambient Lighting Washes */}
-      <div className="absolute top-1/4 end-1/4 w-72 h-72 sm:w-[500px] sm:h-[500px] max-w-full rounded-full bg-[radial-gradient(circle,rgba(213,180,144,0.15)_0%,rgba(188,147,104,0.06)_45%,transparent_70%)] blur-2xl pointer-events-none" />
-      <div className="absolute bottom-1/3 start-1/3 w-60 h-60 sm:w-[350px] sm:h-[350px] max-w-full rounded-full bg-[radial-gradient(circle,rgba(188,147,104,0.12)_0%,transparent_65%)] blur-xl pointer-events-none" />
+      {/* 3. Subtle Warm Ambient Lighting Washes on Content Side */}
+      <div className="absolute top-1/4 start-1/4 w-72 h-72 sm:w-[450px] sm:h-[450px] max-w-full rounded-full bg-[radial-gradient(circle,rgba(213,180,144,0.12)_0%,rgba(188,147,104,0.04)_45%,transparent_70%)] blur-2xl pointer-events-none" />
+      <div className="absolute bottom-1/3 start-1/6 w-60 h-60 sm:w-[350px] sm:h-[350px] max-w-full rounded-full bg-[radial-gradient(circle,rgba(188,147,104,0.1)_0%,transparent_65%)] blur-xl pointer-events-none" />
 
       {/* 3c. Animmaster Ambient Warm Torchlight Following Cursor (Desktop Only, Subtle & Calm) */}
       {!reducedMotion && (
         <div
-          className="absolute inset-0 pointer-events-none transition-opacity duration-700 hidden lg:block"
+          className="absolute inset-0 pointer-events-none transition-opacity duration-700 hidden md:block"
           style={{
             background: `radial-gradient(550px circle at ${((mouseOffset.x + 1) / 2) * 100}% ${((mouseOffset.y + 1) / 2) * 100}%, rgba(213, 180, 144, 0.07) 0%, rgba(188, 147, 104, 0.02) 45%, transparent 75%)`,
           }}
