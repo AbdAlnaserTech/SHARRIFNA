@@ -44,7 +44,7 @@ export const Navigation: React.FC = () => {
   return (
     <>
       <header
-        className={`sticky top-0 z-40 w-full transition-all duration-300 ${
+        className={`sticky top-0 z-40 w-full transition-all duration-300 nav-fade-down ${
           scrolled
             ? "bg-[#0C0A0A]/95 backdrop-blur-xl border-b border-[#BC9368]/20 shadow-[0_6px_30px_rgba(0,0,0,0.85)] py-2.5"
             : "bg-[#0C0A0A]/40 backdrop-blur-md border-b border-[#5A5759]/25 py-3.5"

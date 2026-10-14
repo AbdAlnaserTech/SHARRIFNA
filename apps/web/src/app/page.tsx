@@ -54,6 +54,32 @@ export default function HomePage() {
   const [demoModalOpen, setDemoModalOpen] = useState(false);
   const displayPlans = DEFAULT_PLANS.filter((p) => p.audienceType === pricingAudience).slice(0, 3);
 
+  // Rhythmic Scroll Reveals via lightweight IntersectionObserver
+  React.useEffect(() => {
+    const isReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const targets = document.querySelectorAll(".scroll-reveal");
+
+    if (isReduced) {
+      targets.forEach((el) => el.classList.add("is-revealed"));
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-revealed");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: "0px 0px -40px 0px" }
+    );
+
+    targets.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
+
   // Skiper UI-inspired luxury spotlight hover tracking (GPU CSS variable driven)
   const handleCardMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -78,7 +104,7 @@ export default function HomePage() {
       <FeatureStrip />
 
       {/* 3b. Interactive Guest Experience & Pass Studio Preview */}
-      <section className="py-16 sm:py-20 bg-gradient-to-b from-[#0C0A0A] to-[#1B1B1B] relative border-b border-[#5A5759]/25">
+      <section className="py-16 sm:py-20 bg-gradient-to-b from-[#0C0A0A] to-[#1B1B1B] relative border-b border-[#5A5759]/25 scroll-reveal">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#252322] border border-[#BC9368]/30 mb-4">
             <span className="text-xs font-semibold text-[#D5B490]">
@@ -181,7 +207,7 @@ export default function HomePage() {
       </section>
 
       {/* 4. "How SHARRIFNA Works" — Approved 7-Step Event Wizard Engine */}
-      <section id="features" className="py-20 bg-[#1B1B1B] relative">
+      <section id="features" className="py-20 bg-[#1B1B1B] relative scroll-reveal">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#252322] border border-[#BC9368]/30 mb-4">
             <span className="text-xs font-semibold text-[#D5B490]">
@@ -308,7 +334,7 @@ export default function HomePage() {
       </section>
 
       {/* 5. Luxury Invitation Designs Gallery */}
-      <section className="py-20 bg-[#0C0A0A]/40 border-y border-[#5A5759]/30">
+      <section className="py-20 bg-[#0C0A0A]/40 border-y border-[#5A5759]/30 scroll-reveal">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#252322] border border-[#BC9368]/30 mb-4">
             <span className="text-xs font-semibold text-[#D5B490]">
@@ -460,7 +486,7 @@ export default function HomePage() {
       </section>
 
       {/* 6. Social Media & Editorial Showcase Grid */}
-      <section className="py-20 bg-[#1B1B1B]">
+      <section className="py-20 bg-[#1B1B1B] scroll-reveal">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-14">
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#252322] border border-[#BC9368]/30 mb-4">
@@ -622,7 +648,7 @@ export default function HomePage() {
       </section>
 
       {/* 8. Pricing Preview Section (Synchronized from DEFAULT_PLANS) */}
-      <section className="py-20 bg-[#1B1B1B]">
+      <section className="py-20 bg-[#1B1B1B] scroll-reveal">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#252322] border border-[#BC9368]/30 mb-4">
             <span className="text-xs font-semibold text-[#D5B490]">
@@ -754,7 +780,7 @@ export default function HomePage() {
       </section>
 
       {/* 9. Final Call to Action Strip */}
-      <section className="py-20 bg-gradient-to-b from-[#1B1B1B] to-[#0C0A0A] border-t border-[#5A5759]/30 relative text-center">
+      <section className="py-20 bg-gradient-to-b from-[#1B1B1B] to-[#0C0A0A] border-t border-[#5A5759]/30 relative text-center scroll-reveal">
         <div className="max-w-4xl mx-auto px-4 sm:px-6">
           <BrandLogo variant="icon" width={56} height={70} className="mx-auto mb-6" />
           <h2 className="text-3xl sm:text-5xl font-bold text-[#FFFFFF] mb-4 font-arabic">

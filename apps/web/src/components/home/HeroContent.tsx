@@ -54,19 +54,16 @@ export const HeroContent: React.FC<HeroContentProps> = ({ onOpenDemo }) => {
         </h1>
 
         {/* 3. Official Hero Description */}
-        <p className="text-sm sm:text-base md:text-sm lg:text-base xl:text-lg text-[#D4D0CD] leading-relaxed mb-6 sm:mb-8 lg:mb-10 max-w-lg font-normal font-sans drop-shadow-md hero-fade-reveal">
+        <p className="text-sm sm:text-base md:text-sm lg:text-base xl:text-lg text-[#D4D0CD] leading-relaxed mb-6 sm:mb-8 lg:mb-10 max-w-lg font-normal font-sans drop-shadow-md hero-fade-desc">
           {locale === "ar"
             ? "صمّم دعوات استثنائية بالذكاء الاصطناعي، وأدر تجربة مناسبتك وضيوفك بكل سهولة."
             : "Design extraordinary AI invitations, and seamlessly orchestrate your event experience and guest journey."}
         </p>
 
         {/* 4. Dual Hero Action Buttons (Primary Gold Pill + Secondary Glass Play Pill) */}
-        <div
-          className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 sm:gap-4 lg:gap-5 w-full sm:w-auto hero-fade-reveal"
-          style={{ animationDelay: "0.7s" }}
-        >
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 sm:gap-4 lg:gap-5 w-full sm:w-auto">
           {/* Primary CTA: ابدأ التصميم الآن */}
-          <Link href="/events/new" className="inline-block w-full sm:w-auto">
+          <Link href="/events/new" className="inline-block w-full sm:w-auto hero-cta-primary-reveal">
             <button
               type="button"
               className="w-full sm:w-auto px-7 sm:px-8 py-3.5 sm:py-4 rounded-full bg-gradient-to-r from-[#BC9368] via-[#D5B490] to-[#BC9368] text-[#0C0A0A] font-bold text-sm sm:text-base lg:text-lg shadow-[0_4px_25px_rgba(188,147,104,0.4)] hover:shadow-[0_6px_35px_rgba(213,180,144,0.65)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] transition-all duration-200 cursor-pointer flex items-center justify-center gap-2.5 sm:gap-3 group border border-[#E4D3C4]/40"
@@ -80,7 +77,7 @@ export const HeroContent: React.FC<HeroContentProps> = ({ onOpenDemo }) => {
           <button
             type="button"
             onClick={onOpenDemo}
-            className="w-full sm:w-auto px-6 sm:px-7 py-3.5 sm:py-4 rounded-full bg-[#0C0A0A]/60 hover:bg-[#252322]/90 backdrop-blur-md border border-[#BC9368]/40 hover:border-[#D5B490] text-[#FFFFFF] hover:text-[#D5B490] font-semibold text-sm sm:text-base lg:text-lg shadow-[0_4px_20px_rgba(0,0,0,0.6)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] transition-all duration-200 cursor-pointer flex items-center justify-center gap-2.5 sm:gap-3 group"
+            className="w-full sm:w-auto px-6 sm:px-7 py-3.5 sm:py-4 rounded-full bg-[#0C0A0A]/60 hover:bg-[#252322]/90 backdrop-blur-md border border-[#BC9368]/40 hover:border-[#D5B490] text-[#FFFFFF] hover:text-[#D5B490] font-semibold text-sm sm:text-base lg:text-lg shadow-[0_4px_20px_rgba(0,0,0,0.6)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] transition-all duration-200 cursor-pointer flex items-center justify-center gap-2.5 sm:gap-3 group hero-cta-secondary-reveal"
           >
             <span>{locale === "ar" ? "مشاهدة العرض التوضيحي" : "Watch Live Demo"}</span>
             <div className="w-6 h-6 rounded-full border border-[#BC9368]/70 flex items-center justify-center group-hover:border-[#D5B490] group-hover:scale-110 transition-all bg-[#BC9368]/15">

@@ -159,16 +159,19 @@ export const FeatureStrip: React.FC = () => {
   ];
 
   return (
-    <section className="relative z-20 w-full bg-[#0C0A0A]/85 backdrop-blur-md border-y border-[#BC9368]/20 shadow-[0_12px_40px_rgba(0,0,0,0.85)]">
+    <section className="relative z-20 w-full bg-[#0C0A0A]/85 backdrop-blur-md border-y border-[#BC9368]/20 shadow-[0_12px_40px_rgba(0,0,0,0.85)] feature-strip-reveal">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-8">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-0 lg:divide-x lg:divide-[#5A5759]/25" dir="ltr">
           {features.map((f, idx) => (
             <div
               key={f.id}
               dir="rtl"
+              tabIndex={0}
               onMouseEnter={() => setHoveredIdx(idx)}
               onMouseLeave={() => setHoveredIdx(null)}
-              className={`group flex items-center gap-4 px-4 sm:px-6 py-2 transition-all duration-300 rounded-xl cursor-default ${
+              onFocus={() => setHoveredIdx(idx)}
+              onBlur={() => setHoveredIdx(null)}
+              className={`group flex items-center gap-4 px-4 sm:px-6 py-2 transition-all duration-300 rounded-xl cursor-default outline-none focus-visible:ring-1 focus-visible:ring-[#BC9368]/50 ${
                 hoveredIdx === idx ? "bg-[#252322]/40" : ""
               }`}
             >

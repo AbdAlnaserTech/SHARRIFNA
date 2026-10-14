@@ -11,6 +11,9 @@ export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
   const [mouseOffset, setMouseOffset] = useState({ x: 0, y: 0 });
   const [reducedMotion, setReducedMotion] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const targetOffset = useRef({ x: 0, y: 0 });
+  const currentOffset = useRef({ x: 0, y: 0 });
+  const isVisible = useRef(true);
 
   useEffect(() => {
     // Check prefers-reduced-motion
@@ -23,42 +26,73 @@ export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
   }, []);
 
   useEffect(() => {
+    // IntersectionObserver to pause RAF and offscreen animations when hero is out of view
+    if (!containerRef.current) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) {
+          isVisible.current = entry.isIntersecting;
+        }
+      },
+      { threshold: 0.05 }
+    );
+    observer.observe(containerRef.current);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     if (reducedMotion) return;
 
-    // Subtle pointer parallax response on desktop only
     let rafId: number;
-    const handleMouseMove = (e: MouseEvent) => {
-      if (window.innerWidth < 1024) return; // Disable on tablet/mobile
 
-      cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(() => {
-        const { innerWidth, innerHeight } = window;
-        const normX = (e.clientX - innerWidth / 2) / (innerWidth / 2);
-        const normY = (e.clientY - innerHeight / 2) / (innerHeight / 2);
-        setMouseOffset({
-          x: Math.max(-1, Math.min(1, normX)),
-          y: Math.max(-1, Math.min(1, normY)),
-        });
-      });
+    const handleMouseMove = (e: MouseEvent) => {
+      if (window.innerWidth < 1024) return; // Desktop only
+      const { innerWidth, innerHeight } = window;
+      const normX = (e.clientX - innerWidth / 2) / (innerWidth / 2);
+      const normY = (e.clientY - innerHeight / 2) / (innerHeight / 2);
+      targetOffset.current = {
+        x: Math.max(-1, Math.min(1, normX)),
+        y: Math.max(-1, Math.min(1, normY)),
+      };
+    };
+
+    // Smooth RAF animation loop with linear interpolation (lerp factor 0.06)
+    const animate = () => {
+      if (isVisible.current && window.innerWidth >= 1024) {
+        const dx = targetOffset.current.x - currentOffset.current.x;
+        const dy = targetOffset.current.y - currentOffset.current.y;
+        if (Math.abs(dx) > 0.0005 || Math.abs(dy) > 0.0005) {
+          currentOffset.current.x += dx * 0.06;
+          currentOffset.current.y += dy * 0.06;
+          setMouseOffset({
+            x: currentOffset.current.x,
+            y: currentOffset.current.y,
+          });
+        }
+      }
+      rafId = requestAnimationFrame(animate);
     };
 
     window.addEventListener("mousemove", handleMouseMove, { passive: true });
+    rafId = requestAnimationFrame(animate);
+
     return () => {
       window.removeEventListener("mousemove", handleMouseMove);
       cancelAnimationFrame(rafId);
     };
   }, [reducedMotion]);
 
-  // Parallax transform calculations (very subtle, elegant)
+  // Parallax transform calculations (very subtle, elegant: 5px for bg, -10px for bokeh, 3.5px for candles)
   const bgTransform = reducedMotion
     ? "none"
-    : `translate3d(${mouseOffset.x * 6}px, ${mouseOffset.y * 4}px, 0) scale(1.03)`;
+    : `translate3d(${mouseOffset.x * 5}px, ${mouseOffset.y * 3.5}px, 0) scale(1.03)`;
   const bokehTransform = reducedMotion
     ? "none"
-    : `translate3d(${mouseOffset.x * -12}px, ${mouseOffset.y * -8}px, 0)`;
+    : `translate3d(${mouseOffset.x * -10}px, ${mouseOffset.y * -7}px, 0)`;
   const candleTransform = reducedMotion
     ? "none"
-    : `translate3d(${mouseOffset.x * 4}px, ${mouseOffset.y * 3}px, 0)`;
+    : `translate3d(${mouseOffset.x * 3.5}px, ${mouseOffset.y * 2.5}px, 0)`;
 
   return (
     <div
@@ -67,7 +101,7 @@ export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
       aria-hidden="true"
     >
       {/* ========================================================
-          1. CINEMATIC LUXURY VENUE PHOTOGRAPHY
+          1. CINEMATIC LUXURY VENUE PHOTOGRAPHY (Entrance Step 1: Venue Fade-in)
           Desktop: Full-bleed canvas with silky horizontal gradient:
                    solid #0C0A0A on the left, radiant venue on the right.
           Mobile:  Upper showcase (h-[50%]) focusing directly on the glowing
@@ -75,7 +109,7 @@ export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
                    dissolving gracefully into deep #0C0A0A for the content below.
           ======================================================== */}
       <div
-        className="absolute top-0 inset-x-0 h-[50%] md:h-full md:inset-0 w-full transition-transform duration-700 ease-out will-change-transform pointer-events-none overflow-hidden"
+        className="absolute top-0 inset-x-0 h-[50%] md:h-full md:inset-0 w-full transition-transform duration-700 ease-out will-change-transform pointer-events-none overflow-hidden venue-fade-in"
         style={{ transform: bgTransform }}
       >
         <Image
@@ -105,9 +139,11 @@ export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
         <div className="hidden md:block absolute bottom-0 inset-x-0 h-32 sm:h-40 bg-gradient-to-t from-[#0C0A0A] via-[#0C0A0A]/70 to-transparent pointer-events-none" />
       </div>
 
-      {/* 2. Pure #0C0A0A Left Atmosphere & Warm Lighting Washes */}
-      <div className="absolute top-1/4 start-1/4 w-72 h-72 sm:w-[450px] sm:h-[450px] max-w-full rounded-full bg-[radial-gradient(circle,rgba(213,180,144,0.12)_0%,rgba(188,147,104,0.04)_45%,transparent_70%)] blur-2xl pointer-events-none" />
-      <div className="absolute bottom-1/3 start-1/6 w-60 h-60 sm:w-[350px] sm:h-[350px] max-w-full rounded-full bg-[radial-gradient(circle,rgba(188,147,104,0.1)_0%,transparent_65%)] blur-xl pointer-events-none" />
+      {/* 2. Pure #0C0A0A Left Atmosphere & Warm Lighting Washes (Entrance Step 2: Lighting Fade-in) */}
+      <div className="lighting-fade-in">
+        <div className="absolute top-1/4 start-1/4 w-72 h-72 sm:w-[450px] sm:h-[450px] max-w-full rounded-full bg-[radial-gradient(circle,rgba(213,180,144,0.12)_0%,rgba(188,147,104,0.04)_45%,transparent_70%)] blur-2xl pointer-events-none" />
+        <div className="absolute bottom-1/3 start-1/6 w-60 h-60 sm:w-[350px] sm:h-[350px] max-w-full rounded-full bg-[radial-gradient(circle,rgba(188,147,104,0.1)_0%,transparent_65%)] blur-xl pointer-events-none" />
+      </div>
 
       {/* 2b. Animmaster Ambient Warm Torchlight Following Cursor (Desktop Only) */}
       {!reducedMotion && (
@@ -119,7 +155,7 @@ export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
         />
       )}
 
-      {/* 3. Independent Interactive Candle Flame Glow Overlays */}
+      {/* 3. Independent Interactive Candle Flame Glow Overlays (5 Desynchronized Flickers) */}
       <div
         className="absolute inset-0 transition-transform duration-500 ease-out pointer-events-none"
         style={{ transform: candleTransform }}
@@ -130,14 +166,14 @@ export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
         <div className="hidden md:block absolute bottom-[34%] end-[10%] w-6 h-6 rounded-full bg-[radial-gradient(circle,rgba(255,242,215,0.9)_0%,rgba(213,180,144,0.5)_40%,transparent_70%)] candle-glow-3" />
 
         {/* Desktop Candles: Midground Banquet Tables */}
-        <div className="hidden md:block absolute bottom-[42%] end-[28%] w-6 h-6 rounded-full bg-[radial-gradient(circle,rgba(255,230,180,0.85)_0%,rgba(188,147,104,0.45)_50%,transparent_75%)] candle-glow-2" />
-        <div className="hidden md:block absolute bottom-[44%] end-[32%] w-5 h-5 rounded-full bg-[radial-gradient(circle,rgba(255,235,195,0.85)_0%,rgba(188,147,104,0.4)_50%,transparent_75%)] candle-glow-1" />
-        <div className="hidden md:block absolute bottom-[43%] end-[35%] w-4 h-4 rounded-full bg-[radial-gradient(circle,rgba(255,225,170,0.8)_0%,rgba(188,147,104,0.35)_50%,transparent_70%)] candle-glow-3" />
+        <div className="hidden md:block absolute bottom-[42%] end-[28%] w-6 h-6 rounded-full bg-[radial-gradient(circle,rgba(255,230,180,0.85)_0%,rgba(188,147,104,0.45)_50%,transparent_75%)] candle-glow-4" />
+        <div className="hidden md:block absolute bottom-[44%] end-[32%] w-5 h-5 rounded-full bg-[radial-gradient(circle,rgba(255,235,195,0.85)_0%,rgba(188,147,104,0.4)_50%,transparent_75%)] candle-glow-5" />
+        <div className="hidden md:block absolute bottom-[43%] end-[35%] w-4 h-4 rounded-full bg-[radial-gradient(circle,rgba(255,225,170,0.8)_0%,rgba(188,147,104,0.35)_50%,transparent_70%)] candle-glow-2" />
 
         {/* Mobile Candles: Visible in the upper candlelit ballroom zone (top 16-28%) */}
         <div className="block md:hidden absolute top-[20%] end-[12%] w-7 h-7 rounded-full bg-[radial-gradient(circle,rgba(255,238,204,0.95)_0%,rgba(213,180,144,0.6)_40%,transparent_75%)] candle-glow-1 blur-[1px]" />
-        <div className="block md:hidden absolute top-[24%] end-[5%] w-6 h-6 rounded-full bg-[radial-gradient(circle,rgba(255,235,190,0.9)_0%,rgba(188,147,104,0.55)_45%,transparent_75%)] candle-glow-2 blur-[1px]" />
-        <div className="block md:hidden absolute top-[18%] end-[26%] w-5 h-5 rounded-full bg-[radial-gradient(circle,rgba(255,242,215,0.85)_0%,rgba(213,180,144,0.5)_40%,transparent_70%)] candle-glow-3" />
+        <div className="block md:hidden absolute top-[24%] end-[5%] w-6 h-6 rounded-full bg-[radial-gradient(circle,rgba(255,235,190,0.9)_0%,rgba(188,147,104,0.55)_45%,transparent_75%)] candle-glow-3 blur-[1px]" />
+        <div className="block md:hidden absolute top-[18%] end-[26%] w-5 h-5 rounded-full bg-[radial-gradient(circle,rgba(255,242,215,0.85)_0%,rgba(213,180,144,0.5)_40%,transparent_70%)] candle-glow-5" />
       </div>
 
       {/* 5. Soft Golden Bokeh Particles Breathing in Atmospheric Depth */}
@@ -152,7 +188,7 @@ export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
         <div className="absolute top-[60%] end-[42%] w-10 h-10 rounded-full bg-[radial-gradient(circle,rgba(213,180,144,0.3)_0%,transparent_70%)] blur-[2px] bokeh-pulse-2" />
       </div>
 
-      {/* 6. Flowing Thin Gold Decorative Lines Sweeping Across the Dark Floor */}
+      {/* 6. Single Flowing Thin Gold Decorative Curve (Draws Once on Entrance) */}
       <div className="absolute bottom-6 left-0 w-full sm:w-2/3 max-w-full h-36 pointer-events-none opacity-80 overflow-hidden">
         <svg
           viewBox="0 0 1000 160"
@@ -169,36 +205,20 @@ export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
               <stop offset="85%" stopColor="#E4D3C4" stopOpacity="0.5" />
               <stop offset="100%" stopColor="#BC9368" stopOpacity="0" />
             </linearGradient>
-            <linearGradient id="goldCurveGrad2" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#977351" stopOpacity="0" />
-              <stop offset="35%" stopColor="#BC9368" stopOpacity="0.4" />
-              <stop offset="70%" stopColor="#D5B490" stopOpacity="0.75" />
-              <stop offset="100%" stopColor="#77583B" stopOpacity="0" />
-            </linearGradient>
             <filter id="goldGlow" x="-20%" y="-20%" width="140%" height="140%">
               <feGaussianBlur stdDeviation="3" result="blur" />
               <feComposite in="SourceGraphic" in2="blur" operator="over" />
             </filter>
           </defs>
 
-          {/* Primary Flowing Sweep */}
+          {/* Single Flowing Gold Sweep */}
           <path
             d="M 0,110 C 200,140 380,80 620,115 C 800,140 920,95 1000,120"
             stroke="url(#goldCurveGrad1)"
-            strokeWidth="1.75"
+            strokeWidth="1.5"
             fill="none"
             filter="url(#goldGlow)"
             className="gold-line-anim"
-          />
-
-          {/* Secondary Harmonizing Sweep */}
-          <path
-            d="M 0,135 C 180,165 350,110 580,135 C 760,155 890,125 1000,145"
-            stroke="url(#goldCurveGrad2)"
-            strokeWidth="1.2"
-            fill="none"
-            className="gold-line-anim"
-            style={{ animationDelay: "0.5s" }}
           />
         </svg>
       </div>
