@@ -31,8 +31,8 @@ export const HeroContent: React.FC<HeroContentProps> = ({ onOpenDemo }) => {
                   من أول دعوة
                 </span>
               </span>
-              <span className="block overflow-hidden py-1 mt-0.5 sm:mt-1.5">
-                <span className="block headline-gold-shimmer hero-line-reveal-2">
+              <span className="block overflow-hidden pt-2 pb-1 sm:pt-2.5 sm:pb-1 mt-0.5 sm:mt-1">
+                <span className="block headline-gold-shimmer hero-line-reveal-2 leading-[1.26]">
                   إلى آخر ضيف
                 </span>
               </span>

@@ -71,7 +71,7 @@ async function run() {
         // Wait for page to be fully loaded and fonts ready
         await send('Page.enable');
         await send('Runtime.enable');
-        await wait(1000);
+        await wait(2500);
 
         for (const vp of viewports) {
           console.log(`Setting viewport ${vp.name} (${vp.w}x${vp.h})...`);

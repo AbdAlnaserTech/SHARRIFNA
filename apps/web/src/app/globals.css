@@ -280,11 +280,11 @@ body {
 .headline-gold-shimmer {
   background: linear-gradient(
     110deg,
-    #BC9368 0%,
-    #D5B490 25%,
-    #FFFFFF 50%,
-    #D5B490 75%,
-    #BC9368 100%
+    #977351 0%,
+    #BC9368 25%,
+    #D5B490 48%,
+    #BC9368 72%,
+    #977351 100%
   );
   background-size: 250% 100%;
   -webkit-background-clip: text;

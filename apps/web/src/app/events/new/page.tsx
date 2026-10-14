@@ -81,7 +81,7 @@ function WizardContent() {
 
   const steps = [
     { id: 1, titleAr: "نوع المناسبة", titleEn: "Event Type", icon: Calendar },
-    { id: 2, titleAr: "نموذج الوصول", titleEn: "Access Model", icon: Shield },
+    { id: 2, titleAr: "طريقة الدعوة والتسجيل", titleEn: "Access Model", icon: Shield },
     { id: 3, titleAr: "بيانات المناسبة", titleEn: "Information", icon: Sparkles },
     { id: 4, titleAr: "جدول الأعمال", titleEn: "Schedule", icon: Calendar },
     { id: 5, titleAr: "الهوية والدعوة", titleEn: "Brand & Identity", icon: Palette },

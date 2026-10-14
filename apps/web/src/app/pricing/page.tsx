@@ -144,23 +144,20 @@ export default function PricingPage() {
               >
                 {isFeatured && (
                   <div className="absolute -top-3 start-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-[#BC9368] text-[#0C0A0A] text-[10px] font-bold uppercase tracking-wider">
-                    {locale === "ar" ? "الأكثر طلباً" : "Recommended"}
+                    {locale === "ar" ? "الباقة الموصى بها" : "Recommended"}
                   </div>
                 )}
 
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-semibold text-[#BC9368] uppercase tracking-wider font-mono">
+                    <h3 className="text-xl font-bold text-[#FFFFFF] font-arabic">
                       {plan.name}
-                    </span>
+                    </h3>
                     <Badge variant={isFeatured ? "gold" : "neutral"} className="text-[10px]">
                       {plan.billingModel}
                     </Badge>
                   </div>
 
-                  <h3 className="text-xl font-bold text-[#FFFFFF] font-arabic mb-1">
-                    {plan.name}
-                  </h3>
                   <p className="text-xs text-[#D4D0CD]/80 min-h-[32px] leading-relaxed mb-4">
                     {plan.description}
                   </p>
