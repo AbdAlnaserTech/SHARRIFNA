@@ -1,0 +1,195 @@
+"use client";
+
+import React, { useEffect, useState, useRef } from "react";
+import Image from "next/image";
+
+interface HeroBackgroundLayersProps {
+  children?: React.ReactNode;
+}
+
+export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
+  const [mouseOffset, setMouseOffset] = useState({ x: 0, y: 0 });
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    // Check prefers-reduced-motion
+    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReducedMotion(mediaQuery.matches);
+
+    const handler = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+    mediaQuery.addEventListener("change", handler);
+    return () => mediaQuery.removeEventListener("change", handler);
+  }, []);
+
+  useEffect(() => {
+    if (reducedMotion) return;
+
+    // Subtle pointer parallax response on desktop only
+    let rafId: number;
+    const handleMouseMove = (e: MouseEvent) => {
+      if (window.innerWidth < 1024) return; // Disable on tablet/mobile
+
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        const { innerWidth, innerHeight } = window;
+        const normX = (e.clientX - innerWidth / 2) / (innerWidth / 2);
+        const normY = (e.clientY - innerHeight / 2) / (innerHeight / 2);
+        setMouseOffset({
+          x: Math.max(-1, Math.min(1, normX)),
+          y: Math.max(-1, Math.min(1, normY)),
+        });
+      });
+    };
+
+    window.addEventListener("mousemove", handleMouseMove, { passive: true });
+    return () => {
+      window.removeEventListener("mousemove", handleMouseMove);
+      cancelAnimationFrame(rafId);
+    };
+  }, [reducedMotion]);
+
+  // Parallax transform calculations (very subtle, elegant)
+  const bgTransform = reducedMotion
+    ? "none"
+    : `translate3d(${mouseOffset.x * 6}px, ${mouseOffset.y * 4}px, 0) scale(1.03)`;
+  const bokehTransform = reducedMotion
+    ? "none"
+    : `translate3d(${mouseOffset.x * -12}px, ${mouseOffset.y * -8}px, 0)`;
+  const candleTransform = reducedMotion
+    ? "none"
+    : `translate3d(${mouseOffset.x * 4}px, ${mouseOffset.y * 3}px, 0)`;
+
+  return (
+    <div
+      ref={containerRef}
+      className="absolute inset-0 overflow-hidden pointer-events-none select-none z-0 bg-[#0C0A0A]"
+      aria-hidden="true"
+    >
+      {/* 1. Cinematic Luxury Venue Photographic Background */}
+      <div
+        className="absolute inset-0 w-full h-full transition-transform duration-700 ease-out will-change-transform"
+        style={{ transform: bgTransform }}
+      >
+        <Image
+          src="/hero/luxury_venue_bg.jpg"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          quality={92}
+          className="object-cover object-[center_right] sm:object-center"
+        />
+      </div>
+
+      {/* 2. Multi-Tiered Atmospheric Gradient Overlay (Left Dark Text Vignette matching Reference Image) */}
+      <div className="absolute inset-0 bg-gradient-to-r from-[#0C0A0A]/95 via-[#0C0A0A]/75 to-transparent w-full lg:w-3/5" />
+      <div className="absolute inset-y-0 left-0 w-full sm:w-2/3 lg:w-1/2 bg-gradient-to-r from-[#0C0A0A] via-[#0C0A0A]/80 to-transparent" />
+
+      {/* B. Top Navbar Shadow & Bottom Blending Gradients */}
+      <div className="absolute top-0 inset-x-0 h-40 bg-gradient-to-b from-[#0C0A0A]/90 via-[#0C0A0A]/40 to-transparent" />
+      <div className="absolute bottom-0 inset-x-0 h-48 bg-gradient-to-t from-[#0C0A0A] via-[#0C0A0A]/80 to-transparent" />
+
+      {/* 3. Subtle Warm Ambient Lighting Washes */}
+      <div className="absolute top-1/4 end-1/4 w-72 h-72 sm:w-[500px] sm:h-[500px] max-w-full rounded-full bg-[radial-gradient(circle,rgba(213,180,144,0.15)_0%,rgba(188,147,104,0.06)_45%,transparent_70%)] blur-2xl pointer-events-none" />
+      <div className="absolute bottom-1/3 start-1/3 w-60 h-60 sm:w-[350px] sm:h-[350px] max-w-full rounded-full bg-[radial-gradient(circle,rgba(188,147,104,0.12)_0%,transparent_65%)] blur-xl pointer-events-none" />
+
+      {/* 3c. Animmaster Ambient Warm Torchlight Following Cursor (Desktop Only, Subtle & Calm) */}
+      {!reducedMotion && (
+        <div
+          className="absolute inset-0 pointer-events-none transition-opacity duration-700 hidden lg:block"
+          style={{
+            background: `radial-gradient(550px circle at ${((mouseOffset.x + 1) / 2) * 100}% ${((mouseOffset.y + 1) / 2) * 100}%, rgba(213, 180, 144, 0.07) 0%, rgba(188, 147, 104, 0.02) 45%, transparent 75%)`,
+          }}
+        />
+      )}
+
+      {/* 4. Independent Interactive Candle Flame Glow Overlays */}
+      <div
+        className="absolute inset-0 transition-transform duration-500 ease-out pointer-events-none"
+        style={{ transform: candleTransform }}
+      >
+        {/* Foreground Right Banquet Table - Tall Glass Cylinder Candle */}
+        <div className="absolute bottom-[24%] end-[8%] w-10 h-10 rounded-full bg-[radial-gradient(circle,rgba(255,238,204,0.95)_0%,rgba(213,180,144,0.6)_40%,transparent_75%)] candle-glow-1 blur-[1px]" />
+        
+        {/* Foreground Right Banquet Table - Secondary Glass Candle */}
+        <div className="absolute bottom-[28%] end-[4%] w-8 h-8 rounded-full bg-[radial-gradient(circle,rgba(255,235,190,0.9)_0%,rgba(188,147,104,0.55)_45%,transparent_75%)] candle-glow-2 blur-[1px]" />
+
+        {/* Foreground Right Table Center Floral Arrangement Candle */}
+        <div className="absolute bottom-[34%] end-[10%] w-6 h-6 rounded-full bg-[radial-gradient(circle,rgba(255,242,215,0.9)_0%,rgba(213,180,144,0.5)_40%,transparent_70%)] candle-glow-3" />
+
+        {/* Midground Banquet Tables Candle Cluster */}
+        <div className="absolute bottom-[42%] end-[28%] w-6 h-6 rounded-full bg-[radial-gradient(circle,rgba(255,230,180,0.85)_0%,rgba(188,147,104,0.45)_50%,transparent_75%)] candle-glow-2" />
+        <div className="absolute bottom-[44%] end-[32%] w-5 h-5 rounded-full bg-[radial-gradient(circle,rgba(255,235,195,0.85)_0%,rgba(188,147,104,0.4)_50%,transparent_75%)] candle-glow-1" />
+        <div className="absolute bottom-[43%] end-[35%] w-4 h-4 rounded-full bg-[radial-gradient(circle,rgba(255,225,170,0.8)_0%,rgba(188,147,104,0.35)_50%,transparent_70%)] candle-glow-3" />
+
+        {/* Deep Midground Tables Warm Lantern/Candle Points */}
+        <div className="absolute bottom-[48%] end-[45%] w-4 h-4 rounded-full bg-[radial-gradient(circle,rgba(255,235,190,0.75)_0%,transparent_70%)] candle-glow-2" />
+        <div className="absolute bottom-[49%] end-[52%] w-4 h-4 rounded-full bg-[radial-gradient(circle,rgba(255,230,180,0.7)_0%,transparent_70%)] candle-glow-1" />
+      </div>
+
+      {/* 5. Soft Golden Bokeh Particles Breathing in Atmospheric Depth */}
+      <div
+        className="absolute inset-0 transition-transform duration-700 ease-out pointer-events-none"
+        style={{ transform: bokehTransform }}
+      >
+        <div className="absolute top-[28%] end-[38%] w-16 h-16 rounded-full bg-[radial-gradient(circle,rgba(213,180,144,0.35)_0%,rgba(188,147,104,0.1)_50%,transparent_75%)] blur-[4px] bokeh-pulse-1" />
+        <div className="absolute top-[38%] end-[22%] w-24 h-24 rounded-full bg-[radial-gradient(circle,rgba(228,211,196,0.3)_0%,rgba(188,147,104,0.08)_50%,transparent_75%)] blur-[6px] bokeh-pulse-2" />
+        <div className="absolute top-[52%] end-[16%] w-12 h-12 rounded-full bg-[radial-gradient(circle,rgba(213,180,144,0.4)_0%,transparent_70%)] blur-[3px] bokeh-pulse-3" />
+        <div className="absolute top-[20%] end-[12%] w-20 h-20 rounded-full bg-[radial-gradient(circle,rgba(188,147,104,0.25)_0%,transparent_75%)] blur-[5px] bokeh-pulse-1" />
+        <div className="absolute top-[60%] end-[42%] w-10 h-10 rounded-full bg-[radial-gradient(circle,rgba(213,180,144,0.3)_0%,transparent_70%)] blur-[2px] bokeh-pulse-2" />
+      </div>
+
+      {/* 6. Flowing Thin Gold Decorative Lines Sweeping Across the Dark Floor */}
+      <div className="absolute bottom-6 left-0 w-full sm:w-2/3 max-w-full h-36 pointer-events-none opacity-80 overflow-hidden">
+        <svg
+          viewBox="0 0 1000 160"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          className="w-full h-full overflow-hidden"
+          preserveAspectRatio="none"
+        >
+          <defs>
+            <linearGradient id="goldCurveGrad1" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#BC9368" stopOpacity="0" />
+              <stop offset="25%" stopColor="#BC9368" stopOpacity="0.35" />
+              <stop offset="60%" stopColor="#D5B490" stopOpacity="0.85" />
+              <stop offset="85%" stopColor="#E4D3C4" stopOpacity="0.5" />
+              <stop offset="100%" stopColor="#BC9368" stopOpacity="0" />
+            </linearGradient>
+            <linearGradient id="goldCurveGrad2" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#977351" stopOpacity="0" />
+              <stop offset="35%" stopColor="#BC9368" stopOpacity="0.4" />
+              <stop offset="70%" stopColor="#D5B490" stopOpacity="0.75" />
+              <stop offset="100%" stopColor="#77583B" stopOpacity="0" />
+            </linearGradient>
+            <filter id="goldGlow" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="3" result="blur" />
+              <feComposite in="SourceGraphic" in2="blur" operator="over" />
+            </filter>
+          </defs>
+
+          {/* Primary Flowing Sweep */}
+          <path
+            d="M 0,110 C 200,140 380,80 620,115 C 800,140 920,95 1000,120"
+            stroke="url(#goldCurveGrad1)"
+            strokeWidth="1.75"
+            fill="none"
+            filter="url(#goldGlow)"
+            className="gold-line-anim"
+          />
+
+          {/* Secondary Harmonizing Sweep */}
+          <path
+            d="M 0,135 C 180,165 350,110 580,135 C 760,155 890,125 1000,145"
+            stroke="url(#goldCurveGrad2)"
+            strokeWidth="1.2"
+            fill="none"
+            className="gold-line-anim"
+            style={{ animationDelay: "0.5s" }}
+          />
+        </svg>
+      </div>
+    </div>
+  );
+};

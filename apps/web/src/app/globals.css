@@ -17,12 +17,15 @@
   --text-warm-beige: #E4D3C4;
 }
 
+html,
 body {
   background-color: var(--bg-main);
   color: var(--text-primary);
   min-height: 100vh;
   margin: 0;
   padding: 0;
+  overflow-x: hidden;
+  max-width: 100%;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -45,4 +48,339 @@ body {
 
 ::-webkit-scrollbar-thumb:hover {
   background: #BC9368;
+}
+
+/* ============================================================
+   SHARRIFNA LUXURY HOMEPAGE KEYFRAMES & MICRO-INTERACTIONS
+   ============================================================ */
+
+/* 1. Independent Candle Flame Flickers */
+@keyframes candleFlickerA {
+  0%, 100% {
+    opacity: 0.92;
+    transform: scale(1) translate(0, 0);
+    filter: drop-shadow(0 0 12px rgba(213, 180, 144, 0.75));
+  }
+  25% {
+    opacity: 0.78;
+    transform: scale(0.97) translate(-0.5px, 0.5px);
+    filter: drop-shadow(0 0 9px rgba(188, 147, 104, 0.6));
+  }
+  50% {
+    opacity: 0.98;
+    transform: scale(1.04) translate(0.5px, -0.5px);
+    filter: drop-shadow(0 0 15px rgba(228, 211, 196, 0.85));
+  }
+  75% {
+    opacity: 0.84;
+    transform: scale(0.98) translate(0, 0.3px);
+    filter: drop-shadow(0 0 10px rgba(188, 147, 104, 0.65));
+  }
+}
+
+@keyframes candleFlickerB {
+  0%, 100% {
+    opacity: 0.85;
+    transform: scale(0.98);
+    filter: drop-shadow(0 0 10px rgba(188, 147, 104, 0.65));
+  }
+  33% {
+    opacity: 0.96;
+    transform: scale(1.03) translate(0.3px, -0.3px);
+    filter: drop-shadow(0 0 14px rgba(213, 180, 144, 0.8));
+  }
+  66% {
+    opacity: 0.76;
+    transform: scale(0.95) translate(-0.3px, 0.2px);
+    filter: drop-shadow(0 0 8px rgba(151, 115, 81, 0.55));
+  }
+}
+
+@keyframes candleFlickerC {
+  0%, 100% {
+    opacity: 0.9;
+    transform: scale(1);
+    filter: drop-shadow(0 0 11px rgba(213, 180, 144, 0.7));
+  }
+  40% {
+    opacity: 0.75;
+    transform: scale(0.96) translate(-0.4px, 0.2px);
+    filter: drop-shadow(0 0 8px rgba(188, 147, 104, 0.55));
+  }
+  80% {
+    opacity: 1;
+    transform: scale(1.05) translate(0.2px, -0.4px);
+    filter: drop-shadow(0 0 16px rgba(228, 211, 196, 0.9));
+  }
+}
+
+.candle-glow-1 {
+  animation: candleFlickerA 3.4s ease-in-out infinite;
+}
+
+.candle-glow-2 {
+  animation: candleFlickerB 2.7s ease-in-out infinite;
+}
+
+.candle-glow-3 {
+  animation: candleFlickerC 4.1s ease-in-out infinite;
+}
+
+/* 2. Soft Golden Bokeh Breathing */
+@keyframes bokehBreathe {
+  0%, 100% {
+    opacity: 0.35;
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    opacity: 0.65;
+    transform: translateY(-8px) scale(1.08);
+  }
+}
+
+.bokeh-pulse-1 {
+  animation: bokehBreathe 6s ease-in-out infinite;
+}
+
+.bokeh-pulse-2 {
+  animation: bokehBreathe 8s ease-in-out infinite 2s;
+}
+
+.bokeh-pulse-3 {
+  animation: bokehBreathe 7s ease-in-out infinite 4s;
+}
+
+/* 3. Gold Decorative Line Draw Once */
+@keyframes goldLineDraw {
+  0% {
+    stroke-dashoffset: 1200;
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.85;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.75;
+  }
+}
+
+.gold-line-anim {
+  stroke-dasharray: 1200;
+  stroke-dashoffset: 1200;
+  animation: goldLineDraw 2.6s cubic-bezier(0.16, 1, 0.3, 1) forwards 0.3s;
+}
+
+/* 4. One-time Refined Gold Shimmer Pass on Headline (Plays Exactly Once) */
+@keyframes goldLightPass {
+  0% {
+    background-position: -200% 0;
+    filter: drop-shadow(0 2px 8px rgba(188, 147, 104, 0.2));
+  }
+  60% {
+    background-position: 180% 0;
+    filter: drop-shadow(0 2px 22px rgba(213, 180, 144, 0.5));
+  }
+  100% {
+    background-position: 100% 0;
+    filter: drop-shadow(0 2px 14px rgba(188, 147, 104, 0.3));
+  }
+}
+
+.headline-gold-shimmer {
+  background: linear-gradient(
+    110deg,
+    #BC9368 0%,
+    #D5B490 25%,
+    #FFFFFF 50%,
+    #D5B490 75%,
+    #BC9368 100%
+  );
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: goldLightPass 2.4s cubic-bezier(0.16, 1, 0.3, 1) 1 normal forwards 0.4s;
+}
+
+/* 5. Animmaster RTL-Safe Masked Hero Text Entrance (Line Level) */
+@keyframes heroLineReveal {
+  0% {
+    transform: translateY(115%);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0%);
+    opacity: 1;
+  }
+}
+
+@keyframes heroFadeInSoft {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-line-reveal-1 {
+  will-change: transform, opacity;
+  animation: heroLineReveal 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards 0.15s;
+}
+
+.hero-line-reveal-2 {
+  will-change: transform, opacity;
+  animation: heroLineReveal 1.25s cubic-bezier(0.16, 1, 0.3, 1) forwards 0.35s;
+}
+
+.hero-fade-reveal {
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: heroFadeInSoft 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards 0.55s;
+}
+
+/* 6. Skiper UI Contextual Feature Micro-Interactions */
+@keyframes starPulse {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.18) rotate(6deg);
+    filter: drop-shadow(0 0 10px rgba(213, 180, 144, 0.8));
+  }
+}
+
+@keyframes nodePing {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scale(1.4);
+    opacity: 1;
+  }
+}
+
+@keyframes barRise {
+  0% {
+    transform: scaleY(0.7);
+  }
+  50% {
+    transform: scaleY(1.15);
+  }
+  100% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes scanLinePass {
+  0% {
+    top: 0%;
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    top: 100%;
+    opacity: 0;
+  }
+}
+
+.scan-line-hover {
+  animation: scanLinePass 1.2s ease-in-out forwards;
+}
+
+.ai-star-pulse {
+  transform-origin: center;
+}
+.group:hover .ai-star-pulse {
+  animation: starPulse 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.guest-node-ping {
+  transform-origin: center;
+}
+.group:hover .guest-node-ping {
+  animation: nodePing 0.8s ease-in-out;
+}
+
+.analytics-bar-rise {
+  transform-origin: bottom;
+}
+.group:hover .analytics-bar-rise-1 {
+  animation: barRise 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.04s;
+}
+.group:hover .analytics-bar-rise-2 {
+  animation: barRise 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.1s;
+}
+.group:hover .analytics-bar-rise-3 {
+  animation: barRise 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.16s;
+}
+
+/* 7. Skiper Luxury Spotlight Hover Border for Cards */
+.luxury-spotlight-card {
+  position: relative;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
+}
+
+.luxury-spotlight-card::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: radial-gradient(
+    380px circle at var(--mouse-x, -500px) var(--mouse-y, -500px),
+    rgba(213, 180, 144, 0.45) 0%,
+    rgba(188, 147, 104, 0.2) 35%,
+    transparent 70%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.luxury-spotlight-card:hover::before {
+  opacity: 1;
+}
+
+/* 8. Accessibility — Prefers Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .candle-glow-1,
+  .candle-glow-2,
+  .candle-glow-3,
+  .bokeh-pulse-1,
+  .bokeh-pulse-2,
+  .bokeh-pulse-3,
+  .gold-line-anim,
+  .scan-line-hover,
+  .hero-line-reveal-1,
+  .hero-line-reveal-2,
+  .hero-fade-reveal {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+  .gold-line-anim {
+    stroke-dashoffset: 0 !important;
+    opacity: 0.7 !important;
+  }
+  .headline-gold-shimmer {
+    animation: none !important;
+    background: linear-gradient(110deg, #D5B490, #BC9368);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .luxury-spotlight-card::before {
+    display: none !important;
+  }
 }

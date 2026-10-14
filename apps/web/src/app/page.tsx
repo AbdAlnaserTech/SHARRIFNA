@@ -15,6 +15,10 @@ import {
   DEFAULT_PLANS,
   ENTITLEMENT_KEYS,
 } from "@sharrifna/shared";
+import { HeroBackgroundLayers } from "@/components/home/HeroBackgroundLayers";
+import { HeroContent } from "@/components/home/HeroContent";
+import { FeatureStrip } from "@/components/home/FeatureStrip";
+import { InteractiveDemoModal } from "@/components/home/InteractiveDemoModal";
 import { Button, Card, CardHeader, CardTitle, CardDescription, Badge } from "@sharrifna/ui";
 import {
   Sparkles,
@@ -47,91 +51,61 @@ export default function HomePage() {
   const [activeTab, setActiveTab] = useState<"all" | "wedding" | "corporate" | "exhibition" | "private">("all");
   const [heroPreviewType, setHeroPreviewType] = useState<"wedding" | "summit">("wedding");
   const [pricingAudience, setPricingAudience] = useState<"B2C" | "B2B">("B2C");
-
+  const [demoModalOpen, setDemoModalOpen] = useState(false);
   const displayPlans = DEFAULT_PLANS.filter((p) => p.audienceType === pricingAudience).slice(0, 3);
 
+  // Skiper UI-inspired luxury spotlight hover tracking (GPU CSS variable driven)
+  const handleCardMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    e.currentTarget.style.setProperty("--mouse-x", `${x}px`);
+    e.currentTarget.style.setProperty("--mouse-y", `${y}px`);
+  };
+
   return (
-    <div className="min-h-screen bg-[#1B1B1B] text-[#FFFFFF] flex flex-col selection:bg-[#BC9368]/30">
+    <div className="min-h-screen bg-[#1B1B1B] text-[#FFFFFF] flex flex-col selection:bg-[#BC9368]/30 overflow-x-hidden">
       {/* 1. Header Navigation */}
       <Navigation />
 
-      {/* 2. Hero Section — Balanced Luxury Hierarchy (Brand Badge -> Bold Headline -> Subheadline -> CTAs -> Event Preview) */}
-      <section className="relative overflow-hidden pt-12 pb-20 lg:pt-16 lg:pb-28">
-        {/* Subtle Ambient Radial Glow */}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_15%,rgba(188,147,104,0.15),transparent_80%)] pointer-events-none" />
-        <div className="absolute top-0 inset-x-0 h-96 bg-gradient-to-b from-[#0C0A0A] via-[#1B1B1B]/70 to-[#1B1B1B] pointer-events-none" />
+      {/* 2. Full-Width Cinematic Hero Section (Luxury Venue, Floral Centerpieces, Independent Candle Flames, Bokeh & Gold Sweeps) */}
+      <section className="relative overflow-hidden min-h-[580px] sm:min-h-[640px] lg:min-h-[720px] flex flex-col justify-between">
+        <HeroBackgroundLayers />
+        <HeroContent onOpenDemo={() => setDemoModalOpen(true)} />
+      </section>
 
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 text-center relative z-10 flex flex-col items-center">
-          {/* Brand Emblem & Distinction Badge */}
-          <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-[#252322] border border-[#BC9368]/40 mb-6 shadow-[0_2px_15px_rgba(188,147,104,0.12)]">
-            <BrandLogo variant="icon" width={20} height={26} />
-            <span className="text-xs font-semibold text-[#D5B490] tracking-wide font-sans">
-              {locale === "ar"
-                ? "شَرِّفنا — المنصة الذكية لإدارة المناسبات والدعوات الفاخرة"
-                : "SHARRIFNA — AI-Native Luxury EventTech Platform"}
+      {/* 3. Luxury 4-Item Operational Feature Strip (Matching Reference Visual Architecture) */}
+      <FeatureStrip />
+
+      {/* 3b. Interactive Guest Experience & Pass Studio Preview */}
+      <section className="py-16 sm:py-20 bg-gradient-to-b from-[#0C0A0A] to-[#1B1B1B] relative border-b border-[#5A5759]/25">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#252322] border border-[#BC9368]/30 mb-4">
+            <span className="text-xs font-semibold text-[#D5B490]">
+              {locale === "ar" ? "معاينة حية لتجربة الضيوف والبطاقات" : "Live Guest Experience & Passes"}
             </span>
           </div>
+          <h2 className="text-2xl sm:text-3xl font-bold text-[#FFFFFF] mb-8 font-arabic">
+            {locale === "ar" ? "تصاميم ذكية تتكيف مع طبيعة مناسبتك" : "Intelligent Formats Tailored to Your Occasion"}
+          </h2>
 
-          {/* Authoritative Hero Title */}
-          <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-[#FFFFFF] leading-[1.2] mb-6 max-w-4xl font-arabic">
-            {locale === "ar" ? (
-              <>
-                من أول دعوة
-                <br />
-                إلى آخر ضيف
-              </>
-            ) : (
-              "From the First Invitation to the Last Guest"
-            )}
-          </h1>
-
-          {/* Authoritative Hero Description */}
-          <p className="max-w-2xl mx-auto text-base sm:text-xl text-[#D4D0CD] leading-relaxed mb-8 font-normal font-sans">
-            {locale === "ar"
-              ? "صمّم دعوات استثنائية بالذكاء الاصطناعي، وأدر تجربة مناسبتك وضيوفك بكل سهولة."
-              : "Design extraordinary AI invitations, and seamlessly orchestrate your event experience and guest journey."}
-          </p>
-
-          {/* Dual Hero CTAs */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 w-full sm:w-auto mb-14">
-            <Link href="/events/new" className="w-full sm:w-auto">
-              <Button
-                size="lg"
-                className="w-full sm:w-auto text-base font-bold bg-gradient-to-r from-[#BC9368] to-[#977351] text-[#0C0A0A] px-8 py-3.5 rounded-xl shadow-[0_4px_25px_rgba(188,147,104,0.4)] hover:shadow-[0_6px_35px_rgba(188,147,104,0.6)] transition-all cursor-pointer"
-              >
-                {locale === "ar" ? "ابدأ التصميم الآن" : "Start Designing Now"}
-                <ArrowIcon className="w-4 h-4 ms-2" />
-              </Button>
-            </Link>
-
-            <Link href="/dashboard" className="w-full sm:w-auto">
-              <Button
-                variant="outline"
-                size="lg"
-                className="w-full sm:w-auto text-base border-[#5A5759] text-[#FFFFFF] hover:border-[#BC9368] hover:bg-[#252322] px-8 py-3.5 rounded-xl transition-all cursor-pointer"
-              >
-                {locale === "ar" ? "مشاهدة العرض التوضيحي" : "Watch Live Demo"}
-              </Button>
-            </Link>
-          </div>
-
-          {/* Visual Event Invitation Preview (Fulfilling visual priority: Headline -> Image -> CTA) */}
-          <div className="w-full max-w-3xl rounded-3xl bg-[#252322] border border-[#BC9368]/30 shadow-[0_15px_50px_rgba(0,0,0,0.8)] overflow-hidden">
+          {/* Visual Event Invitation Preview */}
+          <div className="w-full max-w-full rounded-3xl bg-[#252322] border border-[#BC9368]/30 shadow-[0_15px_50px_rgba(0,0,0,0.8)] overflow-hidden">
             {/* Window Bar */}
-            <div className="px-6 py-3 bg-[#0C0A0A] border-b border-[#5A5759]/30 flex items-center justify-between">
+            <div className="px-4 sm:px-6 py-3 bg-[#0C0A0A] border-b border-[#5A5759]/30 flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 rounded-full bg-[#BC9368]" />
                 <div className="w-3 h-3 rounded-full bg-[#5A5759]" />
                 <div className="w-3 h-3 rounded-full bg-[#252322]" />
-                <span className="text-[11px] text-[#D4D0CD]/70 ms-2 font-mono">
+                <span className="hidden sm:inline text-[11px] text-[#D4D0CD]/70 ms-2 font-mono">
                   {heroPreviewType === "wedding" ? "sharrifna.sa/e/layali-aluns" : "sharrifna.sa/e/tech-summit"}
                 </span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 sm:gap-2">
                 <button
                   type="button"
                   onClick={() => setHeroPreviewType("wedding")}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                  className={`px-2.5 sm:px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     heroPreviewType === "wedding" ? "bg-[#BC9368] text-[#0C0A0A]" : "text-[#D4D0CD]"
                   }`}
                 >
@@ -140,7 +114,7 @@ export default function HomePage() {
                 <button
                   type="button"
                   onClick={() => setHeroPreviewType("summit")}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                  className={`px-2.5 sm:px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     heroPreviewType === "summit" ? "bg-[#BC9368] text-[#0C0A0A]" : "text-[#D4D0CD]"
                   }`}
                 >
@@ -150,26 +124,26 @@ export default function HomePage() {
             </div>
 
             {/* Preview Card Body */}
-            <div className="p-8 sm:p-12 text-center bg-gradient-to-b from-[#252322] to-[#1B1B1B] relative">
+            <div className="p-6 sm:p-12 text-center bg-gradient-to-b from-[#252322] to-[#1B1B1B] relative">
               <BrandLogo variant="icon" width={38} height={48} className="mx-auto mb-4" />
               {heroPreviewType === "wedding" ? (
                 <div className="space-y-4">
                   <Badge variant="gold" className="text-xs">
                     {locale === "ar" ? "دعوة خاصة لكبار الشخصيات" : "VIP Invitation"}
                   </Badge>
-                  <h3 className="text-2xl sm:text-3xl font-bold text-[#FFFFFF] font-arabic">
+                  <h3 className="text-xl sm:text-3xl font-bold text-[#FFFFFF] font-arabic">
                     {locale === "ar" ? "زفاف صاحب السمو الملكي" : "Royal Wedding Reception"}
                   </h3>
-                  <p className="text-sm text-[#D5B490] font-arabic max-w-lg mx-auto">
+                  <p className="text-xs sm:text-sm text-[#D5B490] font-arabic max-w-lg mx-auto">
                     {locale === "ar"
                       ? "«شَرِّفونا بحضوركم يكتمل سرورنا، وفي ليلة البهجة نلتقي بكم»"
                       : "Honored to invite you to celebrate this joyous occasion"}
                   </p>
-                  <div className="inline-flex items-center gap-4 text-xs text-[#D4D0CD] pt-2">
+                  <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4 text-xs text-[#D4D0CD] pt-2">
                     <span className="flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5 text-[#BC9368]" /> 20 نوفمبر 2026</span>
                     <span className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-[#BC9368]" /> قاعة الخزامى الكبرى، الرياض</span>
                   </div>
-                  <div className="pt-4 flex items-center justify-center gap-3">
+                  <div className="pt-4 flex flex-wrap items-center justify-center gap-3">
                     <span className="px-5 py-2 rounded-xl bg-[#BC9368] text-[#0C0A0A] font-bold text-xs">
                       {locale === "ar" ? "تأكيد الحضور (RSVP)" : "Confirm RSVP"}
                     </span>
@@ -206,155 +180,127 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 3. Core Feature Strip (4 Pillars) */}
-      <section className="py-12 bg-[#0C0A0A]/60 border-y border-[#5A5759]/30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="p-6 rounded-2xl bg-[#252322]/80 border border-[#5A5759]/40 hover:border-[#BC9368]/60 transition-all flex flex-col text-start group">
-              <div className="w-12 h-12 rounded-xl bg-[#1B1B1B] border border-[#BC9368]/30 flex items-center justify-center mb-4 group-hover:border-[#BC9368] transition-colors">
-                <Sparkles className="w-6 h-6 text-[#BC9368]" />
-              </div>
-              <h3 className="text-lg font-bold text-[#FFFFFF] mb-2 font-arabic">
-                {locale === "ar" ? "دعوات رقمية فاخرة" : "Bespoke Digital Invitations"}
-              </h3>
-              <p className="text-xs text-[#D4D0CD] leading-relaxed">
-                {locale === "ar"
-                  ? "تصاميم ذكية وصياغة عبارات ترحيبية راقية تعكس هيبة وفخامة مناسبتك."
-                  : "Curated luxury layouts, poetic welcome phrasing, and interactive RSVP experiences."}
-              </p>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-[#252322]/80 border border-[#5A5759]/40 hover:border-[#BC9368]/60 transition-all flex flex-col text-start group">
-              <div className="w-12 h-12 rounded-xl bg-[#1B1B1B] border border-[#BC9368]/30 flex items-center justify-center mb-4 group-hover:border-[#BC9368] transition-colors">
-                <Users className="w-6 h-6 text-[#BC9368]" />
-              </div>
-              <h3 className="text-lg font-bold text-[#FFFFFF] mb-2 font-arabic">
-                {locale === "ar" ? "إدارة الضيوف الذكية" : "Smart RSVP & Guests"}
-              </h3>
-              <p className="text-xs text-[#D4D0CD] leading-relaxed">
-                {locale === "ar"
-                  ? "تتبع مباشر لتأكيدات الحضور، إدارة المرافقين، وتوزيع الطاولات والمجموعات بسهولة."
-                  : "Tokenized guest links, automated WhatsApp/SMS delivery, and real-time companion tracking."}
-              </p>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-[#252322]/80 border border-[#5A5759]/40 hover:border-[#BC9368]/60 transition-all flex flex-col text-start group">
-              <div className="w-12 h-12 rounded-xl bg-[#1B1B1B] border border-[#BC9368]/30 flex items-center justify-center mb-4 group-hover:border-[#BC9368] transition-colors">
-                <QrCode className="w-6 h-6 text-[#BC9368]" />
-              </div>
-              <h3 className="text-lg font-bold text-[#FFFFFF] mb-2 font-arabic">
-                {locale === "ar" ? "متابعة الحضور الفعلي" : "Real-Time Gate Scanner"}
-              </h3>
-              <p className="text-xs text-[#D4D0CD] leading-relaxed">
-                {locale === "ar"
-                  ? "بطاقة دخول رقمية ورمز دخول آمن يمنع التكرار ويوفر تحضيراً فورياً عند البوابات."
-                  : "Secure QR digital passes with server-side validation and atomic duplicate prevention."}
-              </p>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-[#252322]/80 border border-[#5A5759]/40 hover:border-[#BC9368]/60 transition-all flex flex-col text-start group">
-              <div className="w-12 h-12 rounded-xl bg-[#1B1B1B] border border-[#BC9368]/30 flex items-center justify-center mb-4 group-hover:border-[#BC9368] transition-colors">
-                <BarChart3 className="w-6 h-6 text-[#BC9368]" />
-              </div>
-              <h3 className="text-lg font-bold text-[#FFFFFF] mb-2 font-arabic">
-                {locale === "ar" ? "تقارير وتحليلات شاملة" : "Comprehensive Analytics"}
-              </h3>
-              <p className="text-xs text-[#D4D0CD] leading-relaxed">
-                {locale === "ar"
-                  ? "لوحة معلومات لحظية تحلل نسبة الحضور، تدفق الضيوف، والبيانات التشغيلية الكاملة."
-                  : "Inflow velocity charts, attendee demographics, and exportable operational reports."}
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 4. "How SHARRIFNA Works" — 5 Core Steps Banner */}
+      {/* 4. "How SHARRIFNA Works" — Approved 7-Step Event Wizard Engine */}
       <section id="features" className="py-20 bg-[#1B1B1B] relative">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#252322] border border-[#BC9368]/30 mb-4">
             <span className="text-xs font-semibold text-[#D5B490]">
-              {locale === "ar" ? "رحلة المناسبة المتكاملة" : "The End-to-End Event Journey"}
+              {locale === "ar" ? "معالج المناسبات — ٧ خطوات متكاملة" : "Event Engine — 7 Integrated Steps"}
             </span>
           </div>
 
           <h2 className="text-3xl sm:text-4xl font-bold text-[#FFFFFF] mb-4 font-arabic">
-            {locale === "ar" ? "مميزات شَرِّفنا لإدارة استثنائية" : "How SHARRIFNA Orchestrates Excellence"}
+            {locale === "ar" ? "خطوات إدارة وتدشين المناسبة" : "How SHARRIFNA Orchestrates Excellence"}
           </h2>
           <p className="text-sm sm:text-base text-[#D4D0CD] max-w-2xl mx-auto mb-16">
             {locale === "ar"
-              ? "خمس خطوات بسيطة تنقلك من فكرة المناسبة إلى إدارتها الميدانية بدقة وفخامة متناهية."
-              : "Five seamless steps moving your event from concept to flawless real-world execution."}
+              ? "سبع خطوات ذكية في معالج شَرِّفنا تنقلك بسلاسة من اختيار النموذج إلى تنظيم الحضور والإطلاق المباشر."
+              : "Seven intelligent steps in the SHARRIFNA wizard moving seamlessly from event scope to VIP execution."}
           </p>
 
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-6 relative">
-            <div className="rounded-2xl bg-[#252322] border border-[#5A5759]/30 p-6 flex flex-col items-center text-center hover:border-[#BC9368]/60 transition-all group">
-              <div className="w-14 h-14 rounded-2xl bg-[#1B1B1B] border border-[#BC9368]/30 flex items-center justify-center mb-4 text-[#BC9368] group-hover:bg-[#BC9368] group-hover:text-[#0C0A0A] transition-all font-bold text-lg">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3.5 relative">
+            {/* Step 1: نوع المناسبة */}
+            <div className="rounded-2xl bg-[#252322] border border-[#5A5759]/30 p-5 flex flex-col items-center text-center hover:border-[#BC9368]/60 transition-all group">
+              <div className="w-11 h-11 rounded-xl bg-[#1B1B1B] border border-[#BC9368]/30 flex items-center justify-center mb-3 text-[#BC9368] group-hover:bg-[#BC9368] group-hover:text-[#0C0A0A] transition-all font-bold text-base">
                 ١
               </div>
-              <h3 className="text-base font-bold text-[#FFFFFF] mb-2 font-arabic">
-                {locale === "ar" ? "اختر نوع المناسبة" : "Select Event Type"}
+              <h3 className="text-sm font-bold text-[#FFFFFF] mb-1.5 font-arabic">
+                {locale === "ar" ? "نوع المناسبة" : "Event Type"}
               </h3>
-              <p className="text-xs text-[#D4D0CD] leading-relaxed">
+              <p className="text-[11px] text-[#D4D0CD] leading-relaxed">
                 {locale === "ar"
-                  ? "زفاف، مؤتمر، معرض، أو حفل خاص بإعدادات مخصصة لكل نموذج."
-                  : "Weddings, summits, expos, or private banquets tailored to your scope."}
+                  ? "زفاف، مؤتمر، معرض، أو مأدبة خاصة."
+                  : "Wedding, summit, expo, or private gala."}
               </p>
             </div>
 
-            <div className="rounded-2xl bg-[#252322] border border-[#5A5759]/30 p-6 flex flex-col items-center text-center hover:border-[#BC9368]/60 transition-all group">
-              <div className="w-14 h-14 rounded-2xl bg-[#1B1B1B] border border-[#BC9368]/30 flex items-center justify-center mb-4 text-[#BC9368] group-hover:bg-[#BC9368] group-hover:text-[#0C0A0A] transition-all font-bold text-lg">
+            {/* Step 2: نموذج الوصول */}
+            <div className="rounded-2xl bg-[#252322] border border-[#5A5759]/30 p-5 flex flex-col items-center text-center hover:border-[#BC9368]/60 transition-all group">
+              <div className="w-11 h-11 rounded-xl bg-[#1B1B1B] border border-[#BC9368]/30 flex items-center justify-center mb-3 text-[#BC9368] group-hover:bg-[#BC9368] group-hover:text-[#0C0A0A] transition-all font-bold text-base">
                 ٢
               </div>
-              <h3 className="text-base font-bold text-[#FFFFFF] mb-2 font-arabic">
-                {locale === "ar" ? "صمّم بالذكاء الاصطناعي" : "AI-Assisted Design"}
+              <h3 className="text-sm font-bold text-[#FFFFFF] mb-1.5 font-arabic">
+                {locale === "ar" ? "نموذج الوصول" : "Access Model"}
               </h3>
-              <p className="text-xs text-[#D4D0CD] leading-relaxed">
+              <p className="text-[11px] text-[#D4D0CD] leading-relaxed">
                 {locale === "ar"
-                  ? "صياغة عبارات ترحيبية راقية وضبط نبرة وأسلوب الدعوة عبر بوابة الذكاء الاصطناعي."
-                  : "Smart phrasing assistance and tone calibration powered by the AI Gateway."}
+                  ? "دعوة خاصة، تسجيل مسبق، أو تذاكر."
+                  : "Private invite, open RSVP, or ticketing."}
               </p>
             </div>
 
-            <div className="rounded-2xl bg-[#252322] border border-[#5A5759]/30 p-6 flex flex-col items-center text-center hover:border-[#BC9368]/60 transition-all group">
-              <div className="w-14 h-14 rounded-2xl bg-[#1B1B1B] border border-[#BC9368]/30 flex items-center justify-center mb-4 text-[#BC9368] group-hover:bg-[#BC9368] group-hover:text-[#0C0A0A] transition-all font-bold text-lg">
+            {/* Step 3: بيانات المناسبة */}
+            <div className="rounded-2xl bg-[#252322] border border-[#5A5759]/30 p-5 flex flex-col items-center text-center hover:border-[#BC9368]/60 transition-all group">
+              <div className="w-11 h-11 rounded-xl bg-[#1B1B1B] border border-[#BC9368]/30 flex items-center justify-center mb-3 text-[#BC9368] group-hover:bg-[#BC9368] group-hover:text-[#0C0A0A] transition-all font-bold text-base">
                 ٣
               </div>
-              <h3 className="text-base font-bold text-[#FFFFFF] mb-2 font-arabic">
-                {locale === "ar" ? "أرسل الدعوات المخصصة" : "Send VIP Invitations"}
+              <h3 className="text-sm font-bold text-[#FFFFFF] mb-1.5 font-arabic">
+                {locale === "ar" ? "بيانات المناسبة" : "Event Info"}
               </h3>
-              <p className="text-xs text-[#D4D0CD] leading-relaxed">
+              <p className="text-[11px] text-[#D4D0CD] leading-relaxed">
                 {locale === "ar"
-                  ? "روابط فردية مشفرة لكل ضيف عبر الواتساب والرسائل النصية والبريد."
-                  : "Automated distribution via official WhatsApp, SMS, and branded email."}
+                  ? "الموقع، التاريخ، التوقيت، وإرشادات الدخول."
+                  : "Venue, dates, timings, and instructions."}
               </p>
             </div>
 
-            <div className="rounded-2xl bg-[#252322] border border-[#5A5759]/30 p-6 flex flex-col items-center text-center hover:border-[#BC9368]/60 transition-all group">
-              <div className="w-14 h-14 rounded-2xl bg-[#1B1B1B] border border-[#BC9368]/30 flex items-center justify-center mb-4 text-[#BC9368] group-hover:bg-[#BC9368] group-hover:text-[#0C0A0A] transition-all font-bold text-lg">
+            {/* Step 4: جدول الأعمال */}
+            <div className="rounded-2xl bg-[#252322] border border-[#5A5759]/30 p-5 flex flex-col items-center text-center hover:border-[#BC9368]/60 transition-all group">
+              <div className="w-11 h-11 rounded-xl bg-[#1B1B1B] border border-[#BC9368]/30 flex items-center justify-center mb-3 text-[#BC9368] group-hover:bg-[#BC9368] group-hover:text-[#0C0A0A] transition-all font-bold text-base">
                 ٤
               </div>
-              <h3 className="text-base font-bold text-[#FFFFFF] mb-2 font-arabic">
-                {locale === "ar" ? "استقبل التأكيدات لحظياً" : "Live RSVP Tracking"}
+              <h3 className="text-sm font-bold text-[#FFFFFF] mb-1.5 font-arabic">
+                {locale === "ar" ? "جدول الأعمال" : "Schedule"}
               </h3>
-              <p className="text-xs text-[#D4D0CD] leading-relaxed">
+              <p className="text-[11px] text-[#D4D0CD] leading-relaxed">
                 {locale === "ar"
-                  ? "متابعة فورية للموافقات والاعتذارات والمرافقين مع تحديث دائم."
-                  : "Instant notifications and real-time confirmation status for every invitee."}
+                  ? "ترتيب فقرات الحفل والمحطات الزمنية."
+                  : "Timelines, sessions, and VIP protocol."}
               </p>
             </div>
 
-            <div className="rounded-2xl bg-[#252322] border border-[#5A5759]/30 p-6 flex flex-col items-center text-center hover:border-[#BC9368]/60 transition-all group">
-              <div className="w-14 h-14 rounded-2xl bg-[#1B1B1B] border border-[#BC9368]/30 flex items-center justify-center mb-4 text-[#BC9368] group-hover:bg-[#BC9368] group-hover:text-[#0C0A0A] transition-all font-bold text-lg">
+            {/* Step 5: الهوية والدعوة */}
+            <div className="rounded-2xl bg-[#252322] border border-[#5A5759]/30 p-5 flex flex-col items-center text-center hover:border-[#BC9368]/60 transition-all group">
+              <div className="w-11 h-11 rounded-xl bg-[#1B1B1B] border border-[#BC9368]/30 flex items-center justify-center mb-3 text-[#BC9368] group-hover:bg-[#BC9368] group-hover:text-[#0C0A0A] transition-all font-bold text-base">
                 ٥
               </div>
-              <h3 className="text-base font-bold text-[#FFFFFF] mb-2 font-arabic">
-                {locale === "ar" ? "أدر الدخول والتقارير" : "Gate Passes & Reports"}
+              <h3 className="text-sm font-bold text-[#FFFFFF] mb-1.5 font-arabic">
+                {locale === "ar" ? "الهوية والدعوة" : "Brand & Invite"}
               </h3>
-              <p className="text-xs text-[#D4D0CD] leading-relaxed">
+              <p className="text-[11px] text-[#D4D0CD] leading-relaxed">
                 {locale === "ar"
-                  ? "مسح سريع لرموز QR عند البوابات وتصدير تحليلات الحضور بدقة."
-                  : "Secure pass scanning at entry gates and comprehensive operational reports."}
+                  ? "توليد نصوص AI وتخصيص الألوان والخطوط."
+                  : "AI text generation, luxury themes, and colors."}
+              </p>
+            </div>
+
+            {/* Step 6: الضيوف والتذاكر */}
+            <div className="rounded-2xl bg-[#252322] border border-[#5A5759]/30 p-5 flex flex-col items-center text-center hover:border-[#BC9368]/60 transition-all group">
+              <div className="w-11 h-11 rounded-xl bg-[#1B1B1B] border border-[#BC9368]/30 flex items-center justify-center mb-3 text-[#BC9368] group-hover:bg-[#BC9368] group-hover:text-[#0C0A0A] transition-all font-bold text-base">
+                ٦
+              </div>
+              <h3 className="text-sm font-bold text-[#FFFFFF] mb-1.5 font-arabic">
+                {locale === "ar" ? "الضيوف والتذاكر" : "Guests & Passes"}
+              </h3>
+              <p className="text-[11px] text-[#D4D0CD] leading-relaxed">
+                {locale === "ar"
+                  ? "إدارة القوائم، فئات التذاكر، ورموز QR."
+                  : "Guest lists, ticket tiers, and QR passes."}
+              </p>
+            </div>
+
+            {/* Step 7: المراجعة والنشر */}
+            <div className="rounded-2xl bg-[#252322] border border-[#5A5759]/30 p-5 flex flex-col items-center text-center hover:border-[#BC9368]/60 transition-all group">
+              <div className="w-11 h-11 rounded-xl bg-[#1B1B1B] border border-[#BC9368]/30 flex items-center justify-center mb-3 text-[#BC9368] group-hover:bg-[#BC9368] group-hover:text-[#0C0A0A] transition-all font-bold text-base">
+                ٧
+              </div>
+              <h3 className="text-sm font-bold text-[#FFFFFF] mb-1.5 font-arabic">
+                {locale === "ar" ? "المراجعة والنشر" : "Review & Launch"}
+              </h3>
+              <p className="text-[11px] text-[#D4D0CD] leading-relaxed">
+                {locale === "ar"
+                  ? "معاينة شاملة وتدشين البث الفوري للدعوات."
+                  : "Final validation and live launch distribution."}
               </p>
             </div>
           </div>
@@ -405,7 +351,10 @@ export default function HomePage() {
 
           {/* Luxury Vertical Cards Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-            <div className="group rounded-2xl bg-[#252322] border border-[#5A5759]/40 hover:border-[#BC9368] overflow-hidden transition-all text-start flex flex-col justify-between shadow-lg">
+            <div
+              onMouseMove={handleCardMouseMove}
+              className="group rounded-2xl bg-[#252322] border border-[#5A5759]/40 hover:border-[#BC9368] overflow-hidden transition-all text-start flex flex-col justify-between shadow-lg luxury-spotlight-card"
+            >
               <div className="p-6">
                 <div className="flex items-center justify-between mb-4">
                   <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-[#1B1B1B] text-[#BC9368] border border-[#BC9368]/30">
@@ -437,7 +386,10 @@ export default function HomePage() {
               </div>
             </div>
 
-            <div className="group rounded-2xl bg-[#252322] border border-[#5A5759]/40 hover:border-[#BC9368] overflow-hidden transition-all text-start flex flex-col justify-between shadow-lg">
+            <div
+              onMouseMove={handleCardMouseMove}
+              className="group rounded-2xl bg-[#252322] border border-[#5A5759]/40 hover:border-[#BC9368] overflow-hidden transition-all text-start flex flex-col justify-between shadow-lg luxury-spotlight-card"
+            >
               <div className="p-6">
                 <div className="flex items-center justify-between mb-4">
                   <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-[#1B1B1B] text-[#BC9368] border border-[#BC9368]/30">
@@ -469,7 +421,10 @@ export default function HomePage() {
               </div>
             </div>
 
-            <div className="group rounded-2xl bg-[#252322] border border-[#5A5759]/40 hover:border-[#BC9368] overflow-hidden transition-all text-start flex flex-col justify-between shadow-lg">
+            <div
+              onMouseMove={handleCardMouseMove}
+              className="group rounded-2xl bg-[#252322] border border-[#5A5759]/40 hover:border-[#BC9368] overflow-hidden transition-all text-start flex flex-col justify-between shadow-lg luxury-spotlight-card"
+            >
               <div className="p-6">
                 <div className="flex items-center justify-between mb-4">
                   <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-[#1B1B1B] text-[#BC9368] border border-[#BC9368]/30">
@@ -572,7 +527,8 @@ export default function HomePage() {
               return (
                 <div
                   key={idx}
-                  className="rounded-2xl bg-[#252322] border border-[#5A5759]/30 hover:border-[#BC9368]/80 p-6 flex flex-col justify-between transition-all group hover:scale-[1.01]"
+                  onMouseMove={handleCardMouseMove}
+                  className="rounded-2xl bg-[#252322] border border-[#5A5759]/30 hover:border-[#BC9368]/80 p-6 flex flex-col justify-between transition-all group hover:scale-[1.01] luxury-spotlight-card"
                 >
                   <div>
                     <div className="flex items-center justify-between mb-4">
@@ -715,7 +671,8 @@ export default function HomePage() {
               return (
                 <div
                   key={plan.code}
-                  className={`rounded-2xl bg-[#252322] p-8 flex flex-col justify-between transition-all relative ${
+                  onMouseMove={handleCardMouseMove}
+                  className={`rounded-2xl bg-[#252322] p-8 flex flex-col justify-between transition-all relative luxury-spotlight-card ${
                     isHighlight
                       ? "border-2 border-[#BC9368] shadow-[0_4px_30px_rgba(188,147,104,0.25)]"
                       : "border border-[#5A5759]/40 hover:border-[#BC9368]/60"
@@ -826,6 +783,9 @@ export default function HomePage() {
 
       {/* 14. Luxury Dark Footer */}
       <Footer />
+
+      {/* Interactive Tour & Product Demo Modal */}
+      <InteractiveDemoModal isOpen={demoModalOpen} onClose={() => setDemoModalOpen(false)} />
     </div>
   );
 }

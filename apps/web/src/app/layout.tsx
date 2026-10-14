@@ -23,7 +23,7 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="bg-[#1B1B1B] text-[#FFFFFF] antialiased">
+      <body className="bg-[#1B1B1B] text-[#FFFFFF] antialiased overflow-x-hidden">
         <DirectionProvider>
           <StagingBanner />
           {children}
