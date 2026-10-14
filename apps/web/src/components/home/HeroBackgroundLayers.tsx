@@ -67,12 +67,15 @@ export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
       aria-hidden="true"
     >
       {/* ========================================================
-          RIGHT HALF (approx. 52-55% on md/lg): LUXURY EVENT SCENE SIDE
-          Venue architecture, tables, chairs, glassware, florals,
-          and warm golden lighting - crisp, bright and radiant.
+          1. CINEMATIC LUXURY VENUE PHOTOGRAPHY
+          Desktop: Full-bleed canvas with silky horizontal gradient:
+                   solid #0C0A0A on the left, radiant venue on the right.
+          Mobile:  Upper showcase (h-[50%]) focusing directly on the glowing
+                   candlelit table, white florals, and illuminated arches,
+                   dissolving gracefully into deep #0C0A0A for the content below.
           ======================================================== */}
       <div
-        className="absolute inset-y-0 right-0 w-full md:w-[55%] lg:w-[54%] xl:w-[52%] h-full transition-transform duration-700 ease-out will-change-transform overflow-hidden pointer-events-none"
+        className="absolute top-0 inset-x-0 h-[50%] md:h-full md:inset-0 w-full transition-transform duration-700 ease-out will-change-transform pointer-events-none overflow-hidden"
         style={{ transform: bgTransform }}
       >
         <Image
@@ -80,35 +83,33 @@ export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
           alt=""
           fill
           priority
-          sizes="(max-width: 768px) 100vw, 54vw"
-          quality={94}
-          className="object-cover object-[78%_center] sm:object-[75%_center] md:object-right"
+          sizes="100vw"
+          quality={95}
+          className="object-cover object-[88%_72%] md:object-right"
         />
 
-        {/* Soft Cinematic Left Feathering Gradient around Center (48%-54% area) */}
-        {/* Blends seamlessly from pure #0C0A0A into the bright venue photography */}
-        <div className="hidden md:block absolute inset-y-0 left-0 w-28 md:w-36 lg:w-44 xl:w-52 bg-gradient-to-r from-[#0C0A0A] via-[#0C0A0A]/70 to-transparent z-10 pointer-events-none" />
+        {/* Desktop Atmospheric Smoothing Gradient (Left side pure #0C0A0A, soft dissolve toward center) */}
+        <div
+          className="hidden md:block absolute inset-0 pointer-events-none"
+          style={{
+            background:
+              "linear-gradient(to right, #0C0A0A 0%, #0C0A0A 30%, rgba(12, 10, 10, 0.88) 45%, rgba(12, 10, 10, 0.25) 58%, transparent 72%)",
+          }}
+        />
 
-        {/* Mobile-Only Darkening Overlay (Keeps text legible when collapsed on mobile < 768px) */}
-        <div className="block md:hidden absolute inset-0 bg-gradient-to-t from-[#0C0A0A] via-[#0C0A0A]/80 to-[#0C0A0A]/45 z-10 pointer-events-none" />
+        {/* Mobile Soft Dissolve (Reveals radiant candles at top, fades seamlessly into #0C0A0A) */}
+        <div className="block md:hidden absolute inset-0 bg-gradient-to-b from-[#0C0A0A]/35 via-transparent via-[35%] to-[#0C0A0A] pointer-events-none" />
 
-        {/* Top Navbar Shadow & Bottom Floor Blending Gradients */}
-        <div className="absolute top-0 inset-x-0 h-32 bg-gradient-to-b from-[#0C0A0A]/90 via-[#0C0A0A]/30 to-transparent z-10 pointer-events-none" />
-        <div className="absolute bottom-0 inset-x-0 h-40 bg-gradient-to-t from-[#0C0A0A] via-[#0C0A0A]/70 to-transparent z-10 pointer-events-none" />
+        {/* Desktop Top Navbar Shadow & Bottom Floor Blending Gradients */}
+        <div className="hidden md:block absolute top-0 inset-x-0 h-28 sm:h-32 bg-gradient-to-b from-[#0C0A0A]/95 via-[#0C0A0A]/40 to-transparent pointer-events-none" />
+        <div className="hidden md:block absolute bottom-0 inset-x-0 h-32 sm:h-40 bg-gradient-to-t from-[#0C0A0A] via-[#0C0A0A]/70 to-transparent pointer-events-none" />
       </div>
 
-      {/* ========================================================
-          LEFT HALF (approx. 45-50% on md/lg): DARK CINEMATIC CONTENT SIDE
-          Pure #0C0A0A dark atmosphere with minimal visual noise,
-          maximum text contrast and luxury serenity.
-          ======================================================== */}
-      <div className="hidden md:block absolute inset-y-0 left-0 w-[45%] lg:w-[48%] xl:w-[50%] bg-[#0C0A0A] z-0 pointer-events-none" />
-
-      {/* 3. Subtle Warm Ambient Lighting Washes on Content Side */}
+      {/* 2. Pure #0C0A0A Left Atmosphere & Warm Lighting Washes */}
       <div className="absolute top-1/4 start-1/4 w-72 h-72 sm:w-[450px] sm:h-[450px] max-w-full rounded-full bg-[radial-gradient(circle,rgba(213,180,144,0.12)_0%,rgba(188,147,104,0.04)_45%,transparent_70%)] blur-2xl pointer-events-none" />
       <div className="absolute bottom-1/3 start-1/6 w-60 h-60 sm:w-[350px] sm:h-[350px] max-w-full rounded-full bg-[radial-gradient(circle,rgba(188,147,104,0.1)_0%,transparent_65%)] blur-xl pointer-events-none" />
 
-      {/* 3c. Animmaster Ambient Warm Torchlight Following Cursor (Desktop Only, Subtle & Calm) */}
+      {/* 2b. Animmaster Ambient Warm Torchlight Following Cursor (Desktop Only) */}
       {!reducedMotion && (
         <div
           className="absolute inset-0 pointer-events-none transition-opacity duration-700 hidden md:block"
@@ -118,28 +119,25 @@ export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
         />
       )}
 
-      {/* 4. Independent Interactive Candle Flame Glow Overlays */}
+      {/* 3. Independent Interactive Candle Flame Glow Overlays */}
       <div
         className="absolute inset-0 transition-transform duration-500 ease-out pointer-events-none"
         style={{ transform: candleTransform }}
       >
-        {/* Foreground Right Banquet Table - Tall Glass Cylinder Candle */}
-        <div className="absolute bottom-[24%] end-[8%] w-10 h-10 rounded-full bg-[radial-gradient(circle,rgba(255,238,204,0.95)_0%,rgba(213,180,144,0.6)_40%,transparent_75%)] candle-glow-1 blur-[1px]" />
-        
-        {/* Foreground Right Banquet Table - Secondary Glass Candle */}
-        <div className="absolute bottom-[28%] end-[4%] w-8 h-8 rounded-full bg-[radial-gradient(circle,rgba(255,235,190,0.9)_0%,rgba(188,147,104,0.55)_45%,transparent_75%)] candle-glow-2 blur-[1px]" />
+        {/* Desktop Candles: Foreground Right Banquet Table */}
+        <div className="hidden md:block absolute bottom-[24%] end-[8%] w-10 h-10 rounded-full bg-[radial-gradient(circle,rgba(255,238,204,0.95)_0%,rgba(213,180,144,0.6)_40%,transparent_75%)] candle-glow-1 blur-[1px]" />
+        <div className="hidden md:block absolute bottom-[28%] end-[4%] w-8 h-8 rounded-full bg-[radial-gradient(circle,rgba(255,235,190,0.9)_0%,rgba(188,147,104,0.55)_45%,transparent_75%)] candle-glow-2 blur-[1px]" />
+        <div className="hidden md:block absolute bottom-[34%] end-[10%] w-6 h-6 rounded-full bg-[radial-gradient(circle,rgba(255,242,215,0.9)_0%,rgba(213,180,144,0.5)_40%,transparent_70%)] candle-glow-3" />
 
-        {/* Foreground Right Table Center Floral Arrangement Candle */}
-        <div className="absolute bottom-[34%] end-[10%] w-6 h-6 rounded-full bg-[radial-gradient(circle,rgba(255,242,215,0.9)_0%,rgba(213,180,144,0.5)_40%,transparent_70%)] candle-glow-3" />
+        {/* Desktop Candles: Midground Banquet Tables */}
+        <div className="hidden md:block absolute bottom-[42%] end-[28%] w-6 h-6 rounded-full bg-[radial-gradient(circle,rgba(255,230,180,0.85)_0%,rgba(188,147,104,0.45)_50%,transparent_75%)] candle-glow-2" />
+        <div className="hidden md:block absolute bottom-[44%] end-[32%] w-5 h-5 rounded-full bg-[radial-gradient(circle,rgba(255,235,195,0.85)_0%,rgba(188,147,104,0.4)_50%,transparent_75%)] candle-glow-1" />
+        <div className="hidden md:block absolute bottom-[43%] end-[35%] w-4 h-4 rounded-full bg-[radial-gradient(circle,rgba(255,225,170,0.8)_0%,rgba(188,147,104,0.35)_50%,transparent_70%)] candle-glow-3" />
 
-        {/* Midground Banquet Tables Candle Cluster */}
-        <div className="absolute bottom-[42%] end-[28%] w-6 h-6 rounded-full bg-[radial-gradient(circle,rgba(255,230,180,0.85)_0%,rgba(188,147,104,0.45)_50%,transparent_75%)] candle-glow-2" />
-        <div className="absolute bottom-[44%] end-[32%] w-5 h-5 rounded-full bg-[radial-gradient(circle,rgba(255,235,195,0.85)_0%,rgba(188,147,104,0.4)_50%,transparent_75%)] candle-glow-1" />
-        <div className="absolute bottom-[43%] end-[35%] w-4 h-4 rounded-full bg-[radial-gradient(circle,rgba(255,225,170,0.8)_0%,rgba(188,147,104,0.35)_50%,transparent_70%)] candle-glow-3" />
-
-        {/* Deep Midground Tables Warm Lantern/Candle Points */}
-        <div className="absolute bottom-[48%] end-[45%] w-4 h-4 rounded-full bg-[radial-gradient(circle,rgba(255,235,190,0.75)_0%,transparent_70%)] candle-glow-2" />
-        <div className="absolute bottom-[49%] end-[52%] w-4 h-4 rounded-full bg-[radial-gradient(circle,rgba(255,230,180,0.7)_0%,transparent_70%)] candle-glow-1" />
+        {/* Mobile Candles: Visible in the upper candlelit ballroom zone (top 16-28%) */}
+        <div className="block md:hidden absolute top-[20%] end-[12%] w-7 h-7 rounded-full bg-[radial-gradient(circle,rgba(255,238,204,0.95)_0%,rgba(213,180,144,0.6)_40%,transparent_75%)] candle-glow-1 blur-[1px]" />
+        <div className="block md:hidden absolute top-[24%] end-[5%] w-6 h-6 rounded-full bg-[radial-gradient(circle,rgba(255,235,190,0.9)_0%,rgba(188,147,104,0.55)_45%,transparent_75%)] candle-glow-2 blur-[1px]" />
+        <div className="block md:hidden absolute top-[18%] end-[26%] w-5 h-5 rounded-full bg-[radial-gradient(circle,rgba(255,242,215,0.85)_0%,rgba(213,180,144,0.5)_40%,transparent_70%)] candle-glow-3" />
       </div>
 
       {/* 5. Soft Golden Bokeh Particles Breathing in Atmospheric Depth */}

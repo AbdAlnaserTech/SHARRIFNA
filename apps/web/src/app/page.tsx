@@ -69,7 +69,7 @@ export default function HomePage() {
       <Navigation />
 
       {/* 2. Full-Width Cinematic Hero Section (Luxury Venue, Floral Centerpieces, Independent Candle Flames, Bokeh & Gold Sweeps) */}
-      <section className="relative overflow-hidden min-h-[580px] sm:min-h-[640px] lg:min-h-[720px] flex flex-col justify-between">
+      <section className="relative overflow-hidden min-h-[640px] sm:min-h-[680px] lg:min-h-[720px] flex flex-col justify-between">
         <HeroBackgroundLayers />
         <HeroContent onOpenDemo={() => setDemoModalOpen(true)} />
       </section>

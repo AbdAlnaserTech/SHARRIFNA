@@ -82,7 +82,7 @@ async function run() {
             mobile: vp.mobile
           });
 
-          await wait(500); // Allow layout transition
+          await wait(1500); // Allow layout transition and image decoding
 
           const snap = await send('Page.captureScreenshot', {
             format: 'png',
