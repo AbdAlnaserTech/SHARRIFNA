@@ -88,12 +88,12 @@ export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
           className="object-cover object-[88%_72%] md:object-right"
         />
 
-        {/* Desktop Atmospheric Smoothing Gradient (Left side pure #0C0A0A, soft dissolve toward center) */}
+        {/* Desktop Atmospheric Smoothing Gradient (Strict 50/50 visual split: Dark Content Half | Luxury Event Half) */}
         <div
           className="hidden md:block absolute inset-0 pointer-events-none"
           style={{
             background:
-              "linear-gradient(to right, #0C0A0A 0%, #0C0A0A 30%, rgba(12, 10, 10, 0.88) 45%, rgba(12, 10, 10, 0.25) 58%, transparent 72%)",
+              "linear-gradient(to right, #0C0A0A 0%, #0C0A0A 46%, rgba(12, 10, 10, 0.75) 49%, rgba(12, 10, 10, 0.2) 52%, transparent 55%)",
           }}
         />
 

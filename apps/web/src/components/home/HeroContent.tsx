@@ -88,22 +88,6 @@ export const HeroContent: React.FC<HeroContentProps> = ({ onOpenDemo }) => {
             </div>
           </button>
         </div>
-
-        {/* 5. Mobile Trust Micro-Indicators */}
-        <div className="flex sm:hidden items-center justify-start gap-3.5 pt-4 text-[11px] text-[#D5B490]/85 font-arabic flex-wrap">
-          <span className="flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#BC9368]" />
-            {locale === "ar" ? "بطاقات ذكية" : "Smart Passes"}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#BC9368]" />
-            {locale === "ar" ? "تأكيد فوري (RSVP)" : "Instant RSVP"}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#BC9368]" />
-            {locale === "ar" ? "بوابات دخول آمنة" : "Secure Gates"}
-          </span>
-        </div>
       </div>
     </div>
   );
