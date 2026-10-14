@@ -84,15 +84,34 @@ async function run() {
 
           await wait(1500); // Allow layout transition and image decoding
 
-          const snap = await send('Page.captureScreenshot', {
+          // 1. Capture Hero / Top
+          await send('Runtime.evaluate', { expression: 'window.scrollTo(0, 0)' });
+          await wait(1000);
+          const snapHero = await send('Page.captureScreenshot', {
             format: 'png',
             clip: { x: 0, y: 0, width: vp.w, height: vp.h, scale: 1 }
           });
+          const outFileHero = path.join(outDir, `screenshot_${vp.name}.png`);
+          fs.writeFileSync(outFileHero, Buffer.from(snapHero.data, 'base64'));
+          console.log(`Saved screenshot_${vp.name}.png`);
 
-          const outFile = path.join(outDir, `screenshot_${vp.name}.png`);
-          fs.writeFileSync(outFile, Buffer.from(snap.data, 'base64'));
-          const st = fs.statSync(outFile);
-          console.log(`Saved screenshot_${vp.name}.png (${st.size} bytes)`);
+          // 2. Scroll to Templates Showcase Section & Capture Viewport
+          await send('Runtime.evaluate', {
+            expression: `(() => {
+              const sec = Array.from(document.querySelectorAll('section')).find(s => s.textContent.includes('نماذج'));
+              if (sec) {
+                sec.scrollIntoView({ behavior: 'instant', block: 'start' });
+              }
+            })()`
+          });
+          await wait(1500);
+
+          const snapTemplates = await send('Page.captureScreenshot', {
+            format: 'png'
+          });
+          const outFileTemplates = path.join(outDir, `screenshot_templates_${vp.name}.png`);
+          fs.writeFileSync(outFileTemplates, Buffer.from(snapTemplates.data, 'base64'));
+          console.log(`Saved screenshot_templates_${vp.name}.png`);
         }
 
         console.log('All 5 responsive screenshots successfully captured via CDP!');

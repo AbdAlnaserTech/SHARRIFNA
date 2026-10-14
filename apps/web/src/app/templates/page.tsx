@@ -25,14 +25,14 @@ export default function TemplatesPage() {
   const templates = [
     {
       id: "tpl-1",
-      titleAr: "ليالي الأنس الملكية",
-      titleEn: "Layali Al-Uns Royal Wedding",
+      titleAr: "ليالي الأنس الفاخرة",
+      titleEn: "Layali Al-Uns Luxury Wedding",
       category: "WEDDING",
       badgeAr: "الأكثر تميزاً",
       badgeEn: "Signature Luxury",
       poemAr: "«شَرِّفونا بحضوركم يكتمل سرورنا، وفي ليلة البهجة نلتقي بكم»",
       descAr: "دعوة زفاف فاخرة مع أبيات شعرية مؤتمتة، ختم شمعي رقمي، وإدارة دقيقة للمرافقين والطاولات.",
-      descEn: "Bespoke wedding card with royal Arabic calligraphy, wax seal animations, and companion reservations.",
+      descEn: "Bespoke wedding card with luxury Arabic calligraphy, wax seal animations, and companion reservations.",
       icon: Heart,
     },
     {

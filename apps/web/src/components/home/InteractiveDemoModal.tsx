@@ -45,7 +45,7 @@ export const InteractiveDemoModal: React.FC<InteractiveDemoModalProps> = ({
         <div className="p-6 rounded-2xl bg-[#1B1B1B] border border-[#BC9368]/30 space-y-4 text-start">
           <div className="flex items-center justify-between border-b border-[#5A5759]/30 pb-3">
             <span className="text-xs text-[#D5B490] font-semibold">بوابة الذكاء الاصطناعي (Gemini 2.5 Flash)</span>
-            <span className="text-[11px] px-2 py-0.5 rounded bg-[#BC9368]/20 text-[#D5B490]">صياغة ملكية</span>
+            <span className="text-[11px] px-2 py-0.5 rounded bg-[#BC9368]/20 text-[#D5B490]">صياغة فاخرة</span>
           </div>
           <div className="p-4 rounded-xl bg-[#252322] border border-[#BC9368]/20 text-sm text-[#FFFFFF] font-arabic leading-relaxed">
             «شَرِّفونا بحضوركم يكتمل سرورنا، وفي ليلة البهجة والفخامة نلتقي بكم لنحتفل سوياً بأجمل اللحظات»

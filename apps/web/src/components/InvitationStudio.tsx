@@ -455,7 +455,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                   onChange={(e) => setAiTone(e.target.value)}
                   className="w-full p-2.5 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/40 text-white"
                 >
-                  <option value="FORMAL_ROYAL">فخامة ملكية رسمية (Formal Royal)</option>
+                  <option value="FORMAL_ROYAL">فخامة رسمية فاخرة (Formal Luxury)</option>
                   <option value="POETIC_ARABIC">شاعري أدبي فصيح (Poetic Arabic)</option>
                   <option value="WARM_FAMILY">دفء عائلي ومحبة (Warm Family)</option>
                   <option value="CORPORATE_MODERN">أعمال وريادة حديثة (Corporate Modern)</option>

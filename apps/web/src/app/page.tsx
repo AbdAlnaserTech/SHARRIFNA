@@ -20,6 +20,7 @@ import { HeroContent } from "@/components/home/HeroContent";
 import { FeatureStrip } from "@/components/home/FeatureStrip";
 import { InteractiveDemoModal } from "@/components/home/InteractiveDemoModal";
 import { Button, Card, CardHeader, CardTitle, CardDescription, Badge } from "@sharrifna/ui";
+import Image from "next/image";
 import {
   Sparkles,
   Calendar,
@@ -42,6 +43,11 @@ import {
   Heart,
   MapPin,
   CheckCheck,
+  PartyPopper,
+  GraduationCap,
+  Cpu,
+  Palette,
+  Building2,
 } from "lucide-react";
 
 export default function HomePage() {
@@ -386,21 +392,20 @@ export default function HomePage() {
               {
                 id: "wedding-1",
                 category: "wedding",
-                badgeAr: "زفاف ملكي",
-                badgeEn: "Royal Wedding",
+                badgeAr: "زفاف فاخر",
+                badgeEn: "Luxury Wedding",
                 titleAr: "ليالي الأنس — زفاف أحمد وسارة",
                 titleEn: "Layali Al-Uns — Ahmed & Sarah",
-                descAr: "تصميم ملكي فاخر بأبيات شعرية ترحيبية، خلفية مخملية داكنة وتذهيب كلاسيكي ملكي.",
-                descEn: "Bespoke royal wedding suite with gilded borders, poetic verses, and companion RSVP.",
+                descAr: "تصميم فاخر بأبيات شعرية ترحيبية، خلفية مخملية داكنة وتذهيب كلاسيكي أنيق.",
+                descEn: "Bespoke luxury wedding suite with gilded borders, poetic verses, and companion RSVP.",
                 heroCalligraphy: "زفاف أحمد وسارة",
                 taglineAr: "شَرِّفونا بحضوركم يكتمل سرورنا وفي ليلة البهجة نلتقي بكم",
                 dateAr: "١٥ شعبان ١٤٤٦ هـ",
                 venueAr: "قصر الفرسان للاحتفالات — الرياض",
-                sealLabel: "ختم ملكي",
+                sealLabel: "ختم ذهبي",
                 guestSpec: "دعوات فردية + مرافقين",
-                bgGradient: "from-[#2A1D18] via-[#0C0A0A] to-[#1F1410]",
-                borderAccent: "border-[#BC9368]/60",
-                monogram: "⚜",
+                imageSrc: "/templates/wedding.jpg",
+                icon: Heart,
                 accentColor: "#BC9368",
               },
               {
@@ -411,16 +416,15 @@ export default function HomePage() {
                 titleAr: "أمسية عقد قران مبارك — عمر ونور",
                 titleEn: "Nikah Ceremony — Omar & Noor",
                 descAr: "طابع إسلامي عريق بنقوش زمردية مذهبة وزخارف أندلسية دقيقة تعكس بهجة المناسبة.",
-                descEn: "Intimate emerald and gold celebration with Islamic calligraphy and family seating.",
+                descEn: "Intimate emerald and gold celebration with Arabic calligraphy and family seating.",
                 heroCalligraphy: "عقد قران عمر ونور",
                 taglineAr: "بارك الله لهما وبارك عليهما وجمع بينهما في خير ومحبة",
                 dateAr: "٢٢ رجب ١٤٤٦ هـ",
                 venueAr: "قاعة الضيافة الكبرى — جدة",
-                sealLabel: "عقد قران",
+                sealLabel: "عقد مبارك",
                 guestSpec: "عائلي خاص ومحدود",
-                bgGradient: "from-[#10241A] via-[#0C0A0A] to-[#163324]",
-                borderAccent: "border-[#34D399]/40",
-                monogram: "💍",
+                imageSrc: "/templates/engagement.jpg",
+                icon: Sparkles,
                 accentColor: "#34D399",
               },
               {
@@ -438,9 +442,8 @@ export default function HomePage() {
                 venueAr: "منتجع النرجس الفاخر — الرياض",
                 sealLabel: "سنة حلوة",
                 guestSpec: "حضور مميز وتأكيد RSVP",
-                bgGradient: "from-[#1E1838] via-[#0C0A0A] to-[#2B234F]",
-                borderAccent: "border-[#A78BFA]/50",
-                monogram: "✨",
+                imageSrc: "/templates/birthday.jpg",
+                icon: PartyPopper,
                 accentColor: "#A78BFA",
               },
               {
@@ -450,7 +453,7 @@ export default function HomePage() {
                 badgeEn: "Graduation Honors",
                 titleAr: "حفل تخرج دفعة 2026",
                 titleEn: "Class of 2026 Graduation",
-                descAr: "تصميم أكاديمي رفيع بوشاح ملكي وخاتم التميز الذهبي للاحتفاء بمسيرة الإنجاز العلمي.",
+                descAr: "تصميم أكاديمي رفيع بوشاح التخرج وخاتم التميز الذهبي للاحتفاء بمسيرة الإنجاز العلمي.",
                 descEn: "Prestigious honors ceremony template with gold laurel wreath, credentials, and seats.",
                 heroCalligraphy: "حفل تخرج دفعة 2026",
                 taglineAr: "بهمة تعانق السحاب نحتفي بمسيرة العلم وثمار الجد والاجتهاد",
@@ -458,9 +461,8 @@ export default function HomePage() {
                 venueAr: "قاعة المؤتمرات والاحتفالات الكبرى",
                 sealLabel: "دفعة 2026",
                 guestSpec: "عائلات الخريجين والضيوف",
-                bgGradient: "from-[#33141E] via-[#0C0A0A] to-[#451B29]",
-                borderAccent: "border-[#FB7185]/40",
-                monogram: "🎓",
+                imageSrc: "/templates/graduation.jpg",
+                icon: GraduationCap,
                 accentColor: "#FB7185",
               },
               {
@@ -478,9 +480,8 @@ export default function HomePage() {
                 venueAr: "مدينة الألعاب والاحتفالات — الرياض",
                 sealLabel: "مرح وبهجة",
                 guestSpec: "أطفال وعائلات مع أنشطة",
-                bgGradient: "from-[#1B2142] via-[#0C0A0A] to-[#262F5C]",
-                borderAccent: "border-[#38BDF8]/50",
-                monogram: "🎈",
+                imageSrc: "/templates/children.jpg",
+                icon: Star,
                 accentColor: "#38BDF8",
               },
               {
@@ -495,12 +496,11 @@ export default function HomePage() {
                 heroCalligraphy: "مؤتمر الابتكار 2026",
                 taglineAr: "تمكين قادة التقنية والتحول الرقمي في مستقبل المملكة",
                 dateAr: "١٠ مارس ٢٠٢٥ م",
-                venueAr: "مركز الملك عبد العزيز الدولي للمؤتمرات",
-                sealLabel: "مؤتمر معتمد",
+                venueAr: "مركز المعارض والمؤتمرات الدولي",
+                sealLabel: "مؤتمر 2026",
                 guestSpec: "تذاكر VIP ومسار سريع",
-                bgGradient: "from-[#0F2036] via-[#0C0A0A] to-[#172F4F]",
-                borderAccent: "border-[#38BDF8]/40",
-                monogram: "🌐",
+                imageSrc: "/templates/conference.jpg",
+                icon: Cpu,
                 accentColor: "#38BDF8",
               },
               {
@@ -516,11 +516,10 @@ export default function HomePage() {
                 taglineAr: "رحلة ملهمة تجمع بين أصالة التراث وحداثة الفنون التشكيلية",
                 dateAr: "٥ مايو ٢٠٢٥ م",
                 venueAr: "واجهة الرياض للمعارض والمؤتمرات",
-                sealLabel: "بوابة المعرض",
+                sealLabel: "جناح المعرض",
                 guestSpec: "حجز مواعيد وتفويج ذكي",
-                bgGradient: "from-[#222222] via-[#0C0A0A] to-[#303030]",
-                borderAccent: "border-[#D5B490]/50",
-                monogram: "🏛️",
+                imageSrc: "/templates/exhibition.jpg",
+                icon: Palette,
                 accentColor: "#D5B490",
               },
               {
@@ -535,12 +534,11 @@ export default function HomePage() {
                 heroCalligraphy: "شركة أفق — ملتقى الشركاء",
                 taglineAr: "نحتفي معاً بشركاء النجاح في مسيرة التميز والإنجاز المستمر",
                 dateAr: "١٨ أبريل ٢٠٢٥ م",
-                venueAr: "فندق الريتز كارلتون — الرياض",
-                sealLabel: "شركة أفق",
+                venueAr: "قاعة الاحتفالات الكبرى — الرياض",
+                sealLabel: "ملتقى الشركاء",
                 guestSpec: "دعوات رسمية مقيدة",
-                bgGradient: "from-[#202026] via-[#0C0A0A] to-[#2D2D37]",
-                borderAccent: "border-[#BC9368]/50",
-                monogram: "🏢",
+                imageSrc: "/templates/corporate.jpg",
+                icon: Building2,
                 accentColor: "#BC9368",
               },
             ]
@@ -551,56 +549,44 @@ export default function HomePage() {
                   onMouseMove={handleCardMouseMove}
                   className="group rounded-2xl bg-[#252322] border border-[#5A5759]/40 hover:border-[#BC9368] overflow-hidden transition-all text-start flex flex-col justify-between shadow-xl luxury-spotlight-card"
                 >
-                  {/* Visual Invitation Poster Canvas */}
-                  <div
-                    className={`relative p-5 bg-gradient-to-b ${tpl.bgGradient} border-b border-[#5A5759]/30 flex flex-col justify-between min-h-[250px] sm:min-h-[270px] overflow-hidden transition-all`}
-                  >
-                    {/* Background Dot Texture */}
-                    <div className="absolute inset-0 opacity-15 pointer-events-none bg-[radial-gradient(#BC9368_1px,transparent_1px)] [background-size:16px_16px]" />
+                  {/* Real Visual Invitation Poster Canvas with Actual Artwork */}
+                  <div className="relative aspect-[3/4] w-full overflow-hidden rounded-t-2xl bg-[#0C0A0A]">
+                    <Image
+                      src={tpl.imageSrc}
+                      alt={locale === "ar" ? tpl.titleAr : tpl.titleEn}
+                      fill
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                      className="object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
+                    />
 
-                    {/* Ornamental Inner Frame & Filigree Corners */}
-                    <div className={`absolute inset-2.5 rounded-xl border ${tpl.borderAccent} pointer-events-none transition-colors group-hover:border-[#BC9368]/80`} />
-                    <div className="absolute top-2 start-2 w-2.5 h-2.5 border-t-2 border-s-2 border-[#BC9368]/70 pointer-events-none" />
-                    <div className="absolute top-2 end-2 w-2.5 h-2.5 border-t-2 border-e-2 border-[#BC9368]/70 pointer-events-none" />
-                    <div className="absolute bottom-2 start-2 w-2.5 h-2.5 border-b-2 border-s-2 border-[#BC9368]/70 pointer-events-none" />
-                    <div className="absolute bottom-2 end-2 w-2.5 h-2.5 border-b-2 border-e-2 border-[#BC9368]/70 pointer-events-none" />
+                    {/* Subtle Gradient Overlays for Readability & Luxury Depth */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0C0A0A] via-transparent to-black/40 pointer-events-none" />
 
-                    {/* Top Header of the Invitation */}
-                    <div className="relative z-10 flex items-center justify-between">
-                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#0C0A0A]/85 text-[#BC9368] border border-[#BC9368]/30 tracking-wider">
+                    {/* Top Category Badge with Lucide Icon (NO EMOJIS) */}
+                    <div className="absolute top-3 inset-x-3 flex items-center justify-between z-10">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0C0A0A]/85 backdrop-blur-md text-[11px] font-semibold text-[#D5B490] border border-[#BC9368]/30 shadow-md">
+                        <tpl.icon className="w-3.5 h-3.5 text-[#BC9368]" />
                         {locale === "ar" ? tpl.badgeAr : tpl.badgeEn}
                       </span>
-                      <span className="text-base select-none">{tpl.monogram}</span>
+                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-[#0C0A0A]/75 text-[#D4D0CD]/80 backdrop-blur-md border border-[#5A5759]/30">
+                        PREVIEW
+                      </span>
                     </div>
 
-                    {/* Center Calligraphic Invitation Title & Verse */}
-                    <div className="relative z-10 text-center my-2 sm:my-3 px-1">
-                      <div className="text-[9px] text-[#D4D0CD]/60 tracking-widest font-mono uppercase mb-1">
-                        SHARRIFNA // INVITATION SUITE
-                      </div>
-                      <h4 className="text-base sm:text-lg font-bold text-[#FFFFFF] font-arabic leading-tight mb-2 drop-shadow-md group-hover:text-[#D5B490] transition-colors">
-                        {tpl.heroCalligraphy}
-                      </h4>
-                      <div className="w-14 h-0.5 mx-auto bg-gradient-to-r from-transparent via-[#BC9368] to-transparent mb-2" />
-                      <p className="text-[11px] text-[#D5B490] font-arabic leading-relaxed italic line-clamp-2">
-                        «{tpl.taglineAr}»
-                      </p>
-                    </div>
-
-                    {/* Bottom Metadata & 3D Wax Seal Stamp */}
-                    <div className="relative z-10 pt-2 border-t border-[#BC9368]/20 flex items-center justify-between">
-                      <div className="text-start">
-                        <div className="text-[10px] text-[#FFFFFF] font-bold font-arabic truncate max-w-[130px] sm:max-w-[150px]">
-                          {tpl.venueAr}
+                    {/* Bottom Calligraphic Overlay & Wax Seal */}
+                    <div className="absolute bottom-3 inset-x-3 z-10 flex items-end justify-between gap-2">
+                      <div className="bg-[#0C0A0A]/85 backdrop-blur-md px-2.5 py-1.5 rounded-xl border border-[#5A5759]/30 text-start flex-1 min-w-0">
+                        <div className="text-[11px] font-bold text-[#FFFFFF] font-arabic truncate">
+                          {tpl.heroCalligraphy}
                         </div>
-                        <div className="text-[9px] text-[#D4D0CD]/70 font-mono mt-0.5">
-                          {tpl.dateAr}
+                        <div className="text-[9px] text-[#D5B490] font-arabic truncate mt-0.5">
+                          {tpl.venueAr}
                         </div>
                       </div>
 
                       {/* Realistic 3D Wax Seal Stamp */}
-                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#D5B490] via-[#BC9368] to-[#977351] p-[1.5px] shadow-[0_3px_10px_rgba(188,147,104,0.35)] flex items-center justify-center shrink-0">
-                        <div className="w-full h-full rounded-full bg-[#1B1B1B]/95 flex items-center justify-center text-[8px] font-bold text-[#D5B490] font-arabic">
+                      <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#D5B490] via-[#BC9368] to-[#977351] p-[1.5px] shadow-[0_4px_12px_rgba(188,147,104,0.4)] flex items-center justify-center shrink-0">
+                        <div className="w-full h-full rounded-full bg-[#1B1B1B]/95 flex items-center justify-center text-[8px] font-bold text-[#D5B490] font-arabic px-1 text-center leading-none">
                           {tpl.sealLabel}
                         </div>
                       </div>
@@ -623,7 +609,7 @@ export default function HomePage() {
                         ✓ {tpl.guestSpec}
                       </span>
                       <Link href="/events/new">
-                        <Button size="sm" className="bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A] font-bold text-[11px] px-3 py-1.5 h-auto rounded-lg">
+                        <Button size="sm" className="bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A] font-bold text-[11px] px-3.5 py-1.5 h-auto rounded-lg shadow-sm">
                           {locale === "ar" ? "استخدم النموذج" : "Use Template"}
                         </Button>
                       </Link>
@@ -844,7 +830,7 @@ export default function HomePage() {
                 <div className="p-3.5 sm:p-4 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/30">
                   <div className="text-[#BC9368] font-bold text-base mb-1">{locale === "ar" ? "ختم رقمي" : "Digital Seal"}</div>
                   <div className="text-xs text-[#FFFFFF] font-semibold">{locale === "ar" ? "أختام شمعية وتوقيع" : "Digital Wax Seals"}</div>
-                  <div className="text-[11px] text-[#D4D0CD]/70">{locale === "ar" ? "مظهر جمالي ملكي" : "Decorative Luxury"}</div>
+                  <div className="text-[11px] text-[#D4D0CD]/70">{locale === "ar" ? "مظهر جمالي فاخر" : "Decorative Luxury"}</div>
                 </div>
               </div>
 
@@ -868,7 +854,7 @@ export default function HomePage() {
                   Official Luxury Event Collateral
                 </span>
                 <p className="text-[10px] sm:text-xs text-[#D4D0CD]/70 mt-1">
-                  {locale === "ar" ? "دفاتر تشريفات، بطاقات أعمال مذهبة، وأختام ملكية" : "Notebooks, executive stationery, and royal seals"}
+                  {locale === "ar" ? "دفاتر تشريفات، بطاقات أعمال مذهبة، وأختام شمعية فاخرة" : "Notebooks, executive stationery, and luxury wax seals"}
                 </p>
               </div>
             </div>

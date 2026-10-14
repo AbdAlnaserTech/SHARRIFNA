@@ -396,7 +396,7 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
                       required
                       value={regForm.name}
                       onChange={(e) => setRegForm({ ...regForm, name: e.target.value })}
-                      placeholder="أحمد علي"
+                      placeholder={locale === "ar" ? "أحمد" : "Ahmed"}
                       className="w-full bg-[#1B1B1B] border border-[#5A5759]/40 rounded-lg p-2.5 text-[#FFFFFF] focus:outline-none focus:border-[#BC9368]"
                     />
                   </div>
@@ -582,7 +582,7 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
                         required
                         value={checkoutBuyer.name}
                         onChange={(e) => setCheckoutBuyer({ ...checkoutBuyer, name: e.target.value })}
-                        placeholder="أحمد علي"
+                        placeholder={locale === "ar" ? "أحمد" : "Ahmed"}
                         className="w-full bg-[#1B1B1B] border border-[#5A5759]/40 rounded-lg p-2.5 text-[#FFFFFF] focus:outline-none focus:border-[#BC9368]"
                       />
                     </div>
