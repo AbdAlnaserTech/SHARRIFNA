@@ -499,7 +499,7 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
                   value={guestForm.name}
                   onChange={(e) => setGuestForm({ ...guestForm, name: e.target.value })}
                   className="w-full bg-[#1B1B1B] border border-[#5A5759]/40 rounded-lg p-2.5 text-[#FFFFFF] focus:outline-none focus:border-[#BC9368]"
-                  placeholder="محمد العتيبي"
+                  placeholder={locale === "ar" ? "أحمد علي" : "Guest Name"}
                 />
               </div>
 

@@ -453,7 +453,7 @@ function WizardContent() {
                   label={locale === "ar" ? "اسم المناسبة *" : "Event Name *"}
                   value={formData.name}
                   onChange={(e) => handleFieldChange("name", e.target.value)}
-                  placeholder="مثال: حفل زفاف فهد ونورة"
+                  placeholder="مثال: زفاف أحمد وسارة"
                 />
 
                 <Input

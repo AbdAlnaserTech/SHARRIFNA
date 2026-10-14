@@ -70,9 +70,9 @@ export const InteractiveDemoModal: React.FC<InteractiveDemoModalProps> = ({
           </div>
           <div className="space-y-2">
             {[
-              { name: "سلطان بن عبد الله المنصور", status: "مؤكد", companions: "+2", time: "منذ 5 دقائق" },
-              { name: "م. فيصل بن فهد العمري", status: "مؤكد", companions: "+1", time: "منذ 18 دقيقة" },
-              { name: "د. عبد الرحمن بن صالح الشهري", status: "معتذر", companions: "-", time: "منذ ساعة" },
+              { name: "عمر ونور", status: "مؤكد", companions: "+2", time: "منذ 5 دقائق" },
+              { name: "أحمد وسارة", status: "مؤكد", companions: "+1", time: "منذ 18 دقيقة" },
+              { name: "ليان", status: "معتذر", companions: "-", time: "منذ ساعة" },
             ].map((g, i) => (
               <div key={i} className="flex items-center justify-between p-3 rounded-xl bg-[#252322] text-xs">
                 <span className="text-[#FFFFFF] font-bold">{g.name}</span>
@@ -102,7 +102,7 @@ export const InteractiveDemoModal: React.FC<InteractiveDemoModalProps> = ({
           <div className="p-4 rounded-xl bg-[#252322] border border-emerald-500/40 flex items-center justify-between">
             <div className="text-start">
               <span className="text-[11px] text-emerald-400 font-bold block">✓ مصرح بالدخول (VALID)</span>
-              <span className="text-sm font-bold text-[#FFFFFF] mt-0.5 block">سلطان المنصور — VIP Guest</span>
+              <span className="text-sm font-bold text-[#FFFFFF] mt-0.5 block">عمر ونور — VIP Guest</span>
               <span className="text-xs text-[#D4D0CD] block mt-0.5">طاولة رقم 4 (جناح كبار الشخصيات)</span>
             </div>
             <div className="w-12 h-12 rounded-xl bg-[#1B1B1B] border border-emerald-500/50 flex items-center justify-center">

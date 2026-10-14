@@ -48,7 +48,9 @@ export default function HomePage() {
   const { locale, direction } = useDirection();
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
 
-  const [activeTab, setActiveTab] = useState<"all" | "wedding" | "corporate" | "exhibition" | "private">("all");
+  const [activeTab, setActiveTab] = useState<
+    "all" | "wedding" | "private" | "birthday" | "graduation" | "children" | "corporate" | "exhibition"
+  >("all");
   const [heroPreviewType, setHeroPreviewType] = useState<"wedding" | "summit">("wedding");
   const [pricingAudience, setPricingAudience] = useState<"B2C" | "B2B">("B2C");
   const [demoModalOpen, setDemoModalOpen] = useState(false);
@@ -189,7 +191,7 @@ export default function HomePage() {
                   <div className="p-3.5 sm:p-4 rounded-xl bg-[#1B1B1B] border border-[#BC9368]/40 max-w-md mx-auto flex items-center justify-between">
                     <div className="text-start">
                       <span className="text-[11px] text-[#5A5759] block">{locale === "ar" ? "حامل التذكرة" : "Attendee"}</span>
-                      <span className="text-sm font-bold text-[#FFFFFF]">م. فيصل العمري</span>
+                      <span className="text-sm font-bold text-[#FFFFFF]">{locale === "ar" ? "عمر ونور" : "Omar & Noor"}</span>
                       <span className="text-xs text-[#BC9368] block mt-0.5">VIP Executive Access</span>
                     </div>
                     <div className="w-11 h-11 sm:w-12 sm:h-12 bg-[#252322] border border-[#BC9368]/50 rounded-lg flex items-center justify-center">
@@ -354,17 +356,20 @@ export default function HomePage() {
           {/* Filter Pills */}
           <div className="flex flex-wrap items-center justify-center gap-2 mb-8 sm:mb-10">
             {[
-              { id: "all", labelAr: "الكل", labelEn: "All" },
-              { id: "wedding", labelAr: "أعراس ومناسبات خاصة", labelEn: "Weddings & Galas" },
-              { id: "corporate", labelAr: "مؤتمرات وأعمال", labelEn: "Corporate & Summits" },
-              { id: "exhibition", labelAr: "معارض وتدشين", labelEn: "Exhibitions & Launches" },
-              { id: "private", labelAr: "حفلات وتكريم", labelEn: "Banquets & VIP" },
+              { id: "all", labelAr: "كافة النماذج", labelEn: "All Designs" },
+              { id: "wedding", labelAr: "أعراس وخطوبة", labelEn: "Weddings" },
+              { id: "private", labelAr: "مناسبات خاصة", labelEn: "Private Events" },
+              { id: "birthday", labelAr: "أعياد ميلاد", labelEn: "Birthdays" },
+              { id: "graduation", labelAr: "تخرج وتكريم", labelEn: "Graduation" },
+              { id: "children", labelAr: "حفلات أطفال", labelEn: "Kids Parties" },
+              { id: "corporate", labelAr: "مؤتمرات وشركات", labelEn: "Corporate & Tech" },
+              { id: "exhibition", labelAr: "معارض وتدشين", labelEn: "Exhibitions" },
             ].map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs font-medium transition-all cursor-pointer ${
+                className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs font-medium transition-all cursor-pointer ${
                   activeTab === tab.id
                     ? "bg-[#BC9368] text-[#0C0A0A] font-bold shadow-[0_2px_12px_rgba(188,147,104,0.3)]"
                     : "bg-[#252322] text-[#D4D0CD] hover:text-[#FFFFFF] border border-[#5A5759]/30 hover:border-[#BC9368]/50"
@@ -375,188 +380,257 @@ export default function HomePage() {
             ))}
           </div>
 
-          {/* Diverse Template Cards Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 text-start">
+          {/* Real Visual Invitation Showcase (Poster/Card-Style Artwork Gallery) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-start">
             {[
               {
                 id: "wedding-1",
                 category: "wedding",
-                badgeAr: "زفاف فاخر",
+                badgeAr: "زفاف ملكي",
                 badgeEn: "Royal Wedding",
-                titleAr: "ليالي الأنس — زفاف فاخر",
-                titleEn: "Layali Al-Uns Wedding",
-                descAr: "أبيات شعرية ترحيبية، خلفية رخامية داكنة وتذهيب كلاسيكي، مع تفاصيل العائلة وتأكيد الحضور.",
-                descEn: "Poetic welcome verse, dark marble textures, family lineage, and companion RSVP.",
-                quoteAr: "«شَرِّفونا بحضوركم يكتمل سرورنا، وفي ليلة البهجة نلتقي بكم»",
-                guestAr: "دعوات فردية + مرافقين",
-                guestEn: "VIP Guests + Companions",
+                titleAr: "ليالي الأنس — زفاف أحمد وسارة",
+                titleEn: "Layali Al-Uns — Ahmed & Sarah",
+                descAr: "تصميم ملكي فاخر بأبيات شعرية ترحيبية، خلفية مخملية داكنة وتذهيب كلاسيكي ملكي.",
+                descEn: "Bespoke royal wedding suite with gilded borders, poetic verses, and companion RSVP.",
+                heroCalligraphy: "زفاف أحمد وسارة",
+                taglineAr: "شَرِّفونا بحضوركم يكتمل سرورنا وفي ليلة البهجة نلتقي بكم",
                 dateAr: "١٥ شعبان ١٤٤٦ هـ",
                 venueAr: "قصر الفرسان للاحتفالات — الرياض",
-                icon: Sparkles,
+                sealLabel: "ختم ملكي",
+                guestSpec: "دعوات فردية + مرافقين",
+                bgGradient: "from-[#2A1D18] via-[#0C0A0A] to-[#1F1410]",
+                borderAccent: "border-[#BC9368]/60",
+                monogram: "⚜",
+                accentColor: "#BC9368",
               },
               {
-                id: "wedding-2",
-                category: "wedding",
+                id: "engagement-1",
+                category: "private",
                 badgeAr: "عقد قران",
-                badgeEn: "Engagement & Nikah",
-                titleAr: "حفل خطوبة وعقد قران مبارك",
-                titleEn: "Engagement & Nikah Ceremony",
-                descAr: "طابع عائلي حميم بنقوش إسلامية وزخارف مذهبة دقيقة، مع خريطة الوصول وبطاقة إلكترونية مخصصة.",
-                descEn: "Intimate family gathering with delicate Islamic arabesques, venue maps, and digital pass.",
-                quoteAr: "«بارك الله لهما وبارك عليهما وجمع بينهما في خير ومحبة»",
-                guestAr: "عائلي خاص ومحدود",
-                guestEn: "Private Family Circle",
+                badgeEn: "Nikah Ceremony",
+                titleAr: "أمسية عقد قران مبارك — عمر ونور",
+                titleEn: "Nikah Ceremony — Omar & Noor",
+                descAr: "طابع إسلامي عريق بنقوش زمردية مذهبة وزخارف أندلسية دقيقة تعكس بهجة المناسبة.",
+                descEn: "Intimate emerald and gold celebration with Islamic calligraphy and family seating.",
+                heroCalligraphy: "عقد قران عمر ونور",
+                taglineAr: "بارك الله لهما وبارك عليهما وجمع بينهما في خير ومحبة",
                 dateAr: "٢٢ رجب ١٤٤٦ هـ",
                 venueAr: "قاعة الضيافة الكبرى — جدة",
-                icon: Heart,
+                sealLabel: "عقد قران",
+                guestSpec: "عائلي خاص ومحدود",
+                bgGradient: "from-[#10241A] via-[#0C0A0A] to-[#163324]",
+                borderAccent: "border-[#34D399]/40",
+                monogram: "💍",
+                accentColor: "#34D399",
               },
               {
-                id: "corporate-1",
+                id: "birthday-1",
+                category: "birthday",
+                badgeAr: "ذكرى ميلاد",
+                badgeEn: "Birthday Gala",
+                titleAr: "احتفال ذكرى ميلاد مميز — ليان",
+                titleEn: "VIP Birthday Celebration — Layan",
+                descAr: "أجواء احتفالية براقة بخلفية ياقوتية داكنة مع بريق نجوم ذهبية ولمسات فاخرة تناسب كافة الأعمار.",
+                descEn: "Starry sapphire night with golden confetti, commemorative badges, and guest RSVP.",
+                heroCalligraphy: "ذكرى ميلاد ليان",
+                taglineAr: "سنة حلوة حافلة بالبهجة والنجاح وتحقيق أسمى الأمنيات",
+                dateAr: "٧ شوال ١٤٤٦ هـ",
+                venueAr: "منتجع النرجس الفاخر — الرياض",
+                sealLabel: "سنة حلوة",
+                guestSpec: "حضور مميز وتأكيد RSVP",
+                bgGradient: "from-[#1E1838] via-[#0C0A0A] to-[#2B234F]",
+                borderAccent: "border-[#A78BFA]/50",
+                monogram: "✨",
+                accentColor: "#A78BFA",
+              },
+              {
+                id: "graduation-1",
+                category: "graduation",
+                badgeAr: "تخرج وامتياز",
+                badgeEn: "Graduation Honors",
+                titleAr: "حفل تخرج دفعة 2026",
+                titleEn: "Class of 2026 Graduation",
+                descAr: "تصميم أكاديمي رفيع بوشاح ملكي وخاتم التميز الذهبي للاحتفاء بمسيرة الإنجاز العلمي.",
+                descEn: "Prestigious honors ceremony template with gold laurel wreath, credentials, and seats.",
+                heroCalligraphy: "حفل تخرج دفعة 2026",
+                taglineAr: "بهمة تعانق السحاب نحتفي بمسيرة العلم وثمار الجد والاجتهاد",
+                dateAr: "٢٠ شوال ١٤٤٦ هـ",
+                venueAr: "قاعة المؤتمرات والاحتفالات الكبرى",
+                sealLabel: "دفعة 2026",
+                guestSpec: "عائلات الخريجين والضيوف",
+                bgGradient: "from-[#33141E] via-[#0C0A0A] to-[#451B29]",
+                borderAccent: "border-[#FB7185]/40",
+                monogram: "🎓",
+                accentColor: "#FB7185",
+              },
+              {
+                id: "children-1",
+                category: "children",
+                badgeAr: "حفل أطفال",
+                badgeEn: "Kids Wonderland",
+                titleAr: "عالم البهجة — حفل أطفال استثنائي",
+                titleEn: "Kids Wonderland Party",
+                descAr: "تصميم مرح مبهج للأطفال والعائلات مع رسوم ذهبية وبطاقات أنشطة تفاعلية ومسابقات.",
+                descEn: "Joyful whimsical universe with playful starry motifs, activities, and family passes.",
+                heroCalligraphy: "عالم البهجة والمرح",
+                taglineAr: "أهلاً بكم في يوم استثنائي حافل باللعب والحلويات والمفاجآت",
+                dateAr: "١٤ ذو القعدة ١٤٤٦ هـ",
+                venueAr: "مدينة الألعاب والاحتفالات — الرياض",
+                sealLabel: "مرح وبهجة",
+                guestSpec: "أطفال وعائلات مع أنشطة",
+                bgGradient: "from-[#1B2142] via-[#0C0A0A] to-[#262F5C]",
+                borderAccent: "border-[#38BDF8]/50",
+                monogram: "🎈",
+                accentColor: "#38BDF8",
+              },
+              {
+                id: "conference-1",
                 category: "corporate",
                 badgeAr: "مؤتمر تقني",
                 badgeEn: "Tech Summit",
-                titleAr: "قمة الابتكار والتحول الرقمي",
-                titleEn: "Digital Innovation Summit",
-                descAr: "تنظيم فئات المتحدثين والحضور، بطاقات دخول سريعة مشفرة، وجدول جلسات تفاعلي محدث لحظياً.",
-                descEn: "Multi-tier executive access, encrypted QR credentials, and dynamic keynote agendas.",
-                quoteAr: "«تمكين قادة التحول وصناع التقنية في مستقبل المملكة الرقمي»",
-                guestAr: "تذاكر VIP ومسار سريع",
-                guestEn: "VIP Passes + Fast Track",
+                titleAr: "مؤتمر الابتكار والتقنية السنوي",
+                titleEn: "Innovation & Tech Summit",
+                descAr: "هوية مؤسسية رقمية مع بطاقات دخول ذكية مشفرة وجدول جلسات تفاعلي للمتحدثين.",
+                descEn: "Executive keynote credentials, multi-track agendas, and cryptographic QR gate passes.",
+                heroCalligraphy: "مؤتمر الابتكار 2026",
+                taglineAr: "تمكين قادة التقنية والتحول الرقمي في مستقبل المملكة",
                 dateAr: "١٠ مارس ٢٠٢٥ م",
                 venueAr: "مركز الملك عبد العزيز الدولي للمؤتمرات",
-                icon: Award,
-              },
-              {
-                id: "corporate-2",
-                category: "corporate",
-                badgeAr: "ملتقى تنفيذي",
-                badgeEn: "Executive Forum",
-                titleAr: "منتدى قادة الاستثمار السنوي",
-                titleEn: "Investment Leadership Forum",
-                descAr: "دعوات رسمية مقيدة لكبار التنفيذيين مع رمز تحقق ثنائي وتأكيد الحضور التلقائي عبر الواتساب الموثق.",
-                descEn: "Strict invitation-only access with WhatsApp confirmation and gate verification.",
-                quoteAr: "«آفاق واعدة لاستثمارات الغد وبناء شراكات استراتيجية متقدمة»",
-                guestAr: "حضور مقيد بالدعوة",
-                guestEn: "Strictly By Invitation",
-                dateAr: "١٨ أبريل ٢٠٢٥ م",
-                venueAr: "فندق الريتز كارلتون — الرياض",
-                icon: Layers,
+                sealLabel: "مؤتمر معتمد",
+                guestSpec: "تذاكر VIP ومسار سريع",
+                bgGradient: "from-[#0F2036] via-[#0C0A0A] to-[#172F4F]",
+                borderAccent: "border-[#38BDF8]/40",
+                monogram: "🌐",
+                accentColor: "#38BDF8",
               },
               {
                 id: "exhibition-1",
                 category: "exhibition",
-                badgeAr: "معرض دولي",
-                badgeEn: "Art & Design Expo",
-                titleAr: "معرض الفنون والتصميم المعاصر",
-                titleEn: "Art & Design Expo",
-                descAr: "حجز فترات زمنية محددة لمنع الازدحام، تنظيم تفويج الزوار، وبطاقات رقمية تفاعلية بكتالوج المعرض.",
-                descEn: "Timed entry slots, visitor flow orchestration, and interactive digital catalog access.",
-                quoteAr: "«رحلة بصرية ملهمة تجمع بين أصالة التراث وحداثة الفن المعاصر»",
-                guestAr: "حجز مواعيد وتفويج ذكي",
-                guestEn: "Time Slots & Smart Flow",
+                badgeAr: "معرض وتصميم",
+                badgeEn: "Design Expo",
+                titleAr: "معرض التصميم والإبداع المعاصر",
+                titleEn: "Contemporary Design Expo",
+                descAr: "طابع فني معاصر بهندسة بصرية مبسطة، وتنظيم فترات دخول الزوار وتفويج الأجنحة.",
+                descEn: "Modern architectural gallery aesthetics with timed entry reservations and artist guides.",
+                heroCalligraphy: "معرض التصميم 2026",
+                taglineAr: "رحلة ملهمة تجمع بين أصالة التراث وحداثة الفنون التشكيلية",
                 dateAr: "٥ مايو ٢٠٢٥ م",
                 venueAr: "واجهة الرياض للمعارض والمؤتمرات",
-                icon: Eye,
+                sealLabel: "بوابة المعرض",
+                guestSpec: "حجز مواعيد وتفويج ذكي",
+                bgGradient: "from-[#222222] via-[#0C0A0A] to-[#303030]",
+                borderAccent: "border-[#D5B490]/50",
+                monogram: "🏛️",
+                accentColor: "#D5B490",
               },
               {
-                id: "exhibition-2",
-                category: "exhibition",
-                badgeAr: "تدشين منتج",
-                badgeEn: "Product Launch",
-                titleAr: "حفل تدشين المنتج والابتكار",
-                titleEn: "Product Launch & Unveiling",
-                descAr: "واجهة إطلاق سينمائية، عروض حصرية للضيوف المعتمدين، وبطاقات دخول للمؤثرين والإعلاميين.",
-                descEn: "Cinematic keynote reveal, media credentials, and verified attendee badges.",
-                quoteAr: "«الكشف الرسمي عن الجيل القادم من الحلول والتقنيات الذكية»",
-                guestAr: "إعلاميون وشركاء نجاح",
-                guestEn: "Media & Industry Partners",
-                dateAr: "١٢ يونيو ٢٠٢٥ م",
-                venueAr: "برج المملكة — الرياض",
-                icon: Flame,
-              },
-              {
-                id: "private-1",
-                category: "private",
-                badgeAr: "تخرج وامتياز",
-                badgeEn: "Graduation Gala",
-                titleAr: "حفل تكريم خريجي الدراسات العليا",
-                titleEn: "Postgraduate Honors Ceremony",
-                descAr: "بطاقات تهنئة أنيقة، إحصاء مقاعد العائلات، وتخصيص أسماء الخريجين مع رمز دخول تشريفي.",
-                descEn: "Family seat allocations, personalized graduate honors, and commemorative credentials.",
-                quoteAr: "«بهمة تعانق السحاب نحتفي بمسيرة العلم وثمار الجد والاجتهاد»",
-                guestAr: "عائلات الخريجين والضيوف",
-                guestEn: "Graduates & Families",
-                dateAr: "٢٠ شوال ١٤٤٦ هـ",
-                venueAr: "قاعة الاحتفالات الكبرى — الرياض",
-                icon: Star,
-              },
-              {
-                id: "private-2",
-                category: "private",
-                badgeAr: "حفل سنوي",
-                badgeEn: "Excellence Banquet",
-                titleAr: "أمسية احتفاء بالتميز والضيافة",
-                titleEn: "Hospitality & Excellence Banquet",
-                descAr: "طابع ملكي داكن مع ختوم شمعية رقمية، وتخصيص الطاولات والمقاعد لكبار الشخصيات.",
-                descEn: "Digital wax seals, custom VIP seating arrangements, and personalized welcome notes.",
-                quoteAr: "«شكر وعرفان لشركاء المسيرة في أمسية تكريمية استثنائية»",
-                guestAr: "كبار الشخصيات والتنفيذيين",
-                guestEn: "VIP Honorees & Executives",
-                dateAr: "٢٥ ذو القعدة ١٤٤٦ هـ",
-                venueAr: "قصر الثقافة — الرياض",
-                icon: Award,
+                id: "corporate-1",
+                category: "corporate",
+                badgeAr: "شركات وأعمال",
+                badgeEn: "Corporate Gala",
+                titleAr: "ملتقى قادة الأعمال السنوي — شركة أفق",
+                titleEn: "Annual Leadership Gala — Ofuq",
+                descAr: "دعوات رسمية حصرية لكبار التنفيذيين مع توثيق عبر الواتساب وتقارير حضور مباشرة.",
+                descEn: "Executive board invitations with verified messaging and VIP arrival intelligence.",
+                heroCalligraphy: "شركة أفق — ملتقى الشركاء",
+                taglineAr: "نحتفي معاً بشركاء النجاح في مسيرة التميز والإنجاز المستمر",
+                dateAr: "١٨ أبريل ٢٠٢٥ م",
+                venueAr: "فندق الريتز كارلتون — الرياض",
+                sealLabel: "شركة أفق",
+                guestSpec: "دعوات رسمية مقيدة",
+                bgGradient: "from-[#202026] via-[#0C0A0A] to-[#2D2D37]",
+                borderAccent: "border-[#BC9368]/50",
+                monogram: "🏢",
+                accentColor: "#BC9368",
               },
             ]
               .filter((tpl) => activeTab === "all" || tpl.category === activeTab)
-              .map((tpl) => {
-                const IconComp = tpl.icon;
-                return (
+              .map((tpl) => (
+                <div
+                  key={tpl.id}
+                  onMouseMove={handleCardMouseMove}
+                  className="group rounded-2xl bg-[#252322] border border-[#5A5759]/40 hover:border-[#BC9368] overflow-hidden transition-all text-start flex flex-col justify-between shadow-xl luxury-spotlight-card"
+                >
+                  {/* Visual Invitation Poster Canvas */}
                   <div
-                    key={tpl.id}
-                    onMouseMove={handleCardMouseMove}
-                    className="group rounded-2xl bg-[#252322] border border-[#5A5759]/40 hover:border-[#BC9368] overflow-hidden transition-all text-start flex flex-col justify-between shadow-lg luxury-spotlight-card"
+                    className={`relative p-5 bg-gradient-to-b ${tpl.bgGradient} border-b border-[#5A5759]/30 flex flex-col justify-between min-h-[250px] sm:min-h-[270px] overflow-hidden transition-all`}
                   >
-                    <div className="p-4 sm:p-5">
-                      {/* Visual Invitation Preview Card */}
-                      <div className="relative rounded-xl bg-[#1B1B1B] border border-[#BC9368]/30 p-3.5 mb-4 overflow-hidden flex flex-col justify-between min-h-[145px] shadow-inner group-hover:border-[#BC9368]/70 transition-colors">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#252322] text-[#BC9368] border border-[#BC9368]/30">
-                            {locale === "ar" ? tpl.badgeAr : tpl.badgeEn}
-                          </span>
-                          <IconComp className="w-3.5 h-3.5 text-[#BC9368]" />
+                    {/* Background Dot Texture */}
+                    <div className="absolute inset-0 opacity-15 pointer-events-none bg-[radial-gradient(#BC9368_1px,transparent_1px)] [background-size:16px_16px]" />
+
+                    {/* Ornamental Inner Frame & Filigree Corners */}
+                    <div className={`absolute inset-2.5 rounded-xl border ${tpl.borderAccent} pointer-events-none transition-colors group-hover:border-[#BC9368]/80`} />
+                    <div className="absolute top-2 start-2 w-2.5 h-2.5 border-t-2 border-s-2 border-[#BC9368]/70 pointer-events-none" />
+                    <div className="absolute top-2 end-2 w-2.5 h-2.5 border-t-2 border-e-2 border-[#BC9368]/70 pointer-events-none" />
+                    <div className="absolute bottom-2 start-2 w-2.5 h-2.5 border-b-2 border-s-2 border-[#BC9368]/70 pointer-events-none" />
+                    <div className="absolute bottom-2 end-2 w-2.5 h-2.5 border-b-2 border-e-2 border-[#BC9368]/70 pointer-events-none" />
+
+                    {/* Top Header of the Invitation */}
+                    <div className="relative z-10 flex items-center justify-between">
+                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#0C0A0A]/85 text-[#BC9368] border border-[#BC9368]/30 tracking-wider">
+                        {locale === "ar" ? tpl.badgeAr : tpl.badgeEn}
+                      </span>
+                      <span className="text-base select-none">{tpl.monogram}</span>
+                    </div>
+
+                    {/* Center Calligraphic Invitation Title & Verse */}
+                    <div className="relative z-10 text-center my-2 sm:my-3 px-1">
+                      <div className="text-[9px] text-[#D4D0CD]/60 tracking-widest font-mono uppercase mb-1">
+                        SHARRIFNA // INVITATION SUITE
+                      </div>
+                      <h4 className="text-base sm:text-lg font-bold text-[#FFFFFF] font-arabic leading-tight mb-2 drop-shadow-md group-hover:text-[#D5B490] transition-colors">
+                        {tpl.heroCalligraphy}
+                      </h4>
+                      <div className="w-14 h-0.5 mx-auto bg-gradient-to-r from-transparent via-[#BC9368] to-transparent mb-2" />
+                      <p className="text-[11px] text-[#D5B490] font-arabic leading-relaxed italic line-clamp-2">
+                        «{tpl.taglineAr}»
+                      </p>
+                    </div>
+
+                    {/* Bottom Metadata & 3D Wax Seal Stamp */}
+                    <div className="relative z-10 pt-2 border-t border-[#BC9368]/20 flex items-center justify-between">
+                      <div className="text-start">
+                        <div className="text-[10px] text-[#FFFFFF] font-bold font-arabic truncate max-w-[130px] sm:max-w-[150px]">
+                          {tpl.venueAr}
                         </div>
-                        <div className="my-2 text-center">
-                          <p className="text-[11px] text-[#D5B490] font-arabic font-medium leading-relaxed italic line-clamp-2">
-                            {locale === "ar" ? tpl.quoteAr : tpl.descEn}
-                          </p>
-                        </div>
-                        <div className="flex items-center justify-between text-[9px] text-[#D4D0CD]/70 pt-2 border-t border-[#5A5759]/20 font-arabic">
-                          <span className="truncate max-w-[120px]">{locale === "ar" ? tpl.venueAr : "Riyadh, KSA"}</span>
-                          <span>{locale === "ar" ? tpl.dateAr : "2025"}</span>
+                        <div className="text-[9px] text-[#D4D0CD]/70 font-mono mt-0.5">
+                          {tpl.dateAr}
                         </div>
                       </div>
 
-                      <h3 className="text-base font-bold text-[#FFFFFF] mb-1.5 font-arabic group-hover:text-[#D5B490] transition-colors">
+                      {/* Realistic 3D Wax Seal Stamp */}
+                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#D5B490] via-[#BC9368] to-[#977351] p-[1.5px] shadow-[0_3px_10px_rgba(188,147,104,0.35)] flex items-center justify-center shrink-0">
+                        <div className="w-full h-full rounded-full bg-[#1B1B1B]/95 flex items-center justify-center text-[8px] font-bold text-[#D5B490] font-arabic">
+                          {tpl.sealLabel}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Card Content & Action Button */}
+                  <div className="p-4 flex flex-col justify-between flex-1 bg-[#252322]">
+                    <div>
+                      <h3 className="text-sm font-bold text-[#FFFFFF] font-arabic mb-1 group-hover:text-[#D5B490] transition-colors">
                         {locale === "ar" ? tpl.titleAr : tpl.titleEn}
                       </h3>
-                      <p className="text-[11px] text-[#D4D0CD] leading-relaxed line-clamp-2 mb-3">
+                      <p className="text-[11px] text-[#D4D0CD] leading-relaxed mb-3 line-clamp-2">
                         {locale === "ar" ? tpl.descAr : tpl.descEn}
                       </p>
                     </div>
 
-                    <div className="p-3.5 bg-[#1B1B1B]/70 border-t border-[#5A5759]/30 flex items-center justify-between">
-                      <span className="text-[10px] text-[#D4D0CD] font-medium truncate max-w-[120px]">
-                        {locale === "ar" ? tpl.guestAr : tpl.guestEn}
+                    <div className="pt-2.5 border-t border-[#5A5759]/20 flex items-center justify-between">
+                      <span className="text-[10px] text-[#BC9368] font-medium flex items-center gap-1 truncate max-w-[120px]">
+                        ✓ {tpl.guestSpec}
                       </span>
                       <Link href="/events/new">
-                        <Button size="sm" className="bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A] font-bold text-[11px] px-3 py-1.5 h-auto">
+                        <Button size="sm" className="bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A] font-bold text-[11px] px-3 py-1.5 h-auto rounded-lg">
                           {locale === "ar" ? "استخدم النموذج" : "Use Template"}
                         </Button>
                       </Link>
                     </div>
                   </div>
-                );
-              })}
+                </div>
+              ))}
           </div>
         </div>
       </section>

@@ -127,7 +127,7 @@ export default function PricingPage() {
         {/* Dynamic Plan Cards Grid */}
         <div className={`grid grid-cols-1 md:grid-cols-2 ${plans.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"} gap-6`}>
           {plans.map((plan) => {
-            const isFeatured = plan.code.includes("PRO") || plan.code.includes("BUSINESS");
+            const isFeatured = audienceType === "B2C" ? plan.code === "B2C_PRO" : plan.code === "B2B_BUSINESS";
             const maxGuests = plan.entitlements[ENTITLEMENT_KEYS.MAX_GUESTS_PER_EVENT]?.value;
             const aiCredits = plan.entitlements[ENTITLEMENT_KEYS.AI_CREDITS_INCLUDED]?.value;
             const hasWhatsapp = plan.entitlements[ENTITLEMENT_KEYS.WHATSAPP_MESSAGING]?.value;
