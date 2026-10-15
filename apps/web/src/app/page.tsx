@@ -19,6 +19,7 @@ import { HeroBackgroundLayers } from "@/components/home/HeroBackgroundLayers";
 import { HeroContent } from "@/components/home/HeroContent";
 import { FeatureStrip } from "@/components/home/FeatureStrip";
 import { InteractiveDemoModal } from "@/components/home/InteractiveDemoModal";
+import { TemplatePreviewModal, type TemplateItem } from "@/components/home/TemplatePreviewModal";
 import { Button, Card, CardHeader, CardTitle, CardDescription, Badge } from "@sharrifna/ui";
 import Image from "next/image";
 import {
@@ -60,6 +61,7 @@ export default function HomePage() {
   const [heroPreviewType, setHeroPreviewType] = useState<"wedding" | "summit">("wedding");
   const [pricingAudience, setPricingAudience] = useState<"B2C" | "B2B">("B2C");
   const [demoModalOpen, setDemoModalOpen] = useState(false);
+  const [previewTemplate, setPreviewTemplate] = useState<TemplateItem | null>(null);
   const displayPlans = DEFAULT_PLANS.filter((p) => p.audienceType === pricingAudience).slice(0, 3);
 
   // Rhythmic Scroll Reveals via lightweight IntersectionObserver
@@ -550,12 +552,16 @@ export default function HomePage() {
                   className="group rounded-2xl bg-[#252322] border border-[#5A5759]/40 hover:border-[#BC9368] overflow-hidden transition-all text-start flex flex-col justify-between shadow-xl luxury-spotlight-card"
                 >
                   {/* Real Visual Invitation Poster Canvas with Actual Artwork */}
-                  <div className="relative aspect-[3/4] w-full overflow-hidden rounded-t-2xl bg-[#0C0A0A]">
+                  <div
+                    onClick={() => setPreviewTemplate(tpl)}
+                    className="relative aspect-[3/4] w-full overflow-hidden rounded-t-2xl bg-[#0C0A0A] cursor-pointer"
+                  >
                     <Image
                       src={tpl.imageSrc}
                       alt={locale === "ar" ? tpl.titleAr : tpl.titleEn}
                       fill
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                      loading="lazy"
                       className="object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
                     />
 
@@ -608,11 +614,13 @@ export default function HomePage() {
                       <span className="text-[10px] text-[#BC9368] font-medium flex items-center gap-1 truncate max-w-[120px]">
                         ✓ {tpl.guestSpec}
                       </span>
-                      <Link href="/events/new">
-                        <Button size="sm" className="bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A] font-bold text-[11px] px-3.5 py-1.5 h-auto rounded-lg shadow-sm">
-                          {locale === "ar" ? "استخدم النموذج" : "Use Template"}
-                        </Button>
-                      </Link>
+                      <Button
+                        size="sm"
+                        onClick={() => setPreviewTemplate(tpl)}
+                        className="bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A] font-bold text-[11px] px-3.5 py-1.5 h-auto rounded-lg shadow-sm cursor-pointer"
+                      >
+                        {locale === "ar" ? "معاينة النموذج" : "Preview Design"}
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -1042,6 +1050,9 @@ export default function HomePage() {
 
       {/* Interactive Tour & Product Demo Modal */}
       <InteractiveDemoModal isOpen={demoModalOpen} onClose={() => setDemoModalOpen(false)} />
+
+      {/* Real Visual Template Preview Modal */}
+      <TemplatePreviewModal template={previewTemplate} onClose={() => setPreviewTemplate(null)} />
     </div>
   );
 }
