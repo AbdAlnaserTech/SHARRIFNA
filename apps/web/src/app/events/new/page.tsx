@@ -33,12 +33,27 @@ import {
   Award,
   Layers,
   Flame,
+  AlertTriangle,
+  CheckCircle2,
+  LogIn,
 } from "lucide-react";
+
+interface ValidationErrorItem {
+  field: string;
+  labelAr: string;
+  labelEn: string;
+  stepId: number;
+  stepTitleAr: string;
+  stepTitleEn: string;
+  messageAr: string;
+  messageEn: string;
+}
 
 function WizardContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const existingEventId = searchParams.get("id");
+  const categoryParam = searchParams.get("category");
 
   const { locale, direction } = useDirection();
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
@@ -47,13 +62,17 @@ function WizardContent() {
   const [currentStep, setCurrentStep] = useState(1);
   const [eventId, setEventId] = useState<string | null>(existingEventId);
   const [isSaving, setIsSaving] = useState(false);
+  const [isPublishing, setIsPublishing] = useState(false);
+  const [publishSuccess, setPublishSuccess] = useState(false);
+  const [authRequired, setAuthRequired] = useState(false);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saved" | "saving" | "error">("idle");
   const [publishError, setPublishError] = useState<string | null>(null);
+  const [validationIssues, setValidationIssues] = useState<ValidationErrorItem[]>([]);
 
   // Form State
   const [formData, setFormData] = useState({
     name: "زفاف أحمد وسارة",
-    eventType: "WEDDING",
+    eventType: categoryParam && ["WEDDING", "CONFERENCE", "EXHIBITION", "PRIVATE", "GRADUATION", "CORPORATE", "BIRTHDAY"].includes(categoryParam) ? categoryParam : "WEDDING",
     accessModel: "PRIVATE_INVITATION",
     shortDescription: "نتشرف بدعوتكم لحضور حفل الزفاف ومشاركتنا فرحتنا",
     description: "يسرنا دعوتكم لمشاركتنا فرحة العمر في قاعة الخزامى الفاخرة بالرياض",
@@ -85,14 +104,89 @@ function WizardContent() {
     { id: 3, titleAr: "بيانات المناسبة", titleEn: "Information", icon: Sparkles },
     { id: 4, titleAr: "جدول الأعمال", titleEn: "Schedule", icon: Calendar },
     { id: 5, titleAr: "الهوية والدعوة", titleEn: "Brand & Identity", icon: Palette },
-    { id: 6, titleAr: "إعدادات الدخول", titleEn: "Access Setup", icon: Users },
+    { id: 6, titleAr: "الضيوف / التسجيل / التذاكر", titleEn: "Guests & Registration", icon: Users },
     { id: 7, titleAr: "المراجعة والنشر", titleEn: "Review & Publish", icon: Send },
   ];
+
+  // Client-side Publish Pre-validation
+  const checkValidation = useCallback((data: typeof formData): ValidationErrorItem[] => {
+    const issues: ValidationErrorItem[] = [];
+    if (!data.name || data.name.trim().length === 0) {
+      issues.push({
+        field: "name",
+        labelAr: "اسم المناسبة",
+        labelEn: "Event Name",
+        stepId: 3,
+        stepTitleAr: "بيانات المناسبة",
+        stepTitleEn: "Event Details",
+        messageAr: "اسم المناسبة مطلوب للاعتماد والنشر",
+        messageEn: "Event Name is required to publish",
+      });
+    }
+    if (!data.eventType) {
+      issues.push({
+        field: "eventType",
+        labelAr: "نوع المناسبة",
+        labelEn: "Event Type",
+        stepId: 1,
+        stepTitleAr: "نوع المناسبة",
+        stepTitleEn: "Event Type",
+        messageAr: "يرجى تحديد نوع المناسبة",
+        messageEn: "Please select an event type",
+      });
+    }
+    if (!data.accessModel) {
+      issues.push({
+        field: "accessModel",
+        labelAr: "طريقة الدعوة والتسجيل",
+        labelEn: "Access Model",
+        stepId: 2,
+        stepTitleAr: "طريقة الدعوة والتسجيل",
+        stepTitleEn: "Access Model",
+        messageAr: "يرجى تحديد طريقة الدعوة والتسجيل",
+        messageEn: "Please select an access model",
+      });
+    }
+    if (!data.startDate) {
+      issues.push({
+        field: "startDate",
+        labelAr: "تاريخ بداية المناسبة",
+        labelEn: "Start Date",
+        stepId: 3,
+        stepTitleAr: "بيانات المناسبة",
+        stepTitleEn: "Event Details",
+        messageAr: "تاريخ بداية المناسبة مطلوب للاعتماد والنشر",
+        messageEn: "Start date is required to publish",
+      });
+    }
+    if (data.endDate && data.startDate && new Date(`${data.endDate}T${data.endTime || "00:00"}:00Z`) < new Date(`${data.startDate}T${data.startTime || "00:00"}:00Z`)) {
+      issues.push({
+        field: "endDate",
+        labelAr: "تاريخ النهاية",
+        labelEn: "End Date/Time",
+        stepId: 3,
+        stepTitleAr: "بيانات المناسبة",
+        stepTitleEn: "Event Details",
+        messageAr: "تاريخ ووقت النهاية لا يمكن أن يكون قبل البداية",
+        messageEn: "End date/time cannot be before start date/time",
+      });
+    }
+    return issues;
+  }, []);
 
   // Initialize or fetch draft
   useEffect(() => {
     async function initDraft() {
       try {
+        // 1. Check active session first
+        const meRes = await fetch("/api/v1/auth/me");
+        if (!meRes.ok) {
+          setAuthRequired(true);
+          setSaveStatus("idle");
+          return;
+        }
+
+        // 2. Load existing draft if ID in URL
         if (existingEventId) {
           const res = await fetch(`/api/v1/events/${existingEventId}`);
           if (res.ok) {
@@ -122,32 +216,84 @@ function WizardContent() {
           }
         }
 
-        // Auto-create initial draft if none specified
+        // 3. Auto-create initial draft if none specified
+        const initialEventType = categoryParam && ["WEDDING", "CONFERENCE", "EXHIBITION", "PRIVATE", "GRADUATION", "CORPORATE", "BIRTHDAY"].includes(categoryParam)
+          ? categoryParam
+          : "WEDDING";
+
+        const startDateTime = new Date(`${formData.startDate}T${formData.startTime || "00:00"}:00Z`);
+
         const createRes = await fetch("/api/v1/events", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            name: "مناسبة جديدة",
-            eventType: "WEDDING",
-            accessModel: "PRIVATE_INVITATION",
+            name: formData.name,
+            eventType: initialEventType,
+            accessModel: formData.accessModel,
+            startDateTime,
           }),
         });
 
         if (createRes.ok) {
           const createJson = await createRes.json();
-          setEventId(createJson.data.id);
+          const newId = createJson.data.id;
+          setEventId(newId);
+          // Persist draft ID into URL so refresh (F5) retains state
+          if (typeof window !== "undefined") {
+            const url = new URL(window.location.href);
+            url.searchParams.set("id", newId);
+            window.history.replaceState(null, "", url.toString());
+          }
+        } else if (createRes.status === 401) {
+          setAuthRequired(true);
+          setSaveStatus("idle");
         }
       } catch (err) {
         console.error("Draft init error", err);
       }
     }
     initDraft();
-  }, [existingEventId]);
+  }, [existingEventId, categoryParam]);
 
   // Persist draft to backend
   const saveDraft = useCallback(
     async (showStatus = true) => {
-      if (!eventId) return;
+      if (authRequired) {
+        setSaveStatus("idle");
+        return;
+      }
+
+      if (!eventId) {
+        // Attempt draft creation if session is active
+        try {
+          const createRes = await fetch("/api/v1/events", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name: formData.name,
+              eventType: formData.eventType,
+              accessModel: formData.accessModel,
+            }),
+          });
+          if (createRes.ok) {
+            const cjson = await createRes.json();
+            setEventId(cjson.data.id);
+            if (typeof window !== "undefined") {
+              const url = new URL(window.location.href);
+              url.searchParams.set("id", cjson.data.id);
+              window.history.replaceState(null, "", url.toString());
+            }
+          } else if (createRes.status === 401) {
+            setAuthRequired(true);
+            setSaveStatus("idle");
+            return;
+          }
+        } catch {
+          setSaveStatus("error");
+          return;
+        }
+      }
+
       if (showStatus) setIsSaving(true);
       setSaveStatus("saving");
 
@@ -159,7 +305,13 @@ function WizardContent() {
           ? new Date(`${formData.endDate}T${formData.endTime || "00:00"}:00Z`)
           : undefined;
 
-        const res = await fetch(`/api/v1/events/${eventId}`, {
+        const targetId = eventId;
+        if (!targetId) {
+          setSaveStatus("error");
+          return;
+        }
+
+        const res = await fetch(`/api/v1/events/${targetId}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -189,8 +341,11 @@ function WizardContent() {
 
         if (res.ok) {
           const json = await res.json();
-          setFormData((prev) => ({ ...prev, version: json.data.version }));
+          setFormData((prev) => ({ ...prev, version: json.data?.version || prev.version + 1 }));
           setSaveStatus("saved");
+        } else if (res.status === 401) {
+          setAuthRequired(true);
+          setSaveStatus("idle");
         } else {
           setSaveStatus("error");
         }
@@ -200,7 +355,7 @@ function WizardContent() {
         if (showStatus) setIsSaving(false);
       }
     },
-    [eventId, formData]
+    [eventId, formData, authRequired]
   );
 
   // Auto-save debounced when data changes
@@ -217,8 +372,29 @@ function WizardContent() {
 
   // Publish event handler
   const handlePublish = async () => {
-    if (!eventId) return;
-    setIsSaving(true);
+    if (authRequired || !eventId) {
+      setPublishError(
+        locale === "ar"
+          ? "يجب تسجيل الدخول لإنشاء ونشر المناسبة في قاعدة البيانات."
+          : "Sign in required to save and publish event."
+      );
+      return;
+    }
+
+    // Pre-publish validation gate
+    const issues = checkValidation(formData);
+    if (issues.length > 0) {
+      setValidationIssues(issues);
+      setPublishError(
+        locale === "ar"
+          ? "توجد بيانات إلزامية مفقودة قبل النشر. يرجى مراجعة الحقول المحددة أدناه."
+          : "Mandatory fields required before publishing. Please review the items below."
+      );
+      return;
+    }
+
+    setValidationIssues([]);
+    setIsPublishing(true);
     setPublishError(null);
 
     // Save latest state first
@@ -228,17 +404,36 @@ function WizardContent() {
       const res = await fetch(`/api/v1/events/${eventId}/publish`, {
         method: "POST",
       });
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
 
       if (!res.ok) {
-        throw new Error(json.error?.message || "فشل نشر المناسبة");
+        const errorMsg = json.error?.message || `فشل نشر المناسبة (رمز الخطأ ${res.status})`;
+        // Map backend validation error to step if applicable
+        if (errorMsg.includes("Start Date/Time")) {
+          setValidationIssues([
+            {
+              field: "startDate",
+              labelAr: "تاريخ بداية المناسبة",
+              labelEn: "Start Date",
+              stepId: 3,
+              stepTitleAr: "بيانات المناسبة",
+              stepTitleEn: "Event Details",
+              messageAr: "تاريخ بداية المناسبة مطلوب للاعتماد والنشر",
+              messageEn: "Start date is required to publish",
+            },
+          ]);
+        }
+        throw new Error(errorMsg);
       }
 
-      router.push(`/events/${eventId}`);
+      setPublishSuccess(true);
+      setTimeout(() => {
+        router.push(`/events/${eventId}`);
+      }, 1200);
     } catch (err: any) {
-      setPublishError(err.message);
+      setPublishError(err.message || "حدث خطأ غير متوقع أثناء نشر المناسبة");
     } finally {
-      setIsSaving(false);
+      setIsPublishing(false);
     }
   };
 
@@ -325,10 +520,49 @@ function WizardContent() {
           })}
         </div>
 
+        {/* Auth required banner if visitor is not logged in */}
+        {authRequired && (
+          <div className="p-4 rounded-xl bg-amber-950/40 border border-[#BC9368] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-[#D5B490]">
+              <LogIn className="w-5 h-5 text-[#BC9368] shrink-0" />
+              <span>
+                {locale === "ar"
+                  ? "تنبيه: يتطلب إنشاء المناسبات وحفظها في قاعدة البيانات تسجيل الدخول. يمكنك تسجيل الدخول الآن أو إنشاء حساب لحفظ مسودتك ونشرها."
+                  : "Notice: Creating and persisting events requires an authenticated session. Please log in or create an account."}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <Link href={`/login?redirect=/events/new${eventId ? `?id=${eventId}` : ""}`}>
+                <Button size="sm" className="bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A] font-bold text-xs h-8">
+                  {locale === "ar" ? "تسجيل الدخول" : "Sign In"}
+                </Button>
+              </Link>
+              <Link href={`/signup?redirect=/events/new`}>
+                <Button size="sm" variant="outline" className="border-[#5A5759] text-xs h-8">
+                  {locale === "ar" ? "حساب جديد" : "Sign Up"}
+                </Button>
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {/* Publish success indicator */}
+        {publishSuccess && (
+          <div className="p-4 rounded-xl bg-emerald-950/40 border border-emerald-500/60 text-xs text-emerald-200 flex items-center gap-2.5">
+            <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+            <span className="font-medium text-sm">
+              {locale === "ar"
+                ? "تم نشر المناسبة بنجاح! جاري الانتقال إلى مساحة عمل المناسبة..."
+                : "Event published successfully! Redirecting to workspace..."}
+            </span>
+          </div>
+        )}
+
         {/* Publish error indicator */}
         {publishError && (
-          <div className="p-3.5 rounded-xl bg-red-950/30 border border-red-500/50 text-xs text-red-300">
-            {publishError}
+          <div className="p-3.5 rounded-xl bg-red-950/30 border border-red-500/50 text-xs text-red-300 flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
+            <span>{publishError}</span>
           </div>
         )}
 
@@ -701,6 +935,34 @@ function WizardContent() {
                   </div>
                 </div>
 
+                {/* Validation checklist if any required fields are missing */}
+                {validationIssues.length > 0 && (
+                  <div className="p-4 rounded-xl bg-amber-950/30 border border-amber-500/50 space-y-3">
+                    <div className="flex items-center gap-2 text-amber-300 font-bold text-xs">
+                      <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+                      <span>{locale === "ar" ? "بيانات إلزامية مطلوبة قبل النشر:" : "Required fields before publishing:"}</span>
+                    </div>
+                    <div className="space-y-2">
+                      {validationIssues.map((issue, idx) => (
+                        <div key={idx} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs bg-[#1B1B1B]/90 p-3 rounded-lg border border-amber-500/20">
+                          <div className="text-start">
+                            <div className="text-[#FFFFFF] font-bold">{locale === "ar" ? issue.labelAr : issue.labelEn}</div>
+                            <div className="text-[11px] text-amber-200/90">{locale === "ar" ? issue.messageAr : issue.messageEn}</div>
+                          </div>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="text-[11px] h-7 px-3 border-amber-500/40 text-amber-300 hover:bg-amber-500/10 cursor-pointer self-start sm:self-auto shrink-0"
+                            onClick={() => setCurrentStep(issue.stepId)}
+                          >
+                            {locale === "ar" ? `الذهاب إلى الخطوة ${issue.stepId} (${issue.stepTitleAr})` : `Go to Step ${issue.stepId}`}
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <div className="p-4 rounded-xl bg-[#252322] border border-[#5A5759]/30 text-xs text-[#D4D0CD]">
                   {locale === "ar"
                     ? "عند النقر على 'اعتماد ونشر المناسبة'، سيتم تفعيل الروابط الرسمية وتوثيق العملية في سجل التدقيق (AuditLog)."
@@ -714,7 +976,7 @@ function WizardContent() {
             <Button
               variant="secondary"
               size="sm"
-              disabled={currentStep === 1}
+              disabled={currentStep === 1 || isPublishing}
               onClick={() => {
                 saveDraft(false);
                 setCurrentStep((prev) => Math.max(1, prev - 1));
@@ -725,7 +987,13 @@ function WizardContent() {
             </Button>
 
             <div className="flex items-center gap-3">
-              <Button variant="ghost" size="sm" onClick={() => saveDraft(true)} isLoading={isSaving}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => saveDraft(true)}
+                isLoading={isSaving}
+                disabled={isPublishing}
+              >
                 {locale === "ar" ? "حفظ المسودة الآن" : "Save Draft"}
               </Button>
 
@@ -741,8 +1009,20 @@ function WizardContent() {
                   <ArrowIcon className="w-4 h-4 ms-1.5" />
                 </Button>
               ) : (
-                <Button size="sm" onClick={handlePublish} isLoading={isSaving}>
-                  {locale === "ar" ? "اعتماد ونشر المناسبة" : "Publish Event"}
+                <Button
+                  size="sm"
+                  onClick={handlePublish}
+                  isLoading={isPublishing}
+                  disabled={isPublishing || isSaving}
+                  className="bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A] font-bold cursor-pointer"
+                >
+                  {isPublishing
+                    ? locale === "ar"
+                      ? "جاري النشر..."
+                      : "Publishing..."
+                    : locale === "ar"
+                    ? "اعتماد ونشر المناسبة"
+                    : "Publish Event"}
                 </Button>
               )}
             </div>
