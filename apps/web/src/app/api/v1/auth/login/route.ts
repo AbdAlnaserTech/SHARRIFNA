@@ -36,7 +36,7 @@ export async function POST(request: Request) {
     const organizationId = membership?.organizationId || "org_default";
     const role = membership?.role || "OWNER";
 
-    const token = createSessionToken(user.id, organizationId, role);
+    const token = createSessionToken(user.id, organizationId, role, (user as any).platformRole);
 
     const response = NextResponse.json(
       createSuccessResponse({

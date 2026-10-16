@@ -301,26 +301,84 @@ export async function getOrganizationById(id: string) {
 // ==========================================
 // Session Repository
 // ==========================================
-export function createSessionToken(userId: string, organizationId: string, role: string) {
-  const token = `sess_${crypto.randomBytes(32).toString("hex")}`;
+export function createSessionToken(userId: string, organizationId: string, role: string, platformRole?: string | null) {
+  const secret = process.env.AUTH_SECRET || "sharrifna_default_session_secret_key_32bytes_long";
+  const now = Date.now();
+  const expiresAtMs = now + 7 * 24 * 60 * 60 * 1000;
+  const payloadObj = {
+    userId,
+    organizationId,
+    role,
+    platformRole: platformRole || undefined,
+    expiresAt: expiresAtMs,
+    nonce: crypto.randomBytes(8).toString("hex"),
+  };
+  const payloadStr = JSON.stringify(payloadObj);
+  const base64Payload = Buffer.from(payloadStr, "utf8").toString("base64url");
+  const signature = crypto.createHmac("sha256", secret).update(base64Payload).digest("hex");
+  const token = `sess_${base64Payload}.${signature}`;
+
   const session = {
     token,
     userId,
     organizationId,
     role,
-    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
+    platformRole: platformRole || undefined,
+    expiresAt: new Date(expiresAtMs),
   };
   memoryStore.sessions.set(token, session);
   return token;
 }
 
 export function getSession(token: string) {
-  const session = memoryStore.sessions.get(token);
-  if (!session || new Date() > session.expiresAt) {
-    if (session) memoryStore.sessions.delete(token);
-    return null;
+  if (!token) return null;
+  // 1. Memory cache check
+  const cached = memoryStore.sessions.get(token);
+  if (cached) {
+    if (new Date() > cached.expiresAt) {
+      memoryStore.sessions.delete(token);
+      return null;
+    }
+    return cached;
   }
-  return session;
+
+  // 2. Stateless HMAC validation for distributed serverless environments
+  if (token.startsWith("sess_") && token.includes(".")) {
+    try {
+      const secret = process.env.AUTH_SECRET || "sharrifna_default_session_secret_key_32bytes_long";
+      const stripped = token.slice(5);
+      const [base64Payload, signature] = stripped.split(".");
+      if (!base64Payload || !signature) return null;
+
+      const expectedSig = crypto.createHmac("sha256", secret).update(base64Payload).digest("hex");
+      if (signature.length !== expectedSig.length) return null;
+      const isValid = crypto.timingSafeEqual(Buffer.from(signature, "hex"), Buffer.from(expectedSig, "hex"));
+      if (!isValid) return null;
+
+      const payloadStr = Buffer.from(base64Payload, "base64url").toString("utf8");
+      const parsed = JSON.parse(payloadStr);
+
+      if (parsed.expiresAt && Date.now() > parsed.expiresAt) {
+        return null;
+      }
+
+      const session = {
+        token,
+        userId: parsed.userId,
+        organizationId: parsed.organizationId,
+        role: parsed.role,
+        platformRole: parsed.platformRole || undefined,
+        expiresAt: new Date(parsed.expiresAt),
+      };
+
+      memoryStore.sessions.set(token, session);
+      return session;
+    } catch {
+      return null;
+    }
+  }
+
+  return null;
 }
 
 export function deleteSession(token: string) {

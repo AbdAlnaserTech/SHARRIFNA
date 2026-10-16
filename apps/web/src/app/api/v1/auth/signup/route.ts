@@ -45,7 +45,7 @@ export async function POST(request: Request) {
     });
 
     // Create session
-    const token = createSessionToken(user.id, org.id, "OWNER");
+    const token = createSessionToken(user.id, org.id, "OWNER", (user as any).platformRole);
 
     const response = NextResponse.json(
       createSuccessResponse({
