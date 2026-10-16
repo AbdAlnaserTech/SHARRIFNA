@@ -127,7 +127,9 @@ export async function checkDatabaseConnection(): Promise<boolean> {
     const isPooler = rawUrl.includes("pooler.supabase.com");
     const len = rawUrl.length;
     let hint = "";
-    if (isHttps) {
+    if (protocol === "rediss" || protocol === "redis") {
+      hint = " (CRITICAL MISCONFIGURATION: DATABASE_URL is set to an Upstash Redis URI ['rediss://'] instead of Supabase PostgreSQL ['postgresql://']. Please update DATABASE_URL in Vercel Environment Variables with the Supabase connection string)";
+    } else if (isHttps) {
       hint = " (DATABASE_URL is a Supabase HTTPS API URL instead of a postgresql:// connection URI)";
     } else if (protocol === "no-protocol") {
       hint = " (DATABASE_URL lacks a protocol prefix)";

@@ -44,10 +44,35 @@ export function cleanDatabaseUrl(raw?: string): string | undefined {
   return cleaned;
 }
 
-const rawDbUrl = process.env.DATABASE_URL || process.env.POSTGRES_PRISMA_URL || process.env.POSTGRES_URL;
-const cleanedDbUrl = cleanDatabaseUrl(rawDbUrl);
-if (cleanedDbUrl) {
-  process.env.DATABASE_URL = cleanedDbUrl;
+export let isDatabaseUrlConfiguredWithRedisProtocol = false;
+
+export function findPostgresUrl(): string | undefined {
+  const candidates = [
+    { key: "DATABASE_URL", val: process.env.DATABASE_URL },
+    { key: "DIRECT_URL", val: process.env.DIRECT_URL },
+    { key: "POSTGRES_PRISMA_URL", val: process.env.POSTGRES_PRISMA_URL },
+    { key: "POSTGRES_URL", val: process.env.POSTGRES_URL },
+    { key: "POSTGRES_URL_NON_POOLING", val: process.env.POSTGRES_URL_NON_POOLING },
+    { key: "SUPABASE_DATABASE_URL", val: process.env.SUPABASE_DATABASE_URL },
+  ];
+
+  if (process.env.DATABASE_URL && process.env.DATABASE_URL.trim().startsWith("rediss://")) {
+    isDatabaseUrlConfiguredWithRedisProtocol = true;
+  }
+
+  for (const item of candidates) {
+    if (!item.val) continue;
+    const cleaned = cleanDatabaseUrl(item.val);
+    if (cleaned && (cleaned.startsWith("postgresql://") || cleaned.startsWith("postgres://"))) {
+      return cleaned;
+    }
+  }
+  return undefined;
+}
+
+const validPgUrl = findPostgresUrl();
+if (validPgUrl) {
+  process.env.DATABASE_URL = validPgUrl;
 }
 
 if (process.env.DIRECT_URL) {
@@ -57,10 +82,10 @@ if (process.env.DIRECT_URL) {
 export const prisma =
   globalThis.prismaGlobal ??
   new PrismaClient({
-    datasources: cleanedDbUrl
+    datasources: validPgUrl
       ? {
           db: {
-            url: cleanedDbUrl,
+            url: validPgUrl,
           },
         }
       : undefined,
