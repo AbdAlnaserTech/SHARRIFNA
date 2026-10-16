@@ -117,10 +117,24 @@ export async function checkDatabaseConnection(): Promise<boolean> {
   try {
     await prisma.$queryRaw`SELECT 1`;
     isDbConnected = true;
+    lastDbError = null;
     return true;
   } catch (err: any) {
     const cleanMsg = (err?.message || "").replace(/[\r\n]+/g, " ").trim();
-    lastDbError = `${err?.code || err?.name || "DB_ERROR"}: ${cleanMsg.slice(0, 180)}`;
+    const rawUrl = process.env.DATABASE_URL || "";
+    const protocol = (rawUrl.match(/^([a-zA-Z0-9_-]+):/)?.[1] || "no-protocol").toLowerCase();
+    const isHttps = protocol === "https";
+    const isPooler = rawUrl.includes("pooler.supabase.com");
+    const len = rawUrl.length;
+    let hint = "";
+    if (isHttps) {
+      hint = " (DATABASE_URL is a Supabase HTTPS API URL instead of a postgresql:// connection URI)";
+    } else if (protocol === "no-protocol") {
+      hint = " (DATABASE_URL lacks a protocol prefix)";
+    } else if (!isPooler && rawUrl.includes("supabase.co")) {
+      hint = " (Direct Supabase connection detected: serverless requires pooler.supabase.com:6543)";
+    }
+    lastDbError = `${err?.code || err?.name || "DB_ERROR"}: ${cleanMsg.slice(0, 160)}${hint} [diag: proto=${protocol}, len=${len}, pooler=${isPooler}]`;
     isDbConnected = false;
     return false;
   }
