@@ -2638,7 +2638,52 @@ export async function getTicketByReference(publicReference: string) {
         event: { include: { brand: true } },
       },
     });
-    if (!res) return null;
+    if (!res) {
+      const reg = await prisma.registration.findUnique({
+        where: { publicReference },
+        include: {
+          event: { include: { brand: true } },
+          admissionCredential: true,
+        },
+      });
+      if (reg) {
+        let cred = reg.admissionCredential;
+        if (!cred) {
+          cred = await getOrCreateRegistrationCredential(reg.id);
+        }
+        return {
+          id: reg.id,
+          eventId: reg.eventId,
+          publicReference: reg.publicReference,
+          ticketReference: reg.publicReference,
+          holderName: reg.name,
+          status: reg.status === "ACTIVE" ? "ISSUED" : reg.status,
+          issuedAt: reg.registeredAt,
+          ticketType: {
+            name: "تسجيل عام مجاني (General Admission)",
+            description: "تصريح حضور وتذكرة دخول مجانية معتمدة",
+            currency: "SAR",
+            priceMinor: 0,
+          },
+          order: {
+            publicReference: reg.publicReference,
+            customerName: reg.name,
+            buyerName: reg.name,
+            customerEmail: reg.email,
+            paidAt: reg.registeredAt,
+          },
+          event: reg.event,
+          qrPayload: JSON.stringify({
+            ref: reg.publicReference,
+            name: reg.name,
+            eventId: reg.eventId,
+            type: "FREE_PASS",
+            displayCode: cred?.displayCode,
+          }),
+        };
+      }
+      return null;
+    }
     return {
       ...res,
       ticketReference: res.publicReference,
@@ -2677,6 +2722,45 @@ export async function getTicketByReference(publicReference: string) {
       };
     }
   }
+
+  for (const reg of memoryStore.registrations.values()) {
+    if (reg.publicReference === publicReference) {
+      const event = memoryStore.events.get(reg.eventId);
+      const brand = Array.from(memoryStore.eventBrands.values()).find((b) => b.eventId === reg.eventId) || null;
+      const cred = Array.from(memoryStore.admissionCredentials.values()).find((c) => c.registrationId === reg.id);
+      return {
+        id: reg.id,
+        eventId: reg.eventId,
+        publicReference: reg.publicReference,
+        ticketReference: reg.publicReference,
+        holderName: reg.name,
+        status: reg.status === "ACTIVE" ? "ISSUED" : reg.status,
+        issuedAt: reg.registeredAt,
+        ticketType: {
+          name: "تسجيل عام مجاني (General Admission)",
+          description: "تصريح حضور وتذكرة دخول مجانية معتمدة",
+          currency: "SAR",
+          priceMinor: 0,
+        },
+        order: {
+          publicReference: reg.publicReference,
+          customerName: reg.name,
+          buyerName: reg.name,
+          customerEmail: reg.email,
+          paidAt: reg.registeredAt,
+        },
+        event: event ? { ...event, brand } : null,
+        qrPayload: JSON.stringify({
+          ref: reg.publicReference,
+          name: reg.name,
+          eventId: reg.eventId,
+          type: "FREE_PASS",
+          displayCode: cred?.displayCode,
+        }),
+      };
+    }
+  }
+
   return null;
 }
 
