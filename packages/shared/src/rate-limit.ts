@@ -124,7 +124,7 @@ export class RedisRateLimitStore implements RateLimitStore {
         });
 
         if (!pipelineRes.ok) {
-          return this.fallbackMemoryStore.increment(rawKey, windowMs);
+          throw new Error(`UPSTASH_REDIS_ERROR: HTTP ${pipelineRes.status}`);
         }
 
         const data = await pipelineRes.json();
@@ -139,13 +139,13 @@ export class RedisRateLimitStore implements RateLimitStore {
         }
 
         return { count, ttlMs: ttlMs > 0 ? ttlMs : windowMs };
-      } catch {
-        return this.fallbackMemoryStore.increment(rawKey, windowMs);
+      } catch (err: any) {
+        throw new Error(`REDIS_RATE_LIMITER_UNAVAILABLE: Upstash request failed: ${err.message}`);
       }
     }
 
     if (!this.redisClient) {
-      return this.fallbackMemoryStore.increment(rawKey, windowMs);
+      throw new Error("REDIS_RATE_LIMITER_UNAVAILABLE: Redis client or UPSTASH_REDIS_REST_URL not configured for distributed store.");
     }
 
     // Standard Redis atomic MULTI / INCR + PEXPIRE pipeline pattern
@@ -172,16 +172,10 @@ export class RedisRateLimitStore implements RateLimitStore {
 }
 
 export function createDefaultRateLimitStore(): RateLimitStore {
-  const isRedisRequested = process.env.RATE_LIMIT_STORE === "REDIS";
   const hasUpstashConfig = Boolean(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
-  const isProductionOrStaging = process.env.NODE_ENV === "production" || process.env.APP_ENV === "staging";
 
-  if (isRedisRequested || hasUpstashConfig) {
+  if (hasUpstashConfig) {
     return new RedisRateLimitStore();
-  }
-
-  if (isProductionOrStaging && isRedisRequested) {
-    throw new Error("RATE_LIMIT_STORE=REDIS requested in production/staging but UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN are not configured.");
   }
 
   return new MemoryRateLimitStore();
