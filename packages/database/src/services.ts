@@ -119,7 +119,8 @@ export async function checkDatabaseConnection(): Promise<boolean> {
     isDbConnected = true;
     return true;
   } catch (err: any) {
-    lastDbError = `${err?.code || err?.name || "DB_ERROR"}: ${err?.message?.split("\n")[0]?.slice(0, 60)}`;
+    const cleanMsg = (err?.message || "").replace(/[\r\n]+/g, " ").trim();
+    lastDbError = `${err?.code || err?.name || "DB_ERROR"}: ${cleanMsg.slice(0, 180)}`;
     isDbConnected = false;
     return false;
   }
