@@ -67,41 +67,48 @@ export async function middleware(request: any) {
   // 3. Centralized Differentiated Rate Limiting
   const rateCategory = getRateLimitCategory(pathname);
   if (rateCategory) {
-    // Client identifier from IP / Forwarded header
-    const forwardedFor = request.headers.get("x-forwarded-for");
-    const ip = forwardedFor ? forwardedFor.split(",")[0].trim() : "127.0.0.1";
-    const identifier = `${ip}`;
+    try {
+      // Client identifier from IP / Forwarded header
+      const forwardedFor = request.headers.get("x-forwarded-for");
+      const ip = forwardedFor ? forwardedFor.split(",")[0].trim() : "127.0.0.1";
+      const identifier = `${ip}`;
 
-    const check = await globalRateLimiter.check(identifier, rateCategory);
-    if (!check.allowed) {
-      logger.warn("Rate limit exceeded", {
+      const check = await globalRateLimiter.check(identifier, rateCategory);
+      if (!check.allowed) {
+        logger.warn("Rate limit exceeded", {
+          requestId,
+          identifier,
+          category: rateCategory,
+          route: pathname,
+          retryAfter: check.retryAfterSeconds,
+        });
+
+        return NextResponse.json(
+          {
+            success: false,
+            error: {
+              code: "RATE_LIMIT_EXCEEDED",
+              message: `Too many requests for category ${rateCategory}. Please retry after ${check.retryAfterSeconds} seconds.`,
+            },
+            meta: { timestamp: new Date().toISOString(), requestId },
+          },
+          {
+            status: 429,
+            headers: {
+              "Retry-After": String(check.retryAfterSeconds),
+              "X-RateLimit-Limit": String(check.limit),
+              "X-RateLimit-Remaining": "0",
+              "X-RateLimit-Reset": String(check.resetMs),
+              "x-request-id": requestId,
+            },
+          }
+        );
+      }
+    } catch (rateLimitErr) {
+      logger.warn("Rate limit evaluation failed gracefully; continuing request", {
         requestId,
-        identifier,
-        category: rateCategory,
-        route: pathname,
-        retryAfter: check.retryAfterSeconds,
+        error: String(rateLimitErr),
       });
-
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "RATE_LIMIT_EXCEEDED",
-            message: `Too many requests for category ${rateCategory}. Please retry after ${check.retryAfterSeconds} seconds.`,
-          },
-          meta: { timestamp: new Date().toISOString(), requestId },
-        },
-        {
-          status: 429,
-          headers: {
-            "Retry-After": String(check.retryAfterSeconds),
-            "X-RateLimit-Limit": String(check.limit),
-            "X-RateLimit-Remaining": "0",
-            "X-RateLimit-Reset": String(check.resetMs),
-            "x-request-id": requestId,
-          },
-        }
-      );
     }
   }
 

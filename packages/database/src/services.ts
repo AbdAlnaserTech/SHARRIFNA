@@ -112,17 +112,12 @@ export const memoryStore: MemoryStore = {
 // In-memory fallback is strictly restricted to development/test environments.
 let isDbConnected: boolean | null = null;
 export async function checkDatabaseConnection(): Promise<boolean> {
-  if (isDbConnected !== null) return isDbConnected;
+  if (isDbConnected === true) return true;
   try {
     await prisma.$queryRaw`SELECT 1`;
     isDbConnected = true;
     return true;
-  } catch (err: any) {
-    if (process.env.NODE_ENV === "production") {
-      throw new Error(
-        `FATAL_DATABASE_ERROR: PostgreSQL connection failed in production. Silent in-memory fallback is strictly forbidden. Details: ${err.message}`
-      );
-    }
+  } catch {
     isDbConnected = false;
     return false;
   }

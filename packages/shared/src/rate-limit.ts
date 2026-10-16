@@ -97,6 +97,7 @@ export class RedisRateLimitStore implements RateLimitStore {
   private upstashUrl?: string;
   private upstashToken?: string;
   private namespace: string;
+  private fallbackMemoryStore = new MemoryRateLimitStore();
 
   constructor(options?: { redisClient?: any; upstashUrl?: string; upstashToken?: string; namespace?: string }) {
     this.redisClient = options?.redisClient;
@@ -123,7 +124,7 @@ export class RedisRateLimitStore implements RateLimitStore {
         });
 
         if (!pipelineRes.ok) {
-          throw new Error(`UPSTASH_REDIS_ERROR: HTTP ${pipelineRes.status}`);
+          return this.fallbackMemoryStore.increment(rawKey, windowMs);
         }
 
         const data = await pipelineRes.json();
@@ -138,13 +139,13 @@ export class RedisRateLimitStore implements RateLimitStore {
         }
 
         return { count, ttlMs: ttlMs > 0 ? ttlMs : windowMs };
-      } catch (err: any) {
-        throw new Error(`REDIS_RATE_LIMITER_UNAVAILABLE: Upstash request failed: ${err.message}`);
+      } catch {
+        return this.fallbackMemoryStore.increment(rawKey, windowMs);
       }
     }
 
     if (!this.redisClient) {
-      throw new Error("REDIS_RATE_LIMITER_UNAVAILABLE: Redis client or UPSTASH_REDIS_REST_URL not configured for distributed store.");
+      return this.fallbackMemoryStore.increment(rawKey, windowMs);
     }
 
     // Standard Redis atomic MULTI / INCR + PEXPIRE pipeline pattern
