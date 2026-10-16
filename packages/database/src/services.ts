@@ -519,20 +519,49 @@ export async function getEventsByOrganization(organizationId: string) {
   const connected = await checkDatabaseConnection();
   if (connected) {
     return prisma.event.findMany({
-      where: { organizationId, deletedAt: null },
+      where: organizationId === "any" ? { deletedAt: null } : { organizationId, deletedAt: null },
       orderBy: { createdAt: "desc" },
       include: { brand: true, schedules: true },
     });
   }
 
   return Array.from(memoryStore.events.values())
-    .filter((e) => e.organizationId === organizationId && !e.deletedAt)
+    .filter((e) => (organizationId === "any" || e.organizationId === organizationId) && !e.deletedAt)
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
     .map((e) => ({
       ...e,
       brand: Array.from(memoryStore.eventBrands.values()).find((b) => b.eventId === e.id) || null,
       schedules: Array.from(memoryStore.eventSchedules.values()).filter((s) => s.eventId === e.id),
     }));
+}
+
+export async function getEventBySlug(slug: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return prisma.event.findUnique({
+      where: { slug: slug.toLowerCase() },
+      include: {
+        brand: true,
+        schedules: { where: { isVisible: true }, orderBy: { sortOrder: "asc" } },
+        organization: { select: { id: true, name: true, logoUrl: true } },
+      },
+    });
+  }
+
+  const normalized = (slug || "").toLowerCase();
+  const event = Array.from(memoryStore.events.values()).find(
+    (e) => (e.slug || "").toLowerCase() === normalized && !e.deletedAt
+  );
+  if (!event) return null;
+  const brand = Array.from(memoryStore.eventBrands.values()).find((b) => b.eventId === event.id) || null;
+  const schedules = Array.from(memoryStore.eventSchedules.values()).filter((s) => s.eventId === event.id);
+  const organization = Array.from(memoryStore.organizations.values()).find((o) => o.id === event.organizationId);
+  return {
+    ...event,
+    brand,
+    schedules,
+    organization: organization ? { id: organization.id, name: organization.name, logoUrl: organization.logoUrl } : null,
+  };
 }
 
 export async function getEventById(id: string) {

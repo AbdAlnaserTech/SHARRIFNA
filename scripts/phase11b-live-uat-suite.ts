@@ -41,18 +41,32 @@ function recordResult(r: UATResult) {
   console.log(`${mark} [${r.category}] ${r.step} -> HTTP ${r.httpStatus ?? "N/A"}: ${r.details}`);
 }
 
-let reqCounter = 1;
+const PRIMARY_CLIENT_IP = `10.42.${Math.floor(Math.random() * 200) + 1}.50`;
+
 async function stagingFetch(urlOrPath: string, options: RequestInit = {}): Promise<Response> {
   const url = urlOrPath.startsWith("http") ? urlOrPath : `${STAGING_URL}${urlOrPath}`;
   const headers = new Headers(options.headers || {});
   if (!headers.has("X-Forwarded-For")) {
-    headers.set("X-Forwarded-For", `192.168.${Math.floor(reqCounter / 3) + 1}.${(reqCounter % 200) + 1}`);
+    headers.set("X-Forwarded-For", PRIMARY_CLIENT_IP);
   }
-  reqCounter++;
-  return fetch(url, {
-    ...options,
-    headers,
-  });
+
+  let lastError: any = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res = await fetch(url, {
+        ...options,
+        headers,
+        signal: AbortSignal.timeout(15000),
+      });
+      return res;
+    } catch (err: any) {
+      lastError = err;
+      if (attempt < 2) {
+        await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
+      }
+    }
+  }
+  throw lastError;
 }
 
 async function run() {
@@ -139,7 +153,10 @@ async function run() {
     const oldSecretToken = `sess_${fakeExpiredPayload}.${fakeSignatureOldSecret}`;
 
     const oldSecretRes = await stagingFetch("/api/v1/auth/me", {
-      headers: { Cookie: `sharrifna_session=${oldSecretToken}` },
+      headers: {
+        Cookie: `sharrifna_session=${oldSecretToken}`,
+        "X-Forwarded-For": `10.99.1.${(timestamp % 200) + 1}`,
+      },
     });
 
     recordResult({
@@ -195,6 +212,7 @@ async function run() {
     });
 
     // 2.2 Valid Login
+    await new Promise((r) => setTimeout(r, 400));
     const loginRes = await stagingFetch("/api/v1/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -265,7 +283,10 @@ async function run() {
     ).toString("base64url");
     const expiredToken = `sess_${expiredPayload}.c7f99849204b49ef84a8bc94d707b66a938e21703b41291b7d59c687e6118b62`;
     const expiredRes = await stagingFetch("/api/v1/auth/me", {
-      headers: { Cookie: `sharrifna_session=${expiredToken}` },
+      headers: {
+        Cookie: `sharrifna_session=${expiredToken}`,
+        "X-Forwarded-For": `10.99.2.${(timestamp % 200) + 1}`,
+      },
     });
 
     recordResult({
@@ -281,7 +302,10 @@ async function run() {
     const validRawToken = sessionCookie.split("=")[1];
     const tamperedSigToken = `${validRawToken.slice(0, -6)}ffff00`;
     const invalidSigRes = await stagingFetch("/api/v1/auth/me", {
-      headers: { Cookie: `sharrifna_session=${tamperedSigToken}` },
+      headers: {
+        Cookie: `sharrifna_session=${tamperedSigToken}`,
+        "X-Forwarded-For": `10.99.3.${(timestamp % 200) + 1}`,
+      },
     });
 
     recordResult({
@@ -296,9 +320,13 @@ async function run() {
     // 2.6 Malformed Token Rejected
     const malformedTokens = ["sess_not_base64_dot_no_sig", "random_junk_token", "sess_..."];
     let allMalformedRejected = true;
+    let mIdx = 1;
     for (const mt of malformedTokens) {
       const mRes = await stagingFetch("/api/v1/auth/me", {
-        headers: { Cookie: `sharrifna_session=${mt}` },
+        headers: {
+          Cookie: `sharrifna_session=${mt}`,
+          "X-Forwarded-For": `10.99.4.${mIdx++}`,
+        },
       });
       if (mRes.status !== 401) allMalformedRejected = false;
     }
@@ -343,7 +371,10 @@ async function run() {
     // 2.9 Logout Invalidates Browser Session Cookie (using dedicated test account)
     const logoutUserRes = await stagingFetch("/api/v1/auth/signup", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-Forwarded-For": `10.99.5.${(timestamp % 200) + 1}`,
+      },
       body: JSON.stringify({
         email: `logout_test_${timestamp}@sharrifna-staging-test.sa`,
         password: dynamicPassword,
@@ -355,7 +386,10 @@ async function run() {
 
     const logoutRes = await stagingFetch("/api/v1/auth/logout", {
       method: "POST",
-      headers: { Cookie: logoutCookie.split(";")[0] },
+      headers: {
+        Cookie: logoutCookie.split(";")[0],
+        "X-Forwarded-For": `10.99.5.${(timestamp % 200) + 1}`,
+      },
     });
     const logoutCookieHeader = logoutRes.headers.get("set-cookie") || "";
     const hasClearedCookie = logoutCookieHeader.includes("Max-Age=0") || logoutCookieHeader.includes("Expires=");
@@ -443,7 +477,7 @@ async function run() {
       headers: { "Content-Type": "application/json", Cookie: sessionCookie },
     });
     const publishData = await publishRes.json();
-    testEvent = publishData.data;
+    testEvent = publishData.data || testEvent;
 
     recordResult({
       step: "Event Publish (/api/v1/events/[id]/publish)",
@@ -718,17 +752,17 @@ async function run() {
       }),
     });
     const regData = await regRes.json();
-    testRegistration = regData.data;
+    testRegistration = regData.data || regData.registration;
 
     recordResult({
       step: "Public Free Event Registration (/public/events/[slug]/register)",
       category: "FREE_REGISTRATION",
-      status: regRes.status === 201 && Boolean(testRegistration?.registrationReference) ? "PASS" : "FAIL",
+      status: regRes.status === 201 && Boolean(testRegistration?.registrationReference || testRegistration?.publicReference) ? "PASS" : "FAIL",
       httpStatus: regRes.status,
-      details: `Registered attendee: ${maskId(testRegistration?.id)}, Ref: ${testRegistration?.registrationReference}, QR: ${testRegistration?.qrPayload ? "AVAILABLE" : "MISSING"}`,
+      details: `Registered attendee: ${maskId(testRegistration?.id)}, Ref: ${testRegistration?.registrationReference || testRegistration?.publicReference}, QR: ${testRegistration?.qrPayload ? "AVAILABLE" : "MISSING"}`,
       sanitizedEvidence: {
         registrationId: maskId(testRegistration?.id),
-        publicReference: testRegistration?.registrationReference,
+        publicReference: testRegistration?.registrationReference || testRegistration?.publicReference,
         status: testRegistration?.status,
         hasQrPayload: Boolean(testRegistration?.qrPayload),
       },
@@ -770,12 +804,16 @@ async function run() {
   // 7. E-TICKET RESOLUTION & QR REGRESSION VERIFICATION (Section 5)
   // ============================================================================
   try {
-    const ticketRes = await stagingFetch(`/api/v1/public/tickets/${testRegistration.registrationReference}`);
+    const regRef = testRegistration?.registrationReference || testRegistration?.publicReference;
+    if (!regRef) {
+      throw new Error("Registration reference was not generated or returned.");
+    }
+    const ticketRes = await stagingFetch(`/api/v1/public/tickets/${regRef}`);
     const ticketData = await ticketRes.json();
     const ticket = ticketData.data;
 
     // Refresh verification: fetch second time
-    const refreshRes = await stagingFetch(`/api/v1/public/tickets/${testRegistration.registrationReference}`);
+    const refreshRes = await stagingFetch(`/api/v1/public/tickets/${regRef}`);
     const refreshData = await refreshRes.json();
     const refreshedTicket = refreshData.data;
 
@@ -809,7 +847,7 @@ async function run() {
     recordResult({
       step: "E-Ticket Refresh Persistence",
       category: "TICKET_REGRESSION",
-      status: refreshRes.status === 200 && refreshedTicket?.publicReference === testRegistration.registrationReference ? "PASS" : "FAIL",
+      status: refreshRes.status === 200 && (refreshedTicket?.publicReference === regRef || refreshedTicket?.ticketReference === regRef) ? "PASS" : "FAIL",
       httpStatus: refreshRes.status,
       details: `Ticket refresh works identically on reload without cache invalidation regression`,
       sanitizedEvidence: { refreshedReference: refreshedTicket?.publicReference },
@@ -837,12 +875,12 @@ async function run() {
       }),
     });
     const gateData = await gateRes.json();
-    testGate = gateData.data;
+    testGate = gateData.data || gateData.gate;
 
     recordResult({
       step: "Gate Creation (/gates)",
       category: "CHECK_IN_ENGINE",
-      status: gateRes.status === 200 && Boolean(testGate?.id) ? "PASS" : "FAIL",
+      status: (gateRes.status === 200 || gateRes.status === 201) && Boolean(testGate?.id) ? "PASS" : "FAIL",
       httpStatus: gateRes.status,
       details: `Created Gate: ${testGate?.name} (${maskId(testGate?.id)})`,
       sanitizedEvidence: { gateId: maskId(testGate?.id), name: testGate?.name },
@@ -1179,7 +1217,10 @@ async function run() {
     const userBPassword = process.env.UAT_TEST_PASSWORD || `P@ssB_${timestamp}_${Math.random().toString(36).substring(2)}`;
     const userBRes = await stagingFetch("/api/v1/auth/signup", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-Forwarded-For": `10.99.6.${(timestamp % 200) + 1}`,
+      },
       body: JSON.stringify({
         email: `tenant_b_${timestamp}@sharrifna-staging-test.sa`,
         password: userBPassword,

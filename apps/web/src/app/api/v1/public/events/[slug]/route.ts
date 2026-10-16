@@ -15,23 +15,8 @@ export async function GET(request: Request, { params }: RouteParams) {
   }
 
   // Find published event by slug
-  let event: any = null;
-  try {
-    event = await prisma.event.findUnique({
-      where: { slug: slug.toLowerCase() },
-      include: {
-        brand: true,
-        schedules: { where: { isVisible: true }, orderBy: { sortOrder: "asc" } },
-        organization: { select: { id: true, name: true, logoUrl: true } },
-      },
-    });
-  } catch {
-    // Memory fallback if db is offline in dev
-    const { getEventsByOrganization } = await import("@sharrifna/database");
-    // Find in memory store
-    const all = await getEventsByOrganization("any");
-    event = all.find((e: any) => e.slug === slug.toLowerCase()) || null;
-  }
+  const { getEventBySlug } = await import("@sharrifna/database");
+  const event: any = await getEventBySlug(slug);
 
   // Security Gate: Draft and Archived events must NOT be publicly accessible
   if (!event || event.status !== "PUBLISHED") {

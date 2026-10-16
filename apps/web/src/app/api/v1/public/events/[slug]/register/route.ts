@@ -9,16 +9,8 @@ interface RouteParams {
 export async function POST(request: Request, { params }: RouteParams) {
   const { slug } = await params;
 
-  let event: any = null;
-  try {
-    event = await prisma.event.findUnique({
-      where: { slug: slug.toLowerCase() },
-    });
-  } catch {
-    const { getEventsByOrganization } = await import("@sharrifna/database");
-    const all = await getEventsByOrganization("any");
-    event = all.find((e: any) => e.slug === slug.toLowerCase()) || null;
-  }
+  const { getEventBySlug } = await import("@sharrifna/database");
+  const event: any = await getEventBySlug(slug);
 
   if (!event || event.status !== "PUBLISHED") {
     return NextResponse.json(
