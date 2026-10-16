@@ -47,7 +47,7 @@ describe("Phase 2 Full E2E Acceptance Flow", () => {
 
   it("Step 3: Issue secure session token and authenticate user", () => {
     sessionToken = createSessionToken(userId, organizationId, "OWNER");
-    expect(sessionToken).toMatch(/^sess_[a-f0-9]{64}$/);
+    expect(sessionToken).toMatch(/^sess_[A-Za-z0-9+/=_-]+\.[a-f0-9]{64}$/);
 
     const session = getSession(sessionToken);
     expect(session).not.toBeNull();
