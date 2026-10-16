@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { checkDatabaseConnection, getLastDatabaseError } from "@sharrifna/database";
-import { validateEnvironmentConfig } from "@sharrifna/shared";
+import { validateEnvironmentConfig, cleanUpstashUrl, cleanUpstashToken } from "@sharrifna/shared";
 
 export async function GET() {
   const timestamp = new Date().toISOString();
@@ -17,19 +17,30 @@ export async function GET() {
 
   // 2. Verify Redis / Rate Limit Connectivity (when configured or required in staging/production)
   let redisStatus: "connected" | "disconnected" | "not_configured" = "not_configured";
+  let redisErrorDiagnostic: string | null = null;
   const isRedisRequired = process.env.RATE_LIMIT_STORE === "REDIS" || process.env.APP_ENV === "staging";
-  if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) {
+  const upstashUrl = cleanUpstashUrl(process.env.UPSTASH_REDIS_REST_URL);
+  const upstashToken = cleanUpstashToken(process.env.UPSTASH_REDIS_REST_TOKEN);
+
+  if (upstashUrl && upstashToken) {
     try {
-      const pingRes = await fetch(`${process.env.UPSTASH_REDIS_REST_URL}/ping`, {
-        headers: { Authorization: `Bearer ${process.env.UPSTASH_REDIS_REST_TOKEN}` },
+      const pingRes = await fetch(`${upstashUrl}/ping`, {
+        headers: { Authorization: `Bearer ${upstashToken}` },
         signal: AbortSignal.timeout(3000),
       });
-      redisStatus = pingRes.ok ? "connected" : "disconnected";
-    } catch {
+      if (pingRes.ok) {
+        redisStatus = "connected";
+      } else {
+        redisStatus = "disconnected";
+        redisErrorDiagnostic = `HTTP_${pingRes.status}_${pingRes.statusText || "UNAUTHORIZED"}`;
+      }
+    } catch (err: any) {
       redisStatus = "disconnected";
+      redisErrorDiagnostic = `NETWORK_ERROR: ${err?.message || "connection failed"}`;
     }
   } else if (isRedisRequired) {
     redisStatus = "disconnected";
+    redisErrorDiagnostic = "MISSING_CREDENTIALS: UPSTASH_REDIS_REST_URL or UPSTASH_REDIS_REST_TOKEN not configured";
   }
 
   // 3. Verify Config Integrity
@@ -121,12 +132,14 @@ export async function GET() {
         database: dbStatus,
         databaseError: dbErrorDiagnostic,
         redis: redisStatus,
+        redisError: redisErrorDiagnostic,
         configuration: configCheck.isValid ? "valid" : "invalid",
       },
       checks: {
         database: dbStatus,
         databaseError: dbErrorDiagnostic,
         redis: redisStatus,
+        redisError: redisErrorDiagnostic,
         configuration: configCheck.isValid ? "valid" : "invalid",
         payments: isMoyasarConfigured ? "ready" : "NOT_CONFIGURED",
         messaging: (isMetaWhatsAppConfigured || isUnifonicConfigured || isResendConfigured) ? "ready" : "NOT_CONFIGURED",

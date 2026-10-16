@@ -91,6 +91,43 @@ export class MemoryRateLimitStore implements RateLimitStore {
   }
 }
 
+export function cleanUpstashUrl(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  let cleaned = raw.trim();
+  let changed = true;
+  while (changed) {
+    changed = false;
+    if ((cleaned.startsWith('"') && cleaned.endsWith('"')) || (cleaned.startsWith("'") && cleaned.endsWith("'"))) {
+      cleaned = cleaned.slice(1, -1).trim();
+      changed = true;
+    }
+    if (cleaned.startsWith("UPSTASH_REDIS_REST_URL=")) {
+      cleaned = cleaned.slice("UPSTASH_REDIS_REST_URL=".length).trim();
+      changed = true;
+    }
+  }
+  cleaned = cleaned.replace(/\/+$/, "");
+  return cleaned;
+}
+
+export function cleanUpstashToken(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  let cleaned = raw.trim();
+  let changed = true;
+  while (changed) {
+    changed = false;
+    if ((cleaned.startsWith('"') && cleaned.endsWith('"')) || (cleaned.startsWith("'") && cleaned.endsWith("'"))) {
+      cleaned = cleaned.slice(1, -1).trim();
+      changed = true;
+    }
+    if (cleaned.startsWith("UPSTASH_REDIS_REST_TOKEN=")) {
+      cleaned = cleaned.slice("UPSTASH_REDIS_REST_TOKEN=".length).trim();
+      changed = true;
+    }
+  }
+  return cleaned;
+}
+
 // Redis Distributed Rate Limit Store (Production & Upstash REST Ready)
 export class RedisRateLimitStore implements RateLimitStore {
   private redisClient: any;
@@ -101,8 +138,8 @@ export class RedisRateLimitStore implements RateLimitStore {
 
   constructor(options?: { redisClient?: any; upstashUrl?: string; upstashToken?: string; namespace?: string }) {
     this.redisClient = options?.redisClient;
-    this.upstashUrl = options?.upstashUrl || process.env.UPSTASH_REDIS_REST_URL;
-    this.upstashToken = options?.upstashToken || process.env.UPSTASH_REDIS_REST_TOKEN;
+    this.upstashUrl = cleanUpstashUrl(options?.upstashUrl || process.env.UPSTASH_REDIS_REST_URL);
+    this.upstashToken = cleanUpstashToken(options?.upstashToken || process.env.UPSTASH_REDIS_REST_TOKEN);
     this.namespace = options?.namespace || process.env.RATE_LIMIT_NAMESPACE || "sharrifna_staging_rl";
   }
 
@@ -172,10 +209,12 @@ export class RedisRateLimitStore implements RateLimitStore {
 }
 
 export function createDefaultRateLimitStore(): RateLimitStore {
-  const hasUpstashConfig = Boolean(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
+  const url = cleanUpstashUrl(process.env.UPSTASH_REDIS_REST_URL);
+  const token = cleanUpstashToken(process.env.UPSTASH_REDIS_REST_TOKEN);
+  const hasUpstashConfig = Boolean(url && token);
 
   if (hasUpstashConfig) {
-    return new RedisRateLimitStore();
+    return new RedisRateLimitStore({ upstashUrl: url, upstashToken: token });
   }
 
   return new MemoryRateLimitStore();

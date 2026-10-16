@@ -300,10 +300,26 @@ export async function getOrganizationById(id: string) {
 }
 
 // ==========================================
-// Session Repository
-// ==========================================
+export function cleanAuthSecret(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  let cleaned = raw.trim();
+  let changed = true;
+  while (changed) {
+    changed = false;
+    if ((cleaned.startsWith('"') && cleaned.endsWith('"')) || (cleaned.startsWith("'") && cleaned.endsWith("'"))) {
+      cleaned = cleaned.slice(1, -1).trim();
+      changed = true;
+    }
+    if (cleaned.startsWith("AUTH_SECRET=")) {
+      cleaned = cleaned.slice("AUTH_SECRET=".length).trim();
+      changed = true;
+    }
+  }
+  return cleaned;
+}
+
 export function createSessionToken(userId: string, organizationId: string, role: string, platformRole?: string | null) {
-  const secret = process.env.AUTH_SECRET || "sharrifna_default_session_secret_key_32bytes_long";
+  const secret = cleanAuthSecret(process.env.AUTH_SECRET) || "sharrifna_default_session_secret_key_32bytes_long";
   const now = Date.now();
   const expiresAtMs = now + 7 * 24 * 60 * 60 * 1000;
   const payloadObj = {
@@ -346,7 +362,7 @@ export function getSession(token: string) {
   // 2. Stateless HMAC validation for distributed serverless environments
   if (token.startsWith("sess_") && token.includes(".")) {
     try {
-      const secret = process.env.AUTH_SECRET || "sharrifna_default_session_secret_key_32bytes_long";
+      const secret = cleanAuthSecret(process.env.AUTH_SECRET) || "sharrifna_default_session_secret_key_32bytes_long";
       const stripped = token.slice(5);
       const [base64Payload, signature] = stripped.split(".");
       if (!base64Payload || !signature) return null;
