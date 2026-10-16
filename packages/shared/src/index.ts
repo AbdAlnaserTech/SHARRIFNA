@@ -24,8 +24,8 @@ export * from "./production-readiness";
 // Environment Schema
 export const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  DATABASE_URL: z.string().url().default("postgresql://postgres:postgres@localhost:5432/sharrifna_dev?schema=public"),
-  AUTH_SECRET: z.string().min(16).default("dev-insecure-secret-key-change-in-production-only-32bytes-min"),
+  DATABASE_URL: z.string().url().optional(),
+  AUTH_SECRET: z.string().min(16).optional(),
   AUTH_SESSION_EXPIRY_SECONDS: z.coerce.number().default(604800),
   PAYMENT_PROVIDER: z.enum(["MOCK", "STRIPE", "MOYASAR", "HYPERPAY"]).default("MOCK"),
   MESSAGING_PROVIDER: z.enum(["MOCK", "UNIFONIC", "META_WHATSAPP", "RESEND"]).default("MOCK"),
