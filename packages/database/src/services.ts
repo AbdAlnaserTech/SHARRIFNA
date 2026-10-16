@@ -111,16 +111,21 @@ export const memoryStore: MemoryStore = {
 // PRODUCTION ENFORCEMENT: PostgreSQL is the SOLE source of truth in production.
 // In-memory fallback is strictly restricted to development/test environments.
 let isDbConnected: boolean | null = null;
+let lastDbError: string | null = null;
 export async function checkDatabaseConnection(): Promise<boolean> {
   if (isDbConnected === true) return true;
   try {
     await prisma.$queryRaw`SELECT 1`;
     isDbConnected = true;
     return true;
-  } catch {
+  } catch (err: any) {
+    lastDbError = `${err?.code || err?.name || "DB_ERROR"}: ${err?.message?.split("\n")[0]?.slice(0, 60)}`;
     isDbConnected = false;
     return false;
   }
+}
+export function getLastDatabaseError(): string | null {
+  return lastDbError;
 }
 
 // ==========================================

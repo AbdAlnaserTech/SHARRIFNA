@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { checkDatabaseConnection } from "@sharrifna/database";
+import { checkDatabaseConnection, getLastDatabaseError } from "@sharrifna/database";
 import { validateEnvironmentConfig } from "@sharrifna/shared";
 
 export async function GET() {
@@ -13,6 +13,7 @@ export async function GET() {
   } catch {
     dbStatus = "disconnected";
   }
+  const dbErrorDiagnostic = getLastDatabaseError();
 
   // 2. Verify Redis / Rate Limit Connectivity (when configured or required in staging/production)
   let redisStatus: "connected" | "disconnected" | "not_configured" = "not_configured";
@@ -118,11 +119,13 @@ export async function GET() {
       environment: process.env.APP_ENV || process.env.NODE_ENV,
       infrastructure: {
         database: dbStatus,
+        databaseError: dbErrorDiagnostic,
         redis: redisStatus,
         configuration: configCheck.isValid ? "valid" : "invalid",
       },
       checks: {
         database: dbStatus,
+        databaseError: dbErrorDiagnostic,
         redis: redisStatus,
         configuration: configCheck.isValid ? "valid" : "invalid",
         payments: isMoyasarConfigured ? "ready" : "NOT_CONFIGURED",
