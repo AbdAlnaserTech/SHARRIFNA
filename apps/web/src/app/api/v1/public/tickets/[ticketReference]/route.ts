@@ -41,6 +41,7 @@ export async function GET(request: Request, { params }: RouteParams) {
       address: ticket.event?.address,
       brand: ticket.event?.brand,
     },
+    qrPayload: ticket.qrPayload,
   };
 
   return NextResponse.json(createSuccessResponse(publicTicket));
