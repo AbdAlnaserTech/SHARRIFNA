@@ -129,6 +129,8 @@ export async function checkDatabaseConnection(): Promise<boolean> {
     let hint = "";
     if (protocol === "rediss" || protocol === "redis") {
       hint = " (CRITICAL MISCONFIGURATION: DATABASE_URL is set to an Upstash Redis URI ['rediss://'] instead of Supabase PostgreSQL ['postgresql://']. Please update DATABASE_URL in Vercel Environment Variables with the Supabase connection string)";
+    } else if (cleanMsg.includes("password authentication failed") || cleanMsg.includes("28P01") || cleanMsg.includes("Authentication failed")) {
+      hint = " (PASSWORD_REJECTED: The database password in Vercel environment variables was rejected by Supabase. Please reset or verify the Supabase database password in Project Settings > Database)";
     } else if (isHttps) {
       hint = " (DATABASE_URL is a Supabase HTTPS API URL instead of a postgresql:// connection URI)";
     } else if (protocol === "no-protocol") {

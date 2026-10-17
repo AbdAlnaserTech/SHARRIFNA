@@ -37,7 +37,24 @@ export function cleanDatabaseUrl(raw?: string): string | undefined {
   // 3. Trim trailing quotes, semicolons, whitespace
   cleaned = cleaned.replace(/["';\s]+$/, "");
 
-  // 4. Ensure sslmode=require for Supabase pooler connections
+  // 4. Automatically transform direct Supabase IPv6 endpoints to IPv4-compatible pooler
+  const directMatch = cleaned.match(/^(postgres(?:ql)?:\/\/)([^:]+):([^@]+)@db\.([a-z0-9_-]+)\.supabase\.co(?::5432)?(\/[^?#]+)?(.*)$/i);
+  if (directMatch) {
+    const [, scheme, user, pass, projectRef, pathPart = "/postgres", queryPart = ""] = directMatch;
+    const userSafe = user || "postgres";
+    const poolerUser = userSafe.includes(".") ? userSafe : `${userSafe}.${projectRef}`;
+    const region = process.env.SUPABASE_REGION || "eu-west-1";
+    let query = queryPart;
+    if (!query.includes("pgbouncer=")) {
+      query += (query.includes("?") ? "&" : "?") + "pgbouncer=true";
+    }
+    if (!query.includes("sslmode=")) {
+      query += (query.includes("?") ? "&" : "?") + "sslmode=require";
+    }
+    cleaned = `${scheme}${poolerUser}:${pass}@aws-0-${region}.pooler.supabase.com:6543${pathPart}${query}`;
+  }
+
+  // 5. Ensure sslmode=require for Supabase pooler connections
   if (cleaned.includes("pooler.supabase.com") && !cleaned.includes("sslmode=")) {
     cleaned += (cleaned.includes("?") ? "&" : "?") + "sslmode=require";
   }
