@@ -36,6 +36,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   LogIn,
+  Baby,
 } from "lucide-react";
 
 interface ValidationErrorItem {
@@ -70,12 +71,13 @@ function WizardContent() {
   const [validationIssues, setValidationIssues] = useState<ValidationErrorItem[]>([]);
 
   // Form State
+  const isNewbornParam = categoryParam?.toUpperCase() === "NEWBORN";
   const [formData, setFormData] = useState({
-    name: "زفاف أحمد وسارة",
-    eventType: categoryParam && ["WEDDING", "CONFERENCE", "EXHIBITION", "PRIVATE", "GRADUATION", "CORPORATE", "BIRTHDAY"].includes(categoryParam) ? categoryParam : "WEDDING",
+    name: isNewbornParam ? "استقبال وبشارة مولود" : "زفاف أحمد وسارة",
+    eventType: categoryParam && ["WEDDING", "CONFERENCE", "EXHIBITION", "PRIVATE", "GRADUATION", "CORPORATE", "BIRTHDAY", "NEWBORN"].includes(categoryParam.toUpperCase()) ? categoryParam.toUpperCase() : "WEDDING",
     accessModel: "PRIVATE_INVITATION",
-    shortDescription: "نتشرف بدعوتكم لحضور حفل الزفاف ومشاركتنا فرحتنا",
-    description: "يسرنا دعوتكم لمشاركتنا فرحة العمر في قاعة الخزامى الفاخرة بالرياض",
+    shortDescription: isNewbornParam ? "نتشرف بدعوتكم لمشاركتنا بهجة قدوم مولودنا الغالي" : "نتشرف بدعوتكم لحضور حفل الزفاف ومشاركتنا فرحتنا",
+    description: isNewbornParam ? "بارك الله لنا في الموهوب ورزقنا بره، يسرنا دعوتكم لمشاركتنا استقبال المولود ومشاركتنا فرحة العائلة" : "يسرنا دعوتكم لمشاركتنا فرحة العمر في قاعة الخزامى الفاخرة بالرياض",
     startDate: "2026-11-20",
     startTime: "20:00",
     endDate: "2026-11-21",
@@ -217,8 +219,8 @@ function WizardContent() {
         }
 
         // 3. Auto-create initial draft if none specified
-        const initialEventType = categoryParam && ["WEDDING", "CONFERENCE", "EXHIBITION", "PRIVATE", "GRADUATION", "CORPORATE", "BIRTHDAY"].includes(categoryParam)
-          ? categoryParam
+        const initialEventType = categoryParam && ["WEDDING", "CONFERENCE", "EXHIBITION", "PRIVATE", "GRADUATION", "CORPORATE", "BIRTHDAY", "NEWBORN"].includes(categoryParam.toUpperCase())
+          ? categoryParam.toUpperCase()
           : "WEDDING";
 
         const startDateTime = new Date(`${formData.startDate}T${formData.startTime || "00:00"}:00Z`);
@@ -587,6 +589,7 @@ function WizardContent() {
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                 {[
                   { id: "WEDDING", ar: "زفاف (أعراس)", en: "Wedding", icon: Heart, descAr: "دعوات مذهبة وتأكيد مرافقين" },
+                  { id: "NEWBORN", ar: "إعلان مولود / استقبال", en: "Newborn Arrival", icon: Baby, descAr: "بشارات قدوم واستقبال مولود" },
                   { id: "CONFERENCE", ar: "مؤتمر ومنتدى", en: "Conference", icon: Award, descAr: "تذاكر وجداول أعمال" },
                   { id: "EXHIBITION", ar: "معرض", en: "Exhibition", icon: Layers, descAr: "تسجيل فوري وتفويج زوار" },
                   { id: "PRIVATE", ar: "مناسبة خاصة / عشاء", en: "Private Event", icon: Flame, descAr: "دعوة مقيدة وسرية تامة" },

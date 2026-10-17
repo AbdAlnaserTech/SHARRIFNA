@@ -49,6 +49,7 @@ import {
   Cpu,
   Palette,
   Building2,
+  Baby,
 } from "lucide-react";
 
 export default function HomePage() {
@@ -56,7 +57,7 @@ export default function HomePage() {
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
 
   const [activeTab, setActiveTab] = useState<
-    "all" | "wedding" | "private" | "birthday" | "graduation" | "children" | "corporate" | "exhibition"
+    "all" | "wedding" | "private" | "newborn" | "birthday" | "graduation" | "children" | "corporate" | "exhibition"
   >("all");
   const [heroPreviewType, setHeroPreviewType] = useState<"wedding" | "summit">("wedding");
   const [pricingAudience, setPricingAudience] = useState<"B2C" | "B2B">("B2C");
@@ -367,6 +368,7 @@ export default function HomePage() {
               { id: "all", labelAr: "كافة النماذج", labelEn: "All Designs" },
               { id: "wedding", labelAr: "أعراس وخطوبة", labelEn: "Weddings" },
               { id: "private", labelAr: "مناسبات خاصة", labelEn: "Private Events" },
+              { id: "newborn", labelAr: "إعلان مولود", labelEn: "Newborn Arrival" },
               { id: "birthday", labelAr: "أعياد ميلاد", labelEn: "Birthdays" },
               { id: "graduation", labelAr: "تخرج وتكريم", labelEn: "Graduation" },
               { id: "children", labelAr: "حفلات أطفال", labelEn: "Kids Parties" },
@@ -428,6 +430,25 @@ export default function HomePage() {
                 imageSrc: "/templates/engagement.jpg",
                 icon: Sparkles,
                 accentColor: "#34D399",
+              },
+              {
+                id: "newborn-1",
+                category: "newborn",
+                badgeAr: "إعلان مولود",
+                badgeEn: "Newborn Arrival",
+                titleAr: "بشارة قدوم المولود — غيث وريما",
+                titleEn: "Blessed Arrival — Ghaith & Reema",
+                descAr: "تصميم ملكي رقيق بالذهب السماوي ونقوش الهلال للاحتفاء بالضيف الصغير واستقبال المهنئين.",
+                descEn: "Celestial gold and navy newborn announcement celebrating the blessed arrival with guest RSVP.",
+                heroCalligraphy: "بشارة قدوم مولود",
+                taglineAr: "أهلاً بضيفٍ نوّر الدار بهجةً، بارك الله في الموهوب ورزقتم برّه",
+                dateAr: "١٢ ربيع الأول ١٤٤٦ هـ",
+                venueAr: "استقبال خاص — الرياض",
+                sealLabel: "مبارك المولود",
+                guestSpec: "عائلي وتبريكات خاصة",
+                imageSrc: "/templates/newborn.jpg",
+                icon: Baby,
+                accentColor: "#E0C097",
               },
               {
                 id: "birthday-1",

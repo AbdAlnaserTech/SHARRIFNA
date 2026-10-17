@@ -6,7 +6,7 @@ import { useDirection } from "@/providers/DirectionProvider";
 import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
 import { Button, Badge } from "@sharrifna/ui";
-import { Sparkles, Heart, Award, Layers, Flame, ArrowLeft, ArrowRight, Eye, Check } from "lucide-react";
+import { Sparkles, Heart, Award, Layers, Flame, ArrowLeft, ArrowRight, Eye, Check, Baby } from "lucide-react";
 
 export default function TemplatesPage() {
   const { locale, direction } = useDirection();
@@ -17,12 +17,25 @@ export default function TemplatesPage() {
   const categories = [
     { id: "ALL", ar: "كافة النماذج", en: "All Templates" },
     { id: "WEDDING", ar: "أعراس وزفاف", en: "Weddings" },
+    { id: "NEWBORN", ar: "إعلان واستقبال مولود", en: "Newborn & Reception" },
     { id: "CORPORATE", ar: "مؤتمرات وأعمال", en: "Corporate & Summits" },
     { id: "EXHIBITION", ar: "معارض ومنتديات", en: "Exhibitions" },
     { id: "PRIVATE", ar: "مناسبات خاصة وتكريم", en: "Private Banquets" },
   ];
 
   const templates = [
+    {
+      id: "tpl-newborn",
+      titleAr: "بشارة قدوم المولود — غيث وريما",
+      titleEn: "Newborn Arrival & Baby Reception",
+      category: "NEWBORN",
+      badgeAr: "بشارة مولود",
+      badgeEn: "Newborn Arrival",
+      poemAr: "«بورك لكم في الموهوب وشكرتم الواهب وبلغ أشده ورزقتم بره»",
+      descAr: "دعوة وبشارة قدوم مولود بطابع فلكي مذهب فاخر مع بطاقة تهنئة وتأكيد حضور الأهل والأحباب.",
+      descEn: "Bespoke newborn celebration announcement with golden celestial motifs and guest reception RSVP.",
+      icon: Baby,
+    },
     {
       id: "tpl-1",
       titleAr: "ليالي الأنس الفاخرة",
@@ -178,7 +191,7 @@ export default function TemplatesPage() {
                   <span className="text-xs text-[#D4D0CD]/70">
                     {locale === "ar" ? "جاهز للتخصيص الفوري" : "Ready for AI Studio"}
                   </span>
-                  <Link href={`/events/new`}>
+                  <Link href={`/events/new?category=${tpl.category}`}>
                     <Button
                       size="sm"
                       className="bg-gradient-to-r from-[#BC9368] to-[#977351] text-[#0C0A0A] font-bold text-xs"

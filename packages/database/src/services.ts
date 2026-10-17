@@ -463,7 +463,7 @@ export async function createEventDraft(data: {
         createdById: data.createdById,
         name,
         slug,
-        eventType: data.eventType || "WEDDING",
+        eventType: (data.eventType as string) === "NEWBORN" ? ("OTHER" as EventType) : (data.eventType || "WEDDING"),
         accessModel: data.accessModel || "PRIVATE_INVITATION",
         status: "DRAFT",
         registrationCapacity: data.capacity !== undefined ? data.capacity : null,
@@ -667,7 +667,7 @@ export async function updateEventDraft(
       where: { id },
       data: {
         ...(data.name ? { name: data.name } : {}),
-        ...(data.eventType ? { eventType: data.eventType } : {}),
+        ...(data.eventType ? { eventType: (data.eventType as string) === "NEWBORN" ? ("OTHER" as EventType) : data.eventType } : {}),
         ...(data.accessModel ? { accessModel: data.accessModel } : {}),
         ...(data.shortDescription !== undefined ? { shortDescription: data.shortDescription } : {}),
         ...(data.description !== undefined ? { description: data.description } : {}),
