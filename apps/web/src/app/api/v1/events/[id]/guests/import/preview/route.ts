@@ -53,12 +53,27 @@ export async function POST(request: Request, { params }: RouteParams) {
       return NextResponse.json(createSuccessResponse(preview));
     }
 
-    const rows = Array.isArray(body.rows) ? body.rows : [];
+    let rows = Array.isArray(body.rows) ? body.rows : [];
+
+    if (body.csvContent && typeof body.csvContent === "string") {
+      const lines = body.csvContent.split(/\r?\n/).filter((l: string) => l.trim().length > 0);
+      if (lines.length > 1) {
+        const header = lines[0].split(",").map((h: string) => h.trim());
+        rows = lines.slice(1).map((line: string) => {
+          const cols = line.split(",").map((c: string) => c.trim());
+          const rowObj: Record<string, string> = {};
+          header.forEach((h: string, idx: number) => {
+            rowObj[h] = cols[idx] || "";
+          });
+          return rowObj;
+        });
+      }
+    }
 
     if (rows.length === 0) {
       return NextResponse.json(
         createErrorResponse("VALIDATION_ERROR", "No rows or XLSX file provided for import preview", [
-          { field: "rows", issue: "Must contain at least 1 row or fileBase64" },
+          { field: "rows", issue: "Must contain at least 1 row, fileBase64, or csvContent" },
         ]),
         { status: 400 }
       );

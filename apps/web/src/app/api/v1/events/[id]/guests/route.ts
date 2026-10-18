@@ -84,7 +84,8 @@ export async function POST(request: Request, { params }: RouteParams) {
 
   try {
     const body = await request.json();
-    if (!body.name || body.name.trim().length === 0) {
+    const guestName = (body.name || body.fullName || "").trim();
+    if (!guestName) {
       return NextResponse.json(
         createErrorResponse("VALIDATION_ERROR", "Guest name is required", [{ field: "name", issue: "Required" }]),
         { status: 400 }
@@ -93,13 +94,13 @@ export async function POST(request: Request, { params }: RouteParams) {
 
     const guest = await createGuest({
       eventId: id,
-      name: body.name.trim(),
+      name: guestName,
       mobile: body.mobile?.trim(),
       email: body.email?.trim()?.toLowerCase(),
-      guestGroupId: body.guestGroupId || undefined,
+      guestGroupId: body.guestGroupId || body.groupId || undefined,
       companionsAllowed: Number(body.companionsAllowed) >= 0 ? Number(body.companionsAllowed) : 0,
       accessType: body.accessType || "GENERAL",
-      notes: body.notes,
+      notes: body.notes || body.seatInfo,
     });
 
     return NextResponse.json(createSuccessResponse(guest), { status: 201 });
