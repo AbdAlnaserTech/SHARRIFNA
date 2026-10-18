@@ -202,7 +202,21 @@ export async function POST(request: Request, { params }: RouteParams) {
     );
   }
 
-  // 3. Hydrate Personalized Content & Create Recipient Snapshots (Strict Isolation)
+  // 3. Early Messaging Provider Check (Honest Staging Configuration Gate)
+  let provider;
+  try {
+    provider = resolveMessagingProvider(channel);
+  } catch (err: any) {
+    if (err.message?.includes("MESSAGING_PROVIDER_NOT_CONFIGURED") || err.message?.includes("NOT_CONFIGURED")) {
+      return NextResponse.json(
+        createErrorResponse("NOT_CONFIGURED", err.message),
+        { status: 503 }
+      );
+    }
+    return NextResponse.json(createErrorResponse("INTERNAL_ERROR", err.message), { status: 500 });
+  }
+
+  // 4. Hydrate Personalized Content & Create Recipient Snapshots (Strict Isolation)
   const recipientsData = eligibleRecipients.map((r) => {
     const renderedContent = hydrateMessageContent(campaign.content, r.context);
     const renderedSubject = campaign.subject ? hydrateMessageContent(campaign.subject, r.context) : undefined;
@@ -221,8 +235,7 @@ export async function POST(request: Request, { params }: RouteParams) {
   await updateCampaignStatus(campaignId, "PROCESSING", { total: recipientsData.length });
   const createdRecipients = await createMessageRecipientsBatch(campaignId, recipientsData);
 
-  // 4. Batch Dispatch to Messaging Provider with Configurable Batching & Retry Policy
-  const provider = resolveMessagingProvider(channel);
+  // 5. Batch Dispatch to Messaging Provider with Configurable Batching & Retry Policy
   let sentCount = 0;
   let failedCount = 0;
 

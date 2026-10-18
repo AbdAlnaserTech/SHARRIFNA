@@ -1100,8 +1100,9 @@ async function run() {
     } catch {}
 
     const isHonestNotConfigured =
-      sendRes.status === 500 &&
-      (sendData.error?.message?.includes("MESSAGING_PROVIDER_NOT_CONFIGURED") ||
+      (sendRes.status === 503 || sendRes.status === 500) &&
+      (sendData.error?.code === "NOT_CONFIGURED" ||
+        sendData.error?.message?.includes("MESSAGING_PROVIDER_NOT_CONFIGURED") ||
         sendData.error?.message?.includes("NOT_CONFIGURED"));
 
     recordResult({
