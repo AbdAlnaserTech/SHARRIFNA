@@ -43,12 +43,16 @@ export async function POST(request: Request, { params }: RouteParams) {
 
   try {
     const body = await request.json();
-    const guests = Array.isArray(body.guests) ? body.guests : [];
+    const guests = Array.isArray(body.guests)
+      ? body.guests
+      : Array.isArray(body.rows)
+      ? body.rows
+      : [];
 
     if (guests.length === 0) {
       return NextResponse.json(
         createErrorResponse("VALIDATION_ERROR", "No validated guests provided to commit", [
-          { field: "guests", issue: "Must contain at least 1 guest" },
+          { field: "guests", issue: "Must contain at least 1 guest in guests or rows array" },
         ]),
         { status: 400 }
       );

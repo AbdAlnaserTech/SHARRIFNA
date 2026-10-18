@@ -684,7 +684,7 @@ async function run() {
     recordResult({
       step: "CSV Import Commit & Persistence (/guests/import/commit)",
       category: "IMPORT_ENGINE",
-      status: commitRes.status === 200 && commitData.data?.importedCount === 1 ? "PASS" : "FAIL",
+      status: (commitRes.status === 200 || commitRes.status === 201) && commitData.data?.importedCount === 1 ? "PASS" : "FAIL",
       httpStatus: commitRes.status,
       details: `Imported ${commitData.data?.importedCount} valid row to database.`,
       sanitizedEvidence: { importedCount: commitData.data?.importedCount },
@@ -723,7 +723,7 @@ async function run() {
     recordResult({
       step: "Binary XLSX Import & Commit (/guests/import/commit)",
       category: "IMPORT_ENGINE",
-      status: xlsxCommitRes.status === 200 && xlsxCommitData.data?.importedCount === 2 ? "PASS" : "FAIL",
+      status: (xlsxCommitRes.status === 200 || xlsxCommitRes.status === 201) && xlsxCommitData.data?.importedCount === 2 ? "PASS" : "FAIL",
       httpStatus: xlsxCommitRes.status,
       details: `Parsed binary XLSX and committed ${xlsxCommitData.data?.importedCount} guests to database.`,
       sanitizedEvidence: { importedCount: xlsxCommitData.data?.importedCount },

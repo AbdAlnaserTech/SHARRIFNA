@@ -1458,6 +1458,8 @@ export function parseAndValidateGuestRows(
     if (g.email) existingContacts.add(g.email.toLowerCase().trim());
   });
 
+  const seenBatchContacts = new Set<string>();
+
   rows.forEach((row, index) => {
     const rowNum = index + 1;
     const name = (row.name || row.fullName || row["Full Name"] || row["الاسم"] || row["Guest Name"] || "").toString().trim();
@@ -1474,18 +1476,30 @@ export function parseAndValidateGuestRows(
     if (!name || name.length < 2) {
       issues.push("Name is required and must have at least 2 characters");
     }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      issues.push("Invalid email address format");
+    }
+    if (mobile && mobile.replace(/\D/g, "").length < 7) {
+      issues.push("Invalid mobile number format");
+    }
 
     if (issues.length > 0) {
       invalidRows.push({ row: rowNum, data: row, issues });
       return;
     }
 
-    // Check duplicate warnings against existing contacts
-    if (mobile && existingContacts.has(mobile)) {
-      duplicateWarnings.push({ row: rowNum, name, contact: mobile });
-    } else if (email && existingContacts.has(email)) {
-      duplicateWarnings.push({ row: rowNum, name, contact: email });
+    // Check duplicate warnings against existing contacts or within current batch
+    const duplicateContact =
+      (mobile && (existingContacts.has(mobile) || seenBatchContacts.has(mobile)) ? mobile : null) ||
+      (email && (existingContacts.has(email) || seenBatchContacts.has(email)) ? email : null);
+
+    if (duplicateContact) {
+      duplicateWarnings.push({ row: rowNum, name, contact: duplicateContact });
+      return;
     }
+
+    if (mobile) seenBatchContacts.add(mobile);
+    if (email) seenBatchContacts.add(email);
 
     validRows.push({
       name,
@@ -1522,22 +1536,27 @@ export async function commitGuestImport(eventId: string, guestsToCreate: ParsedG
   // 2. Insert guests
   const results = [];
   for (const g of guestsToCreate) {
-    const groupId = g.groupName ? groupMap.get(g.groupName.toLowerCase()) : undefined;
+    const groupId = g.groupName
+      ? groupMap.get(g.groupName.toLowerCase())
+      : (g as any).guestGroupId || (g as any).groupId || undefined;
+    const name = g.name || (g as any).fullName || "";
+    const notes = g.notes || (g as any).seatInfo || undefined;
     const created = await createGuest({
       eventId,
       guestGroupId: groupId,
-      name: g.name,
+      name,
       mobile: g.mobile,
       email: g.email,
       companionsAllowed: g.companionsAllowed ?? 0,
-      accessType: g.accessType,
-      notes: g.notes,
+      accessType: g.accessType || "GENERAL",
+      notes,
     });
     results.push(created);
   }
 
   return {
     importedCount: results.length,
+    createdCount: results.length,
     guests: results,
   };
 }
