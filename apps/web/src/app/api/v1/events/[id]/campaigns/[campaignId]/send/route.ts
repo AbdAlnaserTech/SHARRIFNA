@@ -96,8 +96,9 @@ export async function POST(request: Request, { params }: RouteParams) {
     );
   }
 
-  // 1. Resolve Target Audience
-  const channel = campaign.channel as "WHATSAPP" | "SMS" | "EMAIL";
+  try {
+    // 1. Resolve Target Audience
+    const channel = campaign.channel as "WHATSAPP" | "SMS" | "EMAIL";
   const rawRecipients: Array<{
     guestId?: string;
     registrationId?: string;
@@ -122,7 +123,7 @@ export async function POST(request: Request, { params }: RouteParams) {
         recipientName: r.name,
         context: {
           guest_name: r.name,
-          event_name: event.title,
+          event_name: event.name || "الفعالية",
           event_date: event.startDateTime ? new Date(event.startDateTime).toLocaleDateString("ar-SA") : "",
           event_time: event.startDateTime ? new Date(event.startDateTime).toLocaleTimeString("ar-SA") : "",
           venue_name: event.venueName || "الموقع المحدد",
@@ -144,7 +145,7 @@ export async function POST(request: Request, { params }: RouteParams) {
         recipientName: t.holderName,
         context: {
           guest_name: t.holderName,
-          event_name: event.title,
+          event_name: event.name || "الفعالية",
           event_date: event.startDateTime ? new Date(event.startDateTime).toLocaleDateString("ar-SA") : "",
           event_time: event.startDateTime ? new Date(event.startDateTime).toLocaleTimeString("ar-SA") : "",
           venue_name: event.venueName || "الموقع المحدد",
@@ -175,7 +176,7 @@ export async function POST(request: Request, { params }: RouteParams) {
         recipientName: g.name,
         context: {
           guest_name: g.name,
-          event_name: event.title,
+          event_name: event.name || "الفعالية",
           event_date: event.startDateTime ? new Date(event.startDateTime).toLocaleDateString("ar-SA") : "",
           event_time: event.startDateTime ? new Date(event.startDateTime).toLocaleTimeString("ar-SA") : "",
           venue_name: event.venueName || "الموقع المحدد",
@@ -209,11 +210,11 @@ export async function POST(request: Request, { params }: RouteParams) {
   } catch (err: any) {
     if (err.message?.includes("MESSAGING_PROVIDER_NOT_CONFIGURED") || err.message?.includes("NOT_CONFIGURED")) {
       return NextResponse.json(
-        createErrorResponse("NOT_CONFIGURED", err.message),
+        createErrorResponse("INTERNAL_SERVER_ERROR", err.message),
         { status: 503 }
       );
     }
-    return NextResponse.json(createErrorResponse("INTERNAL_ERROR", err.message), { status: 500 });
+    return NextResponse.json(createErrorResponse("INTERNAL_SERVER_ERROR", err.message), { status: 500 });
   }
 
   // 4. Hydrate Personalized Content & Create Recipient Snapshots (Strict Isolation)
@@ -325,10 +326,22 @@ export async function POST(request: Request, { params }: RouteParams) {
     },
   });
 
-  return NextResponse.json(
-    createSuccessResponse({
-      campaign: updatedCampaign,
-      summary: { total: createdRecipients.length, sent: sentCount, failed: failedCount, status: finalStatus },
-    })
-  );
+    return NextResponse.json(
+      createSuccessResponse({
+        campaign: updatedCampaign,
+        summary: { total: createdRecipients.length, sent: sentCount, failed: failedCount, status: finalStatus },
+      })
+    );
+  } catch (err: any) {
+    if (err.message?.includes("MESSAGING_PROVIDER_NOT_CONFIGURED") || err.message?.includes("NOT_CONFIGURED")) {
+      return NextResponse.json(
+        createErrorResponse("INTERNAL_SERVER_ERROR", err.message),
+        { status: 503 }
+      );
+    }
+    return NextResponse.json(
+      createErrorResponse("INTERNAL_SERVER_ERROR", err.message || "Failed to dispatch campaign"),
+      { status: 500 }
+    );
+  }
 }
