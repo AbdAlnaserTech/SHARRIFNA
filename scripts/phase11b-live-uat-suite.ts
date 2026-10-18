@@ -51,17 +51,22 @@ async function stagingFetch(urlOrPath: string, options: RequestInit = {}): Promi
   }
 
   let lastError: any = null;
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 5; attempt++) {
     try {
       const res = await fetch(url, {
         ...options,
         headers,
         signal: AbortSignal.timeout(15000),
       });
+      if (res.status === 429 && attempt < 4) {
+        const retryAfter = parseInt(res.headers.get("retry-after") || "3", 10);
+        await new Promise((r) => setTimeout(r, (retryAfter + 1) * 1000));
+        continue;
+      }
       return res;
     } catch (err: any) {
       lastError = err;
-      if (attempt < 2) {
+      if (attempt < 4) {
         await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
       }
     }
