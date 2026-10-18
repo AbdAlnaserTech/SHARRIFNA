@@ -438,7 +438,7 @@ export default function HomePage() {
                 badgeEn: "Newborn Arrival",
                 titleAr: "بشارة قدوم المولود — غيث وريما",
                 titleEn: "Blessed Arrival — Ghaith & Reema",
-                descAr: "تصميم ملكي رقيق بالذهب السماوي ونقوش الهلال للاحتفاء بالضيف الصغير واستقبال المهنئين.",
+                descAr: "تصميم فاخر رقيق بالذهب السماوي ونقوش الهلال للاحتفاء بالضيف الصغير واستقبال المهنئين.",
                 descEn: "Celestial gold and navy newborn announcement celebrating the blessed arrival with guest RSVP.",
                 heroCalligraphy: "بشارة قدوم مولود",
                 taglineAr: "أهلاً بضيفٍ نوّر الدار بهجةً، بارك الله في الموهوب ورزقتم برّه",

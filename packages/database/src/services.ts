@@ -112,10 +112,22 @@ export const memoryStore: MemoryStore = {
 // In-memory fallback is strictly restricted to development/test environments.
 let isDbConnected: boolean | null = null;
 let lastDbError: string | null = null;
+let lastDbCheckTime = 0;
 export async function checkDatabaseConnection(): Promise<boolean> {
   if (isDbConnected === true) return true;
+  const now = Date.now();
+  if (isDbConnected === false && now - lastDbCheckTime < 10000) {
+    return false;
+  }
+  lastDbCheckTime = now;
   try {
     await prisma.$queryRaw`SELECT 1`;
+    // Ensure additive enum migrations (Migration 7: NEWBORN) are applied to live PostgreSQL
+    try {
+      await prisma.$executeRawUnsafe(`ALTER TYPE "EventType" ADD VALUE IF NOT EXISTS 'NEWBORN'`);
+    } catch {
+      // Idempotent: ignore if already added or in memory mock
+    }
     isDbConnected = true;
     lastDbError = null;
     return true;
@@ -463,7 +475,7 @@ export async function createEventDraft(data: {
         createdById: data.createdById,
         name,
         slug,
-        eventType: (data.eventType as string) === "NEWBORN" ? ("OTHER" as EventType) : (data.eventType || "WEDDING"),
+        eventType: data.eventType || "WEDDING",
         accessModel: data.accessModel || "PRIVATE_INVITATION",
         status: "DRAFT",
         registrationCapacity: data.capacity !== undefined ? data.capacity : null,
@@ -667,7 +679,7 @@ export async function updateEventDraft(
       where: { id },
       data: {
         ...(data.name ? { name: data.name } : {}),
-        ...(data.eventType ? { eventType: (data.eventType as string) === "NEWBORN" ? ("OTHER" as EventType) : data.eventType } : {}),
+        ...(data.eventType ? { eventType: data.eventType } : {}),
         ...(data.accessModel ? { accessModel: data.accessModel } : {}),
         ...(data.shortDescription !== undefined ? { shortDescription: data.shortDescription } : {}),
         ...(data.description !== undefined ? { description: data.description } : {}),

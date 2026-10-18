@@ -38,6 +38,7 @@ enum EventType {
   WORKSHOP
   CORPORATE
   PRODUCT_LAUNCH
+  NEWBORN
   OTHER
 }
 

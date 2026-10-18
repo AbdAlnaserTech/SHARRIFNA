@@ -67,6 +67,7 @@ export function runStagingBackupRestoreTest(): StagingBackupRestoreMetrics {
     "4_phase6_invitation_ai",
     "5_phase7_messaging",
     "6_phase8_admin_entitlements",
+    "7_add_newborn_event_type",
   ];
 
   for (const folder of migrationFolders) {
