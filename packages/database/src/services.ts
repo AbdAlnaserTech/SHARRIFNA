@@ -1495,7 +1495,6 @@ export function parseAndValidateGuestRows(
 
     if (duplicateContact) {
       duplicateWarnings.push({ row: rowNum, name, contact: duplicateContact });
-      return;
     }
 
     if (mobile) seenBatchContacts.add(mobile);
