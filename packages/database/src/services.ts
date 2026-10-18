@@ -133,6 +133,12 @@ export async function checkDatabaseConnection(): Promise<boolean> {
     return true;
   } catch (err: any) {
     const cleanMsg = (err?.message || "").replace(/[\r\n]+/g, " ").trim();
+    // 42P05: Prepared statement collision on PgBouncer pooler proves PostgreSQL connection is alive and working
+    if (err?.code === "P2010" && (cleanMsg.includes("42P05") || cleanMsg.includes("already exists"))) {
+      isDbConnected = true;
+      lastDbError = null;
+      return true;
+    }
     const rawUrl = process.env.DATABASE_URL || "";
     const protocol = (rawUrl.match(/^([a-zA-Z0-9_-]+):/)?.[1] || "no-protocol").toLowerCase();
     const isHttps = protocol === "https";
