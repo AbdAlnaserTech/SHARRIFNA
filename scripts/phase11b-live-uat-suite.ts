@@ -1033,7 +1033,7 @@ async function run() {
       headers: { "Content-Type": "application/json", Cookie: sessionCookie },
       body: JSON.stringify({
         templateId: chosenTemplate.id,
-        headline: "دعوة رسمية لحضور الحفل الملكي",
+        headline: "دعوة لحضور الحفل الفاخر",
         themeName: "Dark Luxury",
         colors: { primary: "#c5a880", background: "#0a0a0c" },
       }),
@@ -1055,7 +1055,7 @@ async function run() {
       headers: { "Content-Type": "application/json", Cookie: sessionCookie },
       body: JSON.stringify({
         title: "Gala Welcome & Event Guide",
-        content: "مرحباً بك {{name}}، يسعدنا حضورك حفلنا الملكي.",
+        content: "مرحباً بك {{name}}، يسعدنا حضورك حفلنا الفاخر.",
         channel: "WHATSAPP",
         targetAudience: "CONFIRMED_RSVP",
       }),

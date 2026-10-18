@@ -4284,8 +4284,8 @@ export async function updateEventBrand(
 
 export const DEFAULT_INVITATION_TEMPLATES = [
   {
-    name: "الفخامة الملكية (Royal Elegance)",
-    slug: "royal-elegance",
+    name: "الفخامة الراقية (Signature Elegance)",
+    slug: "signature-elegance",
     category: "Luxury",
     description: "تصميم فاخر للمناسبات الكبرى وحفلات الزفاف الراقية مع تفاصيل مذهبة وإطار ناعم.",
     supportedEventTypes: ["WEDDING", "GALA", "PRIVATE_PARTY"],

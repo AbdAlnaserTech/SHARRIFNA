@@ -70,7 +70,7 @@ export function runStagingSeeding(): { db: any; result: StagingSeedResult } {
       ('plan_economy', 'B2C_ECONOMY', 'الباقة الاقتصادية', 'B2C', 'PER_EVENT', 4900, 'SAR', true, true, 1, NOW(), NOW()),
       ('plan_basic', 'B2C_BASIC', 'الباقة الأساسية', 'B2C', 'PER_EVENT', 14900, 'SAR', true, true, 2, NOW(), NOW()),
       ('plan_pro', 'B2C_PRO', 'الباقة المتقدمة', 'B2C', 'PER_EVENT', 39900, 'SAR', true, true, 3, NOW(), NOW()),
-      ('plan_luxury', 'B2C_LUXURY', 'الباقة الملكية', 'B2C', 'PER_EVENT', 79900, 'SAR', true, true, 4, NOW(), NOW()),
+      ('plan_luxury', 'B2C_LUXURY', 'الباقة الفاخرة', 'B2C', 'PER_EVENT', 79900, 'SAR', true, true, 4, NOW(), NOW()),
       ('plan_starter_b2b', 'B2B_STARTER', 'باقة الأعمال الأساسية', 'B2B', 'MONTHLY', 49900, 'SAR', true, true, 5, NOW(), NOW()),
       ('plan_business_b2b', 'B2B_BUSINESS', 'باقة الشركات', 'B2B', 'MONTHLY', 149900, 'SAR', true, true, 6, NOW(), NOW()),
       ('plan_pro_b2b', 'B2B_PRO', 'باقة المحترفين', 'B2B', 'MONTHLY', 299900, 'SAR', true, true, 7, NOW(), NOW()),

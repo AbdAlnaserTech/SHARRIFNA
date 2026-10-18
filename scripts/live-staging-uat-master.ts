@@ -806,7 +806,7 @@ async function run() {
       headers: { "Content-Type": "application/json", Cookie: sessionCookie },
       body: JSON.stringify({
         title: "Gala Welcome & Event Guide",
-        content: "مرحباً بك {{name}}، يسعدنا حضورك حفلنا الملكي.",
+        content: "مرحباً بك {{name}}، يسعدنا حضورك حفلنا الفاخر.",
         channel: "WHATSAPP",
         targetAudience: "CONFIRMED_RSVP",
       }),
