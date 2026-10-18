@@ -1,4 +1,4 @@
-﻿import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vitest";
 import {
   createOrganization,
   createEventDraft,
@@ -30,8 +30,8 @@ describe("Phase 6 E2E: Interactive Invitation Engine & AI Studio Journey", () =>
 
     const event = await createEventDraft({
       organizationId: orgId,
-      name: "حفل الاستقبال الملكي السنوي",
-      slug: `royal-gala-${Date.now()}`,
+      name: "حفل الاستقبال الفاخر السنوي",
+      slug: `luxury-gala-${Date.now()}`,
       eventType: "GALA",
       accessModel: "PRIVATE_INVITATION",
       startDateTime: new Date("2026-12-01T20:00:00Z"),
@@ -69,9 +69,9 @@ describe("Phase 6 E2E: Interactive Invitation Engine & AI Studio Journey", () =>
     const categories = new Set(templates.map((t: any) => t.category));
     expect(categories.size).toBeGreaterThanOrEqual(5);
 
-    const royalTemplate = templates.find((t: any) => t.slug === "royal-elegance");
-    expect(royalTemplate).toBeDefined();
-    expect(royalTemplate?.category).toBe("Luxury");
+    const eleganceTemplate = templates.find((t: any) => t.slug === "signature-elegance");
+    expect(eleganceTemplate).toBeDefined();
+    expect(eleganceTemplate?.category).toBe("Luxury");
   });
 
   it("Step 4: Provisions AI Wallet and deducts credit for creative copywriting", async () => {
@@ -97,7 +97,7 @@ describe("Phase 6 E2E: Interactive Invitation Engine & AI Studio Journey", () =>
       tone: "FORMAL_ROYAL",
       language: "ar",
       eventType: "GALA",
-      eventName: "حفل الاستقبال الملكي السنوي",
+      eventName: "حفل الاستقبال الفاخر السنوي",
       hostName: "مجلس الإدارة الموقر",
     });
 
@@ -113,7 +113,7 @@ describe("Phase 6 E2E: Interactive Invitation Engine & AI Studio Journey", () =>
       eventId,
       templateId: tpl.id,
       headline: "يشرفنا حضوركم ومشاركتنا أبهى اللحظات",
-      subheadline: "دعوة خاصة لحضور فعاليات حفل الاستقبال الملكي السنوي",
+      subheadline: "دعوة خاصة لحضور فعاليات حفل الاستقبال الفاخر السنوي",
       body: "يتشرف الداعون بدعوة سعادتكم لمشاركتنا هذه المناسبة الكريمة والاستثنائية.",
     });
 

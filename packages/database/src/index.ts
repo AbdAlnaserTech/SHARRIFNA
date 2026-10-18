@@ -6,7 +6,7 @@ declare global {
   var prismaGlobal: PrismaClient | undefined;
 }
 
-export function cleanDatabaseUrl(raw?: string): string | undefined {
+export function cleanDatabaseUrl(raw?: string, isDirect: boolean = false): string | undefined {
   if (!raw) return undefined;
   let cleaned = raw.trim();
   
@@ -45,18 +45,31 @@ export function cleanDatabaseUrl(raw?: string): string | undefined {
     const poolerUser = userSafe.includes(".") ? userSafe : `${userSafe}.${projectRef}`;
     const region = process.env.SUPABASE_REGION || "eu-west-1";
     let query = queryPart;
-    if (!query.includes("pgbouncer=")) {
+    if (!isDirect && !query.includes("pgbouncer=")) {
       query += (query.includes("?") ? "&" : "?") + "pgbouncer=true";
     }
     if (!query.includes("sslmode=")) {
       query += (query.includes("?") ? "&" : "?") + "sslmode=require";
     }
-    cleaned = `${scheme}${poolerUser}:${pass}@aws-0-${region}.pooler.supabase.com:6543${pathPart}${query}`;
+    const port = isDirect ? 5432 : 6543;
+    cleaned = `${scheme}${poolerUser}:${pass}@aws-0-${region}.pooler.supabase.com:${port}${pathPart}${query}`;
   }
 
-  // 5. Ensure sslmode=require for Supabase pooler connections
-  if (cleaned.includes("pooler.supabase.com") && !cleaned.includes("sslmode=")) {
-    cleaned += (cleaned.includes("?") ? "&" : "?") + "sslmode=require";
+  // 5. Ensure sslmode=require and pgbouncer=true for Supabase pooler connections
+  if (cleaned.includes("pooler.supabase.com")) {
+    if (!isDirect) {
+      cleaned = cleaned.replace(/:5432(?=[/?#]|$)/, ":6543");
+      if (!cleaned.includes("pgbouncer=")) {
+        cleaned += (cleaned.includes("?") ? "&" : "?") + "pgbouncer=true";
+      }
+    } else {
+      cleaned = cleaned.replace(/:6543(?=[/?#]|$)/, ":5432");
+      cleaned = cleaned.replace(/[?&]pgbouncer=true(&|$)/, (m, g) => (g === "&" ? (m.startsWith("?") ? "?" : "") : ""));
+      cleaned = cleaned.replace(/\?$/, "");
+    }
+    if (!cleaned.includes("sslmode=")) {
+      cleaned += (cleaned.includes("?") ? "&" : "?") + "sslmode=require";
+    }
   }
   return cleaned;
 }
@@ -64,22 +77,13 @@ export function cleanDatabaseUrl(raw?: string): string | undefined {
 export let isDatabaseUrlConfiguredWithRedisProtocol = false;
 
 export function findPostgresUrl(): string | undefined {
-  const candidates = [
-    { key: "DATABASE_URL", val: process.env.DATABASE_URL },
-    { key: "DIRECT_URL", val: process.env.DIRECT_URL },
-    { key: "POSTGRES_PRISMA_URL", val: process.env.POSTGRES_PRISMA_URL },
-    { key: "POSTGRES_URL", val: process.env.POSTGRES_URL },
-    { key: "POSTGRES_URL_NON_POOLING", val: process.env.POSTGRES_URL_NON_POOLING },
-    { key: "SUPABASE_DATABASE_URL", val: process.env.SUPABASE_DATABASE_URL },
-  ];
-
   if (process.env.DATABASE_URL && process.env.DATABASE_URL.trim().startsWith("rediss://")) {
     isDatabaseUrlConfiguredWithRedisProtocol = true;
+    return undefined;
   }
 
-  for (const item of candidates) {
-    if (!item.val) continue;
-    const cleaned = cleanDatabaseUrl(item.val);
+  if (process.env.DATABASE_URL) {
+    const cleaned = cleanDatabaseUrl(process.env.DATABASE_URL, false);
     if (cleaned && (cleaned.startsWith("postgresql://") || cleaned.startsWith("postgres://"))) {
       return cleaned;
     }
@@ -93,7 +97,7 @@ if (validPgUrl) {
 }
 
 if (process.env.DIRECT_URL) {
-  process.env.DIRECT_URL = cleanDatabaseUrl(process.env.DIRECT_URL);
+  process.env.DIRECT_URL = cleanDatabaseUrl(process.env.DIRECT_URL, true);
 }
 
 export const prisma =

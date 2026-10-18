@@ -74,7 +74,7 @@ describe("Phase 2 Full E2E Acceptance Flow", () => {
 
   it("Step 5: Autosave & complete all 7 steps of the Wizard into database", async () => {
     const updated = await updateEventDraft(eventId, {
-      name: "حفل زفاف فهد ونورة الملكي",
+      name: "حفل زفاف فهد ونورة الفاخر",
       shortDescription: "نتشرف بدعوتكم لمشاركتنا فرحة العمر",
       description: "حفل زفاف في قاعة الفخامة بالرياض",
       startDateTime: new Date("2026-12-15T20:00:00Z"),
@@ -108,7 +108,7 @@ describe("Phase 2 Full E2E Acceptance Flow", () => {
   it("Step 6: Simulate browser refresh & verify draft resume from server", async () => {
     const resumedEvent = await getEventById(eventId);
     expect(resumedEvent).not.toBeNull();
-    expect(resumedEvent?.name).toBe("حفل زفاف فهد ونورة الملكي");
+    expect(resumedEvent?.name).toBe("حفل زفاف فهد ونورة الفاخر");
     expect(resumedEvent?.status).toBe("DRAFT");
     expect(resumedEvent?.version).toBe(2);
     expect(resumedEvent?.schedules).toHaveLength(3);
@@ -140,7 +140,7 @@ describe("Phase 2 Full E2E Acceptance Flow", () => {
 
     const found = orgEvents.find((e) => e.id === eventId);
     expect(found).toBeDefined();
-    expect(found?.name).toBe("حفل زفاف فهد ونورة الملكي");
+    expect(found?.name).toBe("حفل زفاف فهد ونورة الفاخر");
     expect(found?.status).toBe("PUBLISHED");
   });
 });

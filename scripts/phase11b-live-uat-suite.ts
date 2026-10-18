@@ -9,7 +9,7 @@ import * as fs from "fs";
 import * as path from "path";
 import * as crypto from "crypto";
 
-const STAGING_URL = "https://sharrifna-staging.vercel.app";
+const STAGING_URL = process.env.STAGING_URL || "https://sharrifna.vercel.app";
 
 // Strict sanitization helpers per Section 14 & Section 7
 function maskId(id?: string | null): string {
