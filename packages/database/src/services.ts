@@ -1134,23 +1134,36 @@ export async function updateGuest(
     mobile: string;
     email: string;
     guestGroupId: string | null;
+    groupId?: string | null;
     companionsAllowed: number;
     accessType: AccessType;
     notes: string;
+    seatInfo?: string;
   }>
 ) {
+  const sanitized: Record<string, any> = {};
+  if (data.name !== undefined) sanitized.name = data.name;
+  if (data.mobile !== undefined) sanitized.mobile = data.mobile;
+  if (data.email !== undefined) sanitized.email = data.email;
+  if (data.guestGroupId !== undefined) sanitized.guestGroupId = data.guestGroupId;
+  else if (data.groupId !== undefined) sanitized.guestGroupId = data.groupId;
+  if (data.companionsAllowed !== undefined) sanitized.companionsAllowed = Number(data.companionsAllowed);
+  if (data.accessType !== undefined) sanitized.accessType = data.accessType;
+  if (data.notes !== undefined) sanitized.notes = data.notes;
+  else if (data.seatInfo !== undefined) sanitized.notes = data.seatInfo;
+
   const connected = await checkDatabaseConnection();
   if (connected) {
     return prisma.guest.update({
       where: { id },
-      data,
+      data: sanitized,
       include: { group: true },
     });
   }
 
   const guest = memoryStore.guests.get(id);
   if (!guest) throw new Error("Guest not found");
-  Object.assign(guest, data, { updatedAt: new Date() });
+  Object.assign(guest, sanitized, { updatedAt: new Date() });
   const group = guest.guestGroupId ? memoryStore.guestGroups.get(guest.guestGroupId) : null;
   return { ...guest, group };
 }
@@ -1447,15 +1460,15 @@ export function parseAndValidateGuestRows(
 
   rows.forEach((row, index) => {
     const rowNum = index + 1;
-    const name = (row.name || row["الاسم"] || row["Guest Name"] || "").toString().trim();
-    const mobile = (row.mobile || row.phone || row["الجوال"] || row["الهاتف"] || "").toString().trim() || undefined;
-    const email = (row.email || row["البريد"] || row["البريد الإلكتروني"] || "").toString().trim().toLowerCase() || undefined;
-    const rawCompanions = row.companionsAllowed || row.companions || row["المرافقين"] || row["عدد المرافقين"] || 0;
+    const name = (row.name || row.fullName || row["Full Name"] || row["الاسم"] || row["Guest Name"] || "").toString().trim();
+    const mobile = (row.mobile || row.phone || row["Mobile"] || row["Phone"] || row["الجوال"] || row["الهاتف"] || "").toString().trim() || undefined;
+    const email = (row.email || row["Email"] || row["البريد"] || row["البريد الإلكتروني"] || "").toString().trim().toLowerCase() || undefined;
+    const rawCompanions = row.companionsAllowed || row.companions || row["Companions"] || row["المرافقين"] || row["عدد المرافقين"] || 0;
     const companionsAllowed = Number.isInteger(Number(rawCompanions)) && Number(rawCompanions) >= 0 ? Number(rawCompanions) : 0;
-    const groupName = (row.group || row.groupName || row["المجموعة"] || "").toString().trim() || undefined;
-    const rawAccess = (row.accessType || row["نوع الدخول"] || "GENERAL").toString().toUpperCase().trim();
+    const groupName = (row.group || row.groupName || row["Group"] || row["المجموعة"] || "").toString().trim() || undefined;
+    const rawAccess = (row.accessType || row["Access Type"] || row["نوع الدخول"] || "GENERAL").toString().toUpperCase().trim();
     const accessType: AccessType = rawAccess === "VIP" ? "VIP" : rawAccess === "STAFF" ? "STAFF" : "GENERAL";
-    const notes = (row.notes || row["ملاحظات"] || "").toString().trim() || undefined;
+    const notes = (row.notes || row.seatInfo || row["Seat Info"] || row["ملاحظات"] || "").toString().trim() || undefined;
 
     const issues: string[] = [];
     if (!name || name.length < 2) {

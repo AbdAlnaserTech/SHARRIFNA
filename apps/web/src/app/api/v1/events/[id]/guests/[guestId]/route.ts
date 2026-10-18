@@ -84,7 +84,12 @@ export async function PATCH(request: Request, { params }: RouteParams) {
   try {
     const body = await request.json();
     const updated = await updateGuest(guestId, body);
-    return NextResponse.json(createSuccessResponse(updated));
+    return NextResponse.json(
+      createSuccessResponse({
+        ...updated,
+        seatInfo: (updated as any).notes,
+      })
+    );
   } catch (err: any) {
     return NextResponse.json(
       createErrorResponse("INTERNAL_SERVER_ERROR", err.message || "Failed to update guest"),
