@@ -33,8 +33,39 @@ export interface PaymentProvider {
 }
 
 /**
+ * Saudi Commerce Tax & Fee Domain Boundary
+ * 
+ * Boundary Taxonomy:
+ * - Subscription / Package VAT: Standard 15% VAT on platform subscriptions (APPROVED).
+ * - Platform Service Fee: Service fee charged by SHARRIFNA on ticket transactions (APPROVED).
+ * - VAT on Platform Service Fee: 15% VAT collected by SHARRIFNA on its own fee revenue for ZATCA remittance (APPROVED).
+ * - Paid-Ticket Amount (Face Value): Gross amount established by the event organizer.
+ * - Organizer Ticket Tax Responsibility: Tax treatment of ticket sales depends on organizer's commercial tax registration.
+ *   This is explicitly NOT assumed to be automatically B2C inclusive across all events: marked POLICY_PENDING.
+ */
+export type TaxPolicyStatus = "APPROVED" | "POLICY_PENDING";
+
+export interface SaudiTaxPolicyMatrix {
+  subscriptionVatStatus: "APPROVED";
+  platformFeeStatus: "APPROVED";
+  platformFeeVatStatus: "APPROVED";
+  organizerTicketTaxPolicy: "POLICY_PENDING";
+  standardVatRate: 0.15;
+}
+
+export function getSaudiTaxPolicyMatrix(): SaudiTaxPolicyMatrix {
+  return {
+    subscriptionVatStatus: "APPROVED",
+    platformFeeStatus: "APPROVED",
+    platformFeeVatStatus: "APPROVED",
+    organizerTicketTaxPolicy: "POLICY_PENDING",
+    standardVatRate: 0.15,
+  };
+}
+
+/**
  * Saudi Arabia 15% Value Added Tax (VAT) Calculation Standard
- * Enforces ZATCA-compliant 15% VAT on service fees and ticketing items.
+ * Enforces ZATCA-compliant 15% VAT on platform service fees in integer minor units.
  */
 export interface SaudiVatBreakdown {
   subtotalMinor: number;

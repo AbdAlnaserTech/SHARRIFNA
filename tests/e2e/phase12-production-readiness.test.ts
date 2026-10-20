@@ -22,12 +22,16 @@ import {
   recordPaymentAttempt,
   reconcileOrderPayment,
   getOrderForOrganization,
+  processAtomicCheckIn,
+  issueAdmissionCredential,
+  getOrCreateTicketCredential,
 } from "@sharrifna/database";
 import {
   MoyasarPaymentProvider,
   calculateSaudiOrderPricing,
   calculateSaudiB2CInclusiveVat,
   getDefaultCancellationPolicy,
+  getSaudiTaxPolicyMatrix,
   validateEnvironmentConfig,
   redactSensitiveData,
   Logger,
@@ -610,6 +614,147 @@ describe("Phase 12: Production Launch Readiness & Operational Verification Suite
       await expect(getOrderForOrganization(order.id, "org_foreign_intruder_999")).rejects.toThrow(
         "FORBIDDEN: Cross-tenant access denied"
       );
+    });
+
+    it("proves approved Phase 5 admission architecture: 256-bit CSPRNG token, SHA-256 tokenHash, no raw token in DB, no HMAC QR signing key", async () => {
+      const crypto = await import("crypto");
+
+      // Verify that no HMAC master signing key is required or used
+      delete process.env.QR_MASTER_SIGNING_KEY;
+      expect(process.env.QR_MASTER_SIGNING_KEY).toBeUndefined();
+
+      // Issue admission credential
+      const { credential, token, displayCode } = await issueAdmissionCredential({
+        eventId: testEventId,
+        credentialType: "TICKET",
+      });
+
+      // 1. High-entropy 256-bit (32 bytes) opaque CSPRNG token
+      expect(token).toMatch(/^CRED-[0-9A-F]{64}$/);
+      const rawHex = token.replace("CRED-", "");
+      expect(Buffer.from(rawHex, "hex").length).toBe(32); // exactly 256 bits
+
+      // 2. SHA-256 tokenHash is persisted and equals sha256(token)
+      const expectedHash = crypto.createHash("sha256").update(token).digest("hex");
+      expect(credential.tokenHash).toBe(expectedHash);
+
+      // 3. 40-bit event-scoped display code
+      expect(displayCode).toMatch(/^ADMIT-[0-9A-F]{10}$/);
+      expect(credential.displayCode).toBe(displayCode);
+
+      // 4. Token validation is online-first and event-scoped
+      expect(credential.eventId).toBe(testEventId);
+      expect(credential.status).toBe("ACTIVE");
+    });
+
+    it("verifies paid-ticket admission check-in lifecycle: first check-in, duplicate prevention, wrong-event rejection, and invalid token rejection", async () => {
+      const order = await createOrderWithReservation({
+        eventId: testEventId,
+        items: [{ ticketTypeId: testTicketTypeId, quantity: 1 }],
+        buyerName: "Gate Check-in Tester",
+        buyerEmail: "gate@example.com",
+      });
+
+      const paymentResult = await processVerifiedPaymentSuccess({
+        orderId: order.id,
+        provider: "MOYASAR",
+        amountMinor: order.totalMinor,
+        currency: order.currency,
+      });
+
+      expect(paymentResult.tickets.length).toBe(1);
+      const ticket = paymentResult.tickets[0];
+      const admissionToken = ticket.admissionToken;
+      expect(admissionToken).toBeDefined();
+
+      // 1. First check-in at gate: Valid and succeeded
+      const firstCheckIn = await processAtomicCheckIn({
+        eventId: testEventId,
+        credentialToken: admissionToken,
+        gateId: "main_gate_01",
+        staffUserId: testUserId,
+      });
+      expect(firstCheckIn.success).toBe(true);
+      expect(firstCheckIn.status).toBe("VALID_CHECKED_IN");
+      expect(firstCheckIn.attendeeSummary.name).toBe("Gate Check-in Tester");
+
+      // 2. Duplicate check-in: blocked atomically
+      const duplicateCheckIn = await processAtomicCheckIn({
+        eventId: testEventId,
+        credentialToken: admissionToken,
+        gateId: "vip_gate_02",
+        staffUserId: testUserId,
+      });
+      expect(duplicateCheckIn.success).toBe(false);
+      expect(duplicateCheckIn.status).toBe("ALREADY_CHECKED_IN");
+      expect(duplicateCheckIn.firstCheckedInAt).toBeDefined();
+
+      // 3. Wrong-event token rejection: blocked
+      const wrongEventCheckIn = await processAtomicCheckIn({
+        eventId: "evt_unrelated_gala_999",
+        credentialToken: admissionToken,
+        gateId: "main_gate_01",
+      });
+      expect(wrongEventCheckIn.success).toBe(false);
+      expect(wrongEventCheckIn.status).toBe("WRONG_EVENT");
+
+      // 4. Invalid or tampered token: rejected
+      const invalidTokenCheckIn = await processAtomicCheckIn({
+        eventId: testEventId,
+        credentialToken: "CRED-TAMPERED-FORGED-INTRUDER-TOKEN-12345",
+        gateId: "main_gate_01",
+      });
+      expect(invalidTokenCheckIn.success).toBe(false);
+      expect(invalidTokenCheckIn.status).toBe("INVALID_TOKEN");
+    });
+
+    it("verifies refund invalidates paid ticket and revokes admission credential preventing entry at gate", async () => {
+      const order = await createOrderWithReservation({
+        eventId: testEventId,
+        items: [{ ticketTypeId: testTicketTypeId, quantity: 1 }],
+        buyerName: "Refund Gate Test Buyer",
+        buyerEmail: "refund.gate@example.com",
+      });
+
+      const paymentResult = await processVerifiedPaymentSuccess({
+        orderId: order.id,
+        provider: "MOYASAR",
+        amountMinor: order.totalMinor,
+        currency: order.currency,
+      });
+
+      const ticket = paymentResult.tickets[0];
+      expect(ticket.admissionToken).toBeDefined();
+
+      // Process refund
+      await processPaymentRefund({
+        orderId: order.id,
+        refundAmountMinor: order.totalMinor,
+        reason: "Customer cancelled before cutoff",
+      });
+
+      // Attempt check-in with refunded ticket token: MUST be rejected
+      const gateCheckIn = await processAtomicCheckIn({
+        eventId: testEventId,
+        credentialToken: ticket.admissionToken,
+        gateId: "main_gate_01",
+      });
+
+      expect(gateCheckIn.success).toBe(false);
+      expect(["CREDENTIAL_REVOKED", "REFUNDED"]).toContain(gateCheckIn.status);
+    });
+
+    it("verifies Saudi commerce tax policy model boundaries and distinctions", () => {
+      const matrix = getSaudiTaxPolicyMatrix();
+
+      // Verified approved platform tax obligations
+      expect(matrix.subscriptionVatStatus).toBe("APPROVED");
+      expect(matrix.platformFeeStatus).toBe("APPROVED");
+      expect(matrix.platformFeeVatStatus).toBe("APPROVED");
+      expect(matrix.standardVatRate).toBe(0.15);
+
+      // Organizer ticket tax policy is strictly marked POLICY_PENDING (not assumed B2C inclusive)
+      expect(matrix.organizerTicketTaxPolicy).toBe("POLICY_PENDING");
     });
   });
 

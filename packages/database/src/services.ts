@@ -2658,12 +2658,34 @@ export async function processVerifiedPaymentSuccess(params: {
         where: { orderId: order.id },
       });
 
-      const mappedTickets = createdTickets.map((t: any) => ({
-        ...t,
-        ticketReference: t.publicReference,
-        status: "ISSUED",
-        qrPayload: JSON.stringify({ ref: t.publicReference, orderId: t.orderId }),
-      }));
+      const mappedTickets = [];
+      for (const t of createdTickets) {
+        // Issue Phase 5 opaque 256-bit CSPRNG credential + SHA-256 tokenHash
+        const rawToken = `CRED-${crypto.randomBytes(32).toString("hex").toUpperCase()}`;
+        const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
+        const displayCode = `ADMIT-${crypto.randomBytes(5).toString("hex").toUpperCase()}`;
+
+        await tx.admissionCredential.create({
+          data: {
+            eventId: order.eventId,
+            credentialType: "TICKET",
+            ticketId: t.id,
+            tokenHash,
+            displayCode,
+            status: "ACTIVE",
+            issuedAt: now,
+          },
+        });
+
+        mappedTickets.push({
+          ...t,
+          ticketReference: t.publicReference,
+          status: "ISSUED",
+          admissionToken: rawToken,
+          displayCode,
+          qrPayload: rawToken,
+        });
+      }
 
       return { order: updatedOrder, tickets: mappedTickets, alreadyProcessed: false };
     });
@@ -2737,11 +2759,39 @@ export async function processVerifiedPaymentSuccess(params: {
         updatedAt: now,
       };
       memoryStore.tickets.set(ticketId, ticket);
+
+      // Phase 5 opaque 256-bit CSPRNG token + SHA-256 tokenHash
+      const rawToken = `CRED-${crypto.randomBytes(32).toString("hex").toUpperCase()}`;
+      const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
+      const displayCode = `ADMIT-${crypto.randomBytes(5).toString("hex").toUpperCase()}`;
+
+      const credId = `cred_${crypto.randomUUID()}`;
+      const cred = {
+        id: credId,
+        eventId: order.eventId,
+        credentialType: "TICKET" as CredentialType,
+        ticketId,
+        registrationId: null,
+        guestId: null,
+        token: rawToken,
+        tokenHash,
+        displayCode,
+        status: "ACTIVE" as CredentialStatus,
+        issuedAt: now,
+        revokedAt: null,
+        expiresAt: null,
+        createdAt: now,
+        updatedAt: now,
+      };
+      memoryStore.admissionCredentials.set(credId, cred);
+
       issuedTickets.push({
         ...ticket,
         ticketReference: publicReference,
         status: "ISSUED",
-        qrPayload: JSON.stringify({ ref: publicReference, orderId: order.id }),
+        admissionToken: rawToken,
+        displayCode,
+        qrPayload: rawToken,
       });
     }
   }
@@ -2907,11 +2957,19 @@ export async function processPaymentRefund(params: {
         return { order, alreadyProcessed: true };
       }
 
-      // Invalidate tickets
+      // Invalidate tickets and revoke associated admission credentials
       await tx.ticket.updateMany({
         where: { orderId: order.id },
         data: { status: "REFUNDED" },
       });
+
+      const orderTicketIds = (order.tickets || []).map((t: any) => t.id);
+      if (orderTicketIds.length > 0) {
+        await tx.admissionCredential.updateMany({
+          where: { ticketId: { in: orderTicketIds } },
+          data: { status: "REVOKED", revokedAt: now },
+        });
+      }
 
       // Adjust inventory: decrement soldCount
       for (const item of order.items) {
@@ -2961,10 +3019,20 @@ export async function processPaymentRefund(params: {
   order.updatedAt = now;
 
   // Revoke tickets
+  const orderTicketIds = new Set<string>();
   Array.from(memoryStore.tickets.values())
     .filter((t) => t.orderId === order.id)
     .forEach((t) => {
       t.status = "REFUNDED";
+      orderTicketIds.add(t.id);
+    });
+
+  // Revoke associated admission credentials
+  Array.from(memoryStore.admissionCredentials.values())
+    .filter((c) => c.ticketId && orderTicketIds.has(c.ticketId))
+    .forEach((c) => {
+      c.status = "REVOKED";
+      c.revokedAt = now;
     });
 
   // Decrement sold count

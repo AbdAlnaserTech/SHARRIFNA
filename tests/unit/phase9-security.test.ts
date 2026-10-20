@@ -16,7 +16,6 @@ describe("Phase 9: Security Hardening & Rate Limiting Tests", () => {
         NODE_ENV: "production",
         DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/sharrifna",
         AUTH_SECRET: "dev-insecure-secret-key-change-in-production-only-32bytes-min",
-        QR_MASTER_SIGNING_KEY: "dev-qr-hmac-master-key-must-be-min-32-chars-long",
         AI_PROVIDER: "GEMINI",
       };
 
@@ -31,7 +30,6 @@ describe("Phase 9: Security Hardening & Rate Limiting Tests", () => {
         NODE_ENV: "production",
         DATABASE_URL: "postgresql://app:strong_prod_pass@db.internal:5432/sharrifna",
         AUTH_SECRET: "c7f99849204b49ef84a8bc94d707b66a938e21703b41291b7d59c687e6118b62",
-        QR_MASTER_SIGNING_KEY: "9f0183bda1a74288b8cc8b4b7c62b5a198b111ea37da5093bc14ea98d70b77b1",
         AI_PROVIDER: "GEMINI",
         GEMINI_API_KEY: "AIzaSyD-prod-gemini-key-example",
       };
