@@ -64,7 +64,8 @@ export type ApiErrorCode =
   | "ALREADY_CHECKED_IN"
   | "CAPACITY_EXCEEDED"
   | "PAYMENT_FAILED"
-  | "INSUFFICIENT_AI_CREDITS";
+  | "INSUFFICIENT_AI_CREDITS"
+  | "SERVICE_UNAVAILABLE";
 
 export interface ApiErrorResponse {
   success: false;

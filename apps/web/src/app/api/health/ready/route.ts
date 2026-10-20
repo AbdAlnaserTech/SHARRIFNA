@@ -18,7 +18,11 @@ export async function GET() {
   // 2. Verify Redis / Rate Limit Connectivity (when configured or required in staging/production)
   let redisStatus: "connected" | "disconnected" | "not_configured" = "not_configured";
   let redisErrorDiagnostic: string | null = null;
-  const isRedisRequired = process.env.RATE_LIMIT_STORE === "REDIS" || process.env.APP_ENV === "staging";
+  const isRedisRequired =
+    process.env.RATE_LIMIT_STORE === "REDIS" ||
+    process.env.APP_ENV === "staging" ||
+    process.env.APP_ENV === "production" ||
+    process.env.NODE_ENV === "production";
   const upstashUrl = cleanUpstashUrl(process.env.UPSTASH_REDIS_REST_URL);
   const upstashToken = cleanUpstashToken(process.env.UPSTASH_REDIS_REST_TOKEN);
 
@@ -55,26 +59,30 @@ export async function GET() {
   const isOpenAIConfigured = Boolean(process.env.OPENAI_API_KEY);
   const isAnthropicConfigured = Boolean(process.env.ANTHROPIC_API_KEY);
 
+  const envName = process.env.APP_ENV || process.env.NODE_ENV;
+  const isProductionMode = envName === "production";
+  const verifiedClassification = isProductionMode ? "PRODUCTION_VERIFIED" : "STAGING_VERIFIED";
+
   const providerMatrix = {
-    moyasar: isMoyasarConfigured ? "STAGING_VERIFIED" : "CONTRACT_TESTED",
-    metaWhatsApp: isMetaWhatsAppConfigured ? "STAGING_VERIFIED" : "CONTRACT_TESTED",
-    unifonicSms: isUnifonicConfigured ? "STAGING_VERIFIED" : "CONTRACT_TESTED",
-    resendEmail: isResendConfigured ? "STAGING_VERIFIED" : "CONTRACT_TESTED",
-    googleAI: isGoogleAIConfigured ? "STAGING_VERIFIED" : "CONTRACT_TESTED",
-    openAI: isOpenAIConfigured ? "STAGING_VERIFIED" : "CONTRACT_TESTED",
-    anthropicAI: isAnthropicConfigured ? "STAGING_VERIFIED" : "CONTRACT_TESTED",
+    moyasar: isMoyasarConfigured ? verifiedClassification : "CONTRACT_TESTED",
+    metaWhatsApp: isMetaWhatsAppConfigured ? verifiedClassification : "CONTRACT_TESTED",
+    unifonicSms: isUnifonicConfigured ? verifiedClassification : "CONTRACT_TESTED",
+    resendEmail: isResendConfigured ? verifiedClassification : "CONTRACT_TESTED",
+    googleAI: isGoogleAIConfigured ? verifiedClassification : "CONTRACT_TESTED",
+    openAI: isOpenAIConfigured ? verifiedClassification : "CONTRACT_TESTED",
+    anthropicAI: isAnthropicConfigured ? verifiedClassification : "CONTRACT_TESTED",
   };
 
   const providers = {
     database: {
       name: "Supabase PostgreSQL",
       status: dbStatus,
-      classification: dbStatus === "connected" ? "STAGING_VERIFIED" : "DISCONNECTED",
+      classification: dbStatus === "connected" ? verifiedClassification : "DISCONNECTED",
     },
     redis: {
       name: "Upstash Redis",
       status: redisStatus,
-      classification: redisStatus === "connected" ? "STAGING_VERIFIED" : "DISCONNECTED",
+      classification: redisStatus === "connected" ? verifiedClassification : "DISCONNECTED",
     },
     payments: {
       name: "Moyasar",
@@ -117,15 +125,32 @@ export async function GET() {
     },
   };
 
-  // Readiness decision: In production/staging, database must be connected and required Redis must be connected
+  // 1. Infrastructure Readiness (Phase 12A gate):
+  // Database must be connected, required Redis must be connected, and infrastructure configuration must be valid.
   const isRedisSatisfied = !isRedisRequired || redisStatus === "connected";
-  const isReady = (process.env.NODE_ENV === "production" || process.env.APP_ENV === "staging")
-    ? (dbStatus === "connected" && isRedisSatisfied && configCheck.isValid)
+  const isProductionOrStaging =
+    process.env.NODE_ENV === "production" ||
+    process.env.APP_ENV === "production" ||
+    process.env.APP_ENV === "staging";
+  const isInfrastructureReady = isProductionOrStaging
+    ? dbStatus === "connected" && isRedisSatisfied && configCheck.isValid
     : true;
+
+  // 2. Full Production Launch Readiness (Post-Phase 12A gate):
+  // Requires infrastructure ready + all external merchant, messaging, and AI providers configured.
+  const isFullLaunchReady =
+    isInfrastructureReady &&
+    Boolean(configCheck.launchReady) &&
+    isMoyasarConfigured &&
+    (isMetaWhatsAppConfigured || isUnifonicConfigured || isResendConfigured) &&
+    (isGoogleAIConfigured || isOpenAIConfigured || isAnthropicConfigured);
 
   return NextResponse.json(
     {
-      status: isReady ? "ready" : "not_ready",
+      status: isInfrastructureReady ? "ready" : "not_ready",
+      infrastructureStatus: isInfrastructureReady ? "ready" : "not_ready",
+      launchReadiness: isFullLaunchReady ? "ready" : "not_ready",
+      phase12aStatus: isInfrastructureReady ? "PASS" : "FAIL",
       timestamp,
       environment: process.env.APP_ENV || process.env.NODE_ENV,
       infrastructure: {
@@ -151,6 +176,6 @@ export async function GET() {
       warnings: configCheck.warnings,
       uptimeSeconds: Math.floor(process.uptime()),
     },
-    { status: isReady ? 200 : 503 }
+    { status: isInfrastructureReady ? 200 : 503 }
   );
 }

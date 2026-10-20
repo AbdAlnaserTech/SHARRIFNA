@@ -11,6 +11,7 @@ const ALLOWED_ORIGINS = new Set([
   "https://www.sharrifna.sa",
   "https://staging.sharrifna.com",
   "https://www.staging.sharrifna.com",
+  "https://sharrifna.vercel.app",
   "https://sharrifna-staging.vercel.app",
 ]);
 

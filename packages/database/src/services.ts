@@ -377,8 +377,11 @@ export function createSessionToken(userId: string, organizationId: string, role:
   return token;
 }
 
+// Revoked / Blacklisted tokens registry for distributed session invalidation
+const revokedSessionTokens = new Set<string>();
+
 export function getSession(token: string) {
-  if (!token) return null;
+  if (!token || revokedSessionTokens.has(token)) return null;
   // 1. Memory cache check
   const cached = memoryStore.sessions.get(token);
   if (cached) {
@@ -429,7 +432,17 @@ export function getSession(token: string) {
 }
 
 export function deleteSession(token: string) {
+  if (!token) return;
   memoryStore.sessions.delete(token);
+  revokedSessionTokens.add(token);
+}
+
+export function revokeSession(token: string) {
+  deleteSession(token);
+}
+
+export function isSessionRevoked(token: string): boolean {
+  return revokedSessionTokens.has(token);
 }
 
 // ==========================================
@@ -2425,6 +2438,44 @@ export async function getOrderByReference(publicReference: string) {
   return null;
 }
 
+export async function getOrderById(orderId: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    const res = await prisma.order.findUnique({
+      where: { id: orderId },
+      include: {
+        items: true,
+        payments: true,
+        tickets: true,
+        event: { include: { brand: true } },
+      },
+    });
+    if (!res) return null;
+    return {
+      ...res,
+      orderReference: res.publicReference,
+      feeMinor: res.platformFeeMinor,
+    };
+  }
+
+  const order = memoryStore.orders.get(orderId);
+  if (!order) return null;
+  const items = Array.from(memoryStore.orderItems.values()).filter((oi) => oi.orderId === order.id);
+  const payments = Array.from(memoryStore.payments.values()).filter((p) => p.orderId === order.id);
+  const tickets = Array.from(memoryStore.tickets.values()).filter((t) => t.orderId === order.id);
+  const event = memoryStore.events.get(order.eventId);
+  const brand = Array.from(memoryStore.eventBrands.values()).find((b) => b.eventId === order.eventId) || null;
+  return {
+    ...order,
+    orderReference: order.publicReference,
+    feeMinor: order.platformFeeMinor,
+    items,
+    payments,
+    tickets,
+    event: event ? { ...event, brand } : null,
+  };
+}
+
 export async function getOrdersByEvent(eventId: string, filter?: { status?: OrderStatus }) {
   const connected = await checkDatabaseConnection();
   if (connected) {
@@ -2789,6 +2840,341 @@ export async function processPaymentFailure(params: {
 
   order.status = "FAILED";
   order.updatedAt = now;
+  return order;
+}
+
+export async function cancelOrder(orderId: string, _reason = "Order canceled by customer or expired") {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return prisma.$transaction(async (tx: any) => {
+      const order = await tx.order.findUnique({
+        where: { id: orderId },
+        include: { items: true },
+      });
+      if (!order) return null;
+
+      // Release reserved inventory if order was pending
+      if (order.status === "PENDING") {
+        for (const item of order.items) {
+          await tx.ticketType.update({
+            where: { id: item.ticketTypeId },
+            data: { reservedCount: { decrement: item.quantity } },
+          });
+        }
+      }
+
+      return tx.order.update({
+        where: { id: order.id },
+        data: { status: "EXPIRED" },
+      });
+    });
+  }
+
+  const order = memoryStore.orders.get(orderId);
+  if (!order) return null;
+  if (order.status === "PENDING") {
+    const items = Array.from(memoryStore.orderItems.values()).filter((oi) => oi.orderId === order.id);
+    for (const item of items) {
+      const tt = memoryStore.ticketTypes.get(item.ticketTypeId);
+      if (tt) {
+        tt.reservedCount = Math.max(0, tt.reservedCount - item.quantity);
+      }
+    }
+  }
+  order.status = "EXPIRED";
+  order.updatedAt = new Date();
+  return order;
+}
+
+export async function processPaymentRefund(params: {
+  orderId: string;
+  refundAmountMinor?: number;
+  reason?: string;
+}) {
+  const connected = await checkDatabaseConnection();
+  const now = new Date();
+
+  if (connected) {
+    return prisma.$transaction(async (tx: any) => {
+      const order = await tx.order.findUnique({
+        where: { id: params.orderId },
+        include: { items: true, tickets: true },
+      });
+      if (!order) throw new Error("ORDER_NOT_FOUND");
+
+      // IDEMPOTENCY: If already refunded, return existing state safely
+      if (order.status === "REFUNDED") {
+        return { order, alreadyProcessed: true };
+      }
+
+      // Invalidate tickets
+      await tx.ticket.updateMany({
+        where: { orderId: order.id },
+        data: { status: "REFUNDED" },
+      });
+
+      // Adjust inventory: decrement soldCount
+      for (const item of order.items) {
+        await tx.ticketType.update({
+          where: { id: item.ticketTypeId },
+          data: { soldCount: { decrement: item.quantity } },
+        });
+      }
+
+      // Record refund payment
+      await tx.payment.create({
+        data: {
+          orderId: order.id,
+          provider: "MOYASAR",
+          providerReference: `ref_${Date.now()}`,
+          amountMinor: params.refundAmountMinor || order.totalMinor,
+          currency: order.currency,
+          status: "CANCELLED",
+          paidAt: now,
+        },
+      });
+
+      const updated = await tx.order.update({
+        where: { id: order.id },
+        data: { status: "REFUNDED" },
+      });
+
+      logAudit({
+        eventId: order.eventId,
+        action: "ORDER_REFUNDED",
+        entityType: "ORDER",
+        entityId: order.id,
+      });
+
+      return { order: updated, alreadyProcessed: false };
+    });
+  }
+
+  const order = memoryStore.orders.get(params.orderId);
+  if (!order) throw new Error("ORDER_NOT_FOUND");
+
+  if (order.status === "REFUNDED") {
+    return { order, alreadyProcessed: true };
+  }
+
+  order.status = "REFUNDED";
+  order.updatedAt = now;
+
+  // Revoke tickets
+  Array.from(memoryStore.tickets.values())
+    .filter((t) => t.orderId === order.id)
+    .forEach((t) => {
+      t.status = "REFUNDED";
+    });
+
+  // Decrement sold count
+  const items = Array.from(memoryStore.orderItems.values()).filter((oi) => oi.orderId === order.id);
+  for (const item of items) {
+    const tt = memoryStore.ticketTypes.get(item.ticketTypeId);
+    if (tt) {
+      tt.soldCount = Math.max(0, tt.soldCount - item.quantity);
+    }
+  }
+
+  logAudit({
+    eventId: order.eventId,
+    action: "ORDER_REFUNDED",
+    entityType: "ORDER",
+    entityId: order.id,
+  });
+
+  return { order, alreadyProcessed: false };
+}
+
+export function canTransitionOrderStatus(current: OrderStatus, next: OrderStatus): boolean {
+  if (current === next) return true;
+  switch (current) {
+    case "PENDING":
+      return ["AWAITING_PAYMENT", "PAID", "FAILED", "CANCELLED", "EXPIRED"].includes(next);
+    case "AWAITING_PAYMENT":
+      return ["PAID", "FAILED", "CANCELLED", "EXPIRED"].includes(next);
+    case "PAID":
+      return next === "REFUNDED";
+    case "FAILED":
+    case "CANCELLED":
+    case "EXPIRED":
+    case "REFUNDED":
+      return false;
+    default:
+      return false;
+  }
+}
+
+export interface RecordPaymentAttemptInput {
+  orderId: string;
+  provider: string;
+  providerReference?: string;
+  amountMinor: number;
+  currency: string;
+  status: "PENDING" | "SUCCEEDED" | "FAILED" | "CANCELLED";
+  failureCode?: string;
+  failureReason?: string;
+}
+
+export async function recordPaymentAttempt(input: RecordPaymentAttemptInput) {
+  const connected = await checkDatabaseConnection();
+  const now = new Date();
+  const providerRef = input.providerReference || `att_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`;
+
+  if (connected) {
+    return prisma.payment.create({
+      data: {
+        orderId: input.orderId,
+        provider: input.provider,
+        providerReference: providerRef,
+        amountMinor: input.amountMinor,
+        currency: input.currency,
+        status: input.status,
+        paidAt: input.status === "SUCCEEDED" ? now : null,
+        failedAt: input.status === "FAILED" ? now : null,
+      },
+    });
+  }
+
+  const pmtId = `pmt_att_${crypto.randomUUID()}`;
+  const record = {
+    id: pmtId,
+    orderId: input.orderId,
+    provider: input.provider,
+    providerReference: providerRef,
+    amountMinor: input.amountMinor,
+    currency: input.currency,
+    status: input.status,
+    paidAt: input.status === "SUCCEEDED" ? now : null,
+    failedAt: input.status === "FAILED" ? now : null,
+    failureCode: input.failureCode || null,
+    failureReason: input.failureReason || null,
+    createdAt: now,
+    updatedAt: now,
+  };
+  memoryStore.payments.set(pmtId, record);
+  return record;
+}
+
+export interface ReconcilePaymentInput {
+  orderId: string;
+  providerStatus: "PAID" | "PENDING" | "FAILED" | "REFUNDED";
+  providerAmountMinor: number;
+  providerCurrency: string;
+  providerReference: string;
+}
+
+export interface ReconcileResult {
+  orderId: string;
+  previousStatus: string;
+  currentStatus: string;
+  reconciled: boolean;
+  actionTaken: "CONFIRMED_PAID" | "ALREADY_CONSISTENT" | "DISCREPANCY_FLAGGED" | "ALREADY_REFUNDED";
+  discrepancyNote?: string;
+}
+
+export async function reconcileOrderPayment(input: ReconcilePaymentInput): Promise<ReconcileResult> {
+  const order = (await getOrderById(input.orderId)) || (await getOrderByReference(input.orderId));
+  if (!order) {
+    throw new Error(`ORDER_NOT_FOUND: Order ${input.orderId} not found for reconciliation`);
+  }
+
+  const previousStatus = order.status;
+
+  // Case 1: Order is already PAID and provider confirms PAID
+  if (previousStatus === "PAID" && input.providerStatus === "PAID") {
+    return {
+      orderId: order.id,
+      previousStatus,
+      currentStatus: "PAID",
+      reconciled: true,
+      actionTaken: "ALREADY_CONSISTENT",
+    };
+  }
+
+  // Case 2: Order is already REFUNDED
+  if (previousStatus === "REFUNDED") {
+    return {
+      orderId: order.id,
+      previousStatus,
+      currentStatus: "REFUNDED",
+      reconciled: true,
+      actionTaken: "ALREADY_REFUNDED",
+    };
+  }
+
+  // Case 3: DB is PENDING/AWAITING_PAYMENT, but Provider verified PAID
+  if (
+    (previousStatus === "PENDING" ||
+      (previousStatus as string) === "AWAITING_PAYMENT" ||
+      (previousStatus as string) === "PENDING_PAYMENT") &&
+    input.providerStatus === "PAID"
+  ) {
+    // Verify amount and currency
+    if (order.totalMinor !== input.providerAmountMinor || order.currency !== input.providerCurrency) {
+      return {
+        orderId: order.id,
+        previousStatus,
+        currentStatus: previousStatus,
+        reconciled: false,
+        actionTaken: "DISCREPANCY_FLAGGED",
+        discrepancyNote: `Amount/currency mismatch: DB expected ${order.totalMinor} ${order.currency}, Provider reported ${input.providerAmountMinor} ${input.providerCurrency}`,
+      };
+    }
+
+    // Safely reconcile by issuing tickets atomically
+    await processVerifiedPaymentSuccess({
+      orderId: order.id,
+      provider: "MOYASAR",
+      providerReference: input.providerReference,
+      amountMinor: input.providerAmountMinor,
+      currency: input.providerCurrency,
+    });
+
+    logAudit({
+      eventId: order.eventId,
+      action: "ORDER_RECONCILED",
+      entityType: "ORDER",
+      entityId: order.id,
+    });
+
+    return {
+      orderId: order.id,
+      previousStatus,
+      currentStatus: "PAID",
+      reconciled: true,
+      actionTaken: "CONFIRMED_PAID",
+    };
+  }
+
+  // Case 4: Discrepancy where DB is PAID but provider is PENDING/FAILED (never auto-downgrade)
+  if (previousStatus === "PAID" && input.providerStatus !== "PAID") {
+    return {
+      orderId: order.id,
+      previousStatus,
+      currentStatus: "PAID",
+      reconciled: false,
+      actionTaken: "DISCREPANCY_FLAGGED",
+      discrepancyNote: `Critical discrepancy: DB is PAID but provider reported ${input.providerStatus}. Preserved PAID finality pending manual review.`,
+    };
+  }
+
+  return {
+    orderId: order.id,
+    previousStatus,
+    currentStatus: previousStatus,
+    reconciled: true,
+    actionTaken: "ALREADY_CONSISTENT",
+  };
+}
+
+export async function getOrderForOrganization(orderId: string, organizationId: string) {
+  const order = (await getOrderById(orderId)) || (await getOrderByReference(orderId));
+  if (!order) return null;
+
+  if (order.organizationId !== organizationId) {
+    throw new Error("FORBIDDEN: Cross-tenant access denied to order");
+  }
   return order;
 }
 

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getOrderByReference, processVerifiedPaymentSuccess, processPaymentFailure } from "@sharrifna/database";
-import { createSuccessResponse, createErrorResponse } from "@sharrifna/shared";
+import { createSuccessResponse, createErrorResponse, MoyasarPaymentProvider } from "@sharrifna/shared";
 
 interface RouteParams {
   params: Promise<{ orderReference: string }>;
@@ -71,32 +71,73 @@ export async function POST(request: Request, { params }: RouteParams) {
     const shouldSimulateFailure = body.simulateFailure === true;
 
     if (shouldSimulateFailure) {
-      const failed = await processPaymentFailure({
+      await processPaymentFailure({
         orderId: order.id,
-        provider: "MOCK",
-        providerReference: `mock_fail_${Date.now()}`,
-        errorMessage: "Simulated card declined in mock provider",
+        provider: "MOYASAR",
+        providerReference: `fail_${Date.now()}`,
+        errorMessage: "Simulated payment failure or card declined",
       });
       return NextResponse.json(createErrorResponse("PAYMENT_FAILED", "Payment was declined by provider"), {
         status: 402,
       });
     }
 
-    // In staging / production, mock provider success paths must NOT be executed silently
-    if ((process.env.APP_ENV === "staging" || process.env.NODE_ENV === "production") && process.env.NODE_ENV !== "test") {
-      const isMoyasarConfigured = Boolean(process.env.MOYASAR_API_KEY || (process.env.PAYMENT_PROVIDER === "MOYASAR" && process.env.PAYMENT_API_KEY));
-      if (!isMoyasarConfigured) {
+    const isMoyasarConfigured = Boolean(
+      process.env.MOYASAR_API_KEY ||
+      (process.env.PAYMENT_PROVIDER === "MOYASAR" && process.env.PAYMENT_API_KEY)
+    );
+
+    // Live Moyasar Payment Gateway Session Initiation
+    if (isMoyasarConfigured) {
+      try {
+        const moyasar = new MoyasarPaymentProvider();
+        const intent = await moyasar.createPaymentIntent({
+          orderId: order.publicReference,
+          eventId: order.eventId,
+          amountCents: order.totalMinor,
+          currency: order.currency,
+          buyerEmail: order.buyerEmail,
+          buyerName: order.buyerName,
+          metadata: {
+            orderId: order.id,
+            orderReference: order.publicReference,
+            returnUrl: body.returnUrl || `${process.env.NEXT_PUBLIC_APP_URL || "https://sharrifna.sa"}/orders/${order.publicReference}`,
+          },
+        });
+
         return NextResponse.json(
-          createErrorResponse(
-            "INTERNAL_SERVER_ERROR",
-            "External payment provider (Moyasar) is NOT_CONFIGURED in staging. Real payment gateway credentials pending Phase 12 onboarding."
-          ),
-          { status: 503 }
+          createSuccessResponse({
+            order,
+            checkoutUrl: intent.checkoutUrl,
+            transactionId: intent.transactionId,
+            status: intent.status,
+          })
+        );
+      } catch (moyasarErr: any) {
+        return NextResponse.json(
+          createErrorResponse("PAYMENT_FAILED", `Moyasar session initiation failed: ${moyasarErr.message}`),
+          { status: 502 }
         );
       }
     }
 
-    // Process payment success through backend verification
+    // In staging / production, mock provider success paths must NOT be executed silently
+    if (
+      (process.env.APP_ENV === "staging" ||
+        process.env.NODE_ENV === "production" ||
+        process.env.APP_ENV === "production") &&
+      process.env.NODE_ENV !== "test"
+    ) {
+      return NextResponse.json(
+        createErrorResponse(
+          "SERVICE_UNAVAILABLE",
+          "External payment provider (Moyasar) is NOT_CONFIGURED. Real payment gateway credentials pending production onboarding."
+        ),
+        { status: 503 }
+      );
+    }
+
+    // Process test payment success (dev/test only)
     const result = await processVerifiedPaymentSuccess({
       orderId: order.id,
       provider: "MOCK",

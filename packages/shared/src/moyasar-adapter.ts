@@ -73,16 +73,6 @@ export class MoyasarPaymentProvider implements PaymentProvider {
       failureThreshold: 3,
       cooldownPeriodMs: 20000,
     });
-
-    if (
-      process.env.NODE_ENV === "production" &&
-      (process.env.PAYMENT_PROVIDER || "").toUpperCase() === "MOYASAR" &&
-      !this.apiKey
-    ) {
-      throw new Error(
-        "PAYMENT_CONFIG_ERROR: MOYASAR_API_KEY must be configured in server environment when MOYASAR provider is active."
-      );
-    }
   }
 
   /**
@@ -116,9 +106,14 @@ export class MoyasarPaymentProvider implements PaymentProvider {
       };
     }
 
+    const isProduction =
+      process.env.APP_ENV === "production" ||
+      process.env.NODE_ENV === "production" ||
+      process.env.APP_ENV === "staging";
+
     if (!this.apiKey) {
-      if (process.env.NODE_ENV === "production") {
-        throw new Error("PAYMENT_CONFIG_ERROR: Moyasar API key is missing in production.");
+      if (process.env.APP_ENV === "production" || (isProduction && process.env.NODE_ENV !== "test")) {
+        throw new Error("PAYMENT_CONFIG_ERROR: Moyasar API key is missing. Live payments cannot be initiated.");
       }
       // Safe fallback in sandbox/dev when credentials are not configured
       const mockResult: PaymentIntentResult = {
@@ -152,6 +147,7 @@ export class MoyasarPaymentProvider implements PaymentProvider {
           "Authorization": `Basic ${basicAuth}`,
           "Idempotency-Key": idempotencyKey,
         },
+        signal: AbortSignal.timeout(10000),
         body: JSON.stringify({
           amount: amountHalalas,
           currency: order.currency || "SAR",
