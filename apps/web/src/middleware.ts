@@ -1,19 +1,51 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { globalRateLimiter, RateLimitCategory } from "@sharrifna/shared/src/rate-limit";
-import { logger } from "@sharrifna/shared/src/logger";
+import { globalRateLimiter, RateLimitCategory, logger } from "@sharrifna/shared";
 
-// Explicit trusted origins for CORS
-const ALLOWED_ORIGINS = new Set([
-  process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
-  "http://localhost:3000",
-  "https://sharrifna.sa",
-  "https://www.sharrifna.sa",
-  "https://staging.sharrifna.com",
-  "https://www.staging.sharrifna.com",
-  "https://sharrifna.vercel.app",
-  "https://sharrifna-staging.vercel.app",
-]);
+// Dynamic trusted origins for CORS reflecting only verified deployment hosts (Custom domain: PENDING_OWNER_CONFIRMATION)
+export function getAllowedOrigins(): Set<string> {
+  const isProd = process.env.APP_ENV === "production" || process.env.NODE_ENV === "production";
+  const origins = new Set<string>();
+
+  if (process.env.NEXT_PUBLIC_APP_URL) {
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL.trim();
+    if (!isProd || (!appUrl.includes("localhost") && !appUrl.includes("127.0.0.1"))) {
+      origins.add(appUrl);
+    }
+  }
+
+  // Verified active deployment host on Vercel
+  origins.add("https://sharrifna.vercel.app");
+
+  if (!isProd) {
+    origins.add("http://localhost:3000");
+    origins.add("http://127.0.0.1:3000");
+    origins.add("https://staging.sharrifna.com");
+    origins.add("https://www.staging.sharrifna.com");
+    origins.add("https://sharrifna-staging.vercel.app");
+  }
+
+  return origins;
+}
+
+// Anti-spoofing client IP resolution prioritizing edge-verified headers
+export function getClientIp(request: any): string {
+  const realIp = request.headers.get("x-real-ip");
+  if (realIp && typeof realIp === "string" && realIp.trim()) {
+    return realIp.trim();
+  }
+
+  const forwardedFor = request.headers.get("x-forwarded-for");
+  if (forwardedFor && typeof forwardedFor === "string") {
+    const parts = forwardedFor.split(",");
+    const firstPart = parts[0];
+    if (firstPart && firstPart.trim()) {
+      return firstPart.trim();
+    }
+  }
+
+  return "127.0.0.1";
+}
 
 // Determine rate limit category from route path
 function getRateLimitCategory(pathname: string): RateLimitCategory | null {
@@ -32,6 +64,7 @@ export async function middleware(request: any) {
   const url = new URL(request.url);
   const pathname = url.pathname;
   const method = request.method;
+  const allowedOrigins = getAllowedOrigins();
 
   // 1. Generate / Propagate Request Correlation ID
   const requestId = request.headers.get("x-request-id") || `req_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
@@ -44,7 +77,7 @@ export async function middleware(request: any) {
 
   // Webhooks have independent cryptographic signature validation
   if (isApiRoute && isStateChanging && origin && !isWebhook) {
-    if (!ALLOWED_ORIGINS.has(origin)) {
+    if (!allowedOrigins.has(origin)) {
       logger.warn("CORS/CSRF check rejected unauthorized origin", {
         requestId,
         origin,
@@ -69,9 +102,8 @@ export async function middleware(request: any) {
   const rateCategory = getRateLimitCategory(pathname);
   if (rateCategory) {
     try {
-      // Client identifier from IP / Forwarded header
-      const forwardedFor = request.headers.get("x-forwarded-for");
-      const ip = forwardedFor ? forwardedFor.split(",")[0].trim() : "127.0.0.1";
+      // Client identifier from anti-spoofing IP resolution
+      const ip = getClientIp(request);
       const identifier = `${ip}`;
 
       const check = await globalRateLimiter.check(identifier, rateCategory);
@@ -115,7 +147,7 @@ export async function middleware(request: any) {
 
   // 4. Handle Preflight OPTIONS
   if (method === "OPTIONS" && isApiRoute) {
-    const preflightOrigin = origin && ALLOWED_ORIGINS.has(origin) ? origin : "";
+    const preflightOrigin = origin && allowedOrigins.has(origin) ? origin : "";
     return new NextResponse(null, {
       status: 204,
       headers: {
@@ -174,7 +206,7 @@ export async function middleware(request: any) {
   }
 
   // CORS for authenticated API responses
-  if (isApiRoute && origin && ALLOWED_ORIGINS.has(origin)) {
+  if (isApiRoute && origin && allowedOrigins.has(origin)) {
     response.headers.set("Access-Control-Allow-Origin", origin);
     response.headers.set("Access-Control-Allow-Credentials", "true");
   }

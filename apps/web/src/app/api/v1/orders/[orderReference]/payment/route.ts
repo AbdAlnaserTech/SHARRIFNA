@@ -101,7 +101,7 @@ export async function POST(request: Request, { params }: RouteParams) {
           metadata: {
             orderId: order.id,
             orderReference: order.publicReference,
-            returnUrl: body.returnUrl || `${process.env.NEXT_PUBLIC_APP_URL || "https://sharrifna.sa"}/orders/${order.publicReference}`,
+            returnUrl: body.returnUrl || `${process.env.NEXT_PUBLIC_APP_URL || "https://sharrifna.vercel.app"}/orders/${order.publicReference}`,
           },
         });
 

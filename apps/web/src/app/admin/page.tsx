@@ -4,6 +4,8 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { BRAND_PALETTE } from "@sharrifna/shared";
 import { BrandLogo } from "@/components/brand/BrandLogo";
+import { Alert, Button, Badge } from "@sharrifna/ui";
+import { ShieldAlert, Activity, Server, ArrowLeft, RefreshCw, CheckCircle2 } from "lucide-react";
 
 type AdminTab = "dashboard" | "organizations" | "users" | "plans" | "ai_credits" | "reports" | "settings";
 
@@ -32,6 +34,7 @@ export default function AdminConsolePage() {
   const [selectedOrgForPlan, setSelectedOrgForPlan] = useState<any | null>(null);
   const [selectedPlanId, setSelectedPlanId] = useState<string>("");
   const [isSubmittingPlan, setIsSubmittingPlan] = useState(false);
+  const [modalError, setModalError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchInitialData();
@@ -84,6 +87,7 @@ export default function AdminConsolePage() {
     e.preventDefault();
     if (!selectedOrgForAdjustment) return;
     setIsSubmittingAdjustment(true);
+    setModalError(null);
     try {
       const res = await fetch(`/api/v1/admin/organizations/${selectedOrgForAdjustment.id}/ai-credits/adjust`, {
         method: "POST",
@@ -98,12 +102,13 @@ export default function AdminConsolePage() {
         setSelectedOrgForAdjustment(null);
         setAdjustmentAmount("");
         setAdjustmentReason("");
+        setModalError(null);
         fetchInitialData();
       } else {
-        alert(json.error?.message || "فشل تعديل الرصيد");
+        setModalError(json.error?.message || "فشل تعديل الرصيد");
       }
     } catch (err: any) {
-      alert(err.message || "فشل الاتصال");
+      setModalError(err.message || "فشل الاتصال بالخادم");
     } finally {
       setIsSubmittingAdjustment(false);
     }
@@ -114,6 +119,7 @@ export default function AdminConsolePage() {
     e.preventDefault();
     if (!selectedOrgForStatus) return;
     setIsSubmittingStatus(true);
+    setModalError(null);
     try {
       const res = await fetch(`/api/v1/admin/organizations/${selectedOrgForStatus.id}/status`, {
         method: "PATCH",
@@ -127,12 +133,13 @@ export default function AdminConsolePage() {
       if (json.success) {
         setSelectedOrgForStatus(null);
         setStatusReason("");
+        setModalError(null);
         fetchInitialData();
       } else {
-        alert(json.error?.message || "فشل تحديث الحالة");
+        setModalError(json.error?.message || "فشل تحديث الحالة");
       }
     } catch (err: any) {
-      alert(err.message || "فشل الاتصال");
+      setModalError(err.message || "فشل الاتصال بالخادم");
     } finally {
       setIsSubmittingStatus(false);
     }
@@ -143,6 +150,7 @@ export default function AdminConsolePage() {
     e.preventDefault();
     if (!selectedOrgForPlan || !selectedPlanId) return;
     setIsSubmittingPlan(true);
+    setModalError(null);
     try {
       const res = await fetch(`/api/v1/admin/organizations/${selectedOrgForPlan.id}/subscription`, {
         method: "POST",
@@ -153,12 +161,13 @@ export default function AdminConsolePage() {
       if (json.success) {
         setSelectedOrgForPlan(null);
         setSelectedPlanId("");
+        setModalError(null);
         fetchInitialData();
       } else {
-        alert(json.error?.message || "فشل تعيين الباقة");
+        setModalError(json.error?.message || "فشل تعيين الباقة");
       }
     } catch (err: any) {
-      alert(err.message || "فشل الاتصال");
+      setModalError(err.message || "فشل الاتصال بالخادم");
     } finally {
       setIsSubmittingPlan(false);
     }
@@ -167,20 +176,35 @@ export default function AdminConsolePage() {
   return (
     <div className="min-h-screen bg-[#1B1B1B] text-[#FFFFFF] flex flex-col font-sans">
       {/* Platform Admin Top Header */}
-      <header className="bg-[#0C0A0A] border-b border-[#333130] px-6 py-4 flex items-center justify-between">
+      <header className="bg-[#0C0A0A] border-b border-[#333130] px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div className="flex items-center space-x-4 space-x-reverse">
           <BrandLogo variant="horizontal" width={130} height={34} />
-          <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#BC9368]/20 text-[#D5B490] border border-[#BC9368]/30">
-            Platform Admin Console
+          <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#BC9368]/20 text-[#D5B490] border border-[#BC9368]/30 font-semibold flex items-center gap-1.5">
+            <ShieldAlert className="w-3.5 h-3.5 text-[#BC9368]" />
+            <span>Platform Admin Console</span>
           </span>
         </div>
 
-        <div className="flex items-center space-x-4 space-x-reverse text-sm">
+        <div className="flex items-center space-x-3 space-x-reverse text-xs">
+          <Link
+            href="/admin/health"
+            className="flex items-center gap-1.5 text-[#D4D0CD] hover:text-[#34C759] transition-colors py-1.5 px-3 rounded-lg border border-[#3A3837] hover:border-[#34C759]/50 bg-[#1B1B1B]"
+          >
+            <Activity className="w-3.5 h-3.5 text-[#34C759]" />
+            <span>مراقبة السلامة (Health)</span>
+          </Link>
+          <Link
+            href="/admin/providers"
+            className="flex items-center gap-1.5 text-[#D4D0CD] hover:text-[#BC9368] transition-colors py-1.5 px-3 rounded-lg border border-[#3A3837] hover:border-[#BC9368]/50 bg-[#1B1B1B]"
+          >
+            <Server className="w-3.5 h-3.5 text-[#BC9368]" />
+            <span>حالة المزودين (Providers)</span>
+          </Link>
           <Link
             href="/dashboard"
             className="text-[#D4D0CD] hover:text-[#FFFFFF] transition-colors py-1.5 px-3 rounded-lg border border-[#3A3837] hover:border-[#BC9368]"
           >
-            ← العودة لمنصة الفعاليات
+            ← العودة للمنصة
           </Link>
         </div>
       </header>
@@ -648,6 +672,12 @@ export default function AdminConsolePage() {
               <strong className="text-[#D5B490]">{selectedOrgForAdjustment.aiCreditBalance} نقطة</strong>
             </div>
 
+            {modalError && (
+              <Alert variant="danger">
+                {modalError}
+              </Alert>
+            )}
+
             <form onSubmit={handleAdjustAICredits} className="space-y-4">
               <div>
                 <label className="block text-xs text-[#D4D0CD] mb-1">
@@ -685,7 +715,10 @@ export default function AdminConsolePage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSelectedOrgForAdjustment(null)}
+                  onClick={() => {
+                    setSelectedOrgForAdjustment(null);
+                    setModalError(null);
+                  }}
                   className="px-4 py-2.5 rounded-lg border border-[#3A3837] text-sm text-[#D4D0CD] hover:text-[#FFFFFF]"
                 >
                   إلغاء
@@ -701,6 +734,13 @@ export default function AdminConsolePage() {
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
           <div className="bg-[#252322] border border-[#3A3837] rounded-2xl w-full max-w-md p-6 space-y-4">
             <h2 className="text-lg font-bold text-[#FFFFFF]">تغيير حالة المنظمة — {selectedOrgForStatus.name}</h2>
+
+            {modalError && (
+              <Alert variant="danger">
+                {modalError}
+              </Alert>
+            )}
+
             <form onSubmit={handleUpdateOrgStatus} className="space-y-4">
               <div>
                 <label className="block text-xs text-[#D4D0CD] mb-1">الحالة المستهدفة</label>
@@ -737,7 +777,10 @@ export default function AdminConsolePage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSelectedOrgForStatus(null)}
+                  onClick={() => {
+                    setSelectedOrgForStatus(null);
+                    setModalError(null);
+                  }}
                   className="px-4 py-2.5 rounded-lg border border-[#3A3837] text-sm text-[#D4D0CD] hover:text-[#FFFFFF]"
                 >
                   إلغاء
@@ -753,6 +796,13 @@ export default function AdminConsolePage() {
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
           <div className="bg-[#252322] border border-[#3A3837] rounded-2xl w-full max-w-md p-6 space-y-4">
             <h2 className="text-lg font-bold text-[#FFFFFF]">تعيين باقة للمنظمة — {selectedOrgForPlan.name}</h2>
+
+            {modalError && (
+              <Alert variant="danger">
+                {modalError}
+              </Alert>
+            )}
+
             <form onSubmit={handleAssignPlan} className="space-y-4">
               <div>
                 <label className="block text-xs text-[#D4D0CD] mb-1">اختر الباقة</label>
@@ -779,7 +829,10 @@ export default function AdminConsolePage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSelectedOrgForPlan(null)}
+                  onClick={() => {
+                    setSelectedOrgForPlan(null);
+                    setModalError(null);
+                  }}
                   className="px-4 py-2.5 rounded-lg border border-[#3A3837] text-sm text-[#D4D0CD] hover:text-[#FFFFFF]"
                 >
                   إلغاء

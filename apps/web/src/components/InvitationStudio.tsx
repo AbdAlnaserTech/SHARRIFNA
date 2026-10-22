@@ -2,7 +2,18 @@
 
 import React, { useState, useEffect } from "react";
 import { useDirection } from "@/providers/DirectionProvider";
-import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent } from "@sharrifna/ui";
+import {
+  Button,
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  Tabs,
+  Input,
+  Select,
+  Textarea,
+} from "@sharrifna/ui";
 import { InvitationRenderer } from "./InvitationRenderer";
 import {
   Sparkles,
@@ -15,6 +26,7 @@ import {
   Smartphone,
   Monitor,
   Check,
+  AlertCircle,
 } from "lucide-react";
 
 export interface InvitationStudioProps {
@@ -57,6 +69,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
   const [aiNotes, setAiNotes] = useState<string>("");
   const [isGeneratingAi, setIsGeneratingAi] = useState<boolean>(false);
   const [aiSuggestion, setAiSuggestion] = useState<any>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
   const [showCreditConfirm, setShowCreditConfirm] = useState<boolean>(false);
   const [saving, setSaving] = useState<boolean>(false);
   const [publishing, setPublishing] = useState<boolean>(false);
@@ -160,6 +173,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
 
   const handleGenerateAi = async () => {
     setIsGeneratingAi(true);
+    setAiError(null);
     setShowCreditConfirm(false);
     try {
       const res = await fetch("/api/v1/events/" + eventId + "/ai/invitation-copy", {
@@ -178,10 +192,20 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
         setWallet((prev: any) => ({ ...prev, balance: Math.max(0, prev.balance - 1) }));
       } else {
         const errData = await res.json().catch(() => ({}));
-        alert(errData.error?.message || "Failed to generate AI copy");
+        setAiError(
+          errData.error?.message ||
+            errData.message ||
+            (locale === "ar"
+              ? "خدمة توليد النصوص الذكية غير مفعلة حالياً أو غير مهيأة. لم يتم خصم أي رصيد."
+              : "AI generation service is currently unconfigured or unavailable. No credits deducted.")
+        );
       }
     } catch (err) {
-      alert("AI Generation error");
+      setAiError(
+        locale === "ar"
+          ? "تعذر الاتصال بخدمة الذكاء الاصطناعي. لم يتم خصم أي رصيد."
+          : "AI service connection error. No credits deducted."
+      );
     } finally {
       setIsGeneratingAi(false);
     }
@@ -243,30 +267,19 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2 border-b border-[#5A5759]/30 pb-3">
-        {[
-          { id: "templates", labelAr: "القوالب (14)", labelEn: "Templates (14)", icon: Layout },
-          { id: "brand", labelAr: "الهوية والألوان", labelEn: "Brand & Colors", icon: Palette },
-          { id: "content", labelAr: "نصوص الدعوة", labelEn: "Content & Copy", icon: Send },
-          { id: "ai", labelAr: "مساعد الذكاء الاصطناعي", labelEn: "AI Copywriter", icon: Sparkles },
-          { id: "preview", labelAr: "معاينة حية", labelEn: "Live Preview", icon: Eye },
-        ].map((tab) => {
-          const Icon = tab.icon;
-          const active = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
-              className={"flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all " +
-                (active
-                  ? "bg-[#BC9368] text-black shadow-md"
-                  : "bg-[#252322] text-[#D4D0CD] hover:text-white border border-[#5A5759]/20")}
-            >
-              <Icon className="w-4 h-4" />
-              <span>{locale === "ar" ? tab.labelAr : tab.labelEn}</span>
-            </button>
-          );
-        })}
+      <div className="border-b border-[#5A5759]/30 pb-3">
+        <Tabs
+          activeTab={activeTab}
+          onChange={(id) => setActiveTab(id as any)}
+          variant="pill"
+          tabs={[
+            { id: "templates", label: locale === "ar" ? "القوالب (14)" : "Templates (14)", icon: <Layout className="w-4 h-4" /> },
+            { id: "brand", label: locale === "ar" ? "الهوية والألوان" : "Brand & Colors", icon: <Palette className="w-4 h-4" /> },
+            { id: "content", label: locale === "ar" ? "نصوص الدعوة" : "Content & Copy", icon: <Send className="w-4 h-4" /> },
+            { id: "ai", label: locale === "ar" ? "مساعد الذكاء الاصطناعي" : "AI Copywriter", icon: <Sparkles className="w-4 h-4" /> },
+            { id: "preview", label: locale === "ar" ? "معاينة حية" : "Live Preview", icon: <Eye className="w-4 h-4" /> },
+          ]}
+        />
       </div>
 
       {activeTab === "templates" && (
@@ -326,37 +339,37 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
               <CardDescription>{locale === "ar" ? "الألوان الرسمية المعتمدة للدعوة التفاعلية" : "Dark luxury color tokens"}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 text-xs">
-              <div>
-                <label className="block text-[#D4D0CD] mb-1">{locale === "ar" ? "اللون الذهبي الأساسي (Primary)" : "Primary Gold"}</label>
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-[#D4D0CD]">{locale === "ar" ? "اللون الذهبي الأساسي (Primary)" : "Primary Gold"}</label>
                 <div className="flex items-center gap-2">
                   <input
                     type="color"
                     value={brand.primaryColor || "#BC9368"}
                     onChange={(e) => setBrand({ ...brand, primaryColor: e.target.value })}
-                    className="w-10 h-10 rounded-lg bg-transparent cursor-pointer"
+                    className="w-10 h-10 rounded-lg bg-transparent cursor-pointer shrink-0 border border-[#5A5759]/40"
                   />
-                  <input
+                  <Input
                     type="text"
                     value={brand.primaryColor || "#BC9368"}
                     onChange={(e) => setBrand({ ...brand, primaryColor: e.target.value })}
-                    className="flex-1 p-2 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/40 text-white font-mono"
+                    className="font-mono text-xs"
                   />
                 </div>
               </div>
-              <div>
-                <label className="block text-[#D4D0CD] mb-1">{locale === "ar" ? "اللون الثانوي للبطاقات (Secondary)" : "Card Surface"}</label>
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-[#D4D0CD]">{locale === "ar" ? "اللون الثانوي للبطاقات (Secondary)" : "Card Surface"}</label>
                 <div className="flex items-center gap-2">
                   <input
                     type="color"
                     value={brand.secondaryColor || "#252322"}
                     onChange={(e) => setBrand({ ...brand, secondaryColor: e.target.value })}
-                    className="w-10 h-10 rounded-lg bg-transparent cursor-pointer"
+                    className="w-10 h-10 rounded-lg bg-transparent cursor-pointer shrink-0 border border-[#5A5759]/40"
                   />
-                  <input
+                  <Input
                     type="text"
                     value={brand.secondaryColor || "#252322"}
                     onChange={(e) => setBrand({ ...brand, secondaryColor: e.target.value })}
-                    className="flex-1 p-2 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/40 text-white font-mono"
+                    className="font-mono text-xs"
                   />
                 </div>
               </div>
@@ -368,32 +381,26 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
               <CardTitle>{locale === "ar" ? "النمط البصري" : "Visual Style"}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4 text-xs">
-              <div>
-                <label className="block text-[#D4D0CD] mb-1">{locale === "ar" ? "استدارة الحواف (Border Radius)" : "Border Radius"}</label>
-                <select
-                  value={brand.borderRadiusPreset || "rounded-2xl"}
-                  onChange={(e) => setBrand({ ...brand, borderRadiusPreset: e.target.value })}
-                  className="w-full p-2.5 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/40 text-white"
-                >
-                  <option value="rounded-none">None (0px)</option>
-                  <option value="rounded-lg">Rounded (8px)</option>
-                  <option value="rounded-2xl">Modern 2XL (16px)</option>
-                  <option value="rounded-3xl">Pill Luxury (24px)</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-[#D4D0CD] mb-1">{locale === "ar" ? "النمط البصري (Visual Style)" : "Visual Style"}</label>
-                <select
-                  value={brand.visualStyle || "LUXURY_MINIMAL"}
-                  onChange={(e) => setBrand({ ...brand, visualStyle: e.target.value })}
-                  className="w-full p-2.5 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/40 text-white"
-                >
-                  <option value="LUXURY_MINIMAL">Luxury Minimal (Official)</option>
-                  <option value="FROSTED_GLASS">Frosted Glass (Aero Dark)</option>
-                  <option value="ROYAL_GOLD">Royal Gold Highlight</option>
-                  <option value="MODERN_HIGH_TECH">Modern High Tech</option>
-                </select>
-              </div>
+              <Select
+                label={locale === "ar" ? "استدارة الحواف (Border Radius)" : "Border Radius"}
+                value={brand.borderRadiusPreset || "rounded-2xl"}
+                onChange={(e) => setBrand({ ...brand, borderRadiusPreset: e.target.value })}
+              >
+                <option value="rounded-none">None (0px)</option>
+                <option value="rounded-lg">Rounded (8px)</option>
+                <option value="rounded-2xl">Modern 2XL (16px)</option>
+                <option value="rounded-3xl">Pill Luxury (24px)</option>
+              </Select>
+              <Select
+                label={locale === "ar" ? "النمط البصري (Visual Style)" : "Visual Style"}
+                value={brand.visualStyle || "LUXURY_MINIMAL"}
+                onChange={(e) => setBrand({ ...brand, visualStyle: e.target.value })}
+              >
+                <option value="LUXURY_MINIMAL">Luxury Minimal (Official)</option>
+                <option value="FROSTED_GLASS">Frosted Glass (Aero Dark)</option>
+                <option value="ROYAL_GOLD">Arabic Gold Highlight</option>
+                <option value="MODERN_HIGH_TECH">Modern High Tech</option>
+              </Select>
             </CardContent>
           </Card>
         </div>
@@ -405,35 +412,26 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
             <CardTitle>{locale === "ar" ? "صياغة نص الدعوة" : "Invitation Copy"}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-xs">
-            <div>
-              <label className="block text-[#D4D0CD] mb-1">{locale === "ar" ? "العنوان الرئيسي" : "Headline"}</label>
-              <input
-                type="text"
-                value={invitation.headline || ""}
-                onChange={(e) => setInvitation({ ...invitation, headline: e.target.value })}
-                placeholder={event.name}
-                className="w-full p-2.5 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/40 text-white"
-              />
-            </div>
-            <div>
-              <label className="block text-[#D4D0CD] mb-1">{locale === "ar" ? "العنوان الفرعي" : "Subheadline"}</label>
-              <input
-                type="text"
-                value={invitation.subheadline || ""}
-                onChange={(e) => setInvitation({ ...invitation, subheadline: e.target.value })}
-                placeholder={locale === "ar" ? "يسعدنا ويشرفنا حضوركم" : "Cordially invites you"}
-                className="w-full p-2.5 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/40 text-white"
-              />
-            </div>
-            <div>
-              <label className="block text-[#D4D0CD] mb-1">{locale === "ar" ? "نص الدعوة والترحيب" : "Body Text"}</label>
-              <textarea
-                rows={4}
-                value={invitation.body || ""}
-                onChange={(e) => setInvitation({ ...invitation, body: e.target.value })}
-                className="w-full p-2.5 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/40 text-white"
-              />
-            </div>
+            <Input
+              label={locale === "ar" ? "العنوان الرئيسي" : "Headline"}
+              type="text"
+              value={invitation.headline || ""}
+              onChange={(e) => setInvitation({ ...invitation, headline: e.target.value })}
+              placeholder={event.name}
+            />
+            <Input
+              label={locale === "ar" ? "العنوان الفرعي" : "Subheadline"}
+              type="text"
+              value={invitation.subheadline || ""}
+              onChange={(e) => setInvitation({ ...invitation, subheadline: e.target.value })}
+              placeholder={locale === "ar" ? "يسعدنا ويشرفنا حضوركم" : "Cordially invites you"}
+            />
+            <Textarea
+              label={locale === "ar" ? "نص الدعوة والترحيب" : "Body Text"}
+              rows={4}
+              value={invitation.body || ""}
+              onChange={(e) => setInvitation({ ...invitation, body: e.target.value })}
+            />
           </CardContent>
         </Card>
       )}
@@ -448,29 +446,33 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
               </div>
             </CardHeader>
             <CardContent className="space-y-4 text-xs">
-              <div>
-                <label className="block text-[#D4D0CD] mb-1">{locale === "ar" ? "نبرة وأسلوب الصياغة (Tone)" : "Tone of Voice"}</label>
-                <select
-                  value={aiTone}
-                  onChange={(e) => setAiTone(e.target.value)}
-                  className="w-full p-2.5 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/40 text-white"
-                >
-                  <option value="FORMAL_ROYAL">فخامة رسمية فاخرة (Formal Luxury)</option>
-                  <option value="POETIC_ARABIC">شاعري أدبي فصيح (Poetic Arabic)</option>
-                  <option value="WARM_FAMILY">دفء عائلي ومحبة (Warm Family)</option>
-                  <option value="CORPORATE_MODERN">أعمال وريادة حديثة (Corporate Modern)</option>
-                  <option value="CONCISE_MINIMAL">موجز أنيق (Concise Minimal)</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-[#D4D0CD] mb-1">{locale === "ar" ? "اسم الداعي / المضيف (اختياري)" : "Host Name"}</label>
-                <input
-                  type="text"
-                  value={aiHostName}
-                  onChange={(e) => setAiHostName(e.target.value)}
-                  className="w-full p-2.5 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/40 text-white"
-                />
-              </div>
+              <Select
+                label={locale === "ar" ? "نبرة وأسلوب الصياغة (Tone)" : "Tone of Voice"}
+                value={aiTone}
+                onChange={(e) => setAiTone(e.target.value)}
+              >
+                <option value="FORMAL_ROYAL">فخامة رسمية فاخرة (Formal Luxury)</option>
+                <option value="POETIC_ARABIC">شاعري أدبي فصيح (Poetic Arabic)</option>
+                <option value="WARM_FAMILY">دفء عائلي ومحبة (Warm Family)</option>
+                <option value="CORPORATE_MODERN">أعمال وريادة حديثة (Corporate Modern)</option>
+                <option value="CONCISE_MINIMAL">موجز أنيق (Concise Minimal)</option>
+              </Select>
+              <Input
+                label={locale === "ar" ? "اسم الداعي / المضيف (اختياري)" : "Host Name"}
+                type="text"
+                value={aiHostName}
+                onChange={(e) => setAiHostName(e.target.value)}
+              />
+              {aiError && (
+                <div className="p-3 rounded-xl bg-[#FF3B30]/10 border border-[#FF3B30]/40 text-[#FF3B30] text-[11px] leading-relaxed">
+                  <div className="flex items-center gap-1.5 font-bold mb-0.5">
+                    <AlertCircle className="w-4 h-4" />
+                    <span>{locale === "ar" ? "تنبيه المزود الذكي" : "AI Provider Notice"}</span>
+                  </div>
+                  <p>{aiError}</p>
+                </div>
+              )}
+
               <div className="pt-2">
                 <Button
                   onClick={() => setShowCreditConfirm(true)}

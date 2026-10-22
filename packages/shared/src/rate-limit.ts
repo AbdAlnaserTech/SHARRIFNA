@@ -140,7 +140,10 @@ export class RedisRateLimitStore implements RateLimitStore {
     this.redisClient = options?.redisClient;
     this.upstashUrl = cleanUpstashUrl(options?.upstashUrl || process.env.UPSTASH_REDIS_REST_URL);
     this.upstashToken = cleanUpstashToken(options?.upstashToken || process.env.UPSTASH_REDIS_REST_TOKEN);
-    this.namespace = options?.namespace || process.env.RATE_LIMIT_NAMESPACE || "sharrifna_staging_rl";
+    const defaultNamespace = (process.env.APP_ENV === "production" || process.env.NODE_ENV === "production") 
+      ? "sharrifna_prod_rl" 
+      : "sharrifna_staging_rl";
+    this.namespace = options?.namespace || process.env.RATE_LIMIT_NAMESPACE || defaultNamespace;
   }
 
   async increment(rawKey: string, windowMs: number): Promise<{ count: number; ttlMs: number }> {
@@ -215,6 +218,11 @@ export function createDefaultRateLimitStore(): RateLimitStore {
 
   if (hasUpstashConfig) {
     return new RedisRateLimitStore({ upstashUrl: url, upstashToken: token });
+  }
+
+  // In production, when Redis rate limiting is explicitly required, fail closed instead of silently falling back to local memory
+  if (process.env.RATE_LIMIT_STORE === "REDIS" && (process.env.APP_ENV === "production" || process.env.NODE_ENV === "production")) {
+    throw new Error("REDIS_RATE_LIMITER_UNAVAILABLE: Production distributed rate limiter requested (RATE_LIMIT_STORE=REDIS) but Upstash Redis credentials are not configured.");
   }
 
   return new MemoryRateLimitStore();

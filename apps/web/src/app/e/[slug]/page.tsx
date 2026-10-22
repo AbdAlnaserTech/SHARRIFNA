@@ -4,7 +4,7 @@ import React, { useState, useEffect, use } from "react";
 import Link from "next/link";
 import { useDirection } from "@/providers/DirectionProvider";
 import { InvitationRenderer } from "@/components/InvitationRenderer";
-import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent, Badge } from "@sharrifna/ui";
+import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent, Badge, Alert } from "@sharrifna/ui";
 import {
   Calendar,
   Clock,
@@ -40,6 +40,7 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
   const [regForm, setRegForm] = useState({ name: "", email: "", mobile: "" });
   const [isSubmittingReg, setIsSubmittingReg] = useState(false);
   const [regSuccess, setRegSuccess] = useState<any>(null);
+  const [regError, setRegError] = useState<string | null>(null);
 
   // Paid Ticket Selection & Checkout State
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
@@ -48,6 +49,7 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
   const [checkoutBuyer, setCheckoutBuyer] = useState({ name: "", email: "", mobile: "" });
   const [isCreatingOrder, setIsCreatingOrder] = useState(false);
   const [createdOrder, setCreatedOrder] = useState<any>(null);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
   // Payment Execution State
   const [isPaying, setIsPaying] = useState(false);
@@ -92,6 +94,7 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
     if (!regForm.name.trim()) return;
 
     setIsSubmittingReg(true);
+    setRegError(null);
     try {
       const res = await fetch(`/api/v1/public/events/${slug}/register`, {
         method: "POST",
@@ -103,10 +106,10 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
       if (res.ok) {
         setRegSuccess(json.data);
       } else {
-        alert(json.error?.message || "Registration failed");
+        setRegError(json.error?.message || (locale === "ar" ? "فشل التسجيل في الفعالية" : "Registration failed"));
       }
     } catch (err: any) {
-      alert(err.message || "Network error");
+      setRegError(err.message || (locale === "ar" ? "تعذر الاتصال بالخادم، يرجى المحاولة لاحقاً" : "Network error"));
     } finally {
       setIsSubmittingReg(false);
     }
@@ -118,6 +121,7 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
     if (!selectedTicketId || !checkoutBuyer.name.trim() || !checkoutBuyer.email.trim()) return;
 
     setIsCreatingOrder(true);
+    setCheckoutError(null);
     try {
       const res = await fetch(`/api/v1/public/events/${slug}/orders`, {
         method: "POST",
@@ -134,10 +138,10 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
       if (res.ok) {
         setCreatedOrder(json.data);
       } else {
-        alert(json.error?.message || "Order reservation failed");
+        setCheckoutError(json.error?.message || (locale === "ar" ? "فشل حجز التذاكر" : "Order reservation failed"));
       }
     } catch (err: any) {
-      alert(err.message || "Network error");
+      setCheckoutError(err.message || (locale === "ar" ? "تعذر الاتصال بالخادم، يرجى المحاولة لاحقاً" : "Network error"));
     } finally {
       setIsCreatingOrder(false);
     }
@@ -388,6 +392,11 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
                 <h3 className="text-base font-bold text-[#FFFFFF] mb-3">
                   {locale === "ar" ? "التسجيل في الفعالية" : "Register for Event"}
                 </h3>
+                {regError && (
+                  <Alert variant="danger" className="mb-3">
+                    {regError}
+                  </Alert>
+                )}
                 <form onSubmit={handleRegisterSubmit} className="space-y-3 text-xs text-start">
                   <div>
                     <label className="block text-[#D4D0CD] mb-1">{locale === "ar" ? "الاسم الكريم *" : "Name *"}</label>
@@ -515,9 +524,9 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
                 </div>
 
                 {paymentError && (
-                  <div className="p-3 rounded-lg bg-[#FF3B30]/15 border border-[#FF3B30] text-[#FF3B30]">
+                  <Alert variant="danger" title={locale === "ar" ? "فشل عملية الدفع" : "Payment Declined"}>
                     {paymentError}
-                  </div>
+                  </Alert>
                 )}
 
                 <div className="space-y-2 pt-2">
@@ -545,6 +554,12 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
                 <h3 className="text-base font-bold text-[#FFFFFF]">
                   {locale === "ar" ? "اختيار التذاكر والحجز" : "Select Tickets & Checkout"}
                 </h3>
+
+                {checkoutError && (
+                  <Alert variant="danger">
+                    {checkoutError}
+                  </Alert>
+                )}
 
                 <form onSubmit={handleCreateOrder} className="space-y-3">
                   <div>

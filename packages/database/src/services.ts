@@ -31,6 +31,12 @@ Role,
 import { hashPassword, verifyPassword, generateUniqueSlug, generateSecureToken, hashToken } from "@sharrifna/auth";
 import { DEFAULT_PLANS, ENTITLEMENT_KEYS } from "@sharrifna/shared";
 import crypto from "crypto";
+import {
+  encryptAdmissionToken,
+  decryptAdmissionToken,
+  getRecoveredAdmissionToken,
+  generateAdmissionQrSvg,
+} from "./admission-crypto";
 
 // In-Memory store fallback when PostgreSQL server is offline during development/CI testing
 interface MemoryStore {
@@ -68,6 +74,8 @@ interface MemoryStore {
   organizationSubscriptions: Map<string, any>;
   aiCreditAdjustments: Map<string, any>;
   platformSettings: Map<string, any>;
+  savedSegments: Map<string, any>;
+  notifications: Map<string, any>;
 }
 
 export const memoryStore: MemoryStore = {
@@ -105,6 +113,8 @@ export const memoryStore: MemoryStore = {
   organizationSubscriptions: new Map(),
   aiCreditAdjustments: new Map(),
   platformSettings: new Map(),
+  savedSegments: new Map(),
+  notifications: new Map(),
 };
 
 // Check PostgreSQL connection
@@ -329,6 +339,83 @@ export async function getOrganizationById(id: string) {
   return { ...org, members };
 }
 
+export async function updateOrganizationMemberRole(organizationId: string, userId: string, role: Role | string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return prisma.organizationMember.update({
+      where: {
+        organizationId_userId: { organizationId, userId },
+      },
+      data: { role: role as any },
+    });
+  }
+
+  const member = Array.from(memoryStore.organizationMembers.values()).find(
+    (m) => m.organizationId === organizationId && m.userId === userId
+  );
+  if (member) {
+    member.role = role;
+    member.updatedAt = new Date();
+    memoryStore.organizationMembers.set(member.id, member);
+  }
+  return member;
+}
+
+export async function addOrganizationMember(organizationId: string, userId: string, role: Role | string = "STAFF") {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return prisma.organizationMember.create({
+      data: {
+        organizationId,
+        userId,
+        role: role as any,
+      },
+    });
+  }
+
+  const existing = Array.from(memoryStore.organizationMembers.values()).find(
+    (m) => m.organizationId === organizationId && m.userId === userId
+  );
+  if (existing) {
+    existing.role = role;
+    existing.updatedAt = new Date();
+    memoryStore.organizationMembers.set(existing.id, existing);
+    return existing;
+  }
+
+  const memberId = `mem_${crypto.randomUUID()}`;
+  const now = new Date();
+  const member = {
+    id: memberId,
+    organizationId,
+    userId,
+    role,
+    createdAt: now,
+    updatedAt: now,
+  };
+  memoryStore.organizationMembers.set(memberId, member);
+  return member;
+}
+
+export async function removeOrganizationMember(organizationId: string, userId: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return prisma.organizationMember.delete({
+      where: {
+        organizationId_userId: { organizationId, userId },
+      },
+    });
+  }
+
+  const member = Array.from(memoryStore.organizationMembers.values()).find(
+    (m) => m.organizationId === organizationId && m.userId === userId
+  );
+  if (member) {
+    memoryStore.organizationMembers.delete(member.id);
+  }
+  return member || null;
+}
+
 // ==========================================
 export function cleanAuthSecret(raw?: string): string | undefined {
   if (!raw) return undefined;
@@ -348,15 +435,45 @@ export function cleanAuthSecret(raw?: string): string | undefined {
   return cleaned;
 }
 
-export function createSessionToken(userId: string, organizationId: string, role: string, platformRole?: string | null) {
+export function createSessionToken(
+  userIdOrOptions: string | { userId: string; organizationId?: string; role: string; platformRole?: string | null; expiresInMs?: number },
+  organizationId?: string,
+  role?: string,
+  platformRole?: string | null,
+  customExpiresInMs?: number
+) {
+  let targetUserId: string;
+  let targetOrgId: string | undefined;
+  let targetRole: string;
+  let targetPlatformRole: string | undefined;
+  let expiresInMs = 7 * 24 * 60 * 60 * 1000;
+
+  if (typeof userIdOrOptions === "object" && userIdOrOptions !== null) {
+    targetUserId = userIdOrOptions.userId;
+    targetOrgId = userIdOrOptions.organizationId;
+    targetRole = userIdOrOptions.role;
+    targetPlatformRole = userIdOrOptions.platformRole || undefined;
+    if (userIdOrOptions.expiresInMs !== undefined) {
+      expiresInMs = userIdOrOptions.expiresInMs;
+    }
+  } else {
+    targetUserId = userIdOrOptions;
+    targetOrgId = organizationId;
+    targetRole = role || "OWNER";
+    targetPlatformRole = platformRole || undefined;
+    if (customExpiresInMs !== undefined) {
+      expiresInMs = customExpiresInMs;
+    }
+  }
+
   const secret = cleanAuthSecret(process.env.AUTH_SECRET) || "sharrifna_default_session_secret_key_32bytes_long";
   const now = Date.now();
-  const expiresAtMs = now + 7 * 24 * 60 * 60 * 1000;
+  const expiresAtMs = now + expiresInMs;
   const payloadObj = {
-    userId,
-    organizationId,
-    role,
-    platformRole: platformRole || undefined,
+    userId: targetUserId,
+    organizationId: targetOrgId,
+    role: targetRole,
+    platformRole: targetPlatformRole,
     expiresAt: expiresAtMs,
     nonce: crypto.randomBytes(8).toString("hex"),
   };
@@ -367,10 +484,10 @@ export function createSessionToken(userId: string, organizationId: string, role:
 
   const session = {
     token,
-    userId,
-    organizationId,
-    role,
-    platformRole: platformRole || undefined,
+    userId: targetUserId,
+    organizationId: targetOrgId,
+    role: targetRole,
+    platformRole: targetPlatformRole,
     expiresAt: new Date(expiresAtMs),
   };
   memoryStore.sessions.set(token, session);
@@ -443,6 +560,82 @@ export function revokeSession(token: string) {
 
 export function isSessionRevoked(token: string): boolean {
   return revokedSessionTokens.has(token);
+}
+
+export async function validateActiveSession(token: string): Promise<{
+  valid: boolean;
+  error?: "INVALID_TOKEN" | "EXPIRED_TOKEN" | "SESSION_REVOKED" | "USER_NOT_FOUND" | "USER_DISABLED" | "MEMBERSHIP_REMOVED";
+  session?: {
+    userId: string;
+    organizationId?: string;
+    role: string;
+    platformRole?: string | null;
+    user: any;
+  };
+}> {
+  if (!token) {
+    return { valid: false, error: "INVALID_TOKEN" };
+  }
+
+  if (isSessionRevoked(token)) {
+    return { valid: false, error: "SESSION_REVOKED" };
+  }
+
+  // Check explicit token expiration for stateless HMAC tokens
+  if (token.startsWith("sess_") && token.includes(".")) {
+    try {
+      const stripped = token.slice(5);
+      const [base64Payload] = stripped.split(".");
+      if (base64Payload) {
+        const payloadStr = Buffer.from(base64Payload, "base64url").toString("utf8");
+        const parsed = JSON.parse(payloadStr);
+        if (parsed.expiresAt && Date.now() > parsed.expiresAt) {
+          return { valid: false, error: "EXPIRED_TOKEN" };
+        }
+      }
+    } catch {
+      // Fall through to standard validation
+    }
+  }
+
+  const session = getSession(token);
+  if (!session) {
+    return { valid: false, error: "INVALID_TOKEN" };
+  }
+
+  const user = await findUserById(session.userId);
+  if (!user) {
+    return { valid: false, error: "USER_NOT_FOUND" };
+  }
+
+  if ((user as any).isActive === false || (user as any).isSuspended === true) {
+    return { valid: false, error: "USER_DISABLED" };
+  }
+
+  // Check organization membership & dynamic role
+  let activeRole = session.role;
+  if (session.organizationId) {
+    const membership = (user.memberships || []).find((m: any) => m.organizationId === session.organizationId);
+    if (!membership) {
+      return { valid: false, error: "MEMBERSHIP_REMOVED" };
+    }
+    // Dynamic role updates immediately on downgrade/promotion
+    activeRole = membership.role;
+  }
+
+  // Dynamic platform role takes precedence over stale token claims
+  const activePlatformRole = (user as any).platformRole || null;
+
+  return {
+    valid: true,
+    session: {
+      userId: user.id,
+      organizationId: session.organizationId,
+      role: activeRole,
+      platformRole: activePlatformRole,
+      user,
+    },
+  };
 }
 
 // ==========================================
@@ -527,6 +720,7 @@ export async function createEventDraft(data: {
     accessModel: data.accessModel || "PRIVATE_INVITATION",
     status: "DRAFT",
     capacity: data.capacity !== undefined ? data.capacity : null,
+    registrationCapacity: data.capacity !== undefined ? data.capacity : null,
     shortDescription: null,
     description: null,
     startDateTime: data.startDateTime || null,
@@ -1661,68 +1855,70 @@ export async function createRegistration(data: {
   const connected = await checkDatabaseConnection();
 
   if (connected) {
-    // Capacity check: check registrationCapacity or capacity
-    const effectiveCapacity = event.registrationCapacity ?? (event as any).capacity ?? null;
-    if (effectiveCapacity !== null && effectiveCapacity !== undefined) {
-      const activeCount = await prisma.registration.count({
-        where: { eventId: data.eventId, status: "ACTIVE" },
-      });
-      if (activeCount >= effectiveCapacity) {
-        throw new Error("CAPACITY_EXCEEDED: Registration capacity for this event has been reached");
+    return prisma.$transaction(async (tx: any) => {
+      // Capacity check: check registrationCapacity or capacity
+      const effectiveCapacity = event.registrationCapacity ?? (event as any).capacity ?? null;
+      if (effectiveCapacity !== null && effectiveCapacity !== undefined) {
+        const activeCount = await tx.registration.count({
+          where: { eventId: data.eventId, status: "ACTIVE" },
+        });
+        if (activeCount >= effectiveCapacity) {
+          throw new Error("CAPACITY_EXCEEDED: Registration capacity for this event has been reached");
+        }
       }
-    }
 
-    // Intelligent duplicate check: Only reject if BOTH name AND contact (email or mobile) match
-    // Families, assistants, and colleagues sharing email/mobile with different names are permitted!
-    const normalizedName = data.name.trim().toLowerCase();
-    const existing = await prisma.registration.findFirst({
-      where: {
+      // Intelligent duplicate check: Only reject if BOTH name AND contact (email or mobile) match
+      // Families, assistants, and colleagues sharing email/mobile with different names are permitted!
+      const normalizedName = data.name.trim().toLowerCase();
+      const existing = await tx.registration.findFirst({
+        where: {
+          eventId: data.eventId,
+          status: "ACTIVE",
+          name: { equals: data.name.trim(), mode: "insensitive" },
+          OR: [
+            ...(normalizedEmail ? [{ email: normalizedEmail }] : []),
+            ...(normalizedMobile ? [{ mobile: normalizedMobile }] : []),
+          ],
+        },
+      });
+
+      if (existing) {
+        throw new Error("DUPLICATE_REGISTRATION: An active registration with this identical name and contact details already exists for this event");
+      }
+
+      const publicRef = `REG-${crypto.randomBytes(16).toString("hex").toUpperCase()}`;
+
+      const reg = await tx.registration.create({
+        data: {
+          eventId: data.eventId,
+          publicReference: publicRef,
+          name: data.name.trim(),
+          email: normalizedEmail,
+          mobile: normalizedMobile,
+          status: "ACTIVE",
+        },
+        include: { event: true },
+      });
+
+      logAudit({
         eventId: data.eventId,
-        status: "ACTIVE",
-        name: { equals: data.name.trim(), mode: "insensitive" },
-        OR: [
-          ...(normalizedEmail ? [{ email: normalizedEmail }] : []),
-          ...(normalizedMobile ? [{ mobile: normalizedMobile }] : []),
-        ],
-      },
+        action: "REGISTRATION_CREATED",
+        entityType: "REGISTRATION",
+        entityId: reg.id,
+      });
+
+      return {
+        ...reg,
+        registrationReference: reg.publicReference,
+        status: "CONFIRMED", // UI / Pass confirmation contract alias
+        qrPayload: JSON.stringify({
+          ref: reg.publicReference,
+          name: reg.name,
+          eventId: reg.eventId,
+          type: "FREE_PASS",
+        }),
+      };
     });
-
-    if (existing) {
-      throw new Error("DUPLICATE_REGISTRATION: An active registration with this identical name and contact details already exists for this event");
-    }
-
-    const publicRef = `REG-${crypto.randomBytes(4).toString("hex").toUpperCase()}-${Date.now().toString(36).toUpperCase()}`;
-
-    const reg = await prisma.registration.create({
-      data: {
-        eventId: data.eventId,
-        publicReference: publicRef,
-        name: data.name.trim(),
-        email: normalizedEmail,
-        mobile: normalizedMobile,
-        status: "ACTIVE",
-      },
-      include: { event: true },
-    });
-
-    logAudit({
-      eventId: data.eventId,
-      action: "REGISTRATION_CREATED",
-      entityType: "REGISTRATION",
-      entityId: reg.id,
-    });
-
-    return {
-      ...reg,
-      registrationReference: reg.publicReference,
-      status: "CONFIRMED", // UI / Pass confirmation contract alias
-      qrPayload: JSON.stringify({
-        ref: reg.publicReference,
-        name: reg.name,
-        eventId: reg.eventId,
-        type: "FREE_PASS",
-      }),
-    };
   }
 
   // Memory fallback
@@ -1749,7 +1945,7 @@ export async function createRegistration(data: {
   }
 
   const id = `reg_${crypto.randomUUID()}`;
-  const publicRef = `REG-${crypto.randomBytes(4).toString("hex").toUpperCase()}-${Date.now().toString(36).toUpperCase()}`;
+  const publicRef = `REG-${crypto.randomBytes(16).toString("hex").toUpperCase()}`;
   const reg = {
     id,
     eventId: data.eventId,
@@ -2229,7 +2425,7 @@ export async function createOrderWithReservation(input: CreateOrderInput) {
       const platformFeeMinor = Math.round(subtotalMinor * 0.05);
       const gatewayFeeMinor = 0;
       const totalMinor = subtotalMinor + platformFeeMinor + gatewayFeeMinor;
-      const publicReference = `ORD-${crypto.randomBytes(4).toString("hex").toUpperCase()}-${Date.now().toString(36).toUpperCase()}`;
+      const publicReference = `ORD-${crypto.randomBytes(16).toString("hex").toUpperCase()}`;
 
       const order = await tx.order.create({
         data: {
@@ -2340,7 +2536,7 @@ export async function createOrderWithReservation(input: CreateOrderInput) {
   const platformFeeMinor = Math.round(subtotalMinor * 0.05);
   const gatewayFeeMinor = 0;
   const totalMinor = subtotalMinor + platformFeeMinor + gatewayFeeMinor;
-  const publicReference = `ORD-${crypto.randomBytes(4).toString("hex").toUpperCase()}-${Date.now().toString(36).toUpperCase()}`;
+  const publicReference = `ORD-${crypto.randomBytes(16).toString("hex").toUpperCase()}`;
 
   const orderId = `ord_${crypto.randomUUID()}`;
   const orderItems = resolvedItems.map((ri) => ({
@@ -2621,7 +2817,7 @@ export async function processVerifiedPaymentSuccess(params: {
       const ticketsToCreate = [];
       for (const item of order.items) {
         for (let i = 1; i <= item.quantity; i++) {
-          const publicReference = `TKT-${crypto.randomBytes(4).toString("hex").toUpperCase()}-${Date.now().toString(36).toUpperCase()}`;
+          const publicReference = `TKT-${crypto.randomBytes(16).toString("hex").toUpperCase()}`;
           ticketsToCreate.push({
             eventId: order.eventId,
             orderId: order.id,
@@ -2660,10 +2856,11 @@ export async function processVerifiedPaymentSuccess(params: {
 
       const mappedTickets = [];
       for (const t of createdTickets) {
-        // Issue Phase 5 opaque 256-bit CSPRNG credential + SHA-256 tokenHash
+        // Issue Phase 5 opaque 256-bit CSPRNG credential + SHA-256 tokenHash + AES-256-GCM encryption
         const rawToken = `CRED-${crypto.randomBytes(32).toString("hex").toUpperCase()}`;
         const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
         const displayCode = `ADMIT-${crypto.randomBytes(5).toString("hex").toUpperCase()}`;
+        const encrypted = encryptAdmissionToken(rawToken);
 
         await tx.admissionCredential.create({
           data: {
@@ -2671,6 +2868,10 @@ export async function processVerifiedPaymentSuccess(params: {
             credentialType: "TICKET",
             ticketId: t.id,
             tokenHash,
+            encryptedToken: encrypted.encryptedToken,
+            encryptionNonce: encrypted.encryptionNonce,
+            authenticationTag: encrypted.authenticationTag,
+            encryptionKeyVersion: encrypted.encryptionKeyVersion,
             displayCode,
             status: "ACTIVE",
             issuedAt: now,
@@ -2744,7 +2945,7 @@ export async function processVerifiedPaymentSuccess(params: {
 
     for (let i = 1; i <= item.quantity; i++) {
       const ticketId = `tkt_${crypto.randomUUID()}`;
-      const publicReference = `TKT-${crypto.randomBytes(4).toString("hex").toUpperCase()}-${Date.now().toString(36).toUpperCase()}`;
+      const publicReference = `TKT-${crypto.randomBytes(16).toString("hex").toUpperCase()}`;
       const ticket = {
         id: ticketId,
         eventId: order.eventId,
@@ -2760,10 +2961,11 @@ export async function processVerifiedPaymentSuccess(params: {
       };
       memoryStore.tickets.set(ticketId, ticket);
 
-      // Phase 5 opaque 256-bit CSPRNG token + SHA-256 tokenHash
+      // Phase 5 opaque 256-bit CSPRNG token + SHA-256 tokenHash + AES-256-GCM encryption
       const rawToken = `CRED-${crypto.randomBytes(32).toString("hex").toUpperCase()}`;
       const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
       const displayCode = `ADMIT-${crypto.randomBytes(5).toString("hex").toUpperCase()}`;
+      const encrypted = encryptAdmissionToken(rawToken);
 
       const credId = `cred_${crypto.randomUUID()}`;
       const cred = {
@@ -2773,8 +2975,11 @@ export async function processVerifiedPaymentSuccess(params: {
         ticketId,
         registrationId: null,
         guestId: null,
-        token: rawToken,
         tokenHash,
+        encryptedToken: encrypted.encryptedToken,
+        encryptionNonce: encrypted.encryptionNonce,
+        authenticationTag: encrypted.authenticationTag,
+        encryptionKeyVersion: encrypted.encryptionKeyVersion,
         displayCode,
         status: "ACTIVE" as CredentialStatus,
         issuedAt: now,
@@ -3255,6 +3460,7 @@ export async function getTicketByReference(publicReference: string) {
         ticketType: true,
         order: true,
         event: { include: { brand: true } },
+        admissionCredential: true,
       },
     });
     if (!res) {
@@ -3268,8 +3474,10 @@ export async function getTicketByReference(publicReference: string) {
       if (reg) {
         let cred = reg.admissionCredential;
         if (!cred) {
-          cred = await getOrCreateRegistrationCredential(reg.id);
+          cred = (await getOrCreateRegistrationCredential(reg.id)) as any;
         }
+        const recoveredToken = cred ? getRecoveredAdmissionToken(cred) : null;
+        const qrCodeSvg = recoveredToken ? await generateAdmissionQrSvg(recoveredToken) : null;
         return {
           id: reg.id,
           eventId: reg.eventId,
@@ -3278,6 +3486,16 @@ export async function getTicketByReference(publicReference: string) {
           holderName: reg.name,
           status: reg.status === "ACTIVE" ? "ISSUED" : reg.status,
           issuedAt: reg.registeredAt,
+          displayCode: cred?.displayCode || null,
+          qrCodeSvg,
+          qrPayloadType: recoveredToken ? "ADMISSION_CREDENTIAL" : "LEGACY_NON_RECOVERABLE",
+          qrPayload: JSON.stringify({
+            ref: reg.publicReference,
+            name: reg.name,
+            eventId: reg.eventId,
+            type: "FREE_PASS",
+            displayCode: cred?.displayCode,
+          }),
           ticketType: {
             name: "تسجيل عام مجاني (General Admission)",
             description: "تصريح حضور وتذكرة دخول مجانية معتمدة",
@@ -3292,22 +3510,30 @@ export async function getTicketByReference(publicReference: string) {
             paidAt: reg.registeredAt,
           },
           event: reg.event,
-          qrPayload: JSON.stringify({
-            ref: reg.publicReference,
-            name: reg.name,
-            eventId: reg.eventId,
-            type: "FREE_PASS",
-            displayCode: cred?.displayCode,
-          }),
         };
       }
       return null;
     }
+
+    let cred = res.admissionCredential;
+    if (!cred) {
+      cred = (await getOrCreateTicketCredential(res.id)) as any;
+    }
+    const recoveredToken = cred ? getRecoveredAdmissionToken(cred) : null;
+    const qrCodeSvg = recoveredToken ? await generateAdmissionQrSvg(recoveredToken) : null;
+
     return {
-      ...res,
+      id: res.id,
+      eventId: res.eventId,
+      publicReference: res.publicReference,
       ticketReference: res.publicReference,
+      holderName: res.holderName,
       status: "ISSUED",
+      displayCode: cred?.displayCode || null,
+      qrCodeSvg,
+      qrPayloadType: recoveredToken ? "ADMISSION_CREDENTIAL" : "LEGACY_NON_RECOVERABLE",
       qrPayload: JSON.stringify({ ref: res.publicReference, orderId: res.orderId }),
+      ticketType: res.ticketType,
       order: res.order
         ? {
             ...res.order,
@@ -3315,6 +3541,7 @@ export async function getTicketByReference(publicReference: string) {
             customerEmail: res.order.buyerEmail,
           }
         : res.order,
+      event: res.event,
     };
   }
 
@@ -3324,10 +3551,20 @@ export async function getTicketByReference(publicReference: string) {
       const order = memoryStore.orders.get(t.orderId);
       const event = memoryStore.events.get(t.eventId);
       const brand = Array.from(memoryStore.eventBrands.values()).find((b) => b.eventId === t.eventId) || null;
+      let cred = Array.from(memoryStore.admissionCredentials.values()).find((c) => c.ticketId === t.id);
+      if (!cred) {
+        cred = (await getOrCreateTicketCredential(t.id)) as any;
+      }
+      const recoveredToken = cred ? getRecoveredAdmissionToken(cred) : null;
+      const qrCodeSvg = recoveredToken ? await generateAdmissionQrSvg(recoveredToken) : null;
+
       return {
         ...t,
         ticketReference: t.publicReference,
         status: "ISSUED",
+        displayCode: cred?.displayCode || null,
+        qrCodeSvg,
+        qrPayloadType: recoveredToken ? "ADMISSION_CREDENTIAL" : "LEGACY_NON_RECOVERABLE",
         qrPayload: JSON.stringify({ ref: t.publicReference, orderId: t.orderId }),
         ticketType,
         order: order
@@ -3346,7 +3583,13 @@ export async function getTicketByReference(publicReference: string) {
     if (reg.publicReference === publicReference) {
       const event = memoryStore.events.get(reg.eventId);
       const brand = Array.from(memoryStore.eventBrands.values()).find((b) => b.eventId === reg.eventId) || null;
-      const cred = Array.from(memoryStore.admissionCredentials.values()).find((c) => c.registrationId === reg.id);
+      let cred = Array.from(memoryStore.admissionCredentials.values()).find((c) => c.registrationId === reg.id);
+      if (!cred) {
+        cred = (await getOrCreateRegistrationCredential(reg.id)) as any;
+      }
+      const recoveredToken = cred ? getRecoveredAdmissionToken(cred) : null;
+      const qrCodeSvg = recoveredToken ? await generateAdmissionQrSvg(recoveredToken) : null;
+
       return {
         id: reg.id,
         eventId: reg.eventId,
@@ -3355,6 +3598,16 @@ export async function getTicketByReference(publicReference: string) {
         holderName: reg.name,
         status: reg.status === "ACTIVE" ? "ISSUED" : reg.status,
         issuedAt: reg.registeredAt,
+        displayCode: cred?.displayCode || null,
+        qrCodeSvg,
+        qrPayloadType: recoveredToken ? "ADMISSION_CREDENTIAL" : "LEGACY_NON_RECOVERABLE",
+        qrPayload: JSON.stringify({
+          ref: reg.publicReference,
+          name: reg.name,
+          eventId: reg.eventId,
+          type: "FREE_PASS",
+          displayCode: cred?.displayCode,
+        }),
         ticketType: {
           name: "تسجيل عام مجاني (General Admission)",
           description: "تصريح حضور وتذكرة دخول مجانية معتمدة",
@@ -3369,13 +3622,6 @@ export async function getTicketByReference(publicReference: string) {
           paidAt: reg.registeredAt,
         },
         event: event ? { ...event, brand } : null,
-        qrPayload: JSON.stringify({
-          ref: reg.publicReference,
-          name: reg.name,
-          eventId: reg.eventId,
-          type: "FREE_PASS",
-          displayCode: cred?.displayCode,
-        }),
       };
     }
   }
@@ -3662,6 +3908,10 @@ export async function issueAdmissionCredential(params: {
   const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
   // 40 bits (5 bytes) of entropy: ~1.1 trillion combinations, event-scoped & throttled
   const displayCode = `ADMIT-${crypto.randomBytes(5).toString("hex").toUpperCase()}`;
+
+  // Authenticated encryption at rest (AES-256-GCM) with unique 96-bit nonce
+  const encrypted = encryptAdmissionToken(token);
+
   const connected = await checkDatabaseConnection();
   const now = new Date();
 
@@ -3674,6 +3924,10 @@ export async function issueAdmissionCredential(params: {
         registrationId: params.registrationId || null,
         guestId: params.guestId || null,
         tokenHash,
+        encryptedToken: encrypted.encryptedToken,
+        encryptionNonce: encrypted.encryptionNonce,
+        authenticationTag: encrypted.authenticationTag,
+        encryptionKeyVersion: encrypted.encryptionKeyVersion,
         displayCode,
         status: "ACTIVE",
         issuedAt: now,
@@ -3702,8 +3956,11 @@ export async function issueAdmissionCredential(params: {
     ticketId: params.ticketId || null,
     registrationId: params.registrationId || null,
     guestId: params.guestId || null,
-    token,
     tokenHash,
+    encryptedToken: encrypted.encryptedToken,
+    encryptionNonce: encrypted.encryptionNonce,
+    authenticationTag: encrypted.authenticationTag,
+    encryptionKeyVersion: encrypted.encryptionKeyVersion,
     displayCode,
     status: "ACTIVE" as CredentialStatus,
     issuedAt: now,
@@ -3736,28 +3993,49 @@ export async function getOrCreateTicketCredential(ticketId: string) {
       where: { ticketId },
       include: { ticket: true },
     });
-    if (existing) return existing;
+    if (existing) {
+      const recoveredToken = getRecoveredAdmissionToken(existing);
+      return {
+        ...existing,
+        token: recoveredToken || undefined,
+      };
+    }
     const ticket = await prisma.ticket.findUnique({ where: { id: ticketId } });
     if (!ticket) throw new Error("TICKET_NOT_FOUND");
-    const { credential } = await issueAdmissionCredential({
+    const { credential, token, displayCode } = await issueAdmissionCredential({
       eventId: ticket.eventId,
       credentialType: "TICKET",
       ticketId: ticket.id,
     });
-    return credential;
+    return {
+      ...credential,
+      token,
+      displayCode,
+    };
   }
 
   for (const c of memoryStore.admissionCredentials.values()) {
-    if (c.ticketId === ticketId) return c;
+    if (c.ticketId === ticketId) {
+      const recoveredToken = getRecoveredAdmissionToken(c);
+      return {
+        ...c,
+        token: recoveredToken || undefined,
+      };
+    }
   }
   const ticket = memoryStore.tickets.get(ticketId);
   if (!ticket) throw new Error("TICKET_NOT_FOUND");
-  const { credential } = await issueAdmissionCredential({
+  const { credential, token, displayCode } = await issueAdmissionCredential({
     eventId: ticket.eventId,
     credentialType: "TICKET",
     ticketId: ticket.id,
   });
-  return credential;
+  return {
+    ...credential,
+    token,
+    rawToken: token,
+    displayCode,
+  };
 }
 
 // Ensure credential exists for Registration
@@ -3768,28 +4046,49 @@ export async function getOrCreateRegistrationCredential(registrationId: string) 
       where: { registrationId },
       include: { registration: true },
     });
-    if (existing) return existing;
+    if (existing) {
+      const recoveredToken = getRecoveredAdmissionToken(existing);
+      return {
+        ...existing,
+        token: recoveredToken || undefined,
+      };
+    }
     const reg = await prisma.registration.findUnique({ where: { id: registrationId } });
     if (!reg) throw new Error("REGISTRATION_NOT_FOUND");
-    const { credential } = await issueAdmissionCredential({
+    const { credential, token, displayCode } = await issueAdmissionCredential({
       eventId: reg.eventId,
       credentialType: "REGISTRATION_PASS",
       registrationId: reg.id,
     });
-    return credential;
+    return {
+      ...credential,
+      token,
+      displayCode,
+    };
   }
 
   for (const c of memoryStore.admissionCredentials.values()) {
-    if (c.registrationId === registrationId) return c;
+    if (c.registrationId === registrationId) {
+      const recoveredToken = getRecoveredAdmissionToken(c);
+      return {
+        ...c,
+        token: recoveredToken || undefined,
+      };
+    }
   }
   const reg = memoryStore.registrations.get(registrationId);
   if (!reg) throw new Error("REGISTRATION_NOT_FOUND");
-  const { credential } = await issueAdmissionCredential({
+  const { credential, token, displayCode } = await issueAdmissionCredential({
     eventId: reg.eventId,
     credentialType: "REGISTRATION_PASS",
     registrationId: reg.id,
   });
-  return credential;
+  return {
+    ...credential,
+    token,
+    rawToken: token,
+    displayCode,
+  };
 }
 
 // Revoke an admission credential
@@ -3934,6 +4233,13 @@ export async function processAtomicCheckIn(input: CheckInScanInput): Promise<any
 
       // 3. Validate Credential lifecycle status
       if (cred.status === "REVOKED") {
+        logAudit({
+          eventId: input.eventId,
+          action: "CHECK_IN_REJECTED",
+          entityType: "CHECK_IN",
+          entityId: cred.id,
+          metadata: { reason: "CREDENTIAL_REVOKED", staffUserId: input.staffUserId },
+        });
         return {
           success: false,
           status: "CREDENTIAL_REVOKED",
@@ -3941,6 +4247,13 @@ export async function processAtomicCheckIn(input: CheckInScanInput): Promise<any
         };
       }
       if (cred.status === "EXPIRED" || (cred.expiresAt && cred.expiresAt < now)) {
+        logAudit({
+          eventId: input.eventId,
+          action: "CHECK_IN_REJECTED",
+          entityType: "CHECK_IN",
+          entityId: cred.id,
+          metadata: { reason: "CREDENTIAL_EXPIRED", staffUserId: input.staffUserId },
+        });
         return {
           success: false,
           status: "CREDENTIAL_EXPIRED",
@@ -4098,9 +4411,23 @@ export async function processAtomicCheckIn(input: CheckInScanInput): Promise<any
   }
 
   if (cred.status === "REVOKED") {
+    logAudit({
+      eventId: input.eventId,
+      action: "CHECK_IN_REJECTED",
+      entityType: "CHECK_IN",
+      entityId: cred.id,
+      metadata: { reason: "CREDENTIAL_REVOKED", staffUserId: input.staffUserId },
+    });
     return { success: false, status: "CREDENTIAL_REVOKED", message: "تم إلغاء صلاحية هذا الرمز مسبقاً" };
   }
   if (cred.status === "EXPIRED" || (cred.expiresAt && cred.expiresAt < now)) {
+    logAudit({
+      eventId: input.eventId,
+      action: "CHECK_IN_REJECTED",
+      entityType: "CHECK_IN",
+      entityId: cred.id,
+      metadata: { reason: "CREDENTIAL_EXPIRED", staffUserId: input.staffUserId },
+    });
     return { success: false, status: "CREDENTIAL_EXPIRED", message: "انتهت صلاحية تذكرة الدخول" };
   }
 
@@ -7351,6 +7678,1718 @@ export async function getAdminEventsReport() {
     }),
   };
 }
+
+// ==========================================
+// PHASE 14: EVENT COMMAND CENTER & CANONICAL KPIS
+// ==========================================
+
+export interface EventCommandCenterData {
+  event: {
+    id: string;
+    name: string;
+    slug: string;
+    status: EventStatus;
+    eventType: EventType;
+    accessModel: AccessModel;
+    startDateTime: Date | null;
+    endDateTime: Date | null;
+    venueName: string | null;
+    address: string | null;
+    isPublished: boolean;
+    hoursUntilStart: number | null;
+  };
+  kpis: {
+    invitedGuests: number;
+    totalGuests?: number;
+    rsvpPending: number;
+    pendingGuests?: number;
+    rsvpConfirmed: number;
+    confirmedGuests?: number;
+    rsvpDeclined: number;
+    declinedGuests?: number;
+    confirmedHeadcount: number;
+    totalExpectedHeadcount?: number;
+    registrations: number;
+    paidOrders: number;
+    ticketsIssued: number;
+    ticketsSold?: number;
+    ticketsRefunded: number;
+    checkedIn: number;
+    checkedInCount?: number;
+    attendanceRate: number;
+    attendanceRatePercentage?: number;
+    totalCapacity: number;
+    venueCapacity?: number;
+    remainingCapacity: number;
+    occupancyPercentage: number;
+    grossRevenueMinor?: number;
+    campaignsSent: number;
+    campaignFailures: number;
+  };
+  funnels: {
+    rsvp: {
+      invited: number;
+      viewed?: number;
+      pending: number;
+      confirmed: number;
+      declined: number;
+      checkedIn?: number;
+      conversionRate: number;
+      pendingFollowUpCount: number;
+    };
+    registration: {
+      capacity: number;
+      registered: number;
+      ticketsIssued: number;
+      checkedIn: number;
+      conversionRate: number;
+    };
+    commerce: {
+      ordersCreated: number;
+      awaitingPayment: number;
+      paid: number;
+      paidOrders?: number;
+      ticketsIssued?: number;
+      failed: number;
+      cancelled: number;
+      refunded: number;
+      grossRevenueMinor: number;
+      organizerGrossMinor?: number;
+      platformFeeMinor: number;
+      vatMinor: number;
+      refundsMinor: number;
+      netRevenueMinor: number;
+    };
+  };
+  capacity: {
+    eventCapacity: number;
+    reservedSeats: number;
+    confirmedRegistrations: number;
+    paidTickets: number;
+    availableInventory: number;
+    checkedInAttendees: number;
+    occupancyPercentage: number;
+  };
+  gateFlow?: {
+    successfulScans: number;
+    duplicateAttempts: number;
+    wrongEventAttempts: number;
+    invalidAttempts: number;
+    revokedAttempts: number;
+    recentArrivals: Array<{
+      id: string;
+      attendeeName: string;
+      gateName: string;
+      checkedInAt: Date;
+    }>;
+    gateDistribution: Array<{
+      gateId: string;
+      gateName: string;
+      count: number;
+      percentage: number;
+    }>;
+  };
+  readiness: {
+    score: number;
+    checklist: Array<{
+      id: string;
+      item?: string;
+      labelAr: string;
+      labelEn: string;
+      isCompleted: boolean;
+      category: "SETUP" | "COMMUNICATION" | "OPERATIONS";
+      phase?: "BEFORE_PUBLISH" | "BEFORE_EVENT_DAY" | "EVENT_DAY";
+    }>;
+  };
+  alerts: Array<{
+    id: string;
+    type: "WARNING" | "CRITICAL" | "INFO";
+    titleAr: string;
+    titleEn: string;
+    messageAr: string;
+    messageEn: string;
+    actionTab?: string;
+  }>;
+  recentActivity: Array<{
+    id: string;
+    timestamp: Date;
+    action: string;
+    entityType: string;
+    titleAr: string;
+    titleEn: string;
+    description: string;
+  }>;
+}
+
+export async function getEventCommandCenterData(eventId: string): Promise<EventCommandCenterData | null> {
+  const connected = await checkDatabaseConnection();
+  const event = await getEventById(eventId);
+  if (!event) return null;
+
+  const now = new Date();
+  const startTime = event.startDateTime ? new Date(event.startDateTime) : null;
+  const hoursUntilStart = startTime ? Math.round((startTime.getTime() - now.getTime()) / (1000 * 60 * 60)) : null;
+
+  if (connected) {
+    const [
+      guests,
+      rsvps,
+      regs,
+      ticketTypes,
+      orders,
+      tickets,
+      checkIns,
+      gates,
+      campaigns,
+      auditLogs,
+      brand,
+      schedules,
+      invitation,
+    ] = await Promise.all([
+      prisma.guest.findMany({ where: { eventId } }),
+      prisma.rSVP.findMany({ where: { guest: { eventId } } }),
+      prisma.registration.findMany({ where: { eventId } }),
+      prisma.ticketType.findMany({ where: { eventId } }),
+      prisma.order.findMany({ where: { eventId } }),
+      prisma.ticket.findMany({ where: { eventId } }),
+      prisma.checkIn.findMany({ where: { eventId, status: "VALID_CHECKED_IN", isReversed: false } }),
+      prisma.gate.findMany({ where: { eventId } }),
+      (prisma as any).messageCampaign.findMany({ where: { eventId } }),
+      prisma.auditLog.findMany({ where: { eventId }, orderBy: { createdAt: "desc" }, take: 15 }),
+      prisma.eventBrand.findUnique({ where: { eventId } }),
+      prisma.eventSchedule.findMany({ where: { eventId } }),
+      prisma.invitation.findUnique({ where: { eventId } }),
+    ]);
+
+    // 1. RSVP KPI calculations
+    const invitedGuests = guests.length;
+    let rsvpConfirmed = 0;
+    let confirmedCompanions = 0;
+    let rsvpDeclined = 0;
+    let rsvpPending = 0;
+
+    guests.forEach((g) => {
+      if (g.rsvpStatus === "CONFIRMED") {
+        rsvpConfirmed += 1;
+        confirmedCompanions += g.companionsConfirmed || 0;
+      } else if (g.rsvpStatus === "DECLINED") {
+        rsvpDeclined += 1;
+      } else {
+        rsvpPending += 1;
+      }
+    });
+
+    const confirmedHeadcount = rsvpConfirmed + confirmedCompanions;
+    const rsvpConversionRate = invitedGuests > 0 ? Math.round((rsvpConfirmed / invitedGuests) * 100) : 0;
+
+    // 2. Capacity & Commerce calculations
+    const activeRegs = regs.filter((r) => r.status === "ACTIVE").length;
+    let ticketsSold = 0;
+    let ticketsReserved = 0;
+    let totalTicketCapacity = 0;
+
+    ticketTypes.forEach((tt) => {
+      ticketsSold += tt.soldCount || 0;
+      ticketsReserved += tt.reservedCount || 0;
+      totalTicketCapacity += tt.capacity || 0;
+    });
+
+    const baseCapacity = event.registrationCapacity || (event as any).capacity || totalTicketCapacity || 0;
+    const totalCommitted = event.accessModel === "TICKETED" ? (ticketsSold + ticketsReserved) : activeRegs;
+    const remainingCapacity = baseCapacity > 0 ? Math.max(0, baseCapacity - totalCommitted) : 999999;
+    const occupancyPercentage = baseCapacity > 0 ? Math.min(100, Math.round((totalCommitted / baseCapacity) * 100)) : 0;
+
+    // Commerce orders
+    let paidOrders = 0;
+    let awaitingPaymentOrders = 0;
+    let failedOrders = 0;
+    let cancelledOrders = 0;
+    let refundedOrders = 0;
+    let grossRevenueMinor = 0;
+    let organizerGrossMinor = 0;
+    let platformFeeMinor = 0;
+    let refundsMinor = 0;
+
+    orders.forEach((o) => {
+      if (o.status === "PAID") {
+        paidOrders += 1;
+        grossRevenueMinor += o.totalMinor || 0;
+        organizerGrossMinor += o.subtotalMinor || 0;
+        platformFeeMinor += o.platformFeeMinor || 0;
+      } else if (o.status === "AWAITING_PAYMENT" || o.status === "PENDING") {
+        awaitingPaymentOrders += 1;
+      } else if (o.status === "FAILED" || o.status === "EXPIRED") {
+        failedOrders += 1;
+      } else if (o.status === "CANCELLED") {
+        cancelledOrders += 1;
+      } else if (o.status === "REFUNDED") {
+        refundedOrders += 1;
+        refundsMinor += o.subtotalMinor || o.totalMinor || 0;
+      }
+    });
+
+    const vatMinor = Math.round(platformFeeMinor * 0.15); // KSA 15% VAT on platform fee
+    const netRevenueMinor = Math.max(0, organizerGrossMinor - refundsMinor);
+
+    const validTickets = tickets.filter((t) => t.status === "VALID");
+    const refundedTickets = tickets.filter((t) => t.status === "REFUNDED");
+    const ticketsIssued = validTickets.length;
+    const ticketsRefunded = refundedTickets.length;
+
+    // Attendance & Check-in
+    const checkedIn = checkIns.length;
+    const totalExpectedAttendees = (event.accessModel === "TICKETED" ? ticketsIssued : activeRegs) || confirmedHeadcount || 0;
+    const attendanceRate = totalExpectedAttendees > 0 ? Math.min(100, Math.round((checkedIn / totalExpectedAttendees) * 100)) : 0;
+
+    // Recent arrivals & gate distribution
+    const recentArrivals = checkIns.slice(0, 8).map((c: any) => ({
+      id: c.id,
+      attendeeName: c.ticket?.holderName || c.registration?.name || c.guest?.name || "حاضر",
+      gateName: c.gate?.name || "البوابة الرئيسية",
+      checkedInAt: c.checkedInAt,
+    }));
+
+    const gateDistribution = gates.map((g: any) => {
+      const count = checkIns.filter((c: any) => c.gateId === g.id).length;
+      return {
+        gateId: g.id,
+        gateName: g.name,
+        count,
+        percentage: checkedIn > 0 ? Math.round((count / checkedIn) * 100) : 0,
+      };
+    });
+
+    // Real persisted gate telemetry from CheckIn and AuditLog
+    let duplicateAttempts = 0;
+    let wrongEventAttempts = 0;
+    let invalidAttempts = 0;
+    let revokedAttempts = 0;
+
+    auditLogs.forEach((l: any) => {
+      if (l.action === "CHECK_IN_DUPLICATE_ATTEMPT") duplicateAttempts += 1;
+      else if (l.action === "CHECK_IN_REJECTED") {
+        if (l.metadata?.reason === "WRONG_EVENT") wrongEventAttempts += 1;
+        else if (l.metadata?.reason === "CREDENTIAL_REVOKED") revokedAttempts += 1;
+        else invalidAttempts += 1;
+      }
+    });
+
+    // Campaigns
+    let campaignsSent = 0;
+    let campaignFailures = 0;
+    campaigns.forEach((c: any) => {
+      if (c.status === "COMPLETED" || c.status === "SENT") campaignsSent += 1;
+      if (c.status === "FAILED" || c.status === "PARTIAL_FAILURE") campaignFailures += 1;
+      if (c.failedCount && c.failedCount > 0) campaignFailures += c.failedCount;
+    });
+
+    // 3. Deterministic Adaptive Readiness Checklist
+    const checklist = [
+      {
+        id: "basic_details",
+        labelAr: "اكتمال البيانات الأساسية والموقع",
+        labelEn: "Core Event Details & Venue Set",
+        isCompleted: Boolean(event.name && event.startDateTime && event.venueName),
+        category: "SETUP" as const,
+        phase: "BEFORE_PUBLISH" as const,
+      },
+      {
+        id: "schedule",
+        labelAr: "إضافة محطات البرنامج والجدول",
+        labelEn: "Schedule Milestones Added",
+        isCompleted: schedules.length > 0,
+        category: "SETUP" as const,
+        phase: "BEFORE_PUBLISH" as const,
+      },
+      {
+        id: "branding",
+        labelAr: "تخصيص الهوية البصرية والألوان",
+        labelEn: "Brand Palette & Visual Theme",
+        isCompleted: Boolean(brand?.primaryColor),
+        category: "SETUP" as const,
+        phase: "BEFORE_PUBLISH" as const,
+      },
+      {
+        id: "invitation",
+        labelAr: "إعداد استوديو وصياغة نصوص الدعوة",
+        labelEn: "Invitation Studio Copy Configured",
+        isCompleted: Boolean(invitation?.publishedAt || invitation?.headline || invitation?.body),
+        category: "COMMUNICATION" as const,
+        phase: "BEFORE_PUBLISH" as const,
+      },
+      {
+        id: "access_capacity",
+        labelAr: "تحديد الطاقة الاستيعابية أو فئات التذاكر",
+        labelEn: "Capacity Quotas or Ticket Types Set",
+        isCompleted: event.accessModel === "TICKETED" ? ticketTypes.length > 0 : Boolean(event.registrationCapacity && event.registrationCapacity > 0),
+        category: "OPERATIONS" as const,
+        phase: "BEFORE_PUBLISH" as const,
+      },
+      {
+        id: "published",
+        labelAr: "نشر المناسبة وتفعيل الروابط العامة",
+        labelEn: "Event Officially Published",
+        isCompleted: event.status === "PUBLISHED",
+        category: "OPERATIONS" as const,
+        phase: "BEFORE_PUBLISH" as const,
+      },
+      {
+        id: "audience",
+        labelAr: "إدراج قائمة الضيوف أو فتح التسجيل",
+        labelEn: "Guest Audience Populated / Reg Open",
+        isCompleted: guests.length > 0 || activeRegs > 0 || ticketsIssued > 0,
+        category: "COMMUNICATION" as const,
+        phase: "BEFORE_EVENT_DAY" as const,
+      },
+      {
+        id: "gates",
+        labelAr: "تجهيز وتفعيل بوابات التحضير الميدانية",
+        labelEn: "At Least 1 Active Field Gate",
+        isCompleted: gates.some((g) => g.isActive),
+        category: "OPERATIONS" as const,
+        phase: "BEFORE_EVENT_DAY" as const,
+      },
+      {
+        id: "field_readiness",
+        labelAr: "جاهزية الاستقبال والتحضير الميداني",
+        labelEn: "Field Admission Active / Online",
+        isCompleted: checkIns.length > 0 || gates.some((g) => g.isActive),
+        category: "OPERATIONS" as const,
+        phase: "EVENT_DAY" as const,
+      },
+    ];
+
+    const completedCount = checklist.filter((item) => item.isCompleted).length;
+    const readinessScore = Math.round((completedCount / checklist.length) * 100);
+
+    // 4. Deterministic Operational Alerts
+    const alerts: EventCommandCenterData["alerts"] = [];
+
+    if (event.status === "PUBLISHED" && (!brand || !brand.primaryColor)) {
+      alerts.push({
+        id: "alert_missing_brand",
+        type: "WARNING",
+        titleAr: "الهوية البصرية غير مكتملة",
+        titleEn: "Brand Palette Incomplete",
+        messageAr: "المناسبة منشورة ولكن لم يتم تحديد ألوان وشعار الهوية في استوديو الدعوة.",
+        messageEn: "Event is published without custom brand colors configured.",
+        actionTab: "invitation",
+      });
+    }
+
+    if (hoursUntilStart !== null && hoursUntilStart <= 48 && hoursUntilStart > 0 && event.status === "DRAFT") {
+      alerts.push({
+        id: "alert_starts_soon_draft",
+        type: "CRITICAL",
+        titleAr: "المناسبة تبدأ قريباً وهي غير منشورة",
+        titleEn: "Event Starts in < 48h and is Still Draft",
+        messageAr: "تبدأ الفعالية خلال أقل من 48 ساعة. يرجى مراجعة التفاصيل ونشر المناسبة لتمكين الضيوف من الدخول.",
+        messageEn: "Starts in under 48 hours. Publish now to allow guest RSVPs and entry.",
+        actionTab: "overview",
+      });
+    }
+
+    if (baseCapacity > 0 && occupancyPercentage >= 90) {
+      alerts.push({
+        id: "alert_capacity_near_full",
+        type: "WARNING",
+        titleAr: "الطاقة الاستيعابية قاربت على النفاد (90%+)",
+        titleEn: "Capacity Exceeds 90%",
+        messageAr: `تم حجز أو تأكيد ${occupancyPercentage}% من السعة الإجمالية (${baseCapacity} مقعد).`,
+        messageEn: `${occupancyPercentage}% of total event capacity (${baseCapacity} seats) is committed.`,
+        actionTab: "tickets",
+      });
+    }
+
+    if (invitedGuests > 10 && (rsvpPending / invitedGuests) > 0.5) {
+      alerts.push({
+        id: "alert_high_pending_rsvp",
+        type: "INFO",
+        titleAr: "نسبة انتظار تأكيد الحضور مرتفعة",
+        titleEn: "Over 50% RSVPs Still Pending",
+        messageAr: `يوجد ${rsvpPending} ضيف من أصل ${invitedGuests} لم يؤكدوا الحضور بعد. يمكنك إرسال حملة تذكيرية.`,
+        messageEn: `${rsvpPending} of ${invitedGuests} guests have not confirmed their RSVP.`,
+        actionTab: "communications",
+      });
+    }
+
+    if (gates.length === 0 || !gates.some((g) => g.isActive)) {
+      alerts.push({
+        id: "alert_no_active_gates",
+        type: "WARNING",
+        titleAr: "لا توجد بوابات تحضير مفعلة",
+        titleEn: "No Active Gates Configured",
+        messageAr: "لم يتم تجهيز أي بوابة تحضير نشطة لمسح تصاريح الحضور في الميدان.",
+        messageEn: "No active gates configured for scanning attendee admission passes.",
+        actionTab: "checkin",
+      });
+    }
+
+    if (campaignFailures > 0) {
+      alerts.push({
+        id: "alert_campaign_failures",
+        type: "WARNING",
+        titleAr: "تعثر في إرسال بعض الرسائل",
+        titleEn: "Messaging Campaign Failures",
+        messageAr: `تم رصد ${campaignFailures} حالة تعثر في وصول الرسائل، يرجى فحص أرقام وجهات الاتصال.`,
+        messageEn: `${campaignFailures} message delivery failures detected.`,
+        actionTab: "communications",
+      });
+    }
+
+    // 5. Activity Timeline
+    const recentActivity = auditLogs.map((log) => ({
+      id: log.id,
+      timestamp: log.createdAt,
+      action: log.action,
+      entityType: log.entityType,
+      titleAr: formatActivityTitleAr(log.action),
+      titleEn: formatActivityTitleEn(log.action),
+      description: `${log.entityType} • ${log.action.replace(/_/g, " ")}`,
+    }));
+
+    return {
+      event: {
+        id: event.id,
+        name: event.name,
+        slug: event.slug,
+        status: event.status,
+        eventType: event.eventType,
+        accessModel: event.accessModel,
+        startDateTime: event.startDateTime,
+        endDateTime: event.endDateTime,
+        venueName: event.venueName,
+        address: event.address,
+        isPublished: event.status === "PUBLISHED",
+        hoursUntilStart,
+      },
+      kpis: {
+        invitedGuests,
+        rsvpPending,
+        rsvpConfirmed,
+        rsvpDeclined,
+        confirmedHeadcount,
+        registrations: activeRegs,
+        paidOrders,
+        ticketsIssued,
+        ticketsRefunded,
+        checkedIn,
+        attendanceRate,
+        totalCapacity: baseCapacity,
+        remainingCapacity,
+        occupancyPercentage,
+        campaignsSent,
+        campaignFailures,
+      },
+      funnels: {
+        rsvp: {
+          invited: invitedGuests,
+          pending: rsvpPending,
+          confirmed: rsvpConfirmed,
+          declined: rsvpDeclined,
+          conversionRate: rsvpConversionRate,
+          pendingFollowUpCount: rsvpPending,
+        },
+        registration: {
+          capacity: baseCapacity,
+          registered: activeRegs,
+          ticketsIssued,
+          checkedIn,
+          conversionRate: activeRegs > 0 ? Math.round((checkedIn / activeRegs) * 100) : 0,
+        },
+        commerce: {
+          ordersCreated: orders.length,
+          awaitingPayment: awaitingPaymentOrders,
+          paid: paidOrders,
+          failed: failedOrders,
+          cancelled: cancelledOrders,
+          refunded: refundedOrders,
+          grossRevenueMinor,
+          organizerGrossMinor,
+          platformFeeMinor,
+          vatMinor,
+          refundsMinor,
+          netRevenueMinor,
+        },
+      },
+      capacity: {
+        eventCapacity: baseCapacity,
+        reservedSeats: ticketsReserved,
+        confirmedRegistrations: activeRegs,
+        paidTickets: ticketsIssued,
+        availableInventory: remainingCapacity,
+        checkedInAttendees: checkedIn,
+        occupancyPercentage,
+      },
+      gateFlow: {
+        successfulScans: checkedIn,
+        duplicateAttempts,
+        wrongEventAttempts,
+        invalidAttempts,
+        revokedAttempts,
+        recentArrivals,
+        gateDistribution,
+      },
+      readiness: {
+        score: readinessScore,
+        checklist,
+      },
+      alerts,
+      recentActivity,
+    };
+  }
+
+  // In-Memory Fallback Implementation for dev & test isolation
+  const guests = Array.from(memoryStore.guests.values()).filter((g) => g.eventId === eventId);
+  const regs = Array.from(memoryStore.registrations.values()).filter((r) => r.eventId === eventId);
+  const ticketTypes = Array.from(memoryStore.ticketTypes.values()).filter((tt) => tt.eventId === eventId);
+  const orders = Array.from(memoryStore.orders.values()).filter((o) => o.eventId === eventId);
+  const tickets = Array.from(memoryStore.tickets.values()).filter((t) => t.eventId === eventId);
+  const checkIns = Array.from(memoryStore.checkIns.values()).filter((c) => c.eventId === eventId && c.status === "VALID_CHECKED_IN" && !c.isReversed);
+  const gates = Array.from(memoryStore.gates.values()).filter((g) => g.eventId === eventId);
+  const campaigns = Array.from(memoryStore.messageCampaigns.values()).filter((c) => c.eventId === eventId);
+  const auditLogs = Array.from(memoryStore.auditLogs.values()).filter((l) => l.eventId === eventId).slice(0, 15);
+  const brand = Array.from(memoryStore.eventBrands.values()).find((b) => b.eventId === eventId) || null;
+  const schedules = Array.from(memoryStore.eventSchedules.values()).filter((s) => s.eventId === eventId);
+  const invitation = Array.from(memoryStore.invitations.values()).find((i) => i.eventId === eventId) || null;
+
+  const invitedGuests = guests.length;
+  let rsvpConfirmed = 0;
+  let confirmedCompanions = 0;
+  let rsvpDeclined = 0;
+  let rsvpPending = 0;
+
+  guests.forEach((g) => {
+    if (g.rsvpStatus === "CONFIRMED") {
+      rsvpConfirmed += 1;
+      confirmedCompanions += g.companionsConfirmed || 0;
+    } else if (g.rsvpStatus === "DECLINED") {
+      rsvpDeclined += 1;
+    } else {
+      rsvpPending += 1;
+    }
+  });
+
+  const confirmedHeadcount = rsvpConfirmed + confirmedCompanions;
+  const rsvpConversionRate = invitedGuests > 0 ? Math.round((rsvpConfirmed / invitedGuests) * 100) : 0;
+
+  const activeRegs = regs.filter((r) => r.status === "ACTIVE").length;
+  let ticketsSold = 0;
+  let ticketsReserved = 0;
+  let totalTicketCapacity = 0;
+
+  ticketTypes.forEach((tt) => {
+    ticketsSold += tt.soldCount || 0;
+    ticketsReserved += tt.reservedCount || 0;
+    totalTicketCapacity += tt.capacity || 0;
+  });
+
+  const baseCapacity = event.registrationCapacity || (event as any).capacity || totalTicketCapacity || 0;
+  const totalCommitted = event.accessModel === "TICKETED" ? (ticketsSold + ticketsReserved) : activeRegs;
+  const remainingCapacity = baseCapacity > 0 ? Math.max(0, baseCapacity - totalCommitted) : 999999;
+  const occupancyPercentage = baseCapacity > 0 ? Math.min(100, Math.round((totalCommitted / baseCapacity) * 100)) : 0;
+
+  let paidOrders = 0;
+  let awaitingPaymentOrders = 0;
+  let failedOrders = 0;
+  let cancelledOrders = 0;
+  let refundedOrders = 0;
+  let grossRevenueMinor = 0;
+  let organizerGrossMinor = 0;
+  let platformFeeMinor = 0;
+  let refundsMinor = 0;
+
+  orders.forEach((o) => {
+    if (o.status === "PAID") {
+      paidOrders += 1;
+      grossRevenueMinor += o.totalMinor || 0;
+      organizerGrossMinor += o.subtotalMinor || 0;
+      platformFeeMinor += o.platformFeeMinor || 0;
+    } else if (o.status === "AWAITING_PAYMENT" || o.status === "PENDING") {
+      awaitingPaymentOrders += 1;
+    } else if (o.status === "FAILED" || o.status === "EXPIRED") {
+      failedOrders += 1;
+    } else if (o.status === "CANCELLED") {
+      cancelledOrders += 1;
+    } else if (o.status === "REFUNDED") {
+      refundedOrders += 1;
+      refundsMinor += o.subtotalMinor || o.totalMinor || 0;
+    }
+  });
+
+  const vatMinor = Math.round(platformFeeMinor * 0.15);
+  const netRevenueMinor = Math.max(0, organizerGrossMinor - refundsMinor);
+
+  const validTickets = tickets.filter((t) => t.status === "VALID");
+  const refundedTickets = tickets.filter((t) => t.status === "REFUNDED");
+  const ticketsIssued = validTickets.length;
+  const ticketsRefunded = refundedTickets.length;
+
+  const checkedIn = checkIns.length;
+  const totalExpectedAttendees = (event.accessModel === "TICKETED" ? ticketsIssued : activeRegs) || confirmedHeadcount || 0;
+  const attendanceRate = totalExpectedAttendees > 0 ? Math.min(100, Math.round((checkedIn / totalExpectedAttendees) * 100)) : 0;
+
+  const recentArrivals = checkIns.slice(0, 8).map((c: any) => ({
+    id: c.id,
+    attendeeName: c.ticket?.holderName || c.registration?.name || c.guest?.name || "حاضر",
+    gateName: c.gate?.name || "البوابة الرئيسية",
+    checkedInAt: c.checkedInAt,
+  }));
+
+  const gateDistribution = gates.map((g: any) => {
+    const count = checkIns.filter((c: any) => c.gateId === g.id).length;
+    return {
+      gateId: g.id,
+      gateName: g.name,
+      count,
+      percentage: checkedIn > 0 ? Math.round((count / checkedIn) * 100) : 0,
+    };
+  });
+
+  let duplicateAttempts = 0;
+  let wrongEventAttempts = 0;
+  let invalidAttempts = 0;
+  let revokedAttempts = 0;
+
+  auditLogs.forEach((l: any) => {
+    if (l.action === "CHECK_IN_DUPLICATE_ATTEMPT") duplicateAttempts += 1;
+    else if (l.action === "CHECK_IN_REJECTED") {
+      if (l.metadata?.reason === "WRONG_EVENT") wrongEventAttempts += 1;
+      else if (l.metadata?.reason === "CREDENTIAL_REVOKED") revokedAttempts += 1;
+      else invalidAttempts += 1;
+    }
+  });
+
+  let campaignsSent = 0;
+  let campaignFailures = 0;
+  campaigns.forEach((c: any) => {
+    if (c.status === "COMPLETED" || c.status === "SENT") campaignsSent += 1;
+    if (c.status === "FAILED" || c.status === "PARTIAL_FAILURE") campaignFailures += 1;
+    if (c.failedCount && c.failedCount > 0) campaignFailures += c.failedCount;
+  });
+
+  const checklist = [
+    {
+      id: "basic_details",
+      item: "VENUE_DETAILS",
+      labelAr: "اكتمال البيانات الأساسية والموقع",
+      labelEn: "Core Event Details & Venue Set",
+      isCompleted: Boolean(event.name && event.startDateTime && event.venueName),
+      category: "SETUP" as const,
+      phase: "BEFORE_PUBLISH" as const,
+    },
+    {
+      id: "schedule",
+      item: "SCHEDULE",
+      labelAr: "إضافة محطات البرنامج والجدول",
+      labelEn: "Schedule Milestones Added",
+      isCompleted: schedules.length > 0,
+      category: "SETUP" as const,
+      phase: "BEFORE_PUBLISH" as const,
+    },
+    {
+      id: "branding",
+      item: "BRANDING",
+      labelAr: "تخصيص الهوية البصرية والألوان",
+      labelEn: "Brand Palette & Visual Theme",
+      isCompleted: Boolean(brand?.primaryColor),
+      category: "SETUP" as const,
+      phase: "BEFORE_PUBLISH" as const,
+    },
+    {
+      id: "invitation",
+      item: "INVITATION",
+      labelAr: "إعداد استوديو وصياغة نصوص الدعوة",
+      labelEn: "Invitation Studio Copy Configured",
+      isCompleted: Boolean(invitation?.publishedAt || invitation?.headline || invitation?.body),
+      category: "COMMUNICATION" as const,
+      phase: "BEFORE_PUBLISH" as const,
+    },
+    {
+      id: "access_capacity",
+      item: "TICKET_TIERS",
+      labelAr: "تحديد الطاقة الاستيعابية أو فئات التذاكر",
+      labelEn: "Capacity Quotas or Ticket Types Set",
+      isCompleted: event.accessModel === "TICKETED" ? ticketTypes.length > 0 : Boolean(event.registrationCapacity && event.registrationCapacity > 0),
+      category: "OPERATIONS" as const,
+      phase: "BEFORE_PUBLISH" as const,
+    },
+    {
+      id: "published",
+      item: "PUBLISHED",
+      labelAr: "نشر المناسبة وتفعيل الروابط العامة",
+      labelEn: "Event Officially Published",
+      isCompleted: event.status === "PUBLISHED",
+      category: "OPERATIONS" as const,
+      phase: "BEFORE_PUBLISH" as const,
+    },
+    {
+      id: "audience",
+      item: "AUDIENCE",
+      labelAr: "إدراج قائمة الضيوف أو فتح التسجيل",
+      labelEn: "Guest Audience Populated / Reg Open",
+      isCompleted: guests.length > 0 || activeRegs > 0 || ticketsIssued > 0,
+      category: "COMMUNICATION" as const,
+      phase: "BEFORE_EVENT_DAY" as const,
+    },
+    {
+      id: "gates",
+      item: "GATE_CONFIGURED",
+      labelAr: "تجهيز وتفعيل بوابات التحضير الميدانية",
+      labelEn: "At Least 1 Active Field Gate",
+      isCompleted: gates.some((g) => g.isActive),
+      category: "OPERATIONS" as const,
+      phase: "BEFORE_EVENT_DAY" as const,
+    },
+    {
+      id: "field_readiness",
+      item: "FIELD_ADMISSION",
+      labelAr: "جاهزية الاستقبال والتحضير الميداني",
+      labelEn: "Field Admission Active / Online",
+      isCompleted: checkIns.length > 0 || gates.some((g) => g.isActive),
+      category: "OPERATIONS" as const,
+      phase: "EVENT_DAY" as const,
+    },
+  ];
+
+  const completedCount = checklist.filter((item) => item.isCompleted).length;
+  const readinessScore = Math.round((completedCount / checklist.length) * 100);
+
+  const alerts: EventCommandCenterData["alerts"] = [];
+  if (event.status === "PUBLISHED" && (!brand || !brand.primaryColor)) {
+    alerts.push({
+      id: "alert_missing_brand",
+      type: "WARNING",
+      titleAr: "الهوية البصرية غير مكتملة",
+      titleEn: "Brand Palette Incomplete",
+      messageAr: "المناسبة منشورة ولكن لم يتم تحديد ألوان وشعار الهوية في استوديو الدعوة.",
+      messageEn: "Event is published without custom brand colors configured.",
+      actionTab: "invitation",
+    });
+  }
+  if (hoursUntilStart !== null && hoursUntilStart <= 48 && hoursUntilStart > 0 && event.status === "DRAFT") {
+    alerts.push({
+      id: "alert_starts_soon_draft",
+      type: "CRITICAL",
+      titleAr: "المناسبة تبدأ قريباً وهي غير منشورة",
+      titleEn: "Event Starts in < 48h and is Still Draft",
+      messageAr: "تبدأ الفعالية خلال أقل من 48 ساعة. يرجى مراجعة التفاصيل ونشر المناسبة لتمكين الضيوف من الدخول.",
+      messageEn: "Starts in under 48 hours. Publish now to allow guest RSVPs and entry.",
+      actionTab: "overview",
+    });
+  }
+  if (baseCapacity > 0 && occupancyPercentage >= 90) {
+    alerts.push({
+      id: "alert_capacity_near_full",
+      type: "WARNING",
+      titleAr: "الطاقة الاستيعابية قاربت على النفاد (90%+)",
+      titleEn: "Capacity Exceeds 90%",
+      messageAr: `تم حجز أو تأكيد ${occupancyPercentage}% من السعة الإجمالية (${baseCapacity} مقعد).`,
+      messageEn: `${occupancyPercentage}% of total event capacity (${baseCapacity} seats) is committed.`,
+      actionTab: "tickets",
+    });
+  }
+  if (invitedGuests > 10 && (rsvpPending / invitedGuests) > 0.5) {
+    alerts.push({
+      id: "alert_high_pending_rsvp",
+      type: "INFO",
+      titleAr: "نسبة انتظار تأكيد الحضور مرتفعة",
+      titleEn: "Over 50% RSVPs Still Pending",
+      messageAr: `يوجد ${rsvpPending} ضيف من أصل ${invitedGuests} لم يؤكدوا الحضور بعد.`,
+      messageEn: `${rsvpPending} of ${invitedGuests} guests have not confirmed their RSVP.`,
+      actionTab: "communications",
+    });
+  }
+  if (gates.length === 0 || !gates.some((g) => g.isActive)) {
+    alerts.push({
+      id: "alert_no_active_gates",
+      type: "WARNING",
+      titleAr: "لا توجد بوابات تحضير مفعلة",
+      titleEn: "No Active Gates Configured",
+      messageAr: "لم يتم تجهيز أي بوابة تحضير نشطة لمسح تصاريح الحضور في الميدان.",
+      messageEn: "No active gates configured for scanning attendee admission passes.",
+      actionTab: "checkin",
+    });
+  }
+  if (campaignFailures > 0) {
+    alerts.push({
+      id: "alert_campaign_failures",
+      type: "WARNING",
+      titleAr: "تعثر في إرسال بعض الرسائل",
+      titleEn: "Messaging Campaign Failures",
+      messageAr: `تم رصد ${campaignFailures} حالة تعثر في وصول الرسائل، يرجى فحص أرقام وجهات الاتصال.`,
+      messageEn: `${campaignFailures} message delivery failures detected.`,
+      actionTab: "communications",
+    });
+  }
+
+  const recentActivity = auditLogs.map((log) => ({
+    id: log.id,
+    timestamp: log.createdAt,
+    action: log.action,
+    entityType: log.entityType,
+    titleAr: formatActivityTitleAr(log.action),
+    titleEn: formatActivityTitleEn(log.action),
+    description: `${log.entityType} • ${log.action.replace(/_/g, " ")}`,
+  }));
+
+  return {
+    event: {
+      id: event.id,
+      name: event.name,
+      slug: event.slug,
+      status: event.status,
+      eventType: event.eventType,
+      accessModel: event.accessModel,
+      startDateTime: event.startDateTime,
+      endDateTime: event.endDateTime,
+      venueName: event.venueName,
+      address: event.address,
+      isPublished: event.status === "PUBLISHED",
+      hoursUntilStart,
+    },
+    kpis: {
+      invitedGuests,
+      totalGuests: invitedGuests,
+      rsvpPending,
+      pendingGuests: rsvpPending,
+      rsvpConfirmed,
+      confirmedGuests: rsvpConfirmed,
+      rsvpDeclined,
+      declinedGuests: rsvpDeclined,
+      confirmedHeadcount,
+      totalExpectedHeadcount: confirmedHeadcount,
+      registrations: activeRegs,
+      paidOrders,
+      ticketsIssued,
+      ticketsSold: ticketsIssued,
+      ticketsRefunded,
+      checkedIn,
+      checkedInCount: checkedIn,
+      attendanceRate,
+      attendanceRatePercentage: attendanceRate,
+      totalCapacity: baseCapacity,
+      venueCapacity: baseCapacity,
+      remainingCapacity,
+      occupancyPercentage,
+      grossRevenueMinor,
+      campaignsSent,
+      campaignFailures,
+    },
+    funnels: {
+      rsvp: {
+        invited: invitedGuests,
+        viewed: 0,
+        pending: rsvpPending,
+        confirmed: rsvpConfirmed,
+        declined: rsvpDeclined,
+        checkedIn: checkedIn,
+        conversionRate: rsvpConversionRate,
+        pendingFollowUpCount: rsvpPending,
+      },
+      registration: {
+        capacity: baseCapacity,
+        registered: activeRegs,
+        ticketsIssued,
+        checkedIn,
+        conversionRate: activeRegs > 0 ? Math.round((checkedIn / activeRegs) * 100) : 0,
+      },
+      commerce: {
+        ordersCreated: orders.length,
+        awaitingPayment: awaitingPaymentOrders,
+        paid: paidOrders,
+        paidOrders,
+        ticketsIssued,
+        failed: failedOrders,
+        cancelled: cancelledOrders,
+        refunded: refundedOrders,
+        grossRevenueMinor,
+        organizerGrossMinor,
+        platformFeeMinor,
+        vatMinor,
+        refundsMinor,
+        netRevenueMinor,
+      },
+    },
+    capacity: {
+      eventCapacity: baseCapacity,
+      reservedSeats: ticketsReserved,
+      confirmedRegistrations: activeRegs,
+      paidTickets: ticketsIssued,
+      availableInventory: remainingCapacity,
+      checkedInAttendees: checkedIn,
+      occupancyPercentage,
+    },
+    gateFlow: {
+      successfulScans: checkedIn,
+      duplicateAttempts,
+      wrongEventAttempts,
+      invalidAttempts,
+      revokedAttempts,
+      recentArrivals,
+      gateDistribution,
+    },
+    readiness: {
+      score: readinessScore,
+      checklist,
+    },
+    alerts,
+    recentActivity,
+  };
+}
+
+function formatActivityTitleAr(action: string): string {
+  const map: Record<string, string> = {
+    EVENT_CREATED: "تم إنشاء مسودة الفعالية",
+    EVENT_PUBLISHED: "تم نشر الفعالية بنجاح",
+    EVENT_UNPUBLISHED: "تم إلغاء نشر الفعالية",
+    EVENT_ARCHIVED: "تمت أرشفة الفعالية",
+    GUEST_CREATED: "إضافة ضيف جديد",
+    GUEST_IMPORTED: "استيراد ضيوف مجمع",
+    GUEST_GROUP_CREATED: "إنشاء مجموعة ضيوف جديدة",
+    RSVP_SUBMITTED: "تأكيد / استجابة لحضور دعوة",
+    ORDER_CREATED: "طلب شراء تذاكر جديد",
+    ORDER_PAID: "تأكيد سداد قيمة التذاكر",
+    TICKET_ISSUED: "إصدار تذكرة إلكترونية رسمية",
+    CHECK_IN_SUCCEEDED: "تسجيل دخول معتمد بالبوابة",
+    CHECK_IN_DUPLICATE_ATTEMPT: "محاولة دخول مكررة مرفوضة",
+    GATE_CREATED: "إنشاء بوابة تحضير جديدة",
+    GATE_UPDATED: "تحديث بيانات بوابة التحضير",
+    MESSAGE_CAMPAIGN_CREATED: "إنشاء حملة رسائل جديدة",
+  };
+  return map[action] || action.replace(/_/g, " ");
+}
+
+function formatActivityTitleEn(action: string): string {
+  const map: Record<string, string> = {
+    EVENT_CREATED: "Event Draft Created",
+    EVENT_PUBLISHED: "Event Published Live",
+    EVENT_UNPUBLISHED: "Event Unpublished",
+    EVENT_ARCHIVED: "Event Archived",
+    GUEST_CREATED: "New Guest Added",
+    GUEST_IMPORTED: "Bulk Guests Imported",
+    GUEST_GROUP_CREATED: "Guest Group Created",
+    RSVP_SUBMITTED: "RSVP Response Submitted",
+    ORDER_CREATED: "New Ticket Order Created",
+    ORDER_PAID: "Ticket Order Paid & Confirmed",
+    TICKET_ISSUED: "E-Ticket Issued",
+    CHECK_IN_SUCCEEDED: "Gate Check-in Succeeded",
+    CHECK_IN_DUPLICATE_ATTEMPT: "Duplicate Check-in Rejected",
+    GATE_CREATED: "Gate Created",
+    GATE_UPDATED: "Gate Updated",
+    MESSAGE_CAMPAIGN_CREATED: "Message Campaign Created",
+  };
+  return map[action] || action.replace(/_/g, " ");
+}
+
+// ==========================================
+// PHASE 14: SAVED SEGMENTS & BULK GUEST OPS
+// ==========================================
+
+export async function createSavedSegment(data: {
+  eventId: string;
+  name: string;
+  description?: string;
+  filters: any;
+}) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return (prisma as any).savedSegment.create({
+      data: {
+        eventId: data.eventId,
+        name: data.name.trim(),
+        description: data.description?.trim() || null,
+        filters: data.filters,
+      },
+    });
+  }
+
+  const id = `seg_${crypto.randomUUID()}`;
+  const now = new Date();
+  const segment = {
+    id,
+    eventId: data.eventId,
+    name: data.name.trim(),
+    description: data.description?.trim() || null,
+    filters: data.filters,
+    createdAt: now,
+    updatedAt: now,
+  };
+  memoryStore.savedSegments.set(id, segment);
+  return segment;
+}
+
+export async function getSavedSegments(eventId: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return (prisma as any).savedSegment.findMany({
+      where: { eventId },
+      orderBy: { createdAt: "desc" },
+    });
+  }
+
+  return Array.from(memoryStore.savedSegments.values())
+    .filter((s) => s.eventId === eventId)
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+}
+
+export async function deleteSavedSegment(firstArg: string, secondArg: string) {
+  const isFirstSeg = firstArg.startsWith("seg_");
+  const id = isFirstSeg ? firstArg : secondArg;
+  const eventId = isFirstSeg ? secondArg : firstArg;
+
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    const res = await (prisma as any).savedSegment.deleteMany({
+      where: { id, eventId },
+    });
+    return { success: res.count > 0, count: res.count };
+  }
+
+  const existing = memoryStore.savedSegments.get(id);
+  if (existing && existing.eventId === eventId) {
+    memoryStore.savedSegments.delete(id);
+    return { success: true, count: 1 };
+  }
+  return { success: false, count: 0 };
+}
+
+export async function bulkAssignGuestsGroup(eventId: string, guestIds: string[], groupId: string | null) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    const res = await prisma.guest.updateMany({
+      where: {
+        eventId,
+        id: { in: guestIds },
+      },
+      data: { guestGroupId: groupId },
+    });
+    logAudit({
+      eventId,
+      action: "GUEST_BULK_GROUP_ASSIGNED",
+      entityType: "GUEST",
+      entityId: groupId || "NONE",
+      metadata: { count: res.count, guestIds },
+    });
+    return res;
+  }
+
+  let count = 0;
+  for (const id of guestIds) {
+    const g = memoryStore.guests.get(id);
+    if (g && g.eventId === eventId) {
+      g.guestGroupId = groupId;
+      count += 1;
+    }
+  }
+  return { count };
+}
+
+export async function bulkUpdateGuestsRsvpStatus(eventId: string, guestIds: string[], rsvpStatus: RsvpStatus) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    const res = await prisma.guest.updateMany({
+      where: {
+        eventId,
+        id: { in: guestIds },
+      },
+      data: { rsvpStatus },
+    });
+    logAudit({
+      eventId,
+      action: "GUEST_BULK_RSVP_UPDATED",
+      entityType: "GUEST",
+      entityId: rsvpStatus,
+      metadata: { count: res.count, guestIds },
+    });
+    return res;
+  }
+
+  let count = 0;
+  for (const id of guestIds) {
+    const g = memoryStore.guests.get(id);
+    if (g && g.eventId === eventId) {
+      g.rsvpStatus = rsvpStatus;
+      count += 1;
+    }
+  }
+  return { count };
+}
+
+export async function bulkDeleteGuests(eventId: string, guestIds: string[]) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    const res = await prisma.guest.deleteMany({
+      where: {
+        eventId,
+        id: { in: guestIds },
+      },
+    });
+    logAudit({
+      eventId,
+      action: "GUEST_BULK_DELETED",
+      entityType: "GUEST",
+      entityId: "MULTIPLE",
+      metadata: { count: res.count },
+    });
+    return res;
+  }
+
+  let count = 0;
+  for (const id of guestIds) {
+    const g = memoryStore.guests.get(id);
+    if (g && g.eventId === eventId) {
+      memoryStore.guests.delete(id);
+      count += 1;
+    }
+  }
+  return { count };
+}
+
+// ==========================================
+// PHASE 14: CAMPAIGN AUDIENCE PREVIEW
+// ==========================================
+
+export async function previewCampaignAudience(eventId: string, params: {
+  targetType: "ALL_GUESTS" | "GROUP" | "RSVP_STATUS";
+  targetGroupId?: string;
+  rsvpStatus?: RsvpStatus;
+  channel: MessageChannel;
+}) {
+  const connected = await checkDatabaseConnection();
+  let candidateGuests: any[] = [];
+
+  if (connected) {
+    candidateGuests = await prisma.guest.findMany({
+      where: {
+        eventId,
+        ...(params.targetType === "GROUP" && params.targetGroupId ? { guestGroupId: params.targetGroupId } : {}),
+        ...(params.targetType === "RSVP_STATUS" && params.rsvpStatus ? { rsvpStatus: params.rsvpStatus } : {}),
+      },
+      include: { group: true },
+    });
+  } else {
+    candidateGuests = Array.from(memoryStore.guests.values()).filter((g) => {
+      if (g.eventId !== eventId) return false;
+      if (params.targetType === "GROUP" && params.targetGroupId && g.guestGroupId !== params.targetGroupId) return false;
+      if (params.targetType === "RSVP_STATUS" && params.rsvpStatus && g.rsvpStatus !== params.rsvpStatus) return false;
+      return true;
+    });
+  }
+
+  const totalMatching = candidateGuests.length;
+  let validForChannel = 0;
+  let invalidMissingDestination = 0;
+  let optedOutCount = 0;
+  const sampleRecipients: Array<{ name: string; destination: string; status: "VALID" | "INVALID" | "OPTED_OUT" }> = [];
+
+  for (const g of candidateGuests) {
+    const destination = params.channel === "EMAIL" ? g.email : g.mobile;
+    const isValid = Boolean(destination && destination.trim().length > 3);
+
+    if (!isValid) {
+      invalidMissingDestination += 1;
+      if (sampleRecipients.length < 5) {
+        sampleRecipients.push({ name: g.name, destination: destination || "—", status: "INVALID" });
+      }
+      continue;
+    }
+
+    // Check opt-out preference
+    const pref = await getCommunicationPreference(eventId, destination.trim(), params.channel);
+    if (pref?.optedOut) {
+      optedOutCount += 1;
+      if (sampleRecipients.length < 5) {
+        sampleRecipients.push({ name: g.name, destination: destination.trim(), status: "OPTED_OUT" });
+      }
+      continue;
+    }
+
+    validForChannel += 1;
+    if (sampleRecipients.length < 5) {
+      sampleRecipients.push({ name: g.name, destination: destination.trim(), status: "VALID" });
+    }
+  }
+
+  return {
+    totalMatching,
+    totalInAudience: totalMatching,
+    validForChannel,
+    validDeliverable: validForChannel,
+    invalidMissingDestination,
+    missingContact: invalidMissingDestination,
+    optedOutCount,
+    optedOut: optedOutCount,
+    netDeliverable: validForChannel,
+    channelAvailable: true,
+    sampleRecipients,
+  };
+}
+
+// ==========================================
+// PHASE 14: EVENT DUPLICATION READINESS
+// ==========================================
+
+export async function duplicateEventDraft(
+  sourceEventId: string,
+  optionsOrUserId?: string | { newName?: string; name?: string; createdById?: string; startDateTime?: Date; endDateTime?: Date },
+  overrides?: { newName?: string; name?: string; createdById?: string; startDateTime?: Date; endDateTime?: Date }
+) {
+  const connected = await checkDatabaseConnection();
+  const source = await getEventById(sourceEventId);
+  if (!source) throw new Error("SOURCE_EVENT_NOT_FOUND");
+
+  let createdById = source.createdById;
+  let newName = "";
+  let startDateTime = source.startDateTime;
+  let endDateTime = source.endDateTime;
+
+  if (typeof optionsOrUserId === "string") {
+    createdById = optionsOrUserId;
+    if (overrides) {
+      newName = overrides.newName || overrides.name || "";
+      if (overrides.startDateTime) startDateTime = overrides.startDateTime;
+      if (overrides.endDateTime) endDateTime = overrides.endDateTime;
+    }
+  } else if (optionsOrUserId) {
+    if (optionsOrUserId.createdById) createdById = optionsOrUserId.createdById;
+    newName = optionsOrUserId.newName || optionsOrUserId.name || "";
+    if (optionsOrUserId.startDateTime) startDateTime = optionsOrUserId.startDateTime;
+    if (optionsOrUserId.endDateTime) endDateTime = optionsOrUserId.endDateTime;
+  }
+
+  const name = (newName || `${source.name} (نسخة)`).trim();
+  const slug = generateUniqueSlug(name);
+  const now = new Date();
+
+  if (connected) {
+    return prisma.$transaction(async (tx: any) => {
+      // 1. Create duplicate event draft
+      const newEvent = await tx.event.create({
+        data: {
+          organizationId: source.organizationId,
+          createdById: createdById || source.createdById,
+          name,
+          slug,
+          eventType: source.eventType,
+          accessModel: source.accessModel,
+          shortDescription: source.shortDescription,
+          description: source.description,
+          startDateTime: source.startDateTime,
+          endDateTime: source.endDateTime,
+          timezone: source.timezone,
+          venueName: source.venueName,
+          address: source.address,
+          instructions: source.instructions,
+          registrationCapacity: source.registrationCapacity,
+          status: "DRAFT" as EventStatus, // ALWAYS starts as DRAFT
+        },
+      });
+
+      // 2. Safely duplicate brand
+      const brand = await tx.eventBrand.findUnique({ where: { eventId: source.id } });
+      if (brand) {
+        await tx.eventBrand.create({
+          data: {
+            eventId: newEvent.id,
+            primaryColor: brand.primaryColor,
+            secondaryColor: brand.secondaryColor,
+            fontPreference: brand.fontPreference,
+            borderRadiusPreset: brand.borderRadiusPreset,
+            visualStyle: brand.visualStyle,
+            themePreset: brand.themePreset,
+          },
+        });
+      }
+
+      // 3. Safely duplicate schedules
+      const schedules = await tx.eventSchedule.findMany({ where: { eventId: source.id } });
+      if (schedules.length > 0) {
+        await tx.eventSchedule.createMany({
+          data: schedules.map((s: any) => ({
+            eventId: newEvent.id,
+            title: s.title,
+            description: s.description,
+            time: s.time,
+            sortOrder: s.sortOrder,
+            isVisible: s.isVisible,
+          })),
+        });
+      }
+
+      // 4. Safely duplicate ticket types (with 0 sold/reserved)
+      const ticketTypes = await tx.ticketType.findMany({ where: { eventId: source.id } });
+      if (ticketTypes.length > 0) {
+        await tx.ticketType.createMany({
+          data: ticketTypes.map((tt: any) => ({
+            eventId: newEvent.id,
+            name: tt.name,
+            description: tt.description,
+            priceMinor: tt.priceMinor,
+            currency: tt.currency,
+            capacity: tt.capacity,
+            soldCount: 0,
+            reservedCount: 0,
+            status: tt.status,
+          })),
+        });
+      }
+
+      logAudit({
+        eventId: newEvent.id,
+        action: "EVENT_DUPLICATED",
+        entityType: "EVENT",
+        entityId: newEvent.id,
+        metadata: { sourceEventId: source.id },
+      });
+
+      return newEvent;
+    });
+  }
+
+  // Memory fallback
+  const id = `evt_${crypto.randomUUID()}`;
+  const newEvent = {
+    id,
+    organizationId: source.organizationId,
+    createdById: createdById || source.createdById,
+    name,
+    slug,
+    eventType: source.eventType,
+    accessModel: source.accessModel,
+    shortDescription: source.shortDescription,
+    description: source.description,
+    startDateTime: source.startDateTime,
+    endDateTime: source.endDateTime,
+    timezone: source.timezone,
+    venueName: source.venueName,
+    address: source.address,
+    instructions: source.instructions,
+    registrationCapacity: source.registrationCapacity,
+    status: "DRAFT" as EventStatus,
+    publishedAt: null,
+    createdAt: now,
+    updatedAt: now,
+  };
+  memoryStore.events.set(id, newEvent);
+
+  const brand = Array.from(memoryStore.eventBrands.values()).find((b) => b.eventId === source.id);
+  if (brand) {
+    const brandId = `brd_${crypto.randomUUID()}`;
+    memoryStore.eventBrands.set(brandId, {
+      id: brandId,
+      eventId: id,
+      primaryColor: brand.primaryColor,
+      secondaryColor: brand.secondaryColor,
+      fontPreference: brand.fontPreference,
+      borderRadiusPreset: brand.borderRadiusPreset,
+      visualStyle: brand.visualStyle,
+      themePreset: brand.themePreset,
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+
+  const schedules = Array.from(memoryStore.eventSchedules.values()).filter((s) => s.eventId === source.id);
+  for (const s of schedules) {
+    const sId = `sch_${crypto.randomUUID()}`;
+    memoryStore.eventSchedules.set(sId, {
+      id: sId,
+      eventId: id,
+      title: s.title,
+      description: s.description,
+      time: s.time,
+      sortOrder: s.sortOrder,
+      isVisible: s.isVisible,
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+
+  const ticketTypes = Array.from(memoryStore.ticketTypes.values()).filter((tt) => tt.eventId === source.id);
+  const clonedTicketTypes: any[] = [];
+  for (const tt of ticketTypes) {
+    const ttId = `tt_${crypto.randomUUID()}`;
+    const cloned = {
+      id: ttId,
+      eventId: id,
+      name: tt.name,
+      description: tt.description,
+      priceMinor: tt.priceMinor,
+      currency: tt.currency,
+      capacity: tt.capacity,
+      soldCount: 0,
+      reservedCount: 0,
+      status: tt.status,
+      createdAt: now,
+      updatedAt: now,
+    };
+    memoryStore.ticketTypes.set(ttId, cloned);
+    clonedTicketTypes.push(cloned);
+  }
+
+  return {
+    ...newEvent,
+    ticketTypes: clonedTicketTypes,
+  };
+}
+
+// ==========================================
+// PHASE 14: IN-APP NOTIFICATIONS CENTER
+// ==========================================
+
+export async function createNotification(data: {
+  organizationId?: string;
+  orgId?: string;
+  eventId?: string;
+  userId?: string;
+  titleAr?: string;
+  titleEn?: string;
+  title?: string;
+  messageAr?: string;
+  messageEn?: string;
+  message?: string;
+  type?: string;
+  metadata?: any;
+  linkUrl?: string;
+}) {
+  const orgId = data.organizationId || data.orgId || "org_default";
+  const titleAr = (data.titleAr || data.title || "").trim();
+  const titleEn = (data.titleEn || data.title || "").trim();
+  const messageAr = (data.messageAr || data.message || "").trim();
+  const messageEn = (data.messageEn || data.message || "").trim();
+  const notifType = data.type || "INFO";
+
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return (prisma as any).notification.create({
+      data: {
+        organizationId: orgId,
+        eventId: data.eventId || null,
+        userId: data.userId || null,
+        titleAr,
+        titleEn,
+        messageAr,
+        messageEn,
+        type: notifType,
+        metadata: data.metadata || (data.linkUrl ? { linkUrl: data.linkUrl } : null),
+      },
+    });
+  }
+
+  const id = `notif_${crypto.randomUUID()}`;
+  const now = new Date();
+  const notification = {
+    id,
+    organizationId: orgId,
+    eventId: data.eventId || null,
+    userId: data.userId || null,
+    titleAr,
+    titleEn,
+    messageAr,
+    messageEn,
+    type: notifType,
+    metadata: data.metadata || (data.linkUrl ? { linkUrl: data.linkUrl } : null),
+    isRead: false,
+    readAt: null,
+    createdAt: now,
+    updatedAt: now,
+  };
+  memoryStore.notifications.set(id, notification);
+  return notification;
+}
+
+export async function getNotifications(filtersOrUserId: string | {
+  organizationId?: string;
+  userId?: string;
+  eventId?: string;
+  isRead?: boolean;
+  limit?: number;
+}) {
+  let filters: { organizationId?: string; userId?: string; eventId?: string; isRead?: boolean; limit?: number } = {};
+  if (typeof filtersOrUserId === "string") {
+    filters = { userId: filtersOrUserId };
+  } else {
+    filters = filtersOrUserId;
+  }
+  const limit = filters.limit || 50;
+  const connected = await checkDatabaseConnection();
+
+  if (connected) {
+    return (prisma as any).notification.findMany({
+      where: {
+        ...(filters.organizationId ? { organizationId: filters.organizationId } : {}),
+        ...(filters.userId ? { userId: filters.userId } : {}),
+        ...(filters.eventId ? { eventId: filters.eventId } : {}),
+        ...(filters.isRead !== undefined ? { isRead: filters.isRead } : {}),
+      },
+      orderBy: { createdAt: "desc" },
+      take: limit,
+    });
+  }
+
+  return Array.from(memoryStore.notifications.values())
+    .filter((n) => {
+      if (filters.organizationId && n.organizationId !== filters.organizationId) return false;
+      if (filters.userId && n.userId !== filters.userId) return false;
+      if (filters.eventId && n.eventId !== filters.eventId) return false;
+      if (filters.isRead !== undefined && n.isRead !== filters.isRead) return false;
+      return true;
+    })
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+    .slice(0, limit);
+}
+
+export async function markNotificationAsRead(id: string, userId?: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return (prisma as any).notification.update({
+      where: { id },
+      data: { isRead: true, readAt: new Date() },
+    });
+  }
+
+  const n = memoryStore.notifications.get(id);
+  if (n) {
+    n.isRead = true;
+    n.readAt = new Date();
+  }
+  return n;
+}
+
+export async function markAllNotificationsAsRead(orgIdOrUserId: string, eventId?: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return (prisma as any).notification.updateMany({
+      where: {
+        OR: [
+          { organizationId: orgIdOrUserId },
+          { userId: orgIdOrUserId },
+        ],
+        ...(eventId ? { eventId } : {}),
+        isRead: false,
+      },
+      data: { isRead: true, readAt: new Date() },
+    });
+  }
+
+  let count = 0;
+  for (const n of memoryStore.notifications.values()) {
+    if ((n.organizationId === orgIdOrUserId || n.userId === orgIdOrUserId) && (!eventId || n.eventId === eventId) && !n.isRead) {
+      n.isRead = true;
+      n.readAt = new Date();
+      count += 1;
+    }
+  }
+  return { count };
+}
+
+// ==========================================
+// PHASE 14: CONSOLIDATED EXPORT DATA SERVICE
+// ==========================================
+
+export async function getEventExportData(eventId: string, type: "GUESTS_RSVP" | "ATTENDANCE" | "ORDERS_TICKETS" | "GATES_CHECKIN") {
+  const connected = await checkDatabaseConnection();
+
+  if (type === "GUESTS_RSVP") {
+    const guests = await getGuestsByEvent(eventId);
+    const headers = ["Name", "Mobile", "Email", "Group", "RSVP Status", "Companions Allowed", "Companions Confirmed", "Created At"];
+    const rows = guests.map((g: any) => [
+      `"${(g.name || "").replace(/"/g, '""')}"`,
+      `"${(g.mobile || "").replace(/"/g, '""')}"`,
+      `"${(g.email || "").replace(/"/g, '""')}"`,
+      `"${(g.group?.name || "").replace(/"/g, '""')}"`,
+      g.rsvpStatus || "PENDING",
+      g.companionsAllowed || 0,
+      g.companionsConfirmed || 0,
+      g.createdAt ? new Date(g.createdAt).toISOString() : "",
+    ]);
+    const csvContent = "\uFEFF" + [headers.join(","), ...rows.map((r: string[]) => r.join(","))].join("\n");
+    return { filename: `sharrifna-guests-${eventId}-${Date.now()}.csv`, csvContent };
+  }
+
+  if (type === "ATTENDANCE") {
+    let checkIns: any[] = [];
+    if (connected) {
+      checkIns = await prisma.checkIn.findMany({
+        where: { eventId, status: "VALID_CHECKED_IN", isReversed: false },
+        include: { ticket: true, registration: true, guest: true, gate: true },
+        orderBy: { checkedInAt: "desc" },
+      });
+    } else {
+      checkIns = Array.from(memoryStore.checkIns.values()).filter(
+        (ci) => ci.eventId === eventId && ci.status === "VALID_CHECKED_IN" && !ci.isReversed
+      );
+    }
+
+    const headers = ["Attendee Name", "Credential Type", "Gate Name", "Device ID", "Checked In At"];
+    const rows = checkIns.map((ci: any) => {
+      const attendeeName = ci.ticket?.holderName || ci.registration?.name || ci.guest?.name || "Attendee";
+      const gateName = ci.gate?.name || "Main Gate";
+      return [
+        `"${attendeeName.replace(/"/g, '""')}"`,
+        ci.ticketId ? "TICKET" : ci.registrationId ? "REGISTRATION" : "GUEST",
+        `"${gateName.replace(/"/g, '""')}"`,
+        ci.deviceId || "—",
+        ci.checkedInAt ? new Date(ci.checkedInAt).toISOString() : "",
+      ];
+    });
+    const csvContent = "\uFEFF" + [headers.join(","), ...rows.map((r: string[]) => r.join(","))].join("\n");
+    return { filename: `sharrifna-attendance-${eventId}-${Date.now()}.csv`, csvContent };
+  }
+
+  if (type === "ORDERS_TICKETS") {
+    let orders: any[] = [];
+    if (connected) {
+      orders = await prisma.order.findMany({
+        where: { eventId },
+        include: { items: true, tickets: true },
+        orderBy: { createdAt: "desc" },
+      });
+    } else {
+      orders = Array.from(memoryStore.orders.values()).filter((o) => o.eventId === eventId);
+    }
+
+    const headers = ["Order Reference", "Customer Name", "Customer Email", "Status", "Total SAR", "Platform Fee SAR", "Tickets Count", "Paid At"];
+    const rows = orders.map((o: any) => [
+      o.publicReference,
+      `"${(o.buyerName || "").replace(/"/g, '""')}"`,
+      `"${(o.buyerEmail || "").replace(/"/g, '""')}"`,
+      o.status,
+      ((o.totalMinor || 0) / 100).toFixed(2),
+      ((o.platformFeeMinor || 0) / 100).toFixed(2),
+      o.tickets?.length || 0,
+      o.paidAt ? new Date(o.paidAt).toISOString() : "",
+    ]);
+    const csvContent = "\uFEFF" + [headers.join(","), ...rows.map((r: string[]) => r.join(","))].join("\n");
+    return { filename: `sharrifna-orders-${eventId}-${Date.now()}.csv`, csvContent };
+  }
+
+  // Default: GATES_CHECKIN
+  let allScans: any[] = [];
+  if (connected) {
+    allScans = await prisma.checkIn.findMany({
+      where: { eventId },
+      include: { gate: true },
+      orderBy: { checkedInAt: "desc" },
+    });
+  } else {
+    allScans = Array.from(memoryStore.checkIns.values()).filter((ci) => ci.eventId === eventId);
+  }
+
+  const headers = ["Scan ID", "Gate Name", "Status", "Reversed", "Device ID", "Timestamp"];
+  const rows = allScans.map((s: any) => [
+    s.id,
+    `"${(s.gate?.name || "Gate").replace(/"/g, '""')}"`,
+    s.status,
+    s.isReversed ? "YES" : "NO",
+    s.deviceId || "—",
+    s.checkedInAt ? new Date(s.checkedInAt).toISOString() : "",
+  ]);
+  const csvContent = "\uFEFF" + [headers.join(","), ...rows.map((r: string[]) => r.join(","))].join("\n");
+  return { filename: `sharrifna-gate-scans-${eventId}-${Date.now()}.csv`, csvContent };
+}
+
 
 
 

@@ -692,7 +692,7 @@ export default function HomePage() {
                 <p className="text-xs sm:text-sm text-[#D4D0CD] leading-relaxed mb-6">
                   {locale === "ar"
                     ? "قوالب استثنائية مخصصة تجمع بين الهيبة والأصالة، بصياغات أدبية وتذهيب رقائقي وأختام رقمية تعكس مكانة مناسبتك."
-                    : "Signature royal templates blending heritage and digital craftsmanship with foiling, poetry, and digital seals."}
+                    : "Signature luxury templates blending heritage and digital craftsmanship with foiling, poetry, and digital seals."}
                 </p>
 
                 <ul className="space-y-3 text-xs sm:text-sm text-[#D4D0CD]">
@@ -700,7 +700,7 @@ export default function HomePage() {
                     locale === "ar" ? "قوالب رقمية تفاعلية مصممة بعناية فائقة" : "Finely crafted interactive digital templates",
                     locale === "ar" ? "خطوط عربية فاخرة وزخارف وتذهيب رقمي متقن" : "Bespoke Arabic calligraphy & gold foil accents",
                     locale === "ar" ? "أبيات شعرية وصياغات بلاغية مخصصة" : "Personalized poetic phrasing & ceremonial text",
-                    locale === "ar" ? "مغلفات رقمية وأختام شمعية تحاكي الواقع" : "Realistic digital envelopes & royal wax seals",
+                    locale === "ar" ? "مغلفات رقمية وأختام شمعية تحاكي الواقع" : "Realistic digital envelopes & luxury wax seals",
                   ].map((feat, idx) => (
                     <li key={idx} className="flex items-center gap-2.5">
                       <CheckCircle2 className="w-4 h-4 text-[#BC9368] shrink-0" />

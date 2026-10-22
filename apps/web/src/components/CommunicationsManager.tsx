@@ -49,6 +49,14 @@ export function CommunicationsManager({ eventId, eventTitle }: CommunicationsMan
   // Preview State
   const [previewData, setPreviewData] = useState<any | null>(null);
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
+  const [audiencePreview, setAudiencePreview] = useState<{
+    totalInAudience: number;
+    validDeliverable: number;
+    missingContact: number;
+    optedOut: number;
+    sampleRecipients: any[];
+  } | null>(null);
+  const [isLoadingAudiencePreview, setIsLoadingAudiencePreview] = useState(false);
 
   const availablePlaceholders = [
     { token: "{{guest_name}}", label: "اسم الضيف" },
@@ -88,6 +96,34 @@ export function CommunicationsManager({ eventId, eventTitle }: CommunicationsMan
   useEffect(() => {
     loadCampaigns();
   }, [eventId]);
+
+  async function loadAudiencePreview(audience: string, ch: string) {
+    try {
+      setIsLoadingAudiencePreview(true);
+      const res = await fetch(`/api/v1/events/${eventId}/campaigns/preview-audience`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetType: audience,
+          channel: ch,
+        }),
+      });
+      if (res.ok) {
+        const json = await res.json();
+        setAudiencePreview(json.data);
+      }
+    } catch (err) {
+      console.error("Audience preview failed", err);
+    } finally {
+      setIsLoadingAudiencePreview(false);
+    }
+  }
+
+  useEffect(() => {
+    if (isWizardOpen) {
+      loadAudiencePreview(targetAudience, channel);
+    }
+  }, [isWizardOpen, targetAudience, channel, eventId]);
 
   async function loadRecipients(campaignId: string) {
     try {
@@ -496,6 +532,43 @@ export function CommunicationsManager({ eventId, eventTitle }: CommunicationsMan
                       <option value="TICKET_HOLDERS">حاملو التذاكر الصالحة (Ticket Holders)</option>
                     </select>
                   </div>
+                </div>
+
+                {/* Live Audience Preview Box */}
+                <div className="p-3.5 bg-[#141212] rounded-xl border border-[#252322] space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-white flex items-center gap-1.5">
+                      <Users className="w-3.5 h-3.5 text-[#BC9368]" />
+                      <span>{locale === "ar" ? "معاينة الجمهور وتفضيلات التواصل" : "Audience & Preferences Preview"}</span>
+                    </span>
+                    {isLoadingAudiencePreview && (
+                      <span className="text-[10px] text-[#5A5759] flex items-center gap-1">
+                        <RefreshCw className="w-3 h-3 animate-spin" />
+                        {locale === "ar" ? "جارٍ الحساب..." : "Computing..."}
+                      </span>
+                    )}
+                  </div>
+
+                  {audiencePreview && (
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+                      <div className="p-2 rounded-lg bg-[#1B1B1B] border border-[#252322]">
+                        <span className="text-[10px] text-[#D4D0CD] block">{locale === "ar" ? "إجمالي الفئة" : "Total In Audience"}</span>
+                        <span className="text-sm font-bold text-white">{audiencePreview.totalInAudience}</span>
+                      </div>
+                      <div className="p-2 rounded-lg bg-[#1B1B1B] border border-[#34C759]/30">
+                        <span className="text-[10px] text-[#34C759] block">{locale === "ar" ? "مؤهل للإرسال" : "Deliverable"}</span>
+                        <span className="text-sm font-bold text-[#34C759]">{audiencePreview.validDeliverable}</span>
+                      </div>
+                      <div className="p-2 rounded-lg bg-[#1B1B1B] border border-amber-500/30">
+                        <span className="text-[10px] text-amber-400 block">{locale === "ar" ? "بدون وجهة اتصال" : "Missing Contact"}</span>
+                        <span className="text-sm font-bold text-amber-400">{audiencePreview.missingContact}</span>
+                      </div>
+                      <div className="p-2 rounded-lg bg-[#1B1B1B] border border-[#5A5759]/30">
+                        <span className="text-[10px] text-[#5A5759] block">{locale === "ar" ? "ملغيو الاشتراك" : "Opted Out"}</span>
+                        <span className="text-sm font-bold text-[#5A5759]">{audiencePreview.optedOut}</span>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div className="pt-4 flex justify-end">

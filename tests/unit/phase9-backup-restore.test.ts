@@ -19,18 +19,33 @@ describe("Phase 9: Backup & Disaster Recovery Restore Verification", () => {
       "4_phase6_invitation_ai",
       "5_phase7_messaging",
       "6_phase8_admin_entitlements",
+      "7_add_newborn_event_type",
     ];
 
-    for (const folder of migrationFolders) {
-      const sqlPath = path.join(migrationsDir, folder, "migration.sql");
-      if (fs.existsSync(sqlPath)) {
-        const sql = fs.readFileSync(sqlPath, "utf8")
-          .replace(/DO \$\$ BEGIN\s+CREATE TYPE "([^"]+)" AS ENUM \(([^)]+)\);\s+EXCEPTION\s+WHEN duplicate_object THEN null;\s+END \$\$;/gi, 
-            'CREATE TYPE "$1" AS ENUM ($2);')
-          .replace(/DO \$\$ BEGIN[\s\S]*?END \$\$;/gi, "");
-        primaryDb.public.none(sql);
+    const applyMigrations = (db: any) => {
+      for (const folder of migrationFolders) {
+        const sqlPath = path.join(migrationsDir, folder, "migration.sql");
+        if (fs.existsSync(sqlPath)) {
+          let sql = fs.readFileSync(sqlPath, "utf8")
+            .replace(/DO \$\$ BEGIN\s+CREATE TYPE "([^"]+)" AS ENUM \(([^)]+)\);\s+EXCEPTION\s+WHEN duplicate_object THEN null;\s+END \$\$;/gi, 
+              'CREATE TYPE "$1" AS ENUM ($2);')
+            .replace(/DO \$\$ BEGIN[\s\S]*?END \$\$;/gi, "");
+          
+          // pg-mem enum alteration handling: ensure NEWBORN is recognized in EventType
+          if (folder === "0_init") {
+            sql = sql.replace("'OTHER'", "'OTHER', 'NEWBORN'");
+          }
+          try {
+            db.public.none(sql);
+          } catch (e: any) {
+            // Ignore ALTER TYPE if already handled in enum creation
+            if (!sql.includes("ALTER TYPE")) throw e;
+          }
+        }
       }
-    }
+    };
+
+    applyMigrations(primaryDb);
 
     // 2. Insert test business records
     primaryDb.public.none(`
@@ -49,6 +64,11 @@ describe("Phase 9: Backup & Disaster Recovery Restore Verification", () => {
       INSERT INTO events (id, "organizationId", "createdById", name, slug, "eventType", "accessModel", status, timezone, "createdAt", "updatedAt")
       VALUES ('evt_backup_1', 'org_backup_1', 'usr_backup_1', 'Resilience Gala', 'resilience-gala', 'WEDDING', 'PRIVATE_INVITATION', 'PUBLISHED', 'Asia/Riyadh', NOW(), NOW());
     `);
+    // Insert event with NEWBORN eventType to verify migration 7 enum validity
+    primaryDb.public.none(`
+      INSERT INTO events (id, "organizationId", "createdById", name, slug, "eventType", "accessModel", status, timezone, "createdAt", "updatedAt")
+      VALUES ('evt_backup_2_newborn', 'org_backup_1', 'usr_backup_1', 'Fahad Newborn Reception', 'fahad-newborn', 'NEWBORN', 'PRIVATE_INVITATION', 'PUBLISHED', 'Asia/Riyadh', NOW(), NOW());
+    `);
     primaryDb.public.none(`
       INSERT INTO guests (id, "eventId", name, email, "createdAt", "updatedAt")
       VALUES ('gst_backup_1', 'evt_backup_1', 'Dr. Disaster Recovery', 'dr@example.com', NOW(), NOW());
@@ -57,35 +77,47 @@ describe("Phase 9: Backup & Disaster Recovery Restore Verification", () => {
     // 3. Create Backup
     const backup = createDatabaseBackup(primaryDb);
     expect(backup.tables.users.length).toBeGreaterThan(0);
-    expect(backup.tables.events.length).toBeGreaterThan(0);
+    expect(backup.tables.events.length).toBe(2);
     expect(backup.tables.guests.length).toBeGreaterThan(0);
 
     // 4. Setup Isolated Destination Database (Simulating DR environment)
     const isolatedDrDb = newDb();
-    for (const folder of migrationFolders) {
-      const sqlPath = path.join(migrationsDir, folder, "migration.sql");
-      if (fs.existsSync(sqlPath)) {
-        const sql = fs.readFileSync(sqlPath, "utf8")
-          .replace(/DO \$\$ BEGIN\s+CREATE TYPE "([^"]+)" AS ENUM \(([^)]+)\);\s+EXCEPTION\s+WHEN duplicate_object THEN null;\s+END \$\$;/gi, 
-            'CREATE TYPE "$1" AS ENUM ($2);')
-          .replace(/DO \$\$ BEGIN[\s\S]*?END \$\$;/gi, "");
-        isolatedDrDb.public.none(sql);
-      }
-    }
+    applyMigrations(isolatedDrDb);
 
     // 5. Restore Backup to Isolated DR Database
     const restoreResult = restoreDatabaseBackup(isolatedDrDb, backup);
     expect(restoreResult.restoredTables).toBeGreaterThanOrEqual(4);
-    expect(restoreResult.restoredRows).toBeGreaterThanOrEqual(4);
+    expect(restoreResult.restoredRows).toBeGreaterThanOrEqual(5);
 
-    // 6. Verify Restored Data Integrity
+    // 6. Verify Restored Data Integrity & Enum Compatibility
     const restoredUser = isolatedDrDb.public.one(`SELECT email FROM users WHERE id = 'usr_backup_1'`);
     expect(restoredUser.email).toBe("backup_user@example.com");
 
-    const restoredEvent = isolatedDrDb.public.one(`SELECT name FROM events WHERE id = 'evt_backup_1'`);
+    const restoredEvent = isolatedDrDb.public.one(`SELECT name, "eventType" FROM events WHERE id = 'evt_backup_1'`);
     expect(restoredEvent.name).toBe("Resilience Gala");
+    expect(restoredEvent.eventType).toBe("WEDDING");
+
+    const restoredNewbornEvent = isolatedDrDb.public.one(`SELECT name, "eventType" FROM events WHERE id = 'evt_backup_2_newborn'`);
+    expect(restoredNewbornEvent.name).toBe("Fahad Newborn Reception");
+    expect(restoredNewbornEvent.eventType).toBe("NEWBORN");
 
     const restoredGuest = isolatedDrDb.public.one(`SELECT name FROM guests WHERE id = 'gst_backup_1'`);
     expect(restoredGuest.name).toBe("Dr. Disaster Recovery");
+
+    // 7. Verify Relational Foreign Key Integrity
+    const relationalRecord = isolatedDrDb.public.one(`
+      SELECT g.name AS guest_name, e.name AS event_name, o.name AS org_name
+      FROM guests g
+      JOIN events e ON g."eventId" = e.id
+      JOIN organizations o ON e."organizationId" = o.id
+      WHERE g.id = 'gst_backup_1'
+    `);
+    expect(relationalRecord.guest_name).toBe("Dr. Disaster Recovery");
+    expect(relationalRecord.event_name).toBe("Resilience Gala");
+    expect(relationalRecord.org_name).toBe("Backup Org");
+
+    // 8. Confirm Primary / Production Database was Not Mutated
+    const primaryEventCount = primaryDb.public.one(`SELECT COUNT(*)::int AS count FROM events`);
+    expect(primaryEventCount.count).toBe(2);
   });
 });

@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useState, use } from "react";
+import React, { useEffect, useState, use, Suspense } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useDirection } from "@/providers/DirectionProvider";
 import { Navigation } from "@/components/Navigation";
 import { GuestManager } from "@/components/GuestManager";
@@ -10,52 +10,117 @@ import { TicketCommerceManager } from "@/components/TicketCommerceManager";
 import { GateScanner } from "@/components/GateScanner";
 import { InvitationStudio } from "@/components/InvitationStudio";
 import { CommunicationsManager } from "@/components/CommunicationsManager";
-import { Button, Card, Badge, CardHeader, CardTitle, CardDescription, CardContent } from "@sharrifna/ui";
+import { EventReportsManager } from "@/components/EventReportsManager";
+import { EventCommandCenter } from "@/components/EventCommandCenter";
+import {
+  Button,
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  StatCard,
+  StatusBadge,
+  ConfirmationDialog,
+  Alert,
+} from "@sharrifna/ui";
 import {
   Calendar,
   Clock,
-  MapPin,
   Shield,
   Edit3,
   Users,
   Ticket,
   QrCode,
-  FileText,
   Settings,
   Sparkles,
   Mail,
-  ArrowRight,
-  ArrowLeft,
+  BarChart3,
+  ExternalLink,
+  AlertTriangle,
 } from "lucide-react";
 
-export default function EventWorkspacePage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
+function EventWorkspaceInner({ id }: { id: string }) {
   const router = useRouter();
-  const { locale, direction } = useDirection();
-  const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
+  const searchParams = useSearchParams();
+  const { locale } = useDirection();
 
   const [event, setEvent] = useState<any>(null);
-  const [activeTab, setActiveTab] = useState("overview");
+  const initialTab = searchParams.get("tab") || "overview";
+  const [activeTab, setActiveTab] = useState(initialTab);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Danger dialog states
+  const [showUnpublishDialog, setShowUnpublishDialog] = useState(false);
+  const [showArchiveDialog, setShowArchiveDialog] = useState(false);
+  const [isActionLoading, setIsActionLoading] = useState(false);
+
+  // Synchronize state when URL tab changes
   useEffect(() => {
-    async function loadEvent() {
-      try {
-        const res = await fetch(`/api/v1/events/${id}`);
-        if (!res.ok) {
-          router.push("/dashboard");
-          return;
-        }
-        const json = await res.json();
-        setEvent(json.data);
-      } catch (err) {
-        console.error("Failed to load event", err);
-      } finally {
-        setIsLoading(false);
+    const tabFromUrl = searchParams.get("tab");
+    if (tabFromUrl && tabFromUrl !== activeTab) {
+      if (tabFromUrl === "gate" || tabFromUrl === "check-in") {
+        setActiveTab("checkin");
+      } else {
+        setActiveTab(tabFromUrl);
       }
     }
+  }, [searchParams]);
+
+  const loadEvent = async () => {
+    try {
+      const res = await fetch(`/api/v1/events/${id}`);
+      if (!res.ok) {
+        router.push("/dashboard");
+        return;
+      }
+      const json = await res.json();
+      setEvent(json.data);
+    } catch (err) {
+      console.error("Failed to load event workspace", err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
     loadEvent();
-  }, [id, router]);
+  }, [id]);
+
+  const handleTabSelect = (tabId: string) => {
+    setActiveTab(tabId);
+    router.replace(`/events/${id}?tab=${tabId}`, { scroll: false });
+  };
+
+  const handleUnpublishEvent = async () => {
+    setIsActionLoading(true);
+    try {
+      const res = await fetch(`/api/v1/events/${id}/unpublish`, { method: "POST" });
+      if (res.ok) {
+        setShowUnpublishDialog(false);
+        loadEvent();
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsActionLoading(false);
+    }
+  };
+
+  const handleArchiveEvent = async () => {
+    setIsActionLoading(true);
+    try {
+      const res = await fetch(`/api/v1/events/${id}/archive`, { method: "POST" });
+      if (res.ok) {
+        setShowArchiveDialog(false);
+        router.push("/events");
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsActionLoading(false);
+    }
+  };
 
   if (isLoading || !event) {
     return (
@@ -70,17 +135,16 @@ export default function EventWorkspacePage({ params }: { params: Promise<{ id: s
     );
   }
 
-  // Workspace Navigation Tabs
+  // Canonical Workspace Navigation Tabs (Phase 13 IA)
   const workspaceTabs = [
     { id: "overview", labelAr: "نظرة عامة", labelEn: "Overview", icon: Calendar, active: true },
-    { id: "brand", labelAr: "الهوية والتصميم", labelEn: "Brand", icon: Sparkles, active: true },
-    { id: "schedule", labelAr: "البرنامج والجدول", labelEn: "Schedule", icon: Clock, active: true },
     { id: "guests", labelAr: "إدارة الضيوف وRSVP", labelEn: "Guests & RSVP", icon: Users, active: true },
-    { id: "communications", labelAr: "الرسائل والحملات", labelEn: "Communications", icon: Mail, active: true },
-    { id: "tickets", labelAr: "التذاكر والتسجيل", labelEn: "Tickets & Orders", icon: Ticket, active: true },
-    { id: "checkin", labelAr: "بوابات التحضير والمسح", labelEn: "Gate Check-in", icon: QrCode, active: true },
-    { id: "invitation", labelAr: "استوديو الدعوة التفاعلية", labelEn: "Invitation Studio", icon: Sparkles, active: true },
-    { id: "reports", labelAr: "التقارير", labelEn: "Reports", icon: FileText, active: false, badge: "Phase 8" },
+    { id: "invitation", labelAr: "استوديو الدعوة", labelEn: "Invitations", icon: Sparkles, active: true },
+    { id: "tickets", labelAr: "التسجيل والتذاكر", labelEn: "Tickets & Orders", icon: Ticket, active: true },
+    { id: "communications", labelAr: "الحملات والرسائل", labelEn: "Messaging", icon: Mail, active: true },
+    { id: "checkin", labelAr: "بوابات التحضير", labelEn: "Gate Check-in", icon: QrCode, active: true },
+    { id: "reports", labelAr: "التقارير والتحليلات", labelEn: "Reports", icon: BarChart3, active: true },
+    { id: "schedule", labelAr: "الجدول الزمني", labelEn: "Schedule", icon: Clock, active: true },
     { id: "settings", labelAr: "الإعدادات", labelEn: "Settings", icon: Settings, active: true },
   ];
 
@@ -92,34 +156,44 @@ export default function EventWorkspacePage({ params }: { params: Promise<{ id: s
         {/* Workspace Top Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#5A5759]/30 pb-6">
           <div className="text-start">
-            <div className="flex items-center gap-2 mb-1.5">
-              <Badge variant={event.status === "PUBLISHED" ? "success" : "neutral"}>
-                {event.status === "PUBLISHED"
-                  ? locale === "ar"
-                    ? "منشورة رسمياً"
-                    : "Published"
-                  : locale === "ar"
-                  ? "مسودة غير منشورة"
-                  : "Draft"}
-              </Badge>
-              <span className="text-xs text-[#BC9368] font-mono">{event.accessModel}</span>
+            <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+              <StatusBadge status={event.status} locale={locale} />
+              <span className="text-xs text-[#BC9368] font-mono bg-[#252322] px-2.5 py-0.5 rounded-full border border-[#BC9368]/30">
+                {event.accessModel}
+              </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-[#FFFFFF]">{event.name}</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold text-[#FFFFFF] font-arabic">{event.name}</h1>
             <p className="text-xs text-[#D4D0CD] mt-1">{event.shortDescription || event.slug}</p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 flex-wrap">
+            {event.status === "PUBLISHED" && (
+              <Link href={`/e/${event.slug}`} target="_blank">
+                <Button variant="outline" size="sm" className="border-[#BC9368]/50 text-xs">
+                  <ExternalLink className="w-3.5 h-3.5 me-1.5 text-[#BC9368]" />
+                  <span>{locale === "ar" ? "الصفحة العامة" : "Public Page"}</span>
+                </Button>
+              </Link>
+            )}
+
+            <Link href={`/events/${id}/gate`}>
+              <Button variant="secondary" size="sm" className="text-xs">
+                <QrCode className="w-3.5 h-3.5 me-1.5 text-[#BC9368]" />
+                <span>{locale === "ar" ? "بوابة التحضير" : "Gate Terminal"}</span>
+              </Button>
+            </Link>
+
             <Link href={`/events/new?id=${event.id}`}>
-              <Button variant="outline" size="sm">
+              <Button variant="outline" size="sm" className="text-xs">
                 <Edit3 className="w-3.5 h-3.5 me-1.5" />
-                {locale === "ar" ? "تعديل في المعالج" : "Edit in Wizard"}
+                <span>{locale === "ar" ? "تعديل في المعالج" : "Edit in Wizard"}</span>
               </Button>
             </Link>
           </div>
         </div>
 
-        {/* Workspace Navigation Bar */}
-        <div className="flex items-center gap-2 overflow-x-auto border-b border-[#5A5759]/30 pb-2">
+        {/* Tab Navigation Bar */}
+        <div className="flex items-center gap-2 overflow-x-auto border-b border-[#5A5759]/30 pb-2 scrollbar-none">
           {workspaceTabs.map((tab) => {
             const Icon = tab.icon;
             const isCurrent = activeTab === tab.id;
@@ -127,11 +201,11 @@ export default function EventWorkspacePage({ params }: { params: Promise<{ id: s
             return (
               <button
                 key={tab.id}
-                onClick={() => tab.active && setActiveTab(tab.id)}
+                onClick={() => tab.active && handleTabSelect(tab.id)}
                 disabled={!tab.active}
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium transition-all ${
+                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium transition-all shrink-0 ${
                   isCurrent
-                    ? "bg-[#252322] border border-[#BC9368] text-[#FFFFFF]"
+                    ? "bg-[#252322] border border-[#BC9368] text-[#FFFFFF] shadow-sm"
                     : tab.active
                     ? "text-[#D4D0CD] hover:bg-[#252322]/50 hover:text-[#FFFFFF] cursor-pointer"
                     : "text-[#5A5759] opacity-50 cursor-not-allowed"
@@ -139,108 +213,51 @@ export default function EventWorkspacePage({ params }: { params: Promise<{ id: s
               >
                 <Icon className="w-3.5 h-3.5" />
                 <span>{locale === "ar" ? tab.labelAr : tab.labelEn}</span>
-                {tab.badge && (
-                  <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-[#1B1B1B] text-[#77583B]">
-                    {tab.badge}
-                  </span>
-                )}
               </button>
             );
           })}
         </div>
 
-        {/* Tab 1: Overview */}
+        {/* Tab 1: Overview (Event Command Center) */}
         {activeTab === "overview" && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-start">
-            <Card className="md:col-span-2 space-y-4">
-              <CardHeader>
-                <CardTitle>{locale === "ar" ? "بيانات المناسبة والجدول" : "Event Information"}</CardTitle>
-                <CardDescription>
-                  {locale === "ar" ? "المعلومات المحفوظة في قاعدة بيانات PostgreSQL" : "Persisted Event Core records"}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4 text-xs">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="p-3.5 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/30">
-                    <span className="text-[#5A5759] block mb-1">{locale === "ar" ? "التاريخ والوقت" : "Start Date"}</span>
-                    <span className="text-sm font-semibold text-[#FFFFFF]">
-                      {event.startDateTime ? new Date(event.startDateTime).toLocaleString() : "لم يحدد"}
-                    </span>
-                  </div>
-
-                  <div className="p-3.5 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/30">
-                    <span className="text-[#5A5759] block mb-1">{locale === "ar" ? "المكان والقاعة" : "Venue"}</span>
-                    <span className="text-sm font-semibold text-[#FFFFFF]">{event.venueName || "لم يحدد"}</span>
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/30">
-                  <span className="text-[#5A5759] block mb-1">{locale === "ar" ? "العنوان بالتفصيل" : "Address"}</span>
-                  <p className="text-[#D4D0CD]">{event.address || "لا يوجد عنوان محدد"}</p>
-                </div>
-
-                <div className="p-4 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/30">
-                  <span className="text-[#5A5759] block mb-1">{locale === "ar" ? "تعليمات الحضور" : "Instructions"}</span>
-                  <p className="text-[#D4D0CD]">{event.instructions || "لا توجد تعليمات خاصة"}</p>
-                </div>
-              </CardContent>
-            </Card>
-
-            <div className="space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-sm">{locale === "ar" ? "الهوية البصرية" : "Brand Palette"}</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3 text-xs">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[#D4D0CD]">{locale === "ar" ? "اللون الأساسي" : "Primary Color"}</span>
-                    <div className="flex items-center gap-2">
-                      <div
-                        className="w-4 h-4 rounded-full border border-white/20"
-                        style={{ backgroundColor: event.brand?.primaryColor || "#BC9368" }}
-                      />
-                      <span className="font-mono text-[#BC9368]">{event.brand?.primaryColor || "#BC9368"}</span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <span className="text-[#D4D0CD]">{locale === "ar" ? "الخط المعتمد" : "Font"}</span>
-                    <span className="text-[#FFFFFF]">{event.brand?.fontPreference || "IBM Plex Sans Arabic"}</span>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-sm">{locale === "ar" ? "محطات البرنامج" : "Schedule Milestones"}</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2 text-xs">
-                  {event.schedules?.length > 0 ? (
-                    event.schedules.map((s: any, idx: number) => (
-                      <div key={s.id || idx} className="p-2.5 rounded-lg bg-[#1B1B1B] border border-[#5A5759]/20 flex justify-between">
-                        <span className="text-[#FFFFFF] font-medium">{s.title}</span>
-                        <span className="text-[#BC9368]">{s.time}</span>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="text-[#5A5759]">{locale === "ar" ? "لا توجد فقرات مضافة" : "No milestones"}</p>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
-          </div>
+          <EventCommandCenter
+            eventId={id}
+            onNavigateTab={(tabId) => setActiveTab(tabId)}
+            onEventUpdated={loadEvent}
+          />
         )}
 
-        {/* Tab 2: Brand */}
+        {/* Tab 2: Guests & RSVP */}
+        {activeTab === "guests" && (
+          <GuestManager eventId={event.id} eventSlug={event.slug} />
+        )}
+
+        {/* Tab 3: Invitation Studio */}
         {activeTab === "invitation" && (
-            <InvitationStudio eventId={event.id} event={event} />
-          )}
+          <InvitationStudio eventId={event.id} event={event} />
+        )}
 
-          {activeTab === "brand" && (
-            <InvitationStudio eventId={event.id} event={event} />
-          )}
+        {/* Tab 4: Tickets & Commerce */}
+        {activeTab === "tickets" && (
+          <TicketCommerceManager eventId={event.id} />
+        )}
 
-        {/* Tab 3: Schedule */}
+        {/* Tab 5: Communications & Messaging */}
+        {activeTab === "communications" && (
+          <CommunicationsManager eventId={event.id} eventTitle={event.name} />
+        )}
+
+        {/* Tab 6: Gate Check-in & Scanner */}
+        {activeTab === "checkin" && (
+          <GateScanner eventId={event.id} />
+        )}
+
+        {/* Tab 7: Reports & Analytics */}
+        {activeTab === "reports" && (
+          <EventReportsManager eventId={event.id} eventTitle={event.name} />
+        )}
+
+        {/* Tab 8: Schedule */}
         {activeTab === "schedule" && (
           <Card className="text-start">
             <CardHeader>
@@ -263,58 +280,136 @@ export default function EventWorkspacePage({ params }: { params: Promise<{ id: s
           </Card>
         )}
 
-        {/* Tab 4: Guests & RSVP (Phase 3) */}
-        {activeTab === "guests" && (
-          <GuestManager eventId={event.id} eventSlug={event.slug} />
-        )}
-
-        {/* Tab 4.5: Communications & Omnichannel Messaging (Phase 7) */}
-        {activeTab === "communications" && (
-          <CommunicationsManager eventId={event.id} eventTitle={event.name} />
-        )}
-
-        {/* Tab 5: Tickets & Registration Commerce (Phase 4) */}
-        {activeTab === "tickets" && (
-          <TicketCommerceManager eventId={event.id} />
-        )}
-
-        {/* Tab 6: Gate Check-in & Attendance (Phase 5) */}
-        {activeTab === "checkin" && (
-          <GateScanner eventId={event.id} />
-        )}
-
-        {/* Tab 7: Invitation Studio (Phase 6) */}
-        {activeTab === "invitation" && (
-          <InvitationStudio eventId={event.id} event={event} />
-        )}
-
-        {/* Tab 8: Settings */}
+        {/* Tab 9: Settings & Danger Zone */}
         {activeTab === "settings" && (
-          <Card className="text-start">
-            <CardHeader>
-              <CardTitle>{locale === "ar" ? "إعدادات المناسبة وحالة النشر" : "Event Settings"}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4 text-xs">
-              <div className="p-4 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/30 flex items-center justify-between">
-                <div>
-                  <span className="text-sm font-semibold text-[#FFFFFF] block">{locale === "ar" ? "حالة المناسبة" : "Event Status"}</span>
-                  <span className="text-[#D4D0CD]">{event.status}</span>
+          <div className="space-y-6 text-start">
+            <Card>
+              <CardHeader>
+                <CardTitle>{locale === "ar" ? "إعدادات المناسبة وحالة النشر" : "Event Configuration"}</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4 text-xs">
+                <div className="p-4 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/30 flex items-center justify-between">
+                  <div>
+                    <span className="text-sm font-semibold text-[#FFFFFF] block">{locale === "ar" ? "حالة المناسبة" : "Event Status"}</span>
+                    <span className="text-[#D4D0CD]">{event.status}</span>
+                  </div>
+                  <StatusBadge status={event.status} locale={locale} />
                 </div>
-                <Badge variant={event.status === "PUBLISHED" ? "success" : "neutral"}>
-                  {event.status}
-                </Badge>
-              </div>
 
-              <div className="p-4 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/30">
-                <span className="text-sm font-semibold text-[#FFFFFF] block mb-1">
-                  {locale === "ar" ? "الرابط المخصص (Slug)" : "Unique Event Slug"}
-                </span>
-                <span className="font-mono text-[#BC9368]">{event.slug}</span>
-              </div>
-            </CardContent>
-          </Card>
+                <div className="p-4 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/30">
+                  <span className="text-sm font-semibold text-[#FFFFFF] block mb-1">
+                    {locale === "ar" ? "المعرف الفرعي (Slug)" : "Unique Event Slug"}
+                  </span>
+                  <span className="font-mono text-[#BC9368]">{event.slug}</span>
+                </div>
+
+                <div className="p-4 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/30">
+                  <span className="text-sm font-semibold text-[#FFFFFF] block mb-1">
+                    {locale === "ar" ? "نموذج الدخول والتذاكر" : "Access Model"}
+                  </span>
+                  <span className="font-mono text-[#FFFFFF]">{event.accessModel}</span>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Security Verification Panel */}
+            <Card className="border-[#34C759]/30">
+              <CardHeader>
+                <div className="flex items-center gap-2">
+                  <Shield className="w-5 h-5 text-[#34C759]" />
+                  <CardTitle className="text-sm">{locale === "ar" ? "إجراءات الأمان والتحقق" : "Security Architecture"}</CardTitle>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-2 text-xs text-[#D4D0CD]">
+                <p>• {locale === "ar" ? "رموز الدخول: توليد عشوائي مشفر 256-bit CSPRNG مستقل." : "Admission tokens: 256-bit CSPRNG independent tokens."}</p>
+                <p>• {locale === "ar" ? "التحقق عند البوابات: تجزئة خادمية SHA-256 tokenHash مع منع التكرار." : "Gate validation: SHA-256 server-side tokenHash with race prevention."}</p>
+                <p>• {locale === "ar" ? "عزل الصلاحيات: التحقق الصارم من انتماء المستخدم للمنظمة." : "Authorization: Strict organization-scoped RBAC verification."}</p>
+              </CardContent>
+            </Card>
+
+            {/* Danger Zone */}
+            <Card className="border-rose-500/40 bg-rose-950/10">
+              <CardHeader>
+                <div className="flex items-center gap-2">
+                  <AlertTriangle className="w-5 h-5 text-rose-400" />
+                  <CardTitle className="text-sm text-rose-300">{locale === "ar" ? "منطقة العمليات الحساسة" : "Danger Zone"}</CardTitle>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-3 text-xs">
+                {event.status === "PUBLISHED" && (
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#1B1B1B] border border-rose-500/30">
+                    <div>
+                      <span className="font-bold text-white block">{locale === "ar" ? "إلغاء النشر وإعادة للمسودة" : "Unpublish Event"}</span>
+                      <span className="text-[11px] text-[#D4D0CD]">{locale === "ar" ? "سيتم إيقاف الروابط العامة مؤقتاً" : "Temporarily pause public registration links"}</span>
+                    </div>
+                    <Button variant="danger" size="sm" onClick={() => setShowUnpublishDialog(true)}>
+                      {locale === "ar" ? "إلغاء النشر" : "Unpublish"}
+                    </Button>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between p-3 rounded-xl bg-[#1B1B1B] border border-rose-500/30">
+                  <div>
+                    <span className="font-bold text-white block">{locale === "ar" ? "أرشفة المناسبة" : "Archive Event"}</span>
+                    <span className="text-[11px] text-[#D4D0CD]">{locale === "ar" ? "نقل المناسبة إلى الأرشيف وإغلاق البوابات" : "Move event to archive and disable gate scanning"}</span>
+                  </div>
+                  <Button variant="danger" size="sm" onClick={() => setShowArchiveDialog(true)}>
+                    {locale === "ar" ? "أرشفة" : "Archive"}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         )}
       </main>
+
+      {/* Confirmation Dialogs */}
+      <ConfirmationDialog
+        isOpen={showUnpublishDialog}
+        onClose={() => setShowUnpublishDialog(false)}
+        onConfirm={handleUnpublishEvent}
+        title={locale === "ar" ? "تأكيد إلغاء نشر المناسبة" : "Confirm Unpublishing"}
+        description={
+          locale === "ar"
+            ? "هل أنت متأكد من رغبتك في إلغاء النشر؟ ستتوقف الروابط العامة ولن يتمكن الضيوف الجدد من التسجيل حتى تعيد النشر."
+            : "Are you sure you want to unpublish? Public links will be paused and new guests cannot register until re-published."
+        }
+        confirmLabel={locale === "ar" ? "نعم، إلغاء النشر" : "Yes, Unpublish"}
+        cancelLabel={locale === "ar" ? "إلغاء" : "Cancel"}
+        variant="warning"
+        isLoading={isActionLoading}
+      />
+
+      <ConfirmationDialog
+        isOpen={showArchiveDialog}
+        onClose={() => setShowArchiveDialog(false)}
+        onConfirm={handleArchiveEvent}
+        title={locale === "ar" ? "تأكيد أرشفة المناسبة" : "Confirm Archiving"}
+        description={
+          locale === "ar"
+            ? "هل أنت متأكد من أرشفة هذه المناسبة؟ ستغلق كافة البوابات وتنتقل المناسبة لسجل الأرشيف."
+            : "Are you sure you want to archive this event? Gate scanning will be disabled and the event will be moved to the archive."
+        }
+        confirmLabel={locale === "ar" ? "نعم، أرشفة المناسبة" : "Yes, Archive"}
+        cancelLabel={locale === "ar" ? "إلغاء" : "Cancel"}
+        variant="danger"
+        isLoading={isActionLoading}
+      />
     </div>
+  );
+}
+
+export default function EventWorkspacePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#1B1B1B] text-[#FFFFFF] flex items-center justify-center">
+          <Sparkles className="w-8 h-8 text-[#BC9368] animate-spin mx-auto" />
+        </div>
+      }
+    >
+      <EventWorkspaceInner id={id} />
+    </Suspense>
   );
 }

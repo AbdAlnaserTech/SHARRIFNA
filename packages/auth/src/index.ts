@@ -153,3 +153,11 @@ export function requirePlatformAdmin(
   }
   return user;
 }
+
+// Re-export AES-256-GCM admission credential encryption primitives
+export {
+  encryptAdmissionToken,
+  decryptAdmissionToken,
+  getAdmissionEncryptionKey,
+  type EncryptedAdmissionCredential,
+} from "@sharrifna/database";

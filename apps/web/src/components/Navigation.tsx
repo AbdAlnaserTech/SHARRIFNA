@@ -2,18 +2,48 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useDirection } from "@/providers/DirectionProvider";
-import { Globe, Search, Menu, X, ArrowLeft, ArrowRight, User } from "lucide-react";
+import { Globe, Search, Menu, X, ArrowLeft, ArrowRight, User, LogOut, LayoutDashboard } from "lucide-react";
 import { BrandLogo } from "./brand/BrandLogo";
 
 export const Navigation: React.FC = () => {
   const { locale, toggleLocale, direction } = useDirection();
   const pathname = usePathname();
+  const router = useRouter();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchModalOpen, setSearchModalOpen] = useState(false);
+  const [authUser, setAuthUser] = useState<any>(null);
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
+
+  useEffect(() => {
+    async function checkAuth() {
+      try {
+        const res = await fetch("/api/v1/auth/me");
+        if (res.ok) {
+          const json = await res.json();
+          setAuthUser(json.data?.user || null);
+        } else {
+          setAuthUser(null);
+        }
+      } catch {
+        setAuthUser(null);
+      }
+    }
+    checkAuth();
+  }, [pathname]);
+
+  const handleLogout = async () => {
+    try {
+      await fetch("/api/v1/auth/logout", { method: "POST" });
+    } catch {
+      // Ignore
+    } finally {
+      setAuthUser(null);
+      router.push("/login");
+    }
+  };
 
   useEffect(() => {
     const handleScroll = () => {
@@ -109,13 +139,33 @@ export const Navigation: React.FC = () => {
             {/* Subtle Divider */}
             <div className="h-4 w-[1px] bg-[#5A5759]/40 mx-0.5" />
 
-            {/* Sign In */}
-            <Link
-              href="/login"
-              className="text-xs font-medium text-[#D4D0CD] hover:text-[#FFFFFF] transition-colors px-2 py-1"
-            >
-              {locale === "ar" ? "تسجيل دخول" : "Sign In"}
-            </Link>
+            {/* Auth Dependent Controls */}
+            {authUser ? (
+              <div className="flex items-center gap-2">
+                <Link
+                  href="/dashboard"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#252322] border border-[#BC9368]/40 text-xs font-semibold text-[#D5B490] hover:text-[#FFFFFF] hover:border-[#BC9368] transition-all"
+                >
+                  <LayoutDashboard className="w-3.5 h-3.5 text-[#BC9368]" />
+                  <span>{locale === "ar" ? "لوحة التحكم" : "Dashboard"}</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  title={locale === "ar" ? "تسجيل خروج" : "Sign Out"}
+                  className="p-1.5 rounded-lg border border-[#5A5759]/40 bg-[#1B1B1B] text-[#D4D0CD] hover:text-red-400 hover:border-red-500/40 transition-colors"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ) : (
+              <Link
+                href="/login"
+                className="text-xs font-medium text-[#D4D0CD] hover:text-[#FFFFFF] transition-colors px-2 py-1"
+              >
+                {locale === "ar" ? "تسجيل دخول" : "Sign In"}
+              </Link>
+            )}
 
             {/* Primary Header CTA Pill */}
             <Link href="/events/new">
@@ -191,13 +241,35 @@ export const Navigation: React.FC = () => {
                 <span>{locale === "ar" ? "English" : "العربية"}</span>
               </button>
 
-              <Link
-                href="/login"
-                onClick={() => setMobileMenuOpen(false)}
-                className="text-sm font-semibold text-[#D5B490] hover:text-[#FFFFFF]"
-              >
-                {locale === "ar" ? "تسجيل دخول" : "Sign In"}
-              </Link>
+              {authUser ? (
+                <div className="flex items-center gap-2">
+                  <Link
+                    href="/dashboard"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="text-xs font-semibold text-[#BC9368] hover:text-[#FFFFFF] bg-[#252322] px-3 py-1.5 rounded-lg border border-[#BC9368]/40"
+                  >
+                    {locale === "ar" ? "لوحة التحكم" : "Dashboard"}
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      handleLogout();
+                    }}
+                    className="text-xs text-red-400 hover:text-red-300 px-2 py-1"
+                  >
+                    {locale === "ar" ? "خروج" : "Sign Out"}
+                  </button>
+                </div>
+              ) : (
+                <Link
+                  href="/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="text-sm font-semibold text-[#D5B490] hover:text-[#FFFFFF]"
+                >
+                  {locale === "ar" ? "تسجيل دخول" : "Sign In"}
+                </Link>
+              )}
             </div>
 
             <Link href="/events/new" onClick={() => setMobileMenuOpen(false)} className="block w-full">
@@ -242,7 +314,7 @@ export const Navigation: React.FC = () => {
               </button>
             </div>
             <div className="py-4 text-xs text-[#D4D0CD]/70 text-start">
-              {locale === "ar" ? "اقتراحات سريعة: دعوات زفاف، قوالب كبار الشخصيات، أسعار الشركات" : "Popular: Royal Wedding, VIP Pass, B2B Plans"}
+              {locale === "ar" ? "اقتراحات سريعة: دعوات زفاف، قوالب كبار الشخصيات، أسعار الشركات" : "Popular: Luxury Wedding, VIP Pass, B2B Plans"}
             </div>
           </div>
         </div>

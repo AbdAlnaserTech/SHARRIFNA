@@ -143,6 +143,7 @@ model Organization {
   aiUsages         AIUsage[]
   subscriptions    OrganizationSubscription[]
   creditAdjustments AICreditAdjustment[]
+  notifications    Notification[]
 
   @@index([status])
   @@map("organizations")
@@ -216,6 +217,8 @@ model Event {
   aiUsages         AIUsage[]
   messageCampaigns MessageCampaign[]
   communicationPreferences CommunicationPreference[]
+  notifications    Notification[]
+  savedSegments    SavedSegment[]
 
   @@index([organizationId])
   @@index([status])
@@ -552,8 +555,12 @@ model AdmissionCredential {
   registrationId String?          @unique
   guestId        String?          @unique
 
-  tokenHash      String           @unique // Cryptographic SHA-256 hash of high-entropy token
-  displayCode    String           @unique // Human-readable short reference for manual lookup
+  tokenHash            String           @unique // Cryptographic SHA-256 hash of high-entropy token
+  encryptedToken       String?          // AES-256-GCM ciphertext of 256-bit admission token
+  encryptionNonce      String?          // Unique 96-bit AES-GCM IV/nonce (hex encoded)
+  authenticationTag    String?          // 128-bit AES-GCM authentication tag (hex encoded)
+  encryptionKeyVersion String?          @default("v1") // Encryption key version for rotation
+  displayCode          String           @unique // Human-readable short reference for manual lookup
   status         CredentialStatus @default(ACTIVE)
   issuedAt       DateTime         @default(now())
   revokedAt      DateTime?
@@ -1011,5 +1018,46 @@ model PlatformSetting {
 
   @@index([key])
   @@map("platform_settings")
+}
+
+model SavedSegment {
+  id          String   @id @default(uuid())
+  eventId     String
+  name        String
+  description String?
+  filters     Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId])
+  @@map("saved_segments")
+}
+
+model Notification {
+  id             String       @id @default(uuid())
+  organizationId String
+  eventId        String?
+  userId         String?
+  titleAr        String
+  titleEn        String
+  messageAr      String
+  messageEn      String
+  type           String
+  isRead         Boolean      @default(false)
+  readAt         DateTime?
+  metadata       Json?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  event          Event?       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([eventId])
+  @@index([userId])
+  @@index([isRead])
+  @@map("notifications")
 }
 

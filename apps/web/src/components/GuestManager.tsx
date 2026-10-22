@@ -2,7 +2,19 @@
 
 import React, { useState, useEffect } from "react";
 import { useDirection } from "@/providers/DirectionProvider";
-import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent, Badge } from "@sharrifna/ui";
+import {
+  Button,
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  Badge,
+  ConfirmationDialog,
+  Input,
+  Select,
+  Textarea,
+} from "@sharrifna/ui";
 import {
   Users,
   UserPlus,
@@ -20,6 +32,11 @@ import {
   RefreshCw,
   FolderPlus,
   Shield,
+  Bookmark,
+  CheckSquare,
+  Square,
+  Layers,
+  Sparkles,
 } from "lucide-react";
 
 interface GuestManagerProps {
@@ -37,13 +54,28 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
   // Filter state
   const [selectedGroup, setSelectedGroup] = useState<string>("ALL");
   const [selectedStatus, setSelectedStatus] = useState<string>("ALL");
+  const [selectedSegment, setSelectedSegment] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
+  const [savedSegments, setSavedSegments] = useState<any[]>([]);
+
+  // Selection & Bulk Actions
+  const [selectedGuestIds, setSelectedGuestIds] = useState<string[]>([]);
+  const [isBulkOperating, setIsBulkOperating] = useState(false);
+  const [showBulkDeleteDialog, setShowBulkDeleteDialog] = useState(false);
+  const [bulkTargetGroupId, setBulkTargetGroupId] = useState<string>("");
+  const [bulkTargetRsvp, setBulkTargetRsvp] = useState<string>("");
 
   // Modals & Drawers
   const [showAddGuestModal, setShowAddGuestModal] = useState(false);
   const [showAddGroupModal, setShowAddGroupModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
+  const [showSaveSegmentModal, setShowSaveSegmentModal] = useState(false);
+  const [newSegmentName, setNewSegmentName] = useState("");
+  const [newSegmentDescription, setNewSegmentDescription] = useState("");
+  const [isSavingSegment, setIsSavingSegment] = useState(false);
   const [copiedGuestId, setCopiedGuestId] = useState<string | null>(null);
+  const [guestToDelete, setGuestToDelete] = useState<{ id: string; name: string } | null>(null);
+  const [isDeletingGuest, setIsDeletingGuest] = useState(false);
 
   // New Guest Form State
   const [guestForm, setGuestForm] = useState({
@@ -72,10 +104,11 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
   const loadAll = async () => {
     setIsLoading(true);
     try {
-      const [guestsRes, groupsRes, metricsRes] = await Promise.all([
+      const [guestsRes, groupsRes, metricsRes, segmentsRes] = await Promise.all([
         fetch(`/api/v1/events/${eventId}/guests`),
         fetch(`/api/v1/events/${eventId}/guest-groups`),
         fetch(`/api/v1/events/${eventId}/rsvp-metrics`),
+        fetch(`/api/v1/events/${eventId}/segments`),
       ]);
 
       if (guestsRes.ok) {
@@ -89,6 +122,10 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
       if (metricsRes.ok) {
         const j = await metricsRes.json();
         setMetrics(j.data || null);
+      }
+      if (segmentsRes.ok) {
+        const j = await segmentsRes.json();
+        setSavedSegments(j.data || []);
       }
     } catch (err) {
       console.error("Failed to load guests data", err);
@@ -174,15 +211,22 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
     }
   };
 
-  // Handle Delete Guest
-  const handleDeleteGuest = async (guestId: string) => {
-    if (!confirm(locale === "ar" ? "هل أنت متأكد من حذف هذا الضيف؟" : "Are you sure you want to delete this guest?"))
-      return;
+  // Handle Delete Guest Confirmation Flow
+  const handleDeleteGuest = (guest: { id: string; name: string }) => {
+    setGuestToDelete(guest);
+  };
+
+  const handleConfirmDeleteGuest = async () => {
+    if (!guestToDelete) return;
+    setIsDeletingGuest(true);
     try {
-      await fetch(`/api/v1/events/${eventId}/guests/${guestId}`, { method: "DELETE" });
-      loadAll();
+      await fetch(`/api/v1/events/${eventId}/guests/${guestToDelete.id}`, { method: "DELETE" });
+      setGuestToDelete(null);
+      await loadAll();
     } catch (err) {
-      console.error(err);
+      console.error("Failed to delete guest:", err);
+    } finally {
+      setIsDeletingGuest(false);
     }
   };
 
@@ -241,19 +285,164 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
     }
   };
 
+  // Selection & Bulk Operations
+  const handleToggleSelectGuest = (id: string) => {
+    setSelectedGuestIds((prev) =>
+      prev.includes(id) ? prev.filter((gid) => gid !== id) : [...prev, id]
+    );
+  };
+
+  const handleBulkAssignGroup = async () => {
+    if (selectedGuestIds.length === 0 || !bulkTargetGroupId) return;
+    setIsBulkOperating(true);
+    try {
+      const res = await fetch(`/api/v1/events/${eventId}/guests/bulk`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "ASSIGN_GROUP",
+          guestIds: selectedGuestIds,
+          groupId: bulkTargetGroupId === "NONE" ? null : bulkTargetGroupId,
+        }),
+      });
+      if (res.ok) {
+        setSelectedGuestIds([]);
+        setBulkTargetGroupId("");
+        loadAll();
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsBulkOperating(false);
+    }
+  };
+
+  const handleBulkUpdateRsvp = async () => {
+    if (selectedGuestIds.length === 0 || !bulkTargetRsvp) return;
+    setIsBulkOperating(true);
+    try {
+      const res = await fetch(`/api/v1/events/${eventId}/guests/bulk`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "UPDATE_RSVP",
+          guestIds: selectedGuestIds,
+          rsvpStatus: bulkTargetRsvp,
+        }),
+      });
+      if (res.ok) {
+        setSelectedGuestIds([]);
+        setBulkTargetRsvp("");
+        loadAll();
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsBulkOperating(false);
+    }
+  };
+
+  const handleConfirmBulkDelete = async () => {
+    if (selectedGuestIds.length === 0) return;
+    setIsBulkOperating(true);
+    try {
+      const res = await fetch(`/api/v1/events/${eventId}/guests/bulk`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "DELETE",
+          guestIds: selectedGuestIds,
+        }),
+      });
+      if (res.ok) {
+        setSelectedGuestIds([]);
+        setShowBulkDeleteDialog(false);
+        loadAll();
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsBulkOperating(false);
+    }
+  };
+
+  const handleSaveSegment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newSegmentName.trim()) return;
+    setIsSavingSegment(true);
+    try {
+      const filters: Record<string, any> = {};
+      if (selectedStatus !== "ALL") filters.rsvpStatus = selectedStatus;
+      if (selectedGroup !== "ALL") filters.guestGroupId = selectedGroup;
+
+      const res = await fetch(`/api/v1/events/${eventId}/segments`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: newSegmentName.trim(),
+          description: newSegmentDescription.trim() || undefined,
+          filters,
+        }),
+      });
+      if (res.ok) {
+        setShowSaveSegmentModal(false);
+        setNewSegmentName("");
+        setNewSegmentDescription("");
+        loadAll();
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsSavingSegment(false);
+    }
+  };
+
   // Filtered Guests
   const filteredGuests = guests.filter((g) => {
     if (selectedGroup !== "ALL" && g.guestGroupId !== selectedGroup) return false;
     if (selectedStatus !== "ALL" && g.rsvpStatus !== selectedStatus) return false;
+    if (selectedSegment !== "ALL") {
+      if (selectedSegment === "CONFIRMED_VIP") {
+        if (g.rsvpStatus !== "CONFIRMED" || g.accessType !== "VIP") return false;
+      } else if (selectedSegment === "PENDING_RSVP") {
+        if (g.rsvpStatus !== "PENDING") return false;
+      } else if (selectedSegment === "DECLINED") {
+        if (g.rsvpStatus !== "DECLINED") return false;
+      } else if (selectedSegment === "NOT_CHECKED_IN") {
+        if (g.checkIns && g.checkIns.length > 0) return false;
+      } else {
+        const seg = savedSegments.find((s) => s.id === selectedSegment);
+        if (seg && seg.filters) {
+          if (seg.filters.rsvpStatus && g.rsvpStatus !== seg.filters.rsvpStatus) return false;
+          if (seg.filters.accessType && g.accessType !== seg.filters.accessType) return false;
+          if (seg.filters.guestGroupId && g.guestGroupId !== seg.filters.guestGroupId) return false;
+        }
+      }
+    }
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
       const matchName = g.name.toLowerCase().includes(q);
       const matchMobile = g.mobile && g.mobile.includes(q);
       const matchEmail = g.email && g.email.toLowerCase().includes(q);
-      if (!matchName && !matchMobile && !matchEmail) return false;
+      const matchDisplayCode = (g.displayCode || g.invitationCode || "").toLowerCase().includes(q);
+      const matchTicketRef = (g.ticketReference || g.publicReference || g.id || "").toLowerCase().includes(q);
+      if (!matchName && !matchMobile && !matchEmail && !matchDisplayCode && !matchTicketRef) return false;
     }
     return true;
   });
+
+  const allFilteredSelected =
+    filteredGuests.length > 0 && filteredGuests.every((g) => selectedGuestIds.includes(g.id));
+
+  const handleToggleSelectAll = () => {
+    if (allFilteredSelected) {
+      const filteredIdSet = new Set(filteredGuests.map((g) => g.id));
+      setSelectedGuestIds((prev) => prev.filter((id) => !filteredIdSet.has(id)));
+    } else {
+      const combined = new Set([...selectedGuestIds, ...filteredGuests.map((g) => g.id)]);
+      setSelectedGuestIds(Array.from(combined));
+    }
+  };
 
   return (
     <div className="space-y-6 text-start">
@@ -311,20 +500,20 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-[#252322] p-4 rounded-xl border border-[#5A5759]/30">
         <div className="flex items-center gap-2 flex-1">
           <div className="relative flex-1 max-w-xs">
-            <Search className="w-4 h-4 text-[#5A5759] absolute start-3 top-1/2 -translate-y-1/2" />
-            <input
+            <Search className="w-4 h-4 text-[#5A5759] absolute start-3 top-1/2 -translate-y-1/2 z-10 pointer-events-none" />
+            <Input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={locale === "ar" ? "بحث بالاسم أو الجوال..." : "Search guest or phone..."}
-              className="w-full bg-[#1B1B1B] border border-[#5A5759]/40 rounded-lg ps-9 pe-3 py-1.5 text-xs text-[#FFFFFF] focus:outline-none focus:border-[#BC9368]"
+              className="h-9 ps-9 text-xs"
             />
           </div>
 
-          <select
+          <Select
             value={selectedGroup}
             onChange={(e) => setSelectedGroup(e.target.value)}
-            className="bg-[#1B1B1B] border border-[#5A5759]/40 rounded-lg px-2.5 py-1.5 text-xs text-[#FFFFFF] focus:outline-none focus:border-[#BC9368]"
+            className="h-9 text-xs min-w-[130px]"
           >
             <option value="ALL">{locale === "ar" ? "كل المجموعات" : "All Groups"}</option>
             {groups.map((g) => (
@@ -332,21 +521,49 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
                 {g.name} ({g._count?.guests || 0})
               </option>
             ))}
-          </select>
+          </Select>
 
-          <select
+          <Select
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
-            className="bg-[#1B1B1B] border border-[#5A5759]/40 rounded-lg px-2.5 py-1.5 text-xs text-[#FFFFFF] focus:outline-none focus:border-[#BC9368]"
+            className="h-9 text-xs min-w-[110px]"
           >
             <option value="ALL">{locale === "ar" ? "كل الحالات" : "All Statuses"}</option>
             <option value="CONFIRMED">{locale === "ar" ? "مؤكد" : "Confirmed"}</option>
             <option value="PENDING">{locale === "ar" ? "معلّق" : "Pending"}</option>
             <option value="DECLINED">{locale === "ar" ? "معتذر" : "Declined"}</option>
-          </select>
+          </Select>
+
+          <Select
+            value={selectedSegment}
+            onChange={(e) => setSelectedSegment(e.target.value)}
+            className="h-9 text-xs min-w-[140px]"
+          >
+            <option value="ALL">{locale === "ar" ? "كل الشرائح" : "All Segments"}</option>
+            <option value="CONFIRMED_VIP">{locale === "ar" ? "VIP المؤكدون" : "Confirmed VIPs"}</option>
+            <option value="PENDING_RSVP">{locale === "ar" ? "بانتظار الرد (Pending)" : "Pending RSVP"}</option>
+            <option value="DECLINED">{locale === "ar" ? "المعتذرون" : "Declined"}</option>
+            <option value="NOT_CHECKED_IN">{locale === "ar" ? "لم يحضروا بعد" : "Not Checked In"}</option>
+            {savedSegments.map((s) => (
+              <option key={s.id} value={s.id}>
+                ★ {s.name}
+              </option>
+            ))}
+          </Select>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setShowSaveSegmentModal(true)}
+            className="text-xs"
+            title={locale === "ar" ? "حفظ التصفية الحالية كشريحة" : "Save current filter as segment"}
+          >
+            <Bookmark className="w-3.5 h-3.5 me-1 text-[#BC9368]" />
+            {locale === "ar" ? "حفظ كشريحة" : "Save Segment"}
+          </Button>
+
           <Button variant="secondary" size="sm" onClick={() => setShowAddGroupModal(true)} className="text-xs">
             <FolderPlus className="w-3.5 h-3.5 me-1 text-[#BC9368]" />
             {locale === "ar" ? "مجموعة جديدة" : "Add Group"}
@@ -364,12 +581,107 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
         </div>
       </div>
 
+      {/* 2.5 Bulk Actions Floating Bar */}
+      {selectedGuestIds.length > 0 && (
+        <div className="p-3 bg-[#1B1B1B] rounded-xl border border-[#BC9368]/50 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+          <div className="flex items-center gap-2">
+            <span className="w-6 h-6 rounded-full bg-[#BC9368] text-[#0C0A0A] font-bold text-xs flex items-center justify-center">
+              {selectedGuestIds.length}
+            </span>
+            <span className="text-xs font-semibold text-white">
+              {locale === "ar" ? "ضيوف محددون للعمليات الجماعية" : "guests selected"}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            {/* Assign Group */}
+            <div className="flex items-center gap-1.5">
+              <Select
+                value={bulkTargetGroupId}
+                onChange={(e) => setBulkTargetGroupId(e.target.value)}
+                className="h-8 text-xs min-w-[120px]"
+              >
+                <option value="">{locale === "ar" ? "اختر مجموعة..." : "Choose group..."}</option>
+                <option value="NONE">{locale === "ar" ? "بدون مجموعة" : "No Group"}</option>
+                {groups.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                  </option>
+                ))}
+              </Select>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={!bulkTargetGroupId || isBulkOperating}
+                onClick={handleBulkAssignGroup}
+                className="h-8 text-xs"
+              >
+                {locale === "ar" ? "تعيين" : "Assign"}
+              </Button>
+            </div>
+
+            {/* Update RSVP */}
+            <div className="flex items-center gap-1.5">
+              <Select
+                value={bulkTargetRsvp}
+                onChange={(e) => setBulkTargetRsvp(e.target.value)}
+                className="h-8 text-xs min-w-[110px]"
+              >
+                <option value="">{locale === "ar" ? "تغيير الحضور..." : "RSVP status..."}</option>
+                <option value="CONFIRMED">{locale === "ar" ? "تأكيد" : "Confirm"}</option>
+                <option value="PENDING">{locale === "ar" ? "تعليق" : "Pending"}</option>
+                <option value="DECLINED">{locale === "ar" ? "اعتذار" : "Decline"}</option>
+              </Select>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={!bulkTargetRsvp || isBulkOperating}
+                onClick={handleBulkUpdateRsvp}
+                className="h-8 text-xs"
+              >
+                {locale === "ar" ? "تحديث" : "Update"}
+              </Button>
+            </div>
+
+            {/* Bulk Delete */}
+            <Button
+              size="sm"
+              variant="danger"
+              disabled={isBulkOperating}
+              onClick={() => setShowBulkDeleteDialog(true)}
+              className="h-8 text-xs"
+            >
+              <Trash2 className="w-3.5 h-3.5 me-1" />
+              {locale === "ar" ? "حذف" : "Delete"}
+            </Button>
+
+            {/* Clear selection */}
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setSelectedGuestIds([])}
+              className="h-8 text-xs text-[#D4D0CD]"
+            >
+              {locale === "ar" ? "إلغاء التحديد" : "Deselect"}
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* 3. Guests List Table */}
       <Card className="bg-[#252322] border-[#5A5759]/30 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-start">
             <thead className="bg-[#1B1B1B] text-[#D4D0CD] border-b border-[#5A5759]/40">
               <tr>
+                <th className="py-3 px-3 text-center w-10">
+                  <input
+                    type="checkbox"
+                    checked={allFilteredSelected}
+                    onChange={handleToggleSelectAll}
+                    className="rounded bg-[#252322] border-[#5A5759] text-[#BC9368] focus:ring-0 cursor-pointer"
+                  />
+                </th>
                 <th className="py-3 px-4 text-start font-medium">{locale === "ar" ? "الاسم" : "Name"}</th>
                 <th className="py-3 px-4 text-start font-medium">{locale === "ar" ? "المجموعة" : "Group"}</th>
                 <th className="py-3 px-4 text-start font-medium">{locale === "ar" ? "التواصل" : "Contact"}</th>
@@ -383,7 +695,7 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
             <tbody className="divide-y divide-[#5A5759]/20">
               {filteredGuests.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-[#5A5759]">
+                  <td colSpan={9} className="py-12 text-center text-[#5A5759]">
                     {locale === "ar"
                       ? "لا يوجد ضيوف مضافين في هذه القائمة حتى الآن"
                       : "No guests found in this list yet"}
@@ -392,8 +704,22 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
               ) : (
                 filteredGuests.map((guest) => {
                   const isCopied = copiedGuestId === guest.id;
+                  const isSelected = selectedGuestIds.includes(guest.id);
                   return (
-                    <tr key={guest.id} className="hover:bg-[#1B1B1B]/40 transition-colors">
+                    <tr
+                      key={guest.id}
+                      className={`hover:bg-[#1B1B1B]/40 transition-colors ${
+                        isSelected ? "bg-[#1B1B1B]/70" : ""
+                      }`}
+                    >
+                      <td className="py-3 px-3 text-center">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => handleToggleSelectGuest(guest.id)}
+                          className="rounded bg-[#252322] border-[#5A5759] text-[#BC9368] focus:ring-0 cursor-pointer"
+                        />
+                      </td>
                       <td className="py-3 px-4 font-semibold text-[#FFFFFF]">{guest.name}</td>
                       <td className="py-3 px-4">
                         {guest.group ? (
@@ -467,7 +793,7 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
                       </td>
                       <td className="py-3 px-4 text-end">
                         <button
-                          onClick={() => handleDeleteGuest(guest.id)}
+                          onClick={() => handleDeleteGuest({ id: guest.id, name: guest.name })}
                           className="text-[#FF3B30] hover:text-red-400 p-1 rounded transition-colors"
                           title="حذف"
                         >
@@ -491,84 +817,64 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
               {locale === "ar" ? "إضافة ضيف جديد" : "Add New Guest"}
             </h3>
             <form onSubmit={handleCreateGuest} className="space-y-3 text-xs">
-              <div>
-                <label className="block text-[#D4D0CD] mb-1">{locale === "ar" ? "الاسم الكريم *" : "Guest Name *"}</label>
-                <input
-                  type="text"
-                  required
-                  value={guestForm.name}
-                  onChange={(e) => setGuestForm({ ...guestForm, name: e.target.value })}
-                  className="w-full bg-[#1B1B1B] border border-[#5A5759]/40 rounded-lg p-2.5 text-[#FFFFFF] focus:outline-none focus:border-[#BC9368]"
-                  placeholder={locale === "ar" ? "أحمد" : "Guest Name"}
+              <Input
+                label={locale === "ar" ? "الاسم الكريم *" : "Guest Name *"}
+                required
+                value={guestForm.name}
+                onChange={(e) => setGuestForm({ ...guestForm, name: e.target.value })}
+                placeholder={locale === "ar" ? "أحمد" : "Guest Name"}
+              />
+
+              <div className="grid grid-cols-2 gap-3">
+                <Input
+                  label={locale === "ar" ? "رقم الجوال" : "Mobile"}
+                  type="tel"
+                  value={guestForm.mobile}
+                  onChange={(e) => setGuestForm({ ...guestForm, mobile: e.target.value })}
+                  placeholder="+966500000000"
+                />
+                <Input
+                  label={locale === "ar" ? "البريد الإلكتروني" : "Email"}
+                  type="email"
+                  value={guestForm.email}
+                  onChange={(e) => setGuestForm({ ...guestForm, email: e.target.value })}
+                  placeholder="guest@example.com"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[#D4D0CD] mb-1">{locale === "ar" ? "رقم الجوال" : "Mobile"}</label>
-                  <input
-                    type="tel"
-                    value={guestForm.mobile}
-                    onChange={(e) => setGuestForm({ ...guestForm, mobile: e.target.value })}
-                    className="w-full bg-[#1B1B1B] border border-[#5A5759]/40 rounded-lg p-2.5 text-[#FFFFFF] focus:outline-none focus:border-[#BC9368]"
-                    placeholder="+966500000000"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[#D4D0CD] mb-1">{locale === "ar" ? "البريد الإلكتروني" : "Email"}</label>
-                  <input
-                    type="email"
-                    value={guestForm.email}
-                    onChange={(e) => setGuestForm({ ...guestForm, email: e.target.value })}
-                    className="w-full bg-[#1B1B1B] border border-[#5A5759]/40 rounded-lg p-2.5 text-[#FFFFFF] focus:outline-none focus:border-[#BC9368]"
-                    placeholder="guest@example.com"
-                  />
-                </div>
+                <Select
+                  label={locale === "ar" ? "المجموعة" : "Group"}
+                  value={guestForm.guestGroupId}
+                  onChange={(e) => setGuestForm({ ...guestForm, guestGroupId: e.target.value })}
+                >
+                  <option value="">{locale === "ar" ? "بدون مجموعة" : "No Group"}</option>
+                  {groups.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name}
+                    </option>
+                  ))}
+                </Select>
+
+                <Select
+                  label={locale === "ar" ? "فئة الدخول" : "Access Tier"}
+                  value={guestForm.accessType}
+                  onChange={(e) => setGuestForm({ ...guestForm, accessType: e.target.value })}
+                >
+                  <option value="GENERAL">{locale === "ar" ? "عام (General)" : "General"}</option>
+                  <option value="VIP">{locale === "ar" ? "كبار الشخصيات (VIP)" : "VIP"}</option>
+                  <option value="STAFF">{locale === "ar" ? "طاقم العمل (Staff)" : "Staff"}</option>
+                </Select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[#D4D0CD] mb-1">{locale === "ar" ? "المجموعة" : "Group"}</label>
-                  <select
-                    value={guestForm.guestGroupId}
-                    onChange={(e) => setGuestForm({ ...guestForm, guestGroupId: e.target.value })}
-                    className="w-full bg-[#1B1B1B] border border-[#5A5759]/40 rounded-lg p-2.5 text-[#FFFFFF] focus:outline-none focus:border-[#BC9368]"
-                  >
-                    <option value="">{locale === "ar" ? "بدون مجموعة" : "No Group"}</option>
-                    {groups.map((g) => (
-                      <option key={g.id} value={g.id}>
-                        {g.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[#D4D0CD] mb-1">{locale === "ar" ? "فئة الدخول" : "Access Tier"}</label>
-                  <select
-                    value={guestForm.accessType}
-                    onChange={(e) => setGuestForm({ ...guestForm, accessType: e.target.value })}
-                    className="w-full bg-[#1B1B1B] border border-[#5A5759]/40 rounded-lg p-2.5 text-[#FFFFFF] focus:outline-none focus:border-[#BC9368]"
-                  >
-                    <option value="GENERAL">{locale === "ar" ? "عام (General)" : "General"}</option>
-                    <option value="VIP">{locale === "ar" ? "كبار الشخصيات (VIP)" : "VIP"}</option>
-                    <option value="STAFF">{locale === "ar" ? "طاقم العمل (Staff)" : "Staff"}</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-[#D4D0CD] mb-1">
-                  {locale === "ar" ? "المرافقين المسموح بهم" : "Allowed Companions"}
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  max="10"
-                  value={guestForm.companionsAllowed}
-                  onChange={(e) => setGuestForm({ ...guestForm, companionsAllowed: Number(e.target.value) })}
-                  className="w-full bg-[#1B1B1B] border border-[#5A5759]/40 rounded-lg p-2.5 text-[#FFFFFF] focus:outline-none focus:border-[#BC9368]"
-                />
-              </div>
+              <Input
+                label={locale === "ar" ? "المرافقين المسموح بهم" : "Allowed Companions"}
+                type="number"
+                min="0"
+                max="10"
+                value={guestForm.companionsAllowed}
+                onChange={(e) => setGuestForm({ ...guestForm, companionsAllowed: Number(e.target.value) })}
+              />
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#5A5759]/30">
                 <Button type="button" variant="secondary" onClick={() => setShowAddGuestModal(false)}>
@@ -591,28 +897,20 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
               {locale === "ar" ? "إضافة مجموعة ضيوف" : "Add Guest Group"}
             </h3>
             <form onSubmit={handleCreateGroup} className="space-y-3 text-xs">
-              <div>
-                <label className="block text-[#D4D0CD] mb-1">{locale === "ar" ? "اسم المجموعة *" : "Group Name *"}</label>
-                <input
-                  type="text"
-                  required
-                  value={groupForm.name}
-                  onChange={(e) => setGroupForm({ ...groupForm, name: e.target.value })}
-                  className="w-full bg-[#1B1B1B] border border-[#5A5759]/40 rounded-lg p-2.5 text-[#FFFFFF] focus:outline-none focus:border-[#BC9368]"
-                  placeholder="عائلة العريس / كبار الزوار"
-                />
-              </div>
+              <Input
+                label={locale === "ar" ? "اسم المجموعة *" : "Group Name *"}
+                required
+                value={groupForm.name}
+                onChange={(e) => setGroupForm({ ...groupForm, name: e.target.value })}
+                placeholder="عائلة العريس / كبار الزوار"
+              />
 
-              <div>
-                <label className="block text-[#D4D0CD] mb-1">{locale === "ar" ? "الوصف" : "Description"}</label>
-                <input
-                  type="text"
-                  value={groupForm.description}
-                  onChange={(e) => setGroupForm({ ...groupForm, description: e.target.value })}
-                  className="w-full bg-[#1B1B1B] border border-[#5A5759]/40 rounded-lg p-2.5 text-[#FFFFFF] focus:outline-none focus:border-[#BC9368]"
-                  placeholder="وصف اختياري"
-                />
-              </div>
+              <Input
+                label={locale === "ar" ? "الوصف" : "Description"}
+                value={groupForm.description}
+                onChange={(e) => setGroupForm({ ...groupForm, description: e.target.value })}
+                placeholder="وصف اختياري"
+              />
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#5A5759]/30">
                 <Button type="button" variant="secondary" onClick={() => setShowAddGroupModal(false)}>
@@ -642,15 +940,42 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
               <div className="space-y-4 text-xs">
                 <p className="text-[#D4D0CD]">
                   {locale === "ar"
-                    ? "الصق محتوى CSV أو اكتب الأسطر بالصيغة: Name,Mobile,Email,Companions,Group"
-                    : "Paste CSV content with headers: Name,Mobile,Email,Companions,Group"}
+                    ? "الصق محتوى CSV أو ارفع ملفك مباشرة بالصيغة: Name,Mobile,Email,Companions,Group"
+                    : "Paste CSV content or upload a file directly with headers: Name,Mobile,Email,Companions,Group"}
                 </p>
-                <textarea
-                  rows={8}
+
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3 rounded-xl bg-[#1B1B1B] border border-dashed border-[#BC9368]/50">
+                  <div className="flex items-center gap-2 text-[11px] text-[#D4D0CD]">
+                    <Upload className="w-4 h-4 text-[#BC9368]" />
+                    <span>{locale === "ar" ? "رفع ملف CSV مباشرة من جهازك:" : "Or upload a CSV file directly:"}</span>
+                  </div>
+                  <label className="cursor-pointer bg-[#252322] hover:bg-[#2F2C2B] text-[#BC9368] hover:text-[#FFFFFF] border border-[#BC9368]/40 px-3 py-1.5 rounded-lg text-xs font-medium transition-all">
+                    <span>{locale === "ar" ? "اختيار ملف CSV" : "Choose CSV File"}</span>
+                    <input
+                      type="file"
+                      accept=".csv,text/csv,text/plain"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          const reader = new FileReader();
+                          reader.onload = (event) => {
+                            const text = event.target?.result as string;
+                            if (text) setRawCsvText(text);
+                          };
+                          reader.readAsText(file);
+                        }
+                      }}
+                    />
+                  </label>
+                </div>
+
+                <Textarea
+                  rows={6}
                   value={rawCsvText}
                   onChange={(e) => setRawCsvText(e.target.value)}
                   placeholder={`name,mobile,email,companions,group\nFahad Al-Otaibi,+966501112233,fahad@example.com,2,Family\nNoura Al-Ahmad,+966504445566,noura@example.com,1,VIP`}
-                  className="w-full font-mono text-[11px] bg-[#1B1B1B] border border-[#5A5759]/40 rounded-xl p-3 text-[#FFFFFF] focus:outline-none focus:border-[#BC9368]"
+                  className="font-mono text-[11px]"
                 />
                 <div className="flex justify-end gap-2">
                   <Button variant="secondary" onClick={() => setShowImportModal(false)}>
@@ -754,6 +1079,99 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
                 </Button>
               </div>
             )}
+          </div>
+        </div>
+      )}
+      {/* Confirmation Dialog for Deleting Guest */}
+      <ConfirmationDialog
+        isOpen={!!guestToDelete}
+        onClose={() => setGuestToDelete(null)}
+        onConfirm={handleConfirmDeleteGuest}
+        isLoading={isDeletingGuest}
+        title={locale === "ar" ? "حذف بيانات الضيف" : "Delete Guest"}
+        description={
+          locale === "ar"
+            ? `هل أنت متأكد من رغبتك في حذف الضيف "${guestToDelete?.name}" نهائياً من سجلات هذه المناسبة؟ سيتم إلغاء رابط دعوته وأي بطاقات مرتبطة به.`
+            : `Are you sure you want to permanently delete guest "${guestToDelete?.name}"? Their invitation link and access tickets will be revoked.`
+        }
+        confirmLabel={locale === "ar" ? "نعم، حذف الضيف" : "Yes, Delete Guest"}
+        cancelLabel={locale === "ar" ? "إلغاء التراجع" : "Cancel"}
+        variant="danger"
+      />
+
+      {/* Confirmation Dialog for Bulk Deleting Guests */}
+      <ConfirmationDialog
+        isOpen={showBulkDeleteDialog}
+        onClose={() => setShowBulkDeleteDialog(false)}
+        onConfirm={handleConfirmBulkDelete}
+        isLoading={isBulkOperating}
+        title={locale === "ar" ? "تأكيد حذف مجموعة ضيوف" : "Confirm Bulk Delete"}
+        description={
+          locale === "ar"
+            ? `هل أنت متأكد من حذف ${selectedGuestIds.length} ضيف محدد نهائياً؟ سيتم إلغاء جميع روابط الدعوات المرتبطة بهم.`
+            : `Are you sure you want to permanently delete ${selectedGuestIds.length} selected guests? All invitation links will be revoked.`
+        }
+        confirmLabel={locale === "ar" ? `نعم، حذف (${selectedGuestIds.length}) ضيف` : `Yes, Delete (${selectedGuestIds.length})`}
+        cancelLabel={locale === "ar" ? "إلغاء" : "Cancel"}
+        variant="danger"
+      />
+
+      {/* Save Segment Modal */}
+      {showSaveSegmentModal && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-[#252322] border border-[#5A5759]/40 rounded-2xl w-full max-w-md p-6 space-y-4 text-start">
+            <div className="flex items-center justify-between border-b border-[#5A5759]/30 pb-3">
+              <div className="flex items-center gap-2">
+                <Bookmark className="w-5 h-5 text-[#BC9368]" />
+                <h3 className="text-base font-bold text-[#FFFFFF] font-arabic">
+                  {locale === "ar" ? "حفظ التصفية الحالية كشريحة ذكية" : "Save as Smart Segment"}
+                </h3>
+              </div>
+              <button onClick={() => setShowSaveSegmentModal(false)} className="text-[#5A5759] hover:text-[#FFFFFF]">
+                <XCircle className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveSegment} className="space-y-4 text-xs">
+              <div>
+                <label className="block text-[#D4D0CD] mb-1 font-medium">
+                  {locale === "ar" ? "اسم الشريحة *" : "Segment Name *"}
+                </label>
+                <Input
+                  required
+                  value={newSegmentName}
+                  onChange={(e) => setNewSegmentName(e.target.value)}
+                  placeholder={locale === "ar" ? "مثال: كبار الشخصيات المؤكدين" : "e.g. VIP Confirmed"}
+                />
+              </div>
+
+              <div>
+                <label className="block text-[#D4D0CD] mb-1 font-medium">
+                  {locale === "ar" ? "وصف اختياري" : "Description (optional)"}
+                </label>
+                <Textarea
+                  rows={2}
+                  value={newSegmentDescription}
+                  onChange={(e) => setNewSegmentDescription(e.target.value)}
+                  placeholder={locale === "ar" ? "وصف يوضح هدف هذه الشريحة" : "Describe the purpose of this segment"}
+                />
+              </div>
+
+              <div className="p-3 bg-[#1B1B1B] rounded-xl text-[11px] text-[#D4D0CD] space-y-1 border border-[#5A5759]/20">
+                <p className="font-semibold text-white">{locale === "ar" ? "معايير التصفية المطبقة:" : "Active Filters:"}</p>
+                <p>• {locale === "ar" ? `حالة الحضور: ${selectedStatus}` : `RSVP Status: ${selectedStatus}`}</p>
+                <p>• {locale === "ar" ? `المجموعة: ${selectedGroup}` : `Group: ${selectedGroup}`}</p>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <Button variant="secondary" type="button" onClick={() => setShowSaveSegmentModal(false)}>
+                  {locale === "ar" ? "إلغاء" : "Cancel"}
+                </Button>
+                <Button variant="primary" type="submit" isLoading={isSavingSegment}>
+                  {locale === "ar" ? "حفظ الشريحة" : "Save Segment"}
+                </Button>
+              </div>
+            </form>
           </div>
         </div>
       )}

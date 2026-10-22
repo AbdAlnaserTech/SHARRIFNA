@@ -40,7 +40,7 @@ At this stage, technical progress is complete and providers safely fail closed w
   6. Execute a controlled 1.00 SAR live transaction to confirm end-to-end settlement, then refund it.
 
 ### B. Google Gemini AI (Production Language Model)
-*Required for royal Arabic invitation copywriting, event tone rewriting, and theme generation.*
+*Required for premium elegant Arabic invitation copy, event tone rewriting, and theme generation.*
 - [ ] **Google Cloud Console Project:** Enabled Gemini API with billing account.
 - [ ] **Production API Key (`GEMINI_API_KEY`):** High-quota production key (`AIzaSy...`).
 - [ ] **Model Selection (`GEMINI_DEFAULT_MODEL`):** `gemini-2.5-flash` for high-throughput copywriting and `gemini-2.5-pro` for high rhetoric.
