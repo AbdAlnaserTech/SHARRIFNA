@@ -34,9 +34,21 @@ export async function POST(request: Request, { params }: RouteParams) {
   }
 
   try {
-    const published = await publishInvitation(id);
+    let body: any = {};
+    try {
+      body = await request.json();
+    } catch {
+      // Empty body is acceptable
+    }
+
+    const published = await publishInvitation(id, {
+      enforceValidation: body.enforceValidation === true,
+    });
     return NextResponse.json(createSuccessResponse(published));
   } catch (err: any) {
+    if (err.message && err.message.startsWith("VALIDATION_FAILED")) {
+      return NextResponse.json(createErrorResponse("VALIDATION_ERROR", err.message), { status: 422 });
+    }
     return NextResponse.json(createErrorResponse("INTERNAL_SERVER_ERROR", err.message || "Failed to publish invitation"), { status: 500 });
   }
 }

@@ -177,7 +177,22 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
       </header>
 
       {/* Main Luxury Invitation Card */}
-      <main className="flex-1 max-w-2xl w-full mx-auto px-4 py-8 space-y-6">
+      <main className="flex-1 max-w-3xl w-full mx-auto px-4 py-8 space-y-8">
+        {/* Render Interactive Invitation if Published */}
+        {event.invitation && (
+          <div className="rounded-3xl overflow-hidden border border-[#BC9368]/40 shadow-2xl">
+            <InvitationRenderer
+              event={event}
+              brand={event.brand}
+              invitation={event.invitation}
+              guest={guest}
+              onRsvpClick={() => {
+                document.getElementById("rsvp-decision-section")?.scrollIntoView({ behavior: "smooth" });
+              }}
+            />
+          </div>
+        )}
+
         {/* Personalized Welcome Card */}
         <div className="rounded-3xl bg-[#252322] border border-[#BC9368]/50 shadow-[0_0_30px_rgba(188,147,104,0.1)] overflow-hidden">
           {/* Header Banner */}
@@ -248,7 +263,7 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
             )}
 
             {/* RSVP Decision Section */}
-            <div className="pt-4 border-t border-[#5A5759]/30 space-y-4">
+            <div id="rsvp-decision-section" className="pt-4 border-t border-[#5A5759]/30 space-y-4">
               <div className="text-center sm:text-start">
                 <h3 className="text-sm font-bold text-[#FFFFFF]">
                   {locale === "ar" ? "تأكيد الحضور (RSVP)" : "Confirm Attendance (RSVP)"}

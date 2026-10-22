@@ -5085,149 +5085,504 @@ export async function updateEventBrand(
 }
 
 // ==========================================
-// PHASE 6: INVITATION TEMPLATES REPOSITORY
+// PHASE 6 & 15: INVITATION TEMPLATES REPOSITORY
 // ==========================================
+
+export interface TemplateMetadata {
+  id: string;
+  name: string;
+  nameAr: string;
+  nameEn: string;
+  slug: string;
+  category: string;
+  description: string;
+  descriptionAr: string;
+  descriptionEn: string;
+  thumbnailUrl: string | null;
+  supportedEventTypes: string[];
+  isPremium: boolean;
+  status: "ACTIVE" | "ARCHIVED";
+  version: number;
+  animationProfile: "NONE" | "SUBTLE" | "ELEGANT";
+  supportedSections: string[];
+  defaultLayoutConfiguration: {
+    headerStyle: string;
+    sectionSpacing: string;
+    cardStyle: string;
+    alignment: string;
+  };
+  typographyProfile: {
+    headingFont: string;
+    bodyFont: string;
+  };
+  themeProfile: {
+    primaryColor: string;
+    secondaryColor: string;
+    accentColor: string;
+    backgroundColor: string;
+    textColor: string;
+  };
+}
+
+export function getTemplateMetadata(t: any): TemplateMetadata {
+  const layout = t.layoutSchema || {};
+  const style = t.styleSchema || {};
+  const result: any = {
+    id: t.id || `tpl_${t.slug}`,
+    name: t.name,
+    nameAr: t.nameAr || layout.nameAr || t.name.split("(")[0]?.trim() || t.name,
+    nameEn: t.nameEn || layout.nameEn || t.name.match(/\((.*?)\)/)?.[1] || t.slug,
+    slug: t.slug,
+    category: t.category,
+    description: t.description || "",
+    descriptionAr: t.descriptionAr || layout.descriptionAr || t.description || "",
+    descriptionEn: t.descriptionEn || layout.descriptionEn || t.description || "",
+    thumbnailUrl: t.thumbnailUrl || null,
+    supportedEventTypes: t.supportedEventTypes || [],
+    isPremium: Boolean(t.isPremium),
+    status: (t.status || "ACTIVE") as any,
+    version: t.version || 1,
+    animationProfile: t.animationProfile || layout.animationProfile || "SUBTLE",
+    supportedSections: t.supportedSections || layout.supportedSections || [
+      "hero",
+      "message",
+      "details",
+      "schedule",
+      "hosts",
+      "dressCode",
+      "notes",
+      "countdown",
+      "rsvp",
+      "location",
+    ],
+    defaultLayoutConfiguration: {
+      headerStyle: layout.headerStyle || "CENTERED_MONOGRAM",
+      sectionSpacing: layout.sectionSpacing || "BALANCED",
+      cardStyle: layout.cardStyle || "SOLID_ELEGANT",
+      alignment: layout.alignment || "center",
+    },
+    typographyProfile: {
+      headingFont: style.headingFont || style.font || "Tajawal",
+      bodyFont: style.bodyFont || style.font || "Tajawal",
+    },
+    themeProfile: {
+      primaryColor: style.primary || style.primaryColor || "#BC9368",
+      secondaryColor: style.secondary || style.secondaryColor || "#252322",
+      accentColor: style.accent || style.accentColor || "#D5B490",
+      backgroundColor: style.background || style.backgroundColor || "#1B1B1B",
+      textColor: style.text || style.textColor || "#FFFFFF",
+    },
+  };
+  result.metadata = { ...result };
+  return result;
+}
 
 export const DEFAULT_INVITATION_TEMPLATES = [
   {
     name: "الفخامة الراقية (Signature Elegance)",
     slug: "signature-elegance",
     category: "Luxury",
-    description: "تصميم فاخر للمناسبات الكبرى وحفلات الزفاف الراقية مع تفاصيل مذهبة وإطار ناعم.",
+    description: "تصميم ملكي فاخر للأعراس والمناسبات الكبرى مع إطارات ذهبية مذهبة وتفاصيل متألقة.",
     supportedEventTypes: ["WEDDING", "GALA", "PRIVATE_PARTY"],
     isPremium: false,
-    layoutSchema: { headerStyle: "CENTERED_MONOGRAM", sectionSpacing: "COMFORTABLE", cardStyle: "FROSTED_GLASS" },
-    styleSchema: { primary: "#BC9368", background: "#1B1B1B", accent: "#D5B490", font: "IBM Plex Sans Arabic" },
+    layoutSchema: {
+      nameAr: "الفخامة الراقية",
+      nameEn: "Signature Elegance",
+      descriptionAr: "تصميم ملكي فاخر للأعراس والمناسبات الكبرى مع إطارات ذهبية مذهبة وتفاصيل متألقة.",
+      descriptionEn: "Royal luxury design for weddings and grand galas with gilded gold accents and radiant details.",
+      headerStyle: "CENTERED_MONOGRAM",
+      sectionSpacing: "COMFORTABLE",
+      cardStyle: "FROSTED_GLASS",
+      alignment: "center",
+      animationProfile: "ELEGANT",
+      supportedSections: ["hero", "message", "details", "schedule", "hosts", "dressCode", "notes", "gallery", "countdown", "rsvp", "tickets", "location"],
+    },
+    styleSchema: {
+      primary: "#BC9368",
+      secondary: "#252322",
+      accent: "#D5B490",
+      background: "#1B1B1B",
+      text: "#FFFFFF",
+      headingFont: "Tajawal",
+      bodyFont: "Tajawal",
+    },
   },
   {
-    name: "قمة المستقبل (Futuristic Summit)",
+    name: "لحن الخطوبة والوفاق (Engagement Serenade)",
+    slug: "engagement-serenade",
+    category: "Engagement",
+    description: "قالب رومانسي راقٍ لحفلات الخطوبة وعقد القران واللقاءات العائلية الحميمة.",
+    supportedEventTypes: ["WEDDING", "PRIVATE_PARTY"],
+    isPremium: false,
+    layoutSchema: {
+      nameAr: "لحن الخطوبة والوفاق",
+      nameEn: "Engagement Serenade",
+      descriptionAr: "قالب رومانسي راقٍ لحفلات الخطوبة وعقد القران واللقاءات العائلية الحميمة.",
+      descriptionEn: "Refined romantic template for engagements, unions, and intimate family celebrations.",
+      headerStyle: "CENTERED_MONOGRAM",
+      sectionSpacing: "BALANCED",
+      cardStyle: "FROSTED_GLASS",
+      alignment: "center",
+      animationProfile: "ELEGANT",
+      supportedSections: ["hero", "message", "details", "schedule", "hosts", "dressCode", "notes", "countdown", "rsvp", "location"],
+    },
+    styleSchema: {
+      primary: "#D5B490",
+      secondary: "#252322",
+      accent: "#BC9368",
+      background: "#1B1B1B",
+      text: "#FFFFFF",
+      headingFont: "Tajawal",
+      bodyFont: "Tajawal",
+    },
+  },
+  {
+    name: "إكليل الفرح والبهجة (Celebration Joy)",
+    slug: "celebration-joy",
+    category: "Private Celebration",
+    description: "تصميم احتفالي مفعم بالحياة والبهجة للمناسبات العائلية والأعياد واللقاءات الخاصة.",
+    supportedEventTypes: ["PRIVATE_PARTY", "BIRTHDAY", "GRADUATION"],
+    isPremium: false,
+    layoutSchema: {
+      nameAr: "إكليل الفرح والبهجة",
+      nameEn: "Celebration Joy",
+      descriptionAr: "تصميم احتفالي مفعم بالحياة والبهجة للمناسبات العائلية والأعياد واللقاءات الخاصة.",
+      descriptionEn: "Vibrant and celebratory design for family anniversaries, milestones, and private parties.",
+      headerStyle: "MODERN_SPLIT",
+      sectionSpacing: "BALANCED",
+      cardStyle: "SOLID_ELEGANT",
+      alignment: "center",
+      animationProfile: "SUBTLE",
+      supportedSections: ["hero", "message", "details", "schedule", "hosts", "dressCode", "notes", "gallery", "countdown", "rsvp", "location"],
+    },
+    styleSchema: {
+      primary: "#D5B490",
+      secondary: "#252322",
+      accent: "#BC9368",
+      background: "#1B1B1B",
+      text: "#FFFFFF",
+      headingFont: "Tajawal",
+      bodyFont: "Tajawal",
+    },
+  },
+  {
+    name: "تتويج الإنجاز والتميز (Graduation Honors)",
+    slug: "graduation-honors",
+    category: "Graduation",
+    description: "قالب مخصص لاحتفالات التخرج والتفوق الأكاديمي مع بطاقات تقدير وشعارات التميز.",
+    supportedEventTypes: ["GRADUATION", "PRIVATE_PARTY"],
+    isPremium: false,
+    layoutSchema: {
+      nameAr: "تتويج الإنجاز والتميز",
+      nameEn: "Graduation Honors",
+      descriptionAr: "قالب مخصص لاحتفالات التخرج والتفوق الأكاديمي مع بطاقات تقدير وشعارات التميز.",
+      descriptionEn: "Specialized design for graduation ceremonies and academic honors with prestigious emblems.",
+      headerStyle: "MINIMAL_TITLE",
+      sectionSpacing: "COMPACT",
+      cardStyle: "SOLID_ELEGANT",
+      alignment: "center",
+      animationProfile: "SUBTLE",
+      supportedSections: ["hero", "message", "details", "schedule", "hosts", "dressCode", "notes", "countdown", "rsvp", "location"],
+    },
+    styleSchema: {
+      primary: "#BC9368",
+      secondary: "#0C0A0A",
+      accent: "#D5B490",
+      background: "#0C0A0A",
+      text: "#FFFFFF",
+      headingFont: "Tajawal",
+      bodyFont: "Inter",
+    },
+  },
+  {
+    name: "مبارك المولود والتهاني (Newborn Blessing)",
+    slug: "newborn-blessing",
+    category: "Newborn",
+    description: "تصميم دافئ وراقي لاستقبال المواليد وحفلات العقيقة مع لمسات ذهبية هادئة وتهاني العائلة.",
+    supportedEventTypes: ["PRIVATE_PARTY", "COMMUNITY"],
+    isPremium: false,
+    layoutSchema: {
+      nameAr: "مبارك المولود والتهاني",
+      nameEn: "Newborn Blessing",
+      descriptionAr: "تصميم دافئ وراقي لاستقبال المواليد وحفلات العقيقة مع لمسات ذهبية هادئة وتهاني العائلة.",
+      descriptionEn: "Warm and luxurious baby announcement and Aqiqah celebration with gentle gold and family greetings.",
+      headerStyle: "WARM_ARCH",
+      sectionSpacing: "COMFORTABLE",
+      cardStyle: "FROSTED_GLASS",
+      alignment: "center",
+      animationProfile: "ELEGANT",
+      supportedSections: ["hero", "message", "details", "hosts", "notes", "gallery", "countdown", "rsvp", "location"],
+    },
+    styleSchema: {
+      primary: "#BC9368",
+      secondary: "#252322",
+      accent: "#E4D3C4",
+      background: "#1B1B1B",
+      text: "#FFFFFF",
+      headingFont: "Tajawal",
+      bodyFont: "Tajawal",
+    },
+  },
+  {
+    name: "ملتقى الأعمال الراقي (Corporate Gala)",
+    slug: "corporate-gala",
+    category: "Corporate Event",
+    description: "قالب رسمي متزن مصمم للندوات والمؤتمرات وحفلات تكريم الموظفين وشركاء النجاح.",
+    supportedEventTypes: ["CONFERENCE", "WORKSHOP", "GALA"],
+    isPremium: true,
+    layoutSchema: {
+      nameAr: "ملتقى الأعمال الراقي",
+      nameEn: "Corporate Gala",
+      descriptionAr: "قالب رسمي متزن مصمم للندوات والمؤتمرات وحفلات تكريم الموظفين وشركاء النجاح.",
+      descriptionEn: "Authoritative and balanced formal template for corporate galas, partner summits, and awards.",
+      headerStyle: "CORPORATE_BANNER",
+      sectionSpacing: "COMFORTABLE",
+      cardStyle: "BORDERED",
+      alignment: "start",
+      animationProfile: "SUBTLE",
+      supportedSections: ["hero", "message", "details", "schedule", "hosts", "dressCode", "notes", "rsvp", "tickets", "location"],
+    },
+    styleSchema: {
+      primary: "#BC9368",
+      secondary: "#252322",
+      accent: "#D5B490",
+      background: "#1B1B1B",
+      text: "#FFFFFF",
+      headingFont: "Tajawal",
+      bodyFont: "Inter",
+    },
+  },
+  {
+    name: "قمة المستقبل والابتكار (Futuristic Summit)",
     slug: "futuristic-summit",
     category: "Conference",
     description: "طابع تقني حديث مستوحى من قمم الابتكار والمؤتمرات العالمية مع تباين داكن أنيق.",
     supportedEventTypes: ["CONFERENCE", "EXHIBITION", "WORKSHOP"],
     isPremium: false,
-    layoutSchema: { headerStyle: "MODERN_SPLIT", sectionSpacing: "COMPACT", cardStyle: "NEO_DARK" },
-    styleSchema: { primary: "#D5B490", background: "#0C0A0A", accent: "#BC9368", font: "IBM Plex Sans Arabic" },
+    layoutSchema: {
+      nameAr: "قمة المستقبل والابتكار",
+      nameEn: "Futuristic Summit",
+      descriptionAr: "طابع تقني حديث مستوحى من قمم الابتكار والمؤتمرات العالمية مع تباين داكن أنيق.",
+      descriptionEn: "Ultra-modern technical aesthetic inspired by global tech summits and innovation keynotes.",
+      headerStyle: "MODERN_SPLIT",
+      sectionSpacing: "COMPACT",
+      cardStyle: "NEO_DARK",
+      alignment: "start",
+      animationProfile: "SUBTLE",
+      supportedSections: ["hero", "message", "details", "schedule", "hosts", "notes", "tickets", "rsvp", "location"],
+    },
+    styleSchema: {
+      primary: "#D5B490",
+      secondary: "#0C0A0A",
+      accent: "#BC9368",
+      background: "#0C0A0A",
+      text: "#FFFFFF",
+      headingFont: "Inter",
+      bodyFont: "Inter",
+    },
   },
   {
-    name: "أرابيسك عصري (Minimal Arabesque)",
-    slug: "minimal-arabesque",
-    category: "Minimal",
-    description: "تصميم هادئ بلمسات هندسية عربية بسيطة مع تناغم لوني دافئ يبرز روح المناسبة.",
-    supportedEventTypes: ["BIRTHDAY", "GRADUATION", "PRIVATE_PARTY", "WEDDING"],
+    name: "ندوة المعرفة والريادة (Executive Masterclass)",
+    slug: "seminar-masterclass",
+    category: "Seminar",
+    description: "قالب هادئ ووقور للندوات الفكرية وحلقات النقاش وورش الخبراء المتقدمة.",
+    supportedEventTypes: ["WORKSHOP", "CONFERENCE"],
     isPremium: false,
-    layoutSchema: { headerStyle: "MINIMAL_TITLE", sectionSpacing: "BALANCED", cardStyle: "SOLID_ELEGANT" },
-    styleSchema: { primary: "#977351", background: "#1B1B1B", accent: "#E4D3C4", font: "IBM Plex Sans Arabic" },
+    layoutSchema: {
+      nameAr: "ندوة المعرفة والريادة",
+      nameEn: "Executive Masterclass",
+      descriptionAr: "قالب هادئ ووقور للندوات الفكرية وحلقات النقاش وورش الخبراء المتقدمة.",
+      descriptionEn: "Polished and focused design for seminars, intellectual forums, and expert panels.",
+      headerStyle: "MINIMAL_TITLE",
+      sectionSpacing: "BALANCED",
+      cardStyle: "SOLID_ELEGANT",
+      alignment: "start",
+      animationProfile: "NONE",
+      supportedSections: ["hero", "message", "details", "schedule", "hosts", "notes", "rsvp", "tickets", "location"],
+    },
+    styleSchema: {
+      primary: "#977351",
+      secondary: "#252322",
+      accent: "#D5B490",
+      background: "#1B1B1B",
+      text: "#FFFFFF",
+      headingFont: "Tajawal",
+      bodyFont: "Tajawal",
+    },
   },
   {
-    name: "ملتقى الأعمال الراقي (Corporate Gala)",
-    slug: "corporate-gala",
-    category: "Corporate",
-    description: "قالب رسمي متزن مصمم للندوات والمؤتمرات وحفلات تكريم الموظفين وشركاء النجاح.",
-    supportedEventTypes: ["CONFERENCE", "WORKSHOP", "GALA"],
+    name: "مختبر الابتكار والعمل (Innovation Workshop)",
+    slug: "workshop-innovation",
+    category: "Workshop",
+    description: "تصميم مدمج عملي لورش العمل التفاعلية والمعسكرات التدريبية وجلسات العصف الذهني.",
+    supportedEventTypes: ["WORKSHOP", "COMMUNITY"],
+    isPremium: false,
+    layoutSchema: {
+      nameAr: "مختبر الابتكار والعمل",
+      nameEn: "Innovation Workshop",
+      descriptionAr: "تصميم مدمج عملي لورش العمل التفاعلية والمعسكرات التدريبية وجلسات العصف الذهني.",
+      descriptionEn: "Practical, action-oriented layout for interactive workshops, hackathons, and bootcamps.",
+      headerStyle: "MODERN_SPLIT",
+      sectionSpacing: "COMPACT",
+      cardStyle: "NEO_DARK",
+      alignment: "start",
+      animationProfile: "SUBTLE",
+      supportedSections: ["hero", "message", "details", "schedule", "hosts", "notes", "tickets", "rsvp", "location"],
+    },
+    styleSchema: {
+      primary: "#BC9368",
+      secondary: "#252322",
+      accent: "#D5B490",
+      background: "#1B1B1B",
+      text: "#FFFFFF",
+      headingFont: "Tajawal",
+      bodyFont: "Inter",
+    },
+  },
+  {
+    name: "تدشين الابتكار والمنتجات (Product Reveal)",
+    slug: "product-reveal",
+    category: "Product Launch",
+    description: "قالب سينمائي باهر مخصص لحفلات إطلاق المنتجات الجديدة وتدشين العلامات التجارية.",
+    supportedEventTypes: ["EXHIBITION", "CONFERENCE", "GALA"],
     isPremium: true,
-    layoutSchema: { headerStyle: "CORPORATE_BANNER", sectionSpacing: "COMFORTABLE", cardStyle: "BORDERED" },
-    styleSchema: { primary: "#BC9368", background: "#252322", accent: "#D5B490", font: "IBM Plex Sans Arabic" },
+    layoutSchema: {
+      nameAr: "تدشين الابتكار والمنتجات",
+      nameEn: "Product Reveal",
+      descriptionAr: "قالب سينمائي باهر مخصص لحفلات إطلاق المنتجات الجديدة وتدشين العلامات التجارية.",
+      descriptionEn: "Cinematic, high-impact showcase designed for new product reveals and brand launches.",
+      headerStyle: "HERO_BANNER",
+      sectionSpacing: "COMFORTABLE",
+      cardStyle: "FROSTED_GLASS",
+      alignment: "center",
+      animationProfile: "ELEGANT",
+      supportedSections: ["hero", "message", "details", "schedule", "gallery", "countdown", "rsvp", "tickets", "location"],
+    },
+    styleSchema: {
+      primary: "#D5B490",
+      secondary: "#0C0A0A",
+      accent: "#BC9368",
+      background: "#0C0A0A",
+      text: "#FFFFFF",
+      headingFont: "Inter",
+      bodyFont: "Inter",
+    },
   },
   {
     name: "واحة الثقافة والتراث (Cultural Heritage)",
     slug: "cultural-heritage",
-    category: "Cultural",
-    description: "قالب يحتفي بالأصالة والثقافة المحلية بتفاصيل خطية عربية أنيقة وألوان صحراوية دافئة.",
+    category: "Exhibition",
+    description: "قالب يحتفي بالأصالة والتراث الوطني بتفاصيل خطية عربية راقية وألوان دافئة.",
     supportedEventTypes: ["EXHIBITION", "GALA", "PRIVATE_PARTY"],
     isPremium: false,
-    layoutSchema: { headerStyle: "CENTERED_MONOGRAM", sectionSpacing: "COMFORTABLE", cardStyle: "FROSTED_GLASS" },
-    styleSchema: { primary: "#BC9368", background: "#1B1B1B", accent: "#E4D3C4", font: "IBM Plex Sans Arabic" },
-  },
-  {
-    name: "إكليل الفرح والبهجة (Celebration Joy)",
-    slug: "celebration-joy",
-    category: "Social",
-    description: "تصميم احتفالي مفعم بالحياة والبهجة للمناسبات العائلية والأعياد واللقاءات السنوية.",
-    supportedEventTypes: ["PRIVATE_PARTY", "BIRTHDAY", "GRADUATION"],
-    isPremium: false,
-    layoutSchema: { headerStyle: "MODERN_SPLIT", sectionSpacing: "BALANCED", cardStyle: "NEO_DARK" },
-    styleSchema: { primary: "#D5B490", background: "#1B1B1B", accent: "#BC9368", font: "IBM Plex Sans Arabic" },
-  },
-  {
-    name: "تتويج الإنجاز والتميز (Graduation Honors)",
-    slug: "graduation-honors",
-    category: "Academic",
-    description: "قالب مخصص لاحتفالات التخرج والتفوق الأكاديمي مع بطاقات تقدير وشعارات التميز.",
-    supportedEventTypes: ["GRADUATION", "PRIVATE_PARTY"],
-    isPremium: false,
-    layoutSchema: { headerStyle: "MINIMAL_TITLE", sectionSpacing: "COMPACT", cardStyle: "SOLID_ELEGANT" },
-    styleSchema: { primary: "#BC9368", background: "#0C0A0A", accent: "#D5B490", font: "IBM Plex Sans Arabic" },
-  },
-  {
-    name: "ميدان التحدي والرياضة (Championship Arena)",
-    slug: "championship-arena",
-    category: "Sports",
-    description: "تصميم ديناميكي عالي الطاقة للبطولات الرياضية والسباقات وفعاليات اللياقة والمغامرة.",
-    supportedEventTypes: ["SPORTS", "COMMUNITY", "FESTIVAL"],
-    isPremium: false,
-    layoutSchema: { headerStyle: "MODERN_SPLIT", sectionSpacing: "COMPACT", cardStyle: "NEO_DARK" },
-    styleSchema: { primary: "#D5B490", background: "#1B1B1B", accent: "#977351", font: "IBM Plex Sans Arabic" },
-  },
-  {
-    name: "نغم وأوتار الفن (Harmonic Arts)",
-    slug: "harmonic-arts",
-    category: "Entertainment",
-    description: "قالب سينمائي مفعم بالجمال للمسارح والحفلات الفنية والعروض الأدائية الحية.",
-    supportedEventTypes: ["ENTERTAINMENT", "FESTIVAL", "GALA"],
-    isPremium: true,
-    layoutSchema: { headerStyle: "CENTERED_MONOGRAM", sectionSpacing: "COMFORTABLE", cardStyle: "FROSTED_GLASS" },
-    styleSchema: { primary: "#BC9368", background: "#0C0A0A", accent: "#D5B490", font: "IBM Plex Sans Arabic" },
-  },
-  {
-    name: "أهل الجود والعطاء (Charity Foundation)",
-    slug: "charity-foundation",
-    category: "Charity",
-    description: "تصميم وقور شفاف مخصص للمزادات الخيرية والحملات الإنسانية وحفلات جمع التبرعات.",
-    supportedEventTypes: ["CHARITY", "GALA", "COMMUNITY"],
-    isPremium: false,
-    layoutSchema: { headerStyle: "CORPORATE_BANNER", sectionSpacing: "BALANCED", cardStyle: "BORDERED" },
-    styleSchema: { primary: "#BC9368", background: "#1B1B1B", accent: "#E4D3C4", font: "IBM Plex Sans Arabic" },
-  },
-  {
-    name: "رابطة وتآلف المجتمع (Community Unity)",
-    slug: "community-unity",
-    category: "Community",
-    description: "قالب تفاعلي دافئ للملتقيات المجتمعية وحفلات الأحياء والمبادرات التطوعية.",
-    supportedEventTypes: ["COMMUNITY", "WORKSHOP"],
-    isPremium: false,
-    layoutSchema: { headerStyle: "MINIMAL_TITLE", sectionSpacing: "COMFORTABLE", cardStyle: "SOLID_ELEGANT" },
-    styleSchema: { primary: "#977351", background: "#1B1B1B", accent: "#D5B490", font: "IBM Plex Sans Arabic" },
-  },
-  {
-    name: "كرنفال الفرح والمرح (Grand Festival)",
-    slug: "grand-festival",
-    category: "Festival",
-    description: "طابع كرنفالي جذاب للفعاليات والمواسم الترفيهية والمهرجانات الجماهيرية الكبرى.",
-    supportedEventTypes: ["FESTIVAL", "ENTERTAINMENT", "EXHIBITION"],
-    isPremium: true,
-    layoutSchema: { headerStyle: "MODERN_SPLIT", sectionSpacing: "COMPACT", cardStyle: "NEO_DARK" },
-    styleSchema: { primary: "#D5B490", background: "#0C0A0A", accent: "#BC9368", font: "IBM Plex Sans Arabic" },
+    layoutSchema: {
+      nameAr: "واحة الثقافة والتراث",
+      nameEn: "Cultural Heritage",
+      descriptionAr: "قالب يحتفي بالأصالة والتراث الوطني بتفاصيل خطية عربية راقية وألوان دافئة.",
+      descriptionEn: "Celebrates regional identity and heritage with authentic Arabic flourishes and warm palettes.",
+      headerStyle: "CENTERED_MONOGRAM",
+      sectionSpacing: "COMFORTABLE",
+      cardStyle: "FROSTED_GLASS",
+      alignment: "center",
+      animationProfile: "ELEGANT",
+      supportedSections: ["hero", "message", "details", "schedule", "hosts", "gallery", "countdown", "rsvp", "location"],
+    },
+    styleSchema: {
+      primary: "#BC9368",
+      secondary: "#1B1B1B",
+      accent: "#E4D3C4",
+      background: "#1B1B1B",
+      text: "#FFFFFF",
+      headingFont: "Tajawal",
+      bodyFont: "Tajawal",
+    },
   },
   {
     name: "أفق الإبداع والريادة (Executive Summit)",
     slug: "executive-summit",
-    category: "Executive",
-    description: "دعوة رفيعة المستوى لملتقيات الرؤساء التنفيذيين والمجالس الاستشارية المغلقة.",
+    category: "Gala",
+    description: "دعوة رفيعة المستوى لملتقيات الرؤساء التنفيذيين والمجالس الاستشارية والاحتفالات الكبرى.",
     supportedEventTypes: ["CONFERENCE", "GALA"],
     isPremium: true,
-    layoutSchema: { headerStyle: "CORPORATE_BANNER", sectionSpacing: "COMFORTABLE", cardStyle: "FROSTED_GLASS" },
-    styleSchema: { primary: "#BC9368", background: "#1B1B1B", accent: "#D5B490", font: "IBM Plex Sans Arabic" },
+    layoutSchema: {
+      nameAr: "أفق الإبداع والريادة",
+      nameEn: "Executive Summit",
+      descriptionAr: "دعوة رفيعة المستوى لملتقيات الرؤساء التنفيذيين والمجالس الاستشارية والاحتفالات الكبرى.",
+      descriptionEn: "Premier invitation for executive board summits, VIP advisory councils, and grand galas.",
+      headerStyle: "CORPORATE_BANNER",
+      sectionSpacing: "COMFORTABLE",
+      cardStyle: "FROSTED_GLASS",
+      alignment: "start",
+      animationProfile: "ELEGANT",
+      supportedSections: ["hero", "message", "details", "schedule", "hosts", "dressCode", "notes", "rsvp", "tickets", "location"],
+    },
+    styleSchema: {
+      primary: "#BC9368",
+      secondary: "#252322",
+      accent: "#D5B490",
+      background: "#1B1B1B",
+      text: "#FFFFFF",
+      headingFont: "Tajawal",
+      bodyFont: "Inter",
+    },
   },
   {
-    name: "بطاقة الذهب الخالص (Modern Chic)",
-    slug: "modern-chic",
-    category: "Creative",
-    description: "تصميم عصري مبهر يمزج بين الأناقة الراقية والجرأة الفنية للمعارض والافتتاحات الخاصة.",
-    supportedEventTypes: ["EXHIBITION", "PRIVATE_PARTY", "WEDDING"],
+    name: "رابطة وتآلف المجتمع (Community Unity)",
+    slug: "community-unity",
+    category: "Community Event",
+    description: "قالب تفاعلي دافئ للملتقيات المجتمعية وحفلات الأحياء والمبادرات التطوعية والتنموية.",
+    supportedEventTypes: ["COMMUNITY", "WORKSHOP"],
     isPremium: false,
-    layoutSchema: { headerStyle: "CENTERED_MONOGRAM", sectionSpacing: "BALANCED", cardStyle: "FROSTED_GLASS" },
-    styleSchema: { primary: "#BC9368", background: "#252322", accent: "#D5B490", font: "IBM Plex Sans Arabic" },
+    layoutSchema: {
+      nameAr: "رابطة وتآلف المجتمع",
+      nameEn: "Community Unity",
+      descriptionAr: "قالب تفاعلي دافئ للملتقيات المجتمعية وحفلات الأحياء والمبادرات التطوعية والتنموية.",
+      descriptionEn: "Warm, community-driven template for neighborhood gatherings, initiatives, and clubs.",
+      headerStyle: "MINIMAL_TITLE",
+      sectionSpacing: "COMFORTABLE",
+      cardStyle: "SOLID_ELEGANT",
+      alignment: "center",
+      animationProfile: "SUBTLE",
+      supportedSections: ["hero", "message", "details", "schedule", "hosts", "notes", "countdown", "rsvp", "location"],
+    },
+    styleSchema: {
+      primary: "#977351",
+      secondary: "#1B1B1B",
+      accent: "#D5B490",
+      background: "#1B1B1B",
+      text: "#FFFFFF",
+      headingFont: "Tajawal",
+      bodyFont: "Tajawal",
+    },
+  },
+  {
+    name: "أرابيسك عصري (Minimal Arabesque)",
+    slug: "minimal-arabesque",
+    category: "Minimal / Universal",
+    description: "تصميم هادئ بلمسات هندسية عربية بسيطة مع تناغم لوني دافئ يناسب مختلف الفعاليات.",
+    supportedEventTypes: ["BIRTHDAY", "GRADUATION", "PRIVATE_PARTY", "WEDDING", "CONFERENCE", "COMMUNITY"],
+    isPremium: false,
+    layoutSchema: {
+      nameAr: "أرابيسك عصري",
+      nameEn: "Minimal Arabesque",
+      descriptionAr: "تصميم هادئ بلمسات هندسية عربية بسيطة مع تناغم لوني دافئ يناسب مختلف الفعاليات.",
+      descriptionEn: "Subtle geometric minimalism with warm Arabesque elegance, universally adaptable.",
+      headerStyle: "MINIMAL_TITLE",
+      sectionSpacing: "BALANCED",
+      cardStyle: "SOLID_ELEGANT",
+      alignment: "center",
+      animationProfile: "SUBTLE",
+      supportedSections: ["hero", "message", "details", "schedule", "hosts", "dressCode", "notes", "countdown", "rsvp", "tickets", "location"],
+    },
+    styleSchema: {
+      primary: "#977351",
+      secondary: "#252322",
+      accent: "#E4D3C4",
+      background: "#1B1B1B",
+      text: "#FFFFFF",
+      headingFont: "Tajawal",
+      bodyFont: "Tajawal",
+    },
   },
 ];
 
@@ -5237,27 +5592,45 @@ export async function seedDefaultInvitationTemplates() {
     for (const t of DEFAULT_INVITATION_TEMPLATES) {
       await prisma.invitationTemplate.upsert({
         where: { slug: t.slug },
-        update: { ...t },
-        create: { ...t },
+        update: {
+          name: t.name,
+          category: t.category,
+          description: t.description,
+          supportedEventTypes: t.supportedEventTypes,
+          layoutSchema: t.layoutSchema,
+          styleSchema: t.styleSchema,
+          isPremium: t.isPremium,
+          isActive: true,
+        },
+        create: {
+          name: t.name,
+          slug: t.slug,
+          category: t.category,
+          description: t.description,
+          supportedEventTypes: t.supportedEventTypes,
+          layoutSchema: t.layoutSchema,
+          styleSchema: t.styleSchema,
+          isPremium: t.isPremium,
+          isActive: true,
+        },
       });
     }
     return;
   }
 
   // Memory fallback seed
-  if (memoryStore.invitationTemplates.size === 0) {
-    for (const t of DEFAULT_INVITATION_TEMPLATES) {
-      const id = `tpl_${crypto.randomUUID()}`;
-      const now = new Date();
-      memoryStore.invitationTemplates.set(id, {
-        id,
-        ...t,
-        thumbnailUrl: null,
-        isActive: true,
-        createdAt: now,
-        updatedAt: now,
-      });
-    }
+  for (const t of DEFAULT_INVITATION_TEMPLATES) {
+    const existing = Array.from(memoryStore.invitationTemplates.values()).find((item) => item.slug === t.slug);
+    const id = existing ? existing.id : `tpl_${t.slug}`;
+    const now = new Date();
+    memoryStore.invitationTemplates.set(id, {
+      id,
+      ...t,
+      thumbnailUrl: null,
+      isActive: true,
+      createdAt: existing?.createdAt || now,
+      updatedAt: now,
+    });
   }
 }
 
@@ -5265,30 +5638,47 @@ export async function getInvitationTemplates(filter?: { category?: string; activ
   await seedDefaultInvitationTemplates();
   const connected = await checkDatabaseConnection();
 
+  let list: any[] = [];
   if (connected) {
-    return prisma.invitationTemplate.findMany({
+    list = await prisma.invitationTemplate.findMany({
       where: {
-        ...(filter?.category ? { category: { equals: filter.category, mode: "insensitive" } } : {}),
+        ...(filter?.category && filter.category !== "ALL"
+          ? { category: { equals: filter.category, mode: "insensitive" } }
+          : {}),
         ...(filter?.activeOnly !== false ? { isActive: true } : {}),
       },
       orderBy: { createdAt: "asc" },
     });
+  } else {
+    list = Array.from(memoryStore.invitationTemplates.values()).filter((t) => {
+      if (filter?.category && filter.category !== "ALL" && t.category.toLowerCase() !== filter.category.toLowerCase()) {
+        return false;
+      }
+      if (filter?.activeOnly !== false && !t.isActive) return false;
+      return true;
+    });
   }
 
-  return Array.from(memoryStore.invitationTemplates.values()).filter((t) => {
-    if (filter?.category && t.category.toLowerCase() !== filter.category.toLowerCase()) return false;
-    if (filter?.activeOnly !== false && !t.isActive) return false;
-    return true;
-  });
+  return list.map(getTemplateMetadata);
 }
 
 export async function getInvitationTemplateById(id: string) {
   await seedDefaultInvitationTemplates();
   const connected = await checkDatabaseConnection();
   if (connected) {
-    return prisma.invitationTemplate.findUnique({ where: { id } });
+    const t = await prisma.invitationTemplate.findFirst({
+      where: {
+        OR: [{ id }, { slug: id }],
+      },
+    });
+    return t ? getTemplateMetadata(t) : null;
   }
-  return memoryStore.invitationTemplates.get(id) || null;
+  const byId = memoryStore.invitationTemplates.get(id);
+  if (byId) return getTemplateMetadata(byId);
+  const bySlug = Array.from(memoryStore.invitationTemplates.values()).find(
+    (item) => item.slug === id || item.id === id
+  );
+  return bySlug ? getTemplateMetadata(bySlug) : null;
 }
 
 // ==========================================
@@ -5442,12 +5832,273 @@ export async function upsertInvitationDraft(params: {
   return { ...invitation, template };
 }
 
-export async function publishInvitation(eventId: string) {
+// ==========================================
+// PHASE 15: INVITATION STUDIO 2.0 UTILITIES
+// ==========================================
+
+export interface PersonalizationTokens {
+  guestName?: string;
+  hostName?: string;
+  eventName?: string;
+  venueName?: string;
+  [key: string]: string | undefined;
+}
+
+/**
+ * Replaces personalization placeholder tokens safely in invitation copy.
+ * Strict sanitization: purely string replacement with zero code execution.
+ * Missing tokens fallback cleanly to polite defaults without PII leakage.
+ */
+export function applyPersonalizationTokens(
+  templateText: string,
+  tokens: PersonalizationTokens,
+  locale: "ar" | "en" = "ar"
+): string {
+  if (!templateText) return "";
+
+  const defaultGuestName = locale === "ar" ? "ضيوفنا الكرام" : "Honored Guest";
+  const defaultHostName = locale === "ar" ? "الداعي" : "The Host";
+  const defaultEventName = locale === "ar" ? "المناسبة" : "The Event";
+  const defaultVenueName = locale === "ar" ? "موقع الحفل" : "The Venue";
+
+  return templateText
+    .replace(/{{\s*guestName\s*}}/gi, tokens.guestName?.trim() || defaultGuestName)
+    .replace(/{{\s*hostName\s*}}/gi, tokens.hostName?.trim() || defaultHostName)
+    .replace(/{{\s*eventName\s*}}/gi, tokens.eventName?.trim() || defaultEventName)
+    .replace(/{{\s*venueName\s*}}/gi, tokens.venueName?.trim() || defaultVenueName);
+}
+
+export interface InvitationValidationIssue {
+  code: string;
+  field?: string;
+  messageAr: string;
+  messageEn: string;
+}
+
+export interface InvitationReadinessResult {
+  valid: boolean;
+  score: number;
+  errors: InvitationValidationIssue[];
+  warnings: InvitationValidationIssue[];
+  checklist: Array<{
+    id: string;
+    labelAr: string;
+    labelEn: string;
+    status: "PASS" | "FAIL" | "WARN";
+    details?: string;
+  }>;
+}
+
+/**
+ * Deterministic pre-publish validation checklist for Invitation Studio 2.0.
+ * Audits template selection, headline, operational facts, access model CTA, and mandatory sections.
+ */
+export async function validateInvitationReadiness(eventId: string): Promise<InvitationReadinessResult> {
+  const event = await getEventById(eventId);
+  if (!event) throw new Error("EVENT_NOT_FOUND");
+
+  const invitation = await getInvitationByEvent(eventId);
+  const brand = await getEventBrand(eventId);
+
+  const errors: InvitationValidationIssue[] = [];
+  const warnings: InvitationValidationIssue[] = [];
+  const checklist: InvitationReadinessResult["checklist"] = [];
+
+  // 1. Template Selection
+  const hasTemplate = !!(invitation?.templateId);
+  checklist.push({
+    id: "template_selected",
+    labelAr: "اختيار قالب التصميم",
+    labelEn: "Template Selection",
+    status: hasTemplate ? "PASS" : "FAIL",
+    details: hasTemplate ? "تم اختيار القالب بنجاح" : "يجب اختيار قالب تصميم للدعوة",
+  });
+  if (!hasTemplate) {
+    errors.push({
+      code: "TEMPLATE_MISSING",
+      field: "templateId",
+      messageAr: "يرجى اختيار قالب دعوة من مكتبة القوالب المعتمدة.",
+      messageEn: "Please select an approved invitation template from the library.",
+    });
+  }
+
+  // 2. Headline / Title
+  const hasTitle = !!(invitation?.headline && invitation.headline.trim().length > 0);
+  checklist.push({
+    id: "headline_present",
+    labelAr: "عنوان ورأس الدعوة",
+    labelEn: "Headline & Title",
+    status: hasTitle ? "PASS" : "FAIL",
+    details: hasTitle ? "عنوان الدعوة محدد وجاهز" : "عنوان الدعوة غير متوفر",
+  });
+  if (!hasTitle) {
+    errors.push({
+      code: "HEADLINE_MISSING",
+      field: "headline",
+      messageAr: "يجب تحديد عنوان رئيسي للدعوة.",
+      messageEn: "Invitation headline is required.",
+    });
+  }
+
+  // 3. Operational Event Facts: Date & Time
+  const eventDate = event.startDateTime || (event as any).startsAt;
+  const hasDate = !!eventDate;
+  checklist.push({
+    id: "operational_schedule",
+    labelAr: "تاريخ ووقت الفعالية التشغيلي",
+    labelEn: "Event Schedule & Time",
+    status: hasDate ? "PASS" : "FAIL",
+    details: hasDate ? new Date(eventDate).toISOString().split("T")[0] : "لم يتم تحديد وقت بدء الفعالية",
+  });
+  if (!hasDate) {
+    errors.push({
+      code: "EVENT_DATE_MISSING",
+      field: "startsAt",
+      messageAr: "بيانات الفعالية التشغيلية ناقصة: لم يتم تحديد موعد بدء الفعالية في قاعدة البيانات.",
+      messageEn: "Operational event facts incomplete: Event start date is missing in the database.",
+    });
+  }
+
+  // 4. Operational Event Facts: Venue / Location
+  const eventVenue = event.venueName || event.address || (event as any).location;
+  const hasVenue = !!(eventVenue && eventVenue.trim().length > 0);
+  checklist.push({
+    id: "operational_venue",
+    labelAr: "موقع ومقر الفعالية التشغيلي",
+    labelEn: "Venue & Location",
+    status: hasVenue ? "PASS" : "FAIL",
+    details: hasVenue ? eventVenue : "لم يتم تحديد مقر الفعالية",
+  });
+  if (!hasVenue) {
+    errors.push({
+      code: "VENUE_MISSING",
+      field: "venueName",
+      messageAr: "يرجى تحديد اسم القاعة أو الموقع التشغيلي للفعالية.",
+      messageEn: "Operational venue name or location is required.",
+    });
+  }
+
+  // 5. Access Model & Call to Action (CTA)
+  let accessModelValid = true;
+  let accessModelDetail = "";
+  if (event.accessModel === "PAID_TICKETS") {
+    const tickets = await getTicketTypesByEvent(eventId);
+    if (!tickets || tickets.length === 0) {
+      accessModelValid = false;
+      accessModelDetail = "لا توجد فئات تذاكر نشطة للفعالية المدفوعة";
+      errors.push({
+        code: "PAID_TICKETS_EMPTY",
+        field: "ticketTypes",
+        messageAr: "الفعالية تتطلب بيع تذاكر ولكن لم يتم إنشاء أي فئة تذكرة نشطة.",
+        messageEn: "Event is configured for paid tickets, but no active ticket types exist.",
+      });
+    } else {
+      accessModelDetail = `${tickets.length} فئات تذاكر مفعلة`;
+    }
+  } else if (event.accessModel === "FREE_REGISTRATION") {
+    if (event.registrationCapacity !== null && event.registrationCapacity <= 0) {
+      accessModelValid = false;
+      accessModelDetail = "سعة التسجيل المجاني غير صالحة";
+      errors.push({
+        code: "REGISTRATION_CAPACITY_INVALID",
+        field: "registrationCapacity",
+        messageAr: "سعة التسجيل المحددة للفعالية غير صالحة.",
+        messageEn: "Registration capacity configured for this event is invalid.",
+      });
+    } else {
+      accessModelDetail = "نموذج التسجيل المجاني مكتمل";
+    }
+  } else {
+    // PRIVATE_INVITATION
+    accessModelDetail = "نموذج الدعوة الخاصة وتأكيد الحضور (RSVP) جاهز";
+  }
+
+  checklist.push({
+    id: "access_model_cta",
+    labelAr: "إجراء الحضور والدخول (CTA)",
+    labelEn: "Access Model & Action",
+    status: accessModelValid ? "PASS" : "FAIL",
+    details: accessModelDetail,
+  });
+
+  // 6. Mandatory Sections Preserved
+  let sectionsValid = true;
+  if (invitation?.sectionConfig) {
+    const sc: any = invitation.sectionConfig;
+    if (Array.isArray(sc)) {
+      const hero = sc.find((s: any) => s.key === "hero");
+      const details = sc.find((s: any) => s.key === "details");
+      const cta = sc.find((s: any) => s.key === "cta" || s.key === "rsvp" || s.key === "tickets");
+      if ((hero && hero.visible === false) || (details && details.visible === false) || (cta && cta.visible === false)) {
+        sectionsValid = false;
+      }
+    } else if (typeof sc === "object") {
+      if (sc.hero === false || sc.details === false || sc.cta === false) {
+        sectionsValid = false;
+      }
+    }
+  }
+  checklist.push({
+    id: "mandatory_sections",
+    labelAr: "الأقسام الأساسية الإلزامية",
+    labelEn: "Mandatory Sections",
+    status: sectionsValid ? "PASS" : "FAIL",
+    details: sectionsValid ? "الأقسام الإلزامية نشطة" : "أحد الأقسام الإلزامية معطل",
+  });
+  if (!sectionsValid) {
+    errors.push({
+      code: "MANDATORY_SECTION_DISABLED",
+      field: "sectionConfig",
+      messageAr: "لا يمكن تعطيل الأقسام الأساسية (الرئيسية، التفاصيل التشغيلية، وزر الإجراء/الدخول).",
+      messageEn: "Mandatory sections (hero, details, action CTA) cannot be hidden.",
+    });
+  }
+
+  // Warnings
+  if (!invitation?.subheadline || invitation.subheadline.trim().length === 0) {
+    warnings.push({
+      code: "SUBHEADLINE_RECOMMENDED",
+      field: "subheadline",
+      messageAr: "يُفضل إضافة وصف فرعي ترحيبي لتعزيز تجربة الضيوف.",
+      messageEn: "Adding a welcoming subheadline is recommended for guest engagement.",
+    });
+  }
+
+  if (!brand?.logoUrl) {
+    warnings.push({
+      code: "BRAND_LOGO_RECOMMENDED",
+      field: "logoUrl",
+      messageAr: "لم يتم رفع شعار خاص؛ سيتم استخدام الخط والتنسيق الفاخر لشرفنا.",
+      messageEn: "No custom brand logo uploaded; defaulting to standard luxury typography.",
+    });
+  }
+
+  const passedChecks = checklist.filter((c) => c.status === "PASS").length;
+  const score = Math.round((passedChecks / checklist.length) * 100);
+
+  return {
+    valid: errors.length === 0,
+    score,
+    errors,
+    warnings,
+    checklist,
+  };
+}
+
+export async function publishInvitation(eventId: string, options?: { enforceValidation?: boolean }) {
   const event = await getEventById(eventId);
   if (!event) throw new Error("EVENT_NOT_FOUND");
 
   const invitation = await getInvitationByEvent(eventId);
   if (!invitation) throw new Error("INVITATION_NOT_FOUND: Create draft invitation before publishing");
+
+  if (options?.enforceValidation) {
+    const readiness = await validateInvitationReadiness(eventId);
+    if (!readiness.valid) {
+      const errorCodes = readiness.errors.map((e) => e.code).join(", ");
+      throw new Error(`VALIDATION_FAILED: ${errorCodes}`);
+    }
+  }
 
   const connected = await checkDatabaseConnection();
   const now = new Date();
