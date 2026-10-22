@@ -52,6 +52,9 @@ export async function GET(request: Request, { params }: RouteParams) {
       },
     });
   } catch (err: any) {
+    if (err.message && err.message.startsWith("EXPORT_TOO_LARGE")) {
+      return NextResponse.json(createErrorResponse("EXPORT_TOO_LARGE", err.message), { status: 413 });
+    }
     console.error("Export generation failed", err);
     return NextResponse.json(createErrorResponse("INTERNAL_ERROR", "Failed to generate CSV export"), { status: 500 });
   }

@@ -9288,11 +9288,36 @@ export async function markAllNotificationsAsRead(orgIdOrUserId: string, eventId?
 // PHASE 14: CONSOLIDATED EXPORT DATA SERVICE
 // ==========================================
 
-export async function getEventExportData(eventId: string, type: "GUESTS_RSVP" | "ATTENDANCE" | "ORDERS_TICKETS" | "GATES_CHECKIN") {
+export const MAX_EXPORT_RECORDS = 5000;
+
+export async function getEventExportData(
+  eventId: string,
+  type: "GUESTS_RSVP" | "ATTENDANCE" | "ORDERS_TICKETS" | "GATES_CHECKIN",
+  options?: { maxRecords?: number }
+) {
+  const maxLimit = options?.maxRecords ?? MAX_EXPORT_RECORDS;
   const connected = await checkDatabaseConnection();
+  const safeEventId = eventId.replace(/[^a-zA-Z0-9_-]/g, "");
 
   if (type === "GUESTS_RSVP") {
-    const guests = await getGuestsByEvent(eventId);
+    let guests: any[] = [];
+    if (connected) {
+      guests = await prisma.guest.findMany({
+        where: { eventId },
+        include: { group: true },
+        orderBy: { createdAt: "desc" },
+        take: maxLimit + 1,
+      });
+    } else {
+      guests = Array.from(memoryStore.guests.values()).filter((g) => g.eventId === eventId);
+    }
+
+    if (guests.length > maxLimit) {
+      throw new Error(
+        `EXPORT_TOO_LARGE: Requested export exceeds operational limit of ${maxLimit} records. Please filter by group or narrower date range.`
+      );
+    }
+
     const headers = ["Name", "Mobile", "Email", "Group", "RSVP Status", "Companions Allowed", "Companions Confirmed", "Created At"];
     const rows = guests.map((g: any) => [
       `"${(g.name || "").replace(/"/g, '""')}"`,
@@ -9305,7 +9330,11 @@ export async function getEventExportData(eventId: string, type: "GUESTS_RSVP" | 
       g.createdAt ? new Date(g.createdAt).toISOString() : "",
     ]);
     const csvContent = "\uFEFF" + [headers.join(","), ...rows.map((r: string[]) => r.join(","))].join("\n");
-    return { filename: `sharrifna-guests-${eventId}-${Date.now()}.csv`, csvContent };
+    return {
+      filename: `sharrifna-guests-${safeEventId}-${Date.now()}.csv`,
+      csvContent,
+      recordCount: rows.length,
+    };
   }
 
   if (type === "ATTENDANCE") {
@@ -9315,10 +9344,17 @@ export async function getEventExportData(eventId: string, type: "GUESTS_RSVP" | 
         where: { eventId, status: "VALID_CHECKED_IN", isReversed: false },
         include: { ticket: true, registration: true, guest: true, gate: true },
         orderBy: { checkedInAt: "desc" },
+        take: maxLimit + 1,
       });
     } else {
       checkIns = Array.from(memoryStore.checkIns.values()).filter(
         (ci) => ci.eventId === eventId && ci.status === "VALID_CHECKED_IN" && !ci.isReversed
+      );
+    }
+
+    if (checkIns.length > maxLimit) {
+      throw new Error(
+        `EXPORT_TOO_LARGE: Requested export exceeds operational limit of ${maxLimit} records. Please filter by gate or narrower date range.`
       );
     }
 
@@ -9335,7 +9371,11 @@ export async function getEventExportData(eventId: string, type: "GUESTS_RSVP" | 
       ];
     });
     const csvContent = "\uFEFF" + [headers.join(","), ...rows.map((r: string[]) => r.join(","))].join("\n");
-    return { filename: `sharrifna-attendance-${eventId}-${Date.now()}.csv`, csvContent };
+    return {
+      filename: `sharrifna-attendance-${safeEventId}-${Date.now()}.csv`,
+      csvContent,
+      recordCount: rows.length,
+    };
   }
 
   if (type === "ORDERS_TICKETS") {
@@ -9345,9 +9385,16 @@ export async function getEventExportData(eventId: string, type: "GUESTS_RSVP" | 
         where: { eventId },
         include: { items: true, tickets: true },
         orderBy: { createdAt: "desc" },
+        take: maxLimit + 1,
       });
     } else {
       orders = Array.from(memoryStore.orders.values()).filter((o) => o.eventId === eventId);
+    }
+
+    if (orders.length > maxLimit) {
+      throw new Error(
+        `EXPORT_TOO_LARGE: Requested export exceeds operational limit of ${maxLimit} records. Please filter by order status or date range.`
+      );
     }
 
     const headers = ["Order Reference", "Customer Name", "Customer Email", "Status", "Total SAR", "Platform Fee SAR", "Tickets Count", "Paid At"];
@@ -9362,7 +9409,11 @@ export async function getEventExportData(eventId: string, type: "GUESTS_RSVP" | 
       o.paidAt ? new Date(o.paidAt).toISOString() : "",
     ]);
     const csvContent = "\uFEFF" + [headers.join(","), ...rows.map((r: string[]) => r.join(","))].join("\n");
-    return { filename: `sharrifna-orders-${eventId}-${Date.now()}.csv`, csvContent };
+    return {
+      filename: `sharrifna-orders-${safeEventId}-${Date.now()}.csv`,
+      csvContent,
+      recordCount: rows.length,
+    };
   }
 
   // Default: GATES_CHECKIN
@@ -9372,9 +9423,16 @@ export async function getEventExportData(eventId: string, type: "GUESTS_RSVP" | 
       where: { eventId },
       include: { gate: true },
       orderBy: { checkedInAt: "desc" },
+      take: maxLimit + 1,
     });
   } else {
     allScans = Array.from(memoryStore.checkIns.values()).filter((ci) => ci.eventId === eventId);
+  }
+
+  if (allScans.length > maxLimit) {
+    throw new Error(
+      `EXPORT_TOO_LARGE: Requested export exceeds operational limit of ${maxLimit} records. Please filter by gate or date range.`
+    );
   }
 
   const headers = ["Scan ID", "Gate Name", "Status", "Reversed", "Device ID", "Timestamp"];
@@ -9387,7 +9445,11 @@ export async function getEventExportData(eventId: string, type: "GUESTS_RSVP" | 
     s.checkedInAt ? new Date(s.checkedInAt).toISOString() : "",
   ]);
   const csvContent = "\uFEFF" + [headers.join(","), ...rows.map((r: string[]) => r.join(","))].join("\n");
-  return { filename: `sharrifna-gate-scans-${eventId}-${Date.now()}.csv`, csvContent };
+  return {
+    filename: `sharrifna-gate-scans-${safeEventId}-${Date.now()}.csv`,
+    csvContent,
+    recordCount: rows.length,
+  };
 }
 
 

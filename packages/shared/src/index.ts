@@ -66,6 +66,7 @@ export type ApiErrorCode =
   | "CAPACITY_EXCEEDED"
   | "PAYMENT_FAILED"
   | "INSUFFICIENT_AI_CREDITS"
+  | "EXPORT_TOO_LARGE"
   | "SERVICE_UNAVAILABLE";
 
 export interface ApiErrorResponse {

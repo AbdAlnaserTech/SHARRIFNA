@@ -478,6 +478,18 @@ describe("Phase 14: Product Intelligence & Advanced Event Operations", () => {
       expect(exp.csvContent.startsWith("\uFEFF")).toBe(true);
       expect(exp.csvContent).toContain("Scan ID,Gate Name,Status");
     });
+
+    it("enforces safe bounded export limit and deterministic EXPORT_TOO_LARGE rejection when threshold is exceeded", async () => {
+      // Setting maxRecords to 2 triggers deterministic EXPORT_TOO_LARGE error.
+      await expect(
+        getEventExportData(eventId, "GUESTS_RSVP", { maxRecords: 2 })
+      ).rejects.toThrow(/EXPORT_TOO_LARGE/);
+
+      // Verify that within limit (maxRecords = 100) export succeeds with bounded recordCount
+      const allowedExp = await getEventExportData(eventId, "GUESTS_RSVP", { maxRecords: 100 });
+      expect(allowedExp.recordCount).toBeGreaterThan(0);
+      expect(allowedExp.csvContent.startsWith("\uFEFF")).toBe(true);
+    });
   });
 
   // =========================================================================
