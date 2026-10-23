@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { getSession, getEventById, deductAICreditsAtomically, refundAICredits } from "@sharrifna/database";
+import { getSession, getEventById, getOrCreateAIWallet, deductAICreditsAtomically } from "@sharrifna/database";
 import { requireEventAccess } from "@sharrifna/auth";
 import { createSuccessResponse, createErrorResponse, defaultAIGateway, AI_CREDIT_COSTS } from "@sharrifna/shared";
 
@@ -57,26 +57,29 @@ export async function POST(request: Request, { params }: RouteParams) {
   const notes = body.notes || "";
   const requestReference = body.requestReference || `req_copy_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 
-  // Atomic AI credit deduction
-  try {
-    await deductAICreditsAtomically({
-      organizationId: session.organizationId,
-      userId: session.userId,
-      eventId: id,
-      feature: "INVITATION_COPY_GENERATION",
-      creditsRequired: AI_CREDIT_COSTS.INVITATION_COPY,
-      requestReference,
-    });
-  } catch (err: any) {
-    if (err.message?.includes("INSUFFICIENT_AI_CREDITS")) {
-      return NextResponse.json(createErrorResponse("INSUFFICIENT_AI_CREDITS", err.message), { status: 402 });
-    }
-    return NextResponse.json(createErrorResponse("INTERNAL_SERVER_ERROR", err.message), { status: 500 });
+  // =========================================================================
+  // STRICT ATOMIC SEQUENCE:
+  // Preflight check → Call AI provider → Provider succeeds → Validate output → Persist usage → Debit credit atomically
+  // In any failure/unconfigured/invalid output state: credits deducted = 0 (no debit-then-refund)
+  // =========================================================================
+
+  // 1. Preflight balance check (Read-only check, zero credit debit)
+  const wallet = await getOrCreateAIWallet(session.organizationId);
+  const requiredCredits = AI_CREDIT_COSTS.INVITATION_COPY || 1;
+  if (wallet.balance < requiredCredits) {
+    return NextResponse.json(
+      createErrorResponse(
+        "INSUFFICIENT_AI_CREDITS",
+        `INSUFFICIENT_AI_CREDITS: Required ${requiredCredits} credits, available balance is ${wallet.balance}`
+      ),
+      { status: 402 }
+    );
   }
 
-  // Execute AI Gateway safely with strictly isolated factual context
+  // 2. Call AI Provider (External / Gateway Execution)
+  let aiOutput: any = null;
   try {
-    const aiOutput = await defaultAIGateway.generateInvitationCopy({
+    aiOutput = await defaultAIGateway.generateInvitationCopy({
       tone,
       language,
       eventType: event.eventType,
@@ -84,14 +87,52 @@ export async function POST(request: Request, { params }: RouteParams) {
       hostName,
       notes,
     });
-
-    return NextResponse.json(createSuccessResponse({
-      ...aiOutput,
-      requestReference,
-    }));
   } catch (err: any) {
-    // Refund credits on provider failure
-    await refundAICredits(requestReference, "Generation failed in gateway");
-    return NextResponse.json(createErrorResponse("INTERNAL_SERVER_ERROR", "AI generation failed, credits refunded"), { status: 500 });
+    // Provider failure: credits deducted = 0
+    return NextResponse.json(
+      createErrorResponse("SERVICE_UNAVAILABLE", `AI generation provider unavailable or failed: ${err.message}`),
+      { status: 503 }
+    );
+  }
+
+  // 3. Validate AI Output (Integrity & Schema Safety Gate)
+  if (
+    !aiOutput ||
+    typeof aiOutput.headline !== "string" ||
+    typeof aiOutput.body !== "string" ||
+    aiOutput.headline.trim().length === 0 ||
+    aiOutput.body.trim().length === 0
+  ) {
+    // Malformed output: credits deducted = 0
+    return NextResponse.json(
+      createErrorResponse("INTERNAL_SERVER_ERROR", "AI provider returned malformed or empty output"),
+      { status: 502 }
+    );
+  }
+
+  // 4. Provider Succeeded & Output Validated: Atomically Debit Credit & Persist Ledger
+  try {
+    const deduction = await deductAICreditsAtomically({
+      organizationId: session.organizationId,
+      userId: session.userId,
+      eventId: id,
+      feature: "INVITATION_COPY_GENERATION",
+      creditsRequired: requiredCredits,
+      requestReference,
+    });
+
+    return NextResponse.json(
+      createSuccessResponse({
+        ...aiOutput,
+        requestReference,
+        creditsDeducted: requiredCredits,
+        remainingBalance: deduction.remainingBalance,
+      })
+    );
+  } catch (err: any) {
+    return NextResponse.json(
+      createErrorResponse("INTERNAL_SERVER_ERROR", `Failed to ledger AI credit deduction: ${err.message}`),
+      { status: 500 }
+    );
   }
 }

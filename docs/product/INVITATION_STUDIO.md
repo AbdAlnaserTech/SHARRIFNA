@@ -19,7 +19,7 @@ SHARRIFNA provides a balanced repository of **14 canonical invitation templates*
 
 | # | Slug | Name (AR / EN) | Category | Animation Profile | Supported Event Types |
 |---|------|----------------|----------|-------------------|-----------------------|
-| 1 | `wedding-luxury` / `signature-elegance` | الأناقة الملكية / Signature Elegance | Wedding & Private | ELEGANT | WEDDING, PRIVATE_DINNER, GALA |
+| 1 | `wedding-luxury` / `signature-elegance` | الأناقة الفاخرة / Signature Elegance | Wedding & Private | ELEGANT | WEDDING, PRIVATE_DINNER, GALA |
 | 2 | `engagement-classic` / `engagement-serenade` | نغم الخطوبة / Engagement Serenade | Engagement | ELEGANT | ENGAGEMENT, SOCIAL_GATHERING |
 | 3 | `celebration-private` / `celebration-joy` | بهجة الاحتفال / Celebration Joy | Social & Family | SUBTLE | CELEBRATION, ANNIVERSARY, FAMILY_DAY |
 | 4 | `graduation-honor` / `graduation-honors` | أوسمة التخرج / Graduation Honors | Academic & Youth | ELEGANT | GRADUATION, ACADEMIC_AWARDS |
@@ -71,7 +71,7 @@ The Studio UI is structured around 8 intuitive tabs:
 2. **Brand & Colors**: Customize primary, secondary, accent, and background colors, border radius, and typography presets. Changes synchronize directly with `EventBrand`.
 3. **Content & Copy**: Edit the headline, subheadline, and welcome body copy. Operational event facts (date, time, venue, access model) are strictly surfaced as locked read-only data from the database.
 4. **Sections Architecture**: Reorder sections (Move Up / Down) and toggle visibility. Mandatory sections (`hero`, `details`, `cta`) are permanently locked.
-5. **Personalization**: Preview guest personalization tokens (`{{guestName}}`, `{{hostName}}`, `{{eventName}}`, `{{venueName}}`) with real-time persona simulation (VIP, Royal, Standard, Custom).
+5. **Personalization**: Preview guest personalization tokens (`{{guestName}}`, `{{hostName}}`, `{{eventName}}`, `{{venueName}}`) with real-time persona simulation (VIP, Formal, Standard, Custom).
 6. **AI Copywriter**: Generate literary, formal, or poetic copy using the AI Gateway. Requires human review (`Apply`, `Regenerate`, `Discard`). Credits (1 credit) are debited atomically only upon provider success.
 7. **Live Preview**: Multi-viewport switcher (Mobile 390px, Tablet 768px, Desktop 1440px), RTL / LTR toggle, and motion profile selector (`NONE`, `SUBTLE`, `ELEGANT`).
 8. **Publish & Quality**: Deterministic pre-publish validation checklist (Readiness score 0–100%), version counter (`v1`, `v2`, etc.), and public link sharing shortcuts.

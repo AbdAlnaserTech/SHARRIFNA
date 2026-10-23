@@ -24,7 +24,7 @@ function getHtmlForView(type, locale) {
 <html lang="${locale}" dir="${dir}">
 <head>
   <meta charset="utf-8">
-  <title>حفل الاستقبال الملكي — شرفنا</title>
+  <title>حفل الاستقبال السنوي الفاخر — شرفنا</title>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }

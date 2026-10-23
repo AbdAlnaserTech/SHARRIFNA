@@ -670,6 +670,7 @@ model Invitation {
   styleConfig    Json?
   sectionConfig  Json?
 
+  publishedSnapshot Json?
   publishedAt    DateTime?
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt

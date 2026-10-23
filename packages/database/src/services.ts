@@ -5182,14 +5182,14 @@ export const DEFAULT_INVITATION_TEMPLATES = [
     name: "الفخامة الراقية (Signature Elegance)",
     slug: "signature-elegance",
     category: "Luxury",
-    description: "تصميم ملكي فاخر للأعراس والمناسبات الكبرى مع إطارات ذهبية مذهبة وتفاصيل متألقة.",
+    description: "تصميم فاخر راقٍ للأعراس والمناسبات الكبرى مع إطارات مذهبة وتفاصيل متألقة.",
     supportedEventTypes: ["WEDDING", "GALA", "PRIVATE_PARTY"],
     isPremium: false,
     layoutSchema: {
       nameAr: "الفخامة الراقية",
       nameEn: "Signature Elegance",
-      descriptionAr: "تصميم ملكي فاخر للأعراس والمناسبات الكبرى مع إطارات ذهبية مذهبة وتفاصيل متألقة.",
-      descriptionEn: "Royal luxury design for weddings and grand galas with gilded gold accents and radiant details.",
+      descriptionAr: "تصميم فاخر راقٍ للأعراس والمناسبات الكبرى مع إطارات مذهبة وتفاصيل متألقة.",
+      descriptionEn: "Signature luxury design for weddings and grand galas with gilded gold accents and radiant details.",
       headerStyle: "CENTERED_MONOGRAM",
       sectionSpacing: "COMFORTABLE",
       cardStyle: "FROSTED_GLASS",
@@ -5685,22 +5685,59 @@ export async function getInvitationTemplateById(id: string) {
 // PHASE 6: INVITATION WORKSPACE REPOSITORY
 // ==========================================
 
-export async function getInvitationByEvent(eventId: string) {
+export async function getInvitationByEvent(eventId: string, options?: { publicView?: boolean }) {
   const connected = await checkDatabaseConnection();
+  let record: any = null;
+
   if (connected) {
-    return prisma.invitation.findUnique({
+    record = await prisma.invitation.findUnique({
       where: { eventId },
       include: { template: true },
     });
-  }
-
-  for (const inv of memoryStore.invitations.values()) {
-    if (inv.eventId === eventId) {
-      const template = inv.templateId ? memoryStore.invitationTemplates.get(inv.templateId) : null;
-      return { ...inv, template };
+  } else {
+    for (const inv of memoryStore.invitations.values()) {
+      if (inv.eventId === eventId) {
+        const template = inv.templateId ? memoryStore.invitationTemplates.get(inv.templateId) : null;
+        record = { ...inv, template };
+        break;
+      }
     }
   }
-  return null;
+
+  if (!record) return null;
+
+  // Strict Snapshot Isolation for Public Guests
+  if (options?.publicView) {
+    if (record.status !== "PUBLISHED" || !record.publishedSnapshot) {
+      return null;
+    }
+    const snap = typeof record.publishedSnapshot === "string" ? JSON.parse(record.publishedSnapshot) : record.publishedSnapshot;
+    return {
+      id: record.id,
+      eventId: record.eventId,
+      templateId: snap.templateId ?? record.templateId,
+      headline: snap.headline,
+      subheadline: snap.subheadline,
+      body: snap.body,
+      layoutConfig: snap.layoutConfig,
+      styleConfig: snap.styleConfig,
+      sectionConfig: snap.sectionConfig,
+      status: "PUBLISHED" as const,
+      version: snap.version ?? record.version,
+      publishedAt: snap.publishedAt ? new Date(snap.publishedAt) : record.publishedAt,
+      createdAt: record.createdAt,
+      updatedAt: record.updatedAt,
+      template: snap.template ?? record.template,
+      isPublishedSnapshot: true,
+    };
+  }
+
+  // Working draft for Studio
+  return {
+    ...record,
+    hasPublishedSnapshot: !!record.publishedSnapshot,
+    publishedVersion: record.publishedSnapshot?.version ?? null,
+  };
 }
 
 
@@ -6104,12 +6141,27 @@ export async function publishInvitation(eventId: string, options?: { enforceVali
   const now = new Date();
   const nextVersion = invitation.version + 1;
 
+  const templateObj = invitation.templateId ? await getInvitationTemplateById(invitation.templateId) : null;
+  const publishedSnapshot = {
+    version: nextVersion,
+    publishedAt: now.toISOString(),
+    templateId: invitation.templateId,
+    headline: invitation.headline,
+    subheadline: invitation.subheadline,
+    body: invitation.body,
+    layoutConfig: invitation.layoutConfig,
+    styleConfig: invitation.styleConfig,
+    sectionConfig: invitation.sectionConfig,
+    template: templateObj,
+  };
+
   if (connected) {
     const published = await prisma.invitation.update({
       where: { eventId },
       data: {
         status: "PUBLISHED",
         version: nextVersion,
+        publishedSnapshot: publishedSnapshot as any,
         publishedAt: now,
         updatedAt: now,
       },
@@ -6131,6 +6183,7 @@ export async function publishInvitation(eventId: string, options?: { enforceVali
     if (inv.eventId === eventId) {
       inv.status = "PUBLISHED";
       inv.version = nextVersion;
+      inv.publishedSnapshot = publishedSnapshot;
       inv.publishedAt = now;
       inv.updatedAt = now;
       break;
@@ -6138,6 +6191,7 @@ export async function publishInvitation(eventId: string, options?: { enforceVali
   }
   invitation.status = "PUBLISHED";
   invitation.version = nextVersion;
+  invitation.publishedSnapshot = publishedSnapshot;
   invitation.publishedAt = now;
   invitation.updatedAt = now;
 

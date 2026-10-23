@@ -377,7 +377,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
   const previewTokens: PersonalizationTokens = useMemo(() => {
     let guestName = "ضيوفنا الكرام";
     if (samplePersona === "VIP") guestName = "سعادة الدكتور أحمد المنصور";
-    else if (samplePersona === "ROYAL") guestName = "صاحب السمو الأمير فيصل بن تركي";
+    else if (samplePersona === "FORMAL" || samplePersona === "ROYAL") guestName = "معالي الدكتور عبدالرحمن المنصور";
     else if (samplePersona === "STANDARD") guestName = "الأستاذة سارة الخالدي";
     else if (samplePersona === "CUSTOM" && customGuestName.trim()) guestName = customGuestName.trim();
 
@@ -601,7 +601,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
           <Card className="bg-[#252322] border-[#5A5759]/30">
             <CardHeader>
               <CardTitle className="text-base text-white">
-                {locale === "ar" ? "لوحة الألوان الملكية (Single Source of Truth)" : "Royal Color Palette"}
+                {locale === "ar" ? "لوحة ألوان الهوية الفاخرة (Single Source of Truth)" : "Brand Identity Palette"}
               </CardTitle>
               <CardDescription className="text-xs text-[#D4D0CD]">
                 {locale === "ar"
@@ -753,7 +753,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                   }}
                   options={[
                     { value: "LUXURY_MINIMAL", label: locale === "ar" ? "فخامة عصرية بسيطة (Luxury Minimal)" : "Luxury Minimal" },
-                    { value: "ROYAL_GOLD", label: locale === "ar" ? "ملكي مذهب ومهيب (Royal Gold)" : "Royal Gold" },
+                    { value: "ROYAL_GOLD", label: locale === "ar" ? "ذهبي فاخر ومهيب (Signature Gold)" : "Signature Gold" },
                     { value: "EDITORIAL_SERIF", label: locale === "ar" ? "أدبي صحفي راقٍ (Editorial Serif)" : "Editorial Serif" },
                     { value: "MODERN_EXECUTIVE", label: locale === "ar" ? "تنفيذي للأعمال (Modern Executive)" : "Modern Executive" },
                   ]}
@@ -1088,7 +1088,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                   onChange={(e) => setSamplePersona(e.target.value)}
                   options={[
                     { value: "VIP", label: locale === "ar" ? "ضيف رفيع المستوى (سعادة الدكتور أحمد المنصور)" : "VIP Guest (Dr. Ahmad Al-Mansoor)" },
-                    { value: "ROYAL", label: locale === "ar" ? "ضيف شرف ملكي (صاحب السمو الأمير فيصل بن تركي)" : "Royal Guest (HRH Prince Faisal)" },
+                    { value: "FORMAL", label: locale === "ar" ? "ضيف رسمي معتمد (معالي الدكتور عبدالرحمن المنصور)" : "Formal VIP Guest (HE Dr. Abdulrahman Al-Mansoor)" },
                     { value: "STANDARD", label: locale === "ar" ? "ضيفة كريمة (الأستاذة سارة الخالدي)" : "Distinguished Guest (Sarah Al-Khalidi)" },
                     { value: "CUSTOM", label: locale === "ar" ? "كتابة اسم ضيف مخصص للاختبار..." : "Custom Name..." },
                   ]}
@@ -1149,7 +1149,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
               </div>
               <CardDescription className="text-xs text-[#D4D0CD]">
                 {locale === "ar"
-                  ? "يصيغ نصوصاً عربية بليغة وراقية تلائم طبيعة الفعالية وتراعي البروتوكولات الملكية."
+                  ? "يصيغ نصوصاً عربية بليغة وراقية تلائم طبيعة الفعالية وتراعي البروتوكولات الرسمية المعتمدة."
                   : "Generates high-fidelity literary Arabic copy tailored to your event."}
               </CardDescription>
             </CardHeader>
@@ -1162,7 +1162,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                   value={aiTone}
                   onChange={(e) => setAiTone(e.target.value)}
                   options={[
-                    { value: "FORMAL_ROYAL", label: locale === "ar" ? "ملكي رفيع المستوى (Formal Royal)" : "Formal Royal" },
+                    { value: "FORMAL_ROYAL", label: locale === "ar" ? "رسمي رفيع المستوى (Formal Executive)" : "Formal Executive" },
                     { value: "POETIC_ARABIC", label: locale === "ar" ? "أدبي شاعري بليغ (Poetic Classical Arabic)" : "Poetic Arabic" },
                     { value: "FESTIVE_WARM", label: locale === "ar" ? "احتفالي دافئ ومرحب (Festive & Warm)" : "Festive Warm" },
                     { value: "EXECUTIVE_CORPORATE", label: locale === "ar" ? "تنفيذي مهني راقٍ (Executive Corporate)" : "Executive Corporate" },

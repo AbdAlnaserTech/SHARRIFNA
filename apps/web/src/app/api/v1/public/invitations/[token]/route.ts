@@ -21,7 +21,7 @@ export async function GET(request: Request, { params }: RouteParams) {
     );
   }
 
-  const invitation = await getInvitationByEvent(guest.event.id);
+  const invitation = await getInvitationByEvent(guest.event.id, { publicView: true });
 
   // Return public invitation payload (strip sensitive hash/internal secrets)
   const publicPayload = {
@@ -52,7 +52,7 @@ export async function GET(request: Request, { params }: RouteParams) {
       coverImage: guest.event.coverImage,
       brand: guest.event.brand,
       schedules: guest.event.schedules,
-      invitation: invitation && invitation.status === "PUBLISHED" ? invitation : null,
+      invitation: invitation,
     },
   };
 

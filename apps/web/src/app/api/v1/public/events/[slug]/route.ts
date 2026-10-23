@@ -26,8 +26,8 @@ export async function GET(request: Request, { params }: RouteParams) {
     );
   }
 
-  // Public safe payload
-  const invitation = await getInvitationByEvent(event.id);
+  // Public safe payload (strictly isolated from unpublished drafts)
+  const invitation = await getInvitationByEvent(event.id, { publicView: true });
 
   const publicSafeEvent = {
     id: event.id,
@@ -51,7 +51,7 @@ export async function GET(request: Request, { params }: RouteParams) {
     brand: event.brand,
     schedules: event.schedules,
     organization: event.organization,
-    invitation: invitation && invitation.status === "PUBLISHED" ? invitation : null,
+    invitation: invitation,
   };
 
   return NextResponse.json(createSuccessResponse(publicSafeEvent));

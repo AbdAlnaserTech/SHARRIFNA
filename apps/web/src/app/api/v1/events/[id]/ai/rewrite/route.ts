@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { getSession, getEventById, deductAICreditsAtomically, refundAICredits } from "@sharrifna/database";
+import { getSession, getEventById, getOrCreateAIWallet, deductAICreditsAtomically } from "@sharrifna/database";
 import { requireEventAccess } from "@sharrifna/auth";
 import { createSuccessResponse, createErrorResponse, defaultAIGateway, AI_CREDIT_COSTS } from "@sharrifna/shared";
 
@@ -43,35 +43,65 @@ export async function POST(request: Request, { params }: RouteParams) {
     return NextResponse.json(createErrorResponse("VALIDATION_ERROR", "Current copy cannot be empty"), { status: 400 });
   }
 
-  try {
-    await deductAICreditsAtomically({
-      organizationId: session.organizationId,
-      userId: session.userId,
-      eventId: id,
-      feature: "INVITATION_COPY_REWRITE",
-      creditsRequired: AI_CREDIT_COSTS.REWRITE_COPY,
-      requestReference,
-    });
-  } catch (err: any) {
-    if (err.message?.includes("INSUFFICIENT_AI_CREDITS")) {
-      return NextResponse.json(createErrorResponse("INSUFFICIENT_AI_CREDITS", err.message), { status: 402 });
-    }
-    return NextResponse.json(createErrorResponse("INTERNAL_SERVER_ERROR", err.message), { status: 500 });
+  // 1. Preflight balance check (Read-only, zero debit on failure)
+  const wallet = await getOrCreateAIWallet(session.organizationId);
+  const requiredCredits = AI_CREDIT_COSTS.REWRITE_COPY || 1;
+  if (wallet.balance < requiredCredits) {
+    return NextResponse.json(
+      createErrorResponse(
+        "INSUFFICIENT_AI_CREDITS",
+        `INSUFFICIENT_AI_CREDITS: Required ${requiredCredits} credits, available balance is ${wallet.balance}`
+      ),
+      { status: 402 }
+    );
   }
 
+  // 2. Call AI provider
+  let aiOutput: any = null;
   try {
-    const aiOutput = await defaultAIGateway.rewriteInvitationCopy({
+    aiOutput = await defaultAIGateway.rewriteInvitationCopy({
       currentCopy,
       targetTone,
       language,
     });
-
-    return NextResponse.json(createSuccessResponse({
-      ...aiOutput,
-      requestReference,
-    }));
   } catch (err: any) {
-    await refundAICredits(requestReference, "Rewrite failed in gateway");
-    return NextResponse.json(createErrorResponse("INTERNAL_SERVER_ERROR", "AI rewrite failed, credits refunded"), { status: 500 });
+    return NextResponse.json(
+      createErrorResponse("SERVICE_UNAVAILABLE", `AI rewrite provider unavailable or failed: ${err.message}`),
+      { status: 503 }
+    );
+  }
+
+  // 3. Validate AI output
+  if (!aiOutput || typeof aiOutput.rewrittenText !== "string" || aiOutput.rewrittenText.trim().length === 0) {
+    return NextResponse.json(
+      createErrorResponse("INTERNAL_SERVER_ERROR", "AI provider returned malformed or empty rewritten copy"),
+      { status: 502 }
+    );
+  }
+
+  // 4. Atomically persist usage and debit credit
+  try {
+    const deduction = await deductAICreditsAtomically({
+      organizationId: session.organizationId,
+      userId: session.userId,
+      eventId: id,
+      feature: "INVITATION_COPY_REWRITE",
+      creditsRequired: requiredCredits,
+      requestReference,
+    });
+
+    return NextResponse.json(
+      createSuccessResponse({
+        ...aiOutput,
+        requestReference,
+        creditsDeducted: requiredCredits,
+        remainingBalance: deduction.remainingBalance,
+      })
+    );
+  } catch (err: any) {
+    return NextResponse.json(
+      createErrorResponse("INTERNAL_SERVER_ERROR", `Failed to ledger AI credit deduction: ${err.message}`),
+      { status: 500 }
+    );
   }
 }
