@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { getSession, getEventById, getOrCreateAIWallet, deductAICreditsAtomically } from "@sharrifna/database";
+import {
+  getSession,
+  getEventById,
+  reserveAICreditsAtomically,
+  settleAICreditsAtomically,
+  releaseAICreditReservation,
+} from "@sharrifna/database";
 import { requireEventAccess } from "@sharrifna/auth";
 import { createSuccessResponse, createErrorResponse, defaultAIGateway, AI_CREDIT_COSTS } from "@sharrifna/shared";
 
@@ -58,25 +64,40 @@ export async function POST(request: Request, { params }: RouteParams) {
   const requestReference = body.requestReference || `req_copy_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 
   // =========================================================================
-  // STRICT ATOMIC SEQUENCE:
-  // Preflight check → Call AI provider → Provider succeeds → Validate output → Persist usage → Debit credit atomically
-  // In any failure/unconfigured/invalid output state: credits deducted = 0 (no debit-then-refund)
+  // CONCURRENCY-SAFE BUDGET AUTHORIZATION ARCHITECTURE:
+  // 1. Atomic Credit Reservation / Hold (Budget Authorization before provider call)
+  // 2. Call AI Provider
+  // 3. Validate Result
+  // 4. Settle Actual Charge (Idempotent Settlement)
+  // On provider failure / malformed output / timeout: Release Reservation
   // =========================================================================
 
-  // 1. Preflight balance check (Read-only check, zero credit debit)
-  const wallet = await getOrCreateAIWallet(session.organizationId);
+  // 1. Atomic credit reservation / hold
   const requiredCredits = AI_CREDIT_COSTS.INVITATION_COPY || 1;
-  if (wallet.balance < requiredCredits) {
+  let reservation;
+  try {
+    reservation = await reserveAICreditsAtomically({
+      organizationId: session.organizationId,
+      userId: session.userId,
+      eventId: id,
+      feature: "INVITATION_COPY_GENERATION",
+      creditsToReserve: requiredCredits,
+      requestReference,
+    });
+  } catch (err: any) {
+    if (err.message?.includes("INSUFFICIENT_AI_CREDITS")) {
+      return NextResponse.json(
+        createErrorResponse("INSUFFICIENT_AI_CREDITS", err.message),
+        { status: 402 }
+      );
+    }
     return NextResponse.json(
-      createErrorResponse(
-        "INSUFFICIENT_AI_CREDITS",
-        `INSUFFICIENT_AI_CREDITS: Required ${requiredCredits} credits, available balance is ${wallet.balance}`
-      ),
-      { status: 402 }
+      createErrorResponse("INTERNAL_SERVER_ERROR", err.message),
+      { status: 500 }
     );
   }
 
-  // 2. Call AI Provider (External / Gateway Execution)
+  // 2. Call AI Provider (guaranteed backed by reservation)
   let aiOutput: any = null;
   try {
     aiOutput = await defaultAIGateway.generateInvitationCopy({
@@ -88,7 +109,11 @@ export async function POST(request: Request, { params }: RouteParams) {
       notes,
     });
   } catch (err: any) {
-    // Provider failure: credits deducted = 0
+    // On provider failure: safely release reservation so customer is not charged
+    await releaseAICreditReservation({
+      requestReference,
+      reason: `AI provider execution failed: ${err.message}`,
+    });
     return NextResponse.json(
       createErrorResponse("SERVICE_UNAVAILABLE", `AI generation provider unavailable or failed: ${err.message}`),
       { status: 503 }
@@ -103,35 +128,35 @@ export async function POST(request: Request, { params }: RouteParams) {
     aiOutput.headline.trim().length === 0 ||
     aiOutput.body.trim().length === 0
   ) {
-    // Malformed output: credits deducted = 0
+    // On malformed output: release reservation safely
+    await releaseAICreditReservation({
+      requestReference,
+      reason: "Malformed AI output rejected by schema validator",
+    });
     return NextResponse.json(
       createErrorResponse("INTERNAL_SERVER_ERROR", "AI provider returned malformed or empty output"),
       { status: 502 }
     );
   }
 
-  // 4. Provider Succeeded & Output Validated: Atomically Debit Credit & Persist Ledger
+  // 4. Settle Actual Charge (Idempotent Settlement)
   try {
-    const deduction = await deductAICreditsAtomically({
-      organizationId: session.organizationId,
-      userId: session.userId,
-      eventId: id,
-      feature: "INVITATION_COPY_GENERATION",
-      creditsRequired: requiredCredits,
+    const settlement = await settleAICreditsAtomically({
       requestReference,
+      actualCredits: requiredCredits,
     });
 
     return NextResponse.json(
       createSuccessResponse({
         ...aiOutput,
         requestReference,
-        creditsDeducted: requiredCredits,
-        remainingBalance: deduction.remainingBalance,
+        creditsDeducted: settlement.actualCredits,
+        remainingBalance: settlement.remainingBalance,
       })
     );
   } catch (err: any) {
     return NextResponse.json(
-      createErrorResponse("INTERNAL_SERVER_ERROR", `Failed to ledger AI credit deduction: ${err.message}`),
+      createErrorResponse("INTERNAL_SERVER_ERROR", `Failed to settle AI credit reservation: ${err.message}`),
       { status: 500 }
     );
   }

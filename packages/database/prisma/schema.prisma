@@ -630,6 +630,9 @@ enum AIUsageStatus {
   SUCCEEDED
   FAILED
   REFUNDED
+  RESERVED
+  SETTLED
+  RELEASED
 }
 
 model InvitationTemplate {

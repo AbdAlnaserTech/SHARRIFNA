@@ -6265,6 +6265,420 @@ export async function addAICredits(organizationId: string, amount: number) {
   return wallet;
 }
 
+// Per-organization in-memory concurrency mutex to guarantee atomic serial execution under concurrent async calls
+const walletMutexes = new Map<string, Promise<any>>();
+async function withWalletLock<T>(organizationId: string, task: () => Promise<T>): Promise<T> {
+  const previous = walletMutexes.get(organizationId) || Promise.resolve();
+  let release: () => void;
+  const current = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  walletMutexes.set(organizationId, previous.then(() => current, () => current));
+  try {
+    await previous;
+    return await task();
+  } finally {
+    release!();
+    if (walletMutexes.get(organizationId) === current) {
+      walletMutexes.delete(organizationId);
+    }
+  }
+}
+
+// =========================================================================
+// CONCURRENCY-SAFE AI BUDGET RESERVATION & SETTLEMENT ENGINE
+// Sequence: Atomic Reservation (Hold) → Provider Call → Validate → Settle / Release
+// Guarantees:
+// 1. Zero unbudgeted provider calls (fails before provider execution)
+// 2. Strict non-negative wallet balance
+// 3. Complete idempotency on settlement & retries
+// 4. Safe release on provider failure, malformed response, or timeout
+// =========================================================================
+
+export interface ReserveAICreditsInput {
+  organizationId: string;
+  userId: string;
+  eventId?: string;
+  feature: string;
+  creditsToReserve: number;
+  requestReference: string;
+  provider?: string;
+  modelAlias?: string;
+}
+
+export interface ReserveAICreditsResult {
+  success: boolean;
+  reservationId: string;
+  reservedCredits: number;
+  remainingBalance: number;
+  alreadyReserved?: boolean;
+}
+
+export async function reserveAICreditsAtomically(input: ReserveAICreditsInput): Promise<ReserveAICreditsResult> {
+  if (input.creditsToReserve <= 0) throw new Error("INVALID_CREDIT_AMOUNT: Reservation amount must be greater than 0");
+
+  return withWalletLock(input.organizationId, async () => {
+    const connected = await checkDatabaseConnection();
+    const now = new Date();
+
+    if (connected) {
+      return prisma.$transaction(async (tx: any) => {
+        // Idempotency: check if requestReference was already processed
+        const existing = await tx.aIUsage.findUnique({
+          where: { requestReference: input.requestReference },
+        });
+        if (existing) {
+          const wallet = await tx.aIWallet.findUnique({ where: { organizationId: input.organizationId } });
+          return {
+            success: true,
+            reservationId: existing.id,
+            reservedCredits: existing.creditsUsed,
+            remainingBalance: wallet?.balance ?? 0,
+            alreadyReserved: true,
+          };
+        }
+
+        let wallet = await tx.aIWallet.findUnique({ where: { organizationId: input.organizationId } });
+        if (!wallet) {
+          wallet = await tx.aIWallet.create({ data: { organizationId: input.organizationId, balance: 0 } });
+        }
+
+        if (wallet.balance < input.creditsToReserve) {
+          throw new Error(
+            `INSUFFICIENT_AI_CREDITS: Required ${input.creditsToReserve} credits, available balance is ${wallet.balance}`
+          );
+        }
+
+        // Atomically decrement wallet balance to hold reservation
+        const updatedWallet = await tx.aIWallet.update({
+          where: { organizationId: input.organizationId },
+          data: {
+            balance: { decrement: input.creditsToReserve },
+            updatedAt: now,
+          },
+        });
+
+        // Record in ledger with RESERVED status
+        const usage = await tx.aIUsage.create({
+          data: {
+            organizationId: input.organizationId,
+            userId: input.userId,
+            eventId: input.eventId || null,
+            feature: input.feature,
+            provider: input.provider || "SHARRIFNA_AI_GATEWAY",
+            modelAlias: input.modelAlias || "creativity-v1",
+            creditsUsed: input.creditsToReserve,
+            requestReference: input.requestReference,
+            status: "RESERVED",
+          },
+        });
+
+        return {
+          success: true,
+          reservationId: usage.id,
+          reservedCredits: input.creditsToReserve,
+          remainingBalance: updatedWallet.balance,
+          alreadyReserved: false,
+        };
+      });
+    }
+
+    // Memory fallback with mutex lock
+    for (const u of memoryStore.aiUsages.values()) {
+      if (u.requestReference === input.requestReference) {
+        const wallet = await getOrCreateAIWallet(input.organizationId);
+        return {
+          success: true,
+          reservationId: u.id,
+          reservedCredits: u.creditsUsed,
+          remainingBalance: wallet.balance,
+          alreadyReserved: true,
+        };
+      }
+    }
+
+    const wallet = await getOrCreateAIWallet(input.organizationId);
+    if (wallet.balance < input.creditsToReserve) {
+      throw new Error(
+        `INSUFFICIENT_AI_CREDITS: Required ${input.creditsToReserve} credits, available balance is ${wallet.balance}`
+      );
+    }
+
+    wallet.balance -= input.creditsToReserve;
+    wallet.updatedAt = now;
+
+    const id = `res_${crypto.randomUUID()}`;
+    const usage = {
+      id,
+      organizationId: input.organizationId,
+      userId: input.userId,
+      eventId: input.eventId || null,
+      feature: input.feature,
+      provider: input.provider || "SHARRIFNA_AI_GATEWAY",
+      modelAlias: input.modelAlias || "creativity-v1",
+      creditsUsed: input.creditsToReserve,
+      requestReference: input.requestReference,
+      status: "RESERVED" as AIUsageStatus,
+      createdAt: now,
+    };
+    memoryStore.aiUsages.set(id, usage);
+
+    return {
+      success: true,
+      reservationId: id,
+      reservedCredits: input.creditsToReserve,
+      remainingBalance: wallet.balance,
+      alreadyReserved: false,
+    };
+  });
+}
+
+export interface SettleAICreditsInput {
+  requestReference: string;
+  actualCredits: number;
+  providerCostMinor?: number;
+}
+
+export interface SettleAICreditsResult {
+  settled: boolean;
+  actualCredits: number;
+  remainingBalance: number;
+  alreadySettled?: boolean;
+}
+
+export async function settleAICreditsAtomically(input: SettleAICreditsInput): Promise<SettleAICreditsResult> {
+  const connected = await checkDatabaseConnection();
+  const now = new Date();
+
+  if (connected) {
+    return prisma.$transaction(async (tx: any) => {
+      const usage = await tx.aIUsage.findUnique({
+        where: { requestReference: input.requestReference },
+      });
+      if (!usage) {
+        throw new Error(`RESERVATION_NOT_FOUND: No reservation found for ${input.requestReference}`);
+      }
+
+      const wallet = await tx.aIWallet.findUnique({ where: { organizationId: usage.organizationId } });
+
+      // Idempotency: if already settled or succeeded, return without duplicate charge
+      if (usage.status === "SETTLED" || usage.status === "SUCCEEDED") {
+        return {
+          settled: true,
+          actualCredits: usage.creditsUsed,
+          remainingBalance: wallet?.balance ?? 0,
+          alreadySettled: true,
+        };
+      }
+
+      if (usage.status !== "RESERVED") {
+        throw new Error(`CANNOT_SETTLE: Reservation is in ${usage.status} state`);
+      }
+
+      const unused = usage.creditsUsed - input.actualCredits;
+      let finalBalance = wallet?.balance ?? 0;
+      if (unused > 0) {
+        const updatedWallet = await tx.aIWallet.update({
+          where: { organizationId: usage.organizationId },
+          data: {
+            balance: { increment: unused },
+            updatedAt: now,
+          },
+        });
+        finalBalance = updatedWallet.balance;
+      }
+
+      await tx.aIUsage.update({
+        where: { id: usage.id },
+        data: {
+          status: "SETTLED",
+          creditsUsed: input.actualCredits,
+          estimatedCostMinor: input.providerCostMinor || null,
+        },
+      });
+
+      return {
+        settled: true,
+        actualCredits: input.actualCredits,
+        remainingBalance: finalBalance,
+        alreadySettled: false,
+      };
+    });
+  }
+
+  // Memory fallback
+  let usage: any = null;
+  for (const u of memoryStore.aiUsages.values()) {
+    if (u.requestReference === input.requestReference) {
+      usage = u;
+      break;
+    }
+  }
+
+  if (!usage) {
+    throw new Error(`RESERVATION_NOT_FOUND: No reservation found for ${input.requestReference}`);
+  }
+
+  const wallet = await getOrCreateAIWallet(usage.organizationId);
+
+  if (usage.status === "SETTLED" || usage.status === "SUCCEEDED") {
+    return {
+      settled: true,
+      actualCredits: usage.creditsUsed,
+      remainingBalance: wallet.balance,
+      alreadySettled: true,
+    };
+  }
+
+  if (usage.status !== "RESERVED") {
+    throw new Error(`CANNOT_SETTLE: Reservation is in ${usage.status} state`);
+  }
+
+  const unused = usage.creditsUsed - input.actualCredits;
+  if (unused > 0) {
+    wallet.balance += unused;
+    wallet.updatedAt = now;
+  }
+
+  usage.status = "SETTLED" as AIUsageStatus;
+  usage.creditsUsed = input.actualCredits;
+  usage.estimatedCostMinor = input.providerCostMinor || null;
+
+  return {
+    settled: true,
+    actualCredits: input.actualCredits,
+    remainingBalance: wallet.balance,
+    alreadySettled: false,
+  };
+}
+
+export interface ReleaseAICreditsInput {
+  requestReference: string;
+  reason?: string;
+}
+
+export interface ReleaseAICreditsResult {
+  released: boolean;
+  refundedCredits: number;
+  remainingBalance: number;
+  alreadyReleased?: boolean;
+}
+
+export async function releaseAICreditReservation(input: ReleaseAICreditsInput): Promise<ReleaseAICreditsResult> {
+  const connected = await checkDatabaseConnection();
+  const now = new Date();
+
+  if (connected) {
+    return prisma.$transaction(async (tx: any) => {
+      const usage = await tx.aIUsage.findUnique({
+        where: { requestReference: input.requestReference },
+      });
+      if (!usage) {
+        return { released: false, refundedCredits: 0, remainingBalance: 0 };
+      }
+
+      const wallet = await tx.aIWallet.findUnique({ where: { organizationId: usage.organizationId } });
+
+      if (usage.status === "RELEASED" || usage.status === "REFUNDED") {
+        return {
+          released: true,
+          refundedCredits: 0,
+          remainingBalance: wallet?.balance ?? 0,
+          alreadyReleased: true,
+        };
+      }
+
+      if (usage.status !== "RESERVED") {
+        return {
+          released: false,
+          refundedCredits: 0,
+          remainingBalance: wallet?.balance ?? 0,
+        };
+      }
+
+      // Restore reserved credits back to wallet
+      const updatedWallet = await tx.aIWallet.update({
+        where: { organizationId: usage.organizationId },
+        data: {
+          balance: { increment: usage.creditsUsed },
+          updatedAt: now,
+        },
+      });
+
+      await tx.aIUsage.update({
+        where: { id: usage.id },
+        data: { status: "RELEASED" },
+      });
+
+      logAudit({
+        organizationId: usage.organizationId,
+        action: "AI_RESERVATION_RELEASED",
+        entityType: "AI_WALLET",
+        entityId: updatedWallet.id,
+        metadata: { requestReference: input.requestReference, restoredCredits: usage.creditsUsed, reason: input.reason },
+      });
+
+      return {
+        released: true,
+        refundedCredits: usage.creditsUsed,
+        remainingBalance: updatedWallet.balance,
+        alreadyReleased: false,
+      };
+    });
+  }
+
+  // Memory fallback
+  let usage: any = null;
+  for (const u of memoryStore.aiUsages.values()) {
+    if (u.requestReference === input.requestReference) {
+      usage = u;
+      break;
+    }
+  }
+
+  if (!usage) {
+    return { released: false, refundedCredits: 0, remainingBalance: 0 };
+  }
+
+  const wallet = await getOrCreateAIWallet(usage.organizationId);
+
+  if (usage.status === "RELEASED" || usage.status === "REFUNDED") {
+    return {
+      released: true,
+      refundedCredits: 0,
+      remainingBalance: wallet.balance,
+      alreadyReleased: true,
+    };
+  }
+
+  if (usage.status !== "RESERVED") {
+    return {
+      released: false,
+      refundedCredits: 0,
+      remainingBalance: wallet.balance,
+    };
+  }
+
+  wallet.balance += usage.creditsUsed;
+  wallet.updatedAt = now;
+  usage.status = "RELEASED" as AIUsageStatus;
+
+  logAudit({
+    organizationId: usage.organizationId,
+    action: "AI_RESERVATION_RELEASED",
+    entityType: "AI_WALLET",
+    entityId: wallet.id,
+    metadata: { requestReference: input.requestReference, restoredCredits: usage.creditsUsed, reason: input.reason },
+  });
+
+  return {
+    released: true,
+    refundedCredits: usage.creditsUsed,
+    remainingBalance: wallet.balance,
+    alreadyReleased: false,
+  };
+}
+
 export interface DeductAICreditsInput {
   organizationId: string;
   userId: string;
@@ -6396,7 +6810,7 @@ export async function refundAICredits(requestReference: string, reason = "Provid
   if (connected) {
     return prisma.$transaction(async (tx: any) => {
       const usage = await tx.aIUsage.findUnique({ where: { requestReference } });
-      if (!usage || usage.status !== "SUCCEEDED") return null;
+      if (!usage || (usage.status !== "SUCCEEDED" && usage.status !== "SETTLED")) return null;
 
       await tx.aIUsage.update({
         where: { id: usage.id },
@@ -6425,7 +6839,7 @@ export async function refundAICredits(requestReference: string, reason = "Provid
 
   // Memory fallback
   for (const u of memoryStore.aiUsages.values()) {
-    if (u.requestReference === requestReference && u.status === "SUCCEEDED") {
+    if (u.requestReference === requestReference && (u.status === "SUCCEEDED" || u.status === "SETTLED")) {
       u.status = "REFUNDED";
       const wallet = await getOrCreateAIWallet(u.organizationId);
       wallet.balance += u.creditsUsed;

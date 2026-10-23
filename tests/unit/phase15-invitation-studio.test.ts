@@ -17,6 +17,9 @@ import {
   addAICredits,
   deductAICreditsAtomically,
   refundAICredits,
+  reserveAICreditsAtomically,
+  settleAICreditsAtomically,
+  releaseAICreditReservation,
   createGuest,
   findGuestByInvitationToken,
   revokeInvitationToken,
@@ -513,69 +516,284 @@ describe("Phase 15: Invitation & Experience Studio 2.0 Acceptance Gate", () => {
     expect(refunded.balance).toBe(5);
   });
 
-  // U. Strict Atomic AI Credit Transaction Sequence
-  it("(U) proves strict transaction sequence: Preflight -> Provider -> Validate -> Debit (zero deduction on failure)", async () => {
+  // U. Budget Authorization Model: Concurrency Safety, Reservation, Release, and Settlement
+  it("(U1) prevents concurrent overspending: when balance=1 and 2 requests fire simultaneously, exactly 1 acquires reservation and 1 is rejected", async () => {
     const freshOrg = await createOrganization({
-      name: `AI Sequence Org ${Date.now()}`,
-      slug: `ai-seq-org-${Date.now()}`,
+      name: `AI Concurrency Org ${Date.now()}`,
+      slug: `ai-conc-org-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
       ownerId: testUserId,
     });
-    const wallet = await getOrCreateAIWallet(freshOrg.id);
-    expect(wallet.balance).toBe(0);
+    // Set initial balance to exactly 1 credit
+    await addAICredits(freshOrg.id, 1, "INITIAL_PROVISION");
+    const initWallet = await getOrCreateAIWallet(freshOrg.id);
+    expect(initWallet.balance).toBe(1);
 
-    // Step 1: Preflight check fails if balance is 0 -> zero deduction
-    expect(wallet.balance < 1).toBe(true);
-    // Verified: No debit occurs when preflight fails
-
-    // Top up 2 credits
-    await addAICredits(freshOrg.id, 2, "TEST_PROVISION");
-    const readyWallet = await getOrCreateAIWallet(freshOrg.id);
-    expect(readyWallet.balance).toBe(2);
-
-    // Step 2: If provider fails or throws, zero credits are deducted
-    let simulatedProviderFailed = true;
-    let providerErrorThrown = false;
-    try {
-      if (simulatedProviderFailed) {
-        throw new Error("MOCK_PROVIDER_OUTAGE: Network timeout");
-      }
-    } catch {
-      providerErrorThrown = true;
-      // In the API route, 503 is returned BEFORE deductAICreditsAtomically is called
-    }
-    expect(providerErrorThrown).toBe(true);
-    const balanceAfterProviderFail = (await getOrCreateAIWallet(freshOrg.id)).balance;
-    expect(balanceAfterProviderFail).toBe(2); // Invariant: Zero debit!
-
-    // Step 3: If output validation fails (empty output), zero credits are deducted
-    const malformedOutput = { headline: "", body: "   " };
-    const isValid = Boolean(malformedOutput.headline?.trim() && malformedOutput.body?.trim());
-    expect(isValid).toBe(false);
-    // Invariant: Zero debit when invalid output
-    const balanceAfterValidationFail = (await getOrCreateAIWallet(freshOrg.id)).balance;
-    expect(balanceAfterValidationFail).toBe(2); // Invariant: Zero debit!
-
-    // Step 4: When provider succeeds AND output is valid, atomic deduction executes
-    const validOutput = {
-      headline: "حفل الاستقبال السنوي المعتمد",
-      body: "نص دعوة رسمي مكتمل الأركان",
+    let providerInvocations = 0;
+    const callAIProviderMock = async () => {
+      providerInvocations += 1;
+      return { headline: "عنوان مولد بالذكاء الاصطناعي", body: "نص الدعوة المولد بنجاح" };
     };
-    expect(validOutput.headline.trim().length).toBeGreaterThan(0);
-    expect(validOutput.body.trim().length).toBeGreaterThan(0);
 
-    const deduction = await deductAICreditsAtomically({
+    // Simulate two concurrent requests arriving at the exact same millisecond
+    const refA = `req_conc_a_${Date.now()}_${Math.random()}`;
+    const refB = `req_conc_b_${Date.now()}_${Math.random()}`;
+
+    const executeRequest = async (ref: string) => {
+      // 1. Budget Authorization: acquire atomic credit reservation
+      let reservation;
+      try {
+        reservation = await reserveAICreditsAtomically({
+          organizationId: freshOrg.id,
+          userId: testUserId,
+          eventId,
+          feature: "INVITATION_COPY_GENERATION",
+          creditsToReserve: 1,
+          requestReference: ref,
+        });
+      } catch (err: any) {
+        // Reservation failed: must reject immediately without calling provider!
+        return { success: false, error: err.message, providerCalled: false };
+      }
+
+      // 2. Only invoke provider if reservation was acquired
+      const aiResult = await callAIProviderMock();
+
+      // 3. Validate output
+      const isValid = Boolean(aiResult.headline?.trim() && aiResult.body?.trim());
+      if (!isValid) {
+        await releaseAICreditReservation({ requestReference: ref, reason: "MALFORMED_OUTPUT" });
+        return { success: false, error: "INVALID_OUTPUT", providerCalled: true };
+      }
+
+      // 4. Settle reservation atomically
+      await settleAICreditsAtomically({ requestReference: ref, actualCredits: 1 });
+      return { success: true, reservation, providerCalled: true };
+    };
+
+    // Fire both requests concurrently
+    const [resA, resB] = await Promise.all([executeRequest(refA), executeRequest(refB)]);
+
+    const successfulRequests = [resA, resB].filter((r) => r.success);
+    const rejectedRequests = [resA, resB].filter((r) => !r.success);
+
+    // Exactly 1 succeeded, exactly 1 was rejected
+    expect(successfulRequests.length).toBe(1);
+    expect(rejectedRequests.length).toBe(1);
+    expect(rejectedRequests[0].error).toMatch(/INSUFFICIENT_AI_CREDITS/);
+    expect(rejectedRequests[0].providerCalled).toBe(false);
+
+    // AI Provider was called EXACTLY ONCE across both requests (zero unbacked provider calls)
+    expect(providerInvocations).toBe(1);
+
+    // Final wallet balance must be 0, NEVER negative
+    const finalWallet = await getOrCreateAIWallet(freshOrg.id);
+    expect(finalWallet.balance).toBe(0);
+    expect(finalWallet.balance).toBeGreaterThanOrEqual(0);
+  });
+
+  it("(U2) handles high contention concurrency: 10 concurrent requests with balance=3; exactly 3 succeed, 7 reject, balance never drops below zero", async () => {
+    const freshOrg = await createOrganization({
+      name: `AI Contention Org ${Date.now()}`,
+      slug: `ai-cont-org-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      ownerId: testUserId,
+    });
+    // Set initial balance to exactly 3 credits
+    await addAICredits(freshOrg.id, 3, "TEST_PROVISION_3");
+
+    let providerCalls = 0;
+    const executeWorker = async (index: number) => {
+      const ref = `req_contention_${index}_${Date.now()}_${Math.random()}`;
+      try {
+        await reserveAICreditsAtomically({
+          organizationId: freshOrg.id,
+          userId: testUserId,
+          eventId,
+          feature: "INVITATION_COPY_GENERATION",
+          creditsToReserve: 1,
+          requestReference: ref,
+        });
+
+        // Provider is only called if reservation succeeded
+        providerCalls += 1;
+        await settleAICreditsAtomically({ requestReference: ref, actualCredits: 1 });
+        return { ok: true };
+      } catch {
+        return { ok: false };
+      }
+    };
+
+    // Fire 10 concurrent requests simultaneously
+    const results = await Promise.all(Array.from({ length: 10 }, (_, i) => executeWorker(i)));
+
+    const succeeded = results.filter((r) => r.ok).length;
+    const failed = results.filter((r) => !r.ok).length;
+
+    expect(succeeded).toBe(3);
+    expect(failed).toBe(7);
+    expect(providerCalls).toBe(3);
+
+    const finalWallet = await getOrCreateAIWallet(freshOrg.id);
+    expect(finalWallet.balance).toBe(0);
+  });
+
+  it("(U3) safely releases credit reservation on AI provider outage or network timeout (net zero debit)", async () => {
+    const freshOrg = await createOrganization({
+      name: `AI Failure Org ${Date.now()}`,
+      slug: `ai-fail-org-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      ownerId: testUserId,
+    });
+    await addAICredits(freshOrg.id, 5, "TOPUP_5");
+    const ref = `req_provider_failure_${Date.now()}`;
+
+    // 1. Reserve credit (balance drops from 5 to 4)
+    const reservation = await reserveAICreditsAtomically({
       organizationId: freshOrg.id,
       userId: testUserId,
       eventId,
       feature: "INVITATION_COPY_GENERATION",
-      creditsRequired: 1,
-      requestReference: `req_valid_${Date.now()}`,
+      creditsToReserve: 1,
+      requestReference: ref,
     });
-    expect(deduction.remainingBalance).toBe(1);
+    expect(reservation.remainingBalance).toBe(4);
 
-    // Verify balance is decremented exactly by 1
+    // 2. Simulate AI provider outage / network timeout
+    let providerFailed = false;
+    try {
+      throw new Error("PROVIDER_TIMEOUT: Gateway connection aborted after 30000ms");
+    } catch {
+      providerFailed = true;
+      // 3. Safe release of reservation
+      const releaseResult = await releaseAICreditReservation({
+        requestReference: ref,
+        reason: "PROVIDER_TIMEOUT",
+      });
+      expect(releaseResult.released).toBe(true);
+      expect(releaseResult.refundedCredits).toBe(1);
+      expect(releaseResult.remainingBalance).toBe(5);
+    }
+    expect(providerFailed).toBe(true);
+
+    // Invariant: Balance fully restored to 5, net 0 debit!
+    const restoredWallet = await getOrCreateAIWallet(freshOrg.id);
+    expect(restoredWallet.balance).toBe(5);
+  });
+
+  it("(U4) safely releases credit reservation on malformed or schema-invalid provider output (net zero debit)", async () => {
+    const freshOrg = await createOrganization({
+      name: `AI Malformed Org ${Date.now()}`,
+      slug: `ai-malf-org-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      ownerId: testUserId,
+    });
+    await addAICredits(freshOrg.id, 2, "TOPUP_2");
+    const ref = `req_malformed_${Date.now()}`;
+
+    // 1. Reserve credit
+    await reserveAICreditsAtomically({
+      organizationId: freshOrg.id,
+      userId: testUserId,
+      eventId,
+      feature: "INVITATION_COPY_GENERATION",
+      creditsToReserve: 1,
+      requestReference: ref,
+    });
+    const afterResWallet = await getOrCreateAIWallet(freshOrg.id);
+    expect(afterResWallet.balance).toBe(1);
+
+    // 2. Provider returns malformed / blank output
+    const rawAiOutput = { headline: "   ", body: "" }; // Invalid!
+    const isValid = Boolean(rawAiOutput.headline?.trim() && rawAiOutput.body?.trim());
+    expect(isValid).toBe(false);
+
+    // 3. Safe release of reservation
+    const releaseRes = await releaseAICreditReservation({
+      requestReference: ref,
+      reason: "MALFORMED_OUTPUT: Missing required fields",
+    });
+    expect(releaseRes.released).toBe(true);
+    expect(releaseRes.remainingBalance).toBe(2);
+
+    // Invariant: Wallet balance remains intact at 2
     const finalWallet = await getOrCreateAIWallet(freshOrg.id);
-    expect(finalWallet.balance).toBe(1);
+    expect(finalWallet.balance).toBe(2);
+  });
+
+  it("(U5) ensures idempotent settlement: duplicate settle attempts never duplicate debit or corrupt balance", async () => {
+    const freshOrg = await createOrganization({
+      name: `AI Idempotent Org ${Date.now()}`,
+      slug: `ai-idemp-org-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      ownerId: testUserId,
+    });
+    await addAICredits(freshOrg.id, 3, "TOPUP_3");
+    const ref = `req_idemp_${Date.now()}`;
+
+    // Reserve 1 credit (balance becomes 2)
+    await reserveAICreditsAtomically({
+      organizationId: freshOrg.id,
+      userId: testUserId,
+      eventId,
+      feature: "INVITATION_COPY_GENERATION",
+      creditsToReserve: 1,
+      requestReference: ref,
+    });
+
+    // First settlement: transitions RESERVED -> SETTLED
+    const settle1 = await settleAICreditsAtomically({
+      requestReference: ref,
+      actualCredits: 1,
+      providerCostMinor: 4,
+    });
+    expect(settle1.settled).toBe(true);
+    expect(settle1.alreadySettled).toBe(false);
+    expect(settle1.remainingBalance).toBe(2);
+
+    // Duplicate settlement retry with same requestReference
+    const settle2 = await settleAICreditsAtomically({
+      requestReference: ref,
+      actualCredits: 1,
+      providerCostMinor: 4,
+    });
+    expect(settle2.settled).toBe(true);
+    expect(settle2.alreadySettled).toBe(true); // Flagged as already settled!
+    expect(settle2.remainingBalance).toBe(2); // Balance untouched!
+
+    // Verify final wallet balance is exactly 2
+    const finalWallet = await getOrCreateAIWallet(freshOrg.id);
+    expect(finalWallet.balance).toBe(2);
+  });
+
+  it("(U6) variable credit settlement refunds unused reservation back to wallet balance", async () => {
+    const freshOrg = await createOrganization({
+      name: `AI Variable Org ${Date.now()}`,
+      slug: `ai-var-org-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      ownerId: testUserId,
+    });
+    await addAICredits(freshOrg.id, 10, "TOPUP_10");
+    const ref = `req_var_${Date.now()}`;
+
+    // Reserve worst-case maximum of 3 credits (balance drops from 10 to 7)
+    const reservation = await reserveAICreditsAtomically({
+      organizationId: freshOrg.id,
+      userId: testUserId,
+      eventId,
+      feature: "COMPLEX_INVITATION_ORCHESTRATION",
+      creditsToReserve: 3,
+      requestReference: ref,
+    });
+    expect(reservation.remainingBalance).toBe(7);
+
+    // Actual execution only consumed 1 credit: settle with actualCredits: 1
+    // Unused 2 credits must be refunded automatically back into the wallet
+    const settle = await settleAICreditsAtomically({
+      requestReference: ref,
+      actualCredits: 1,
+      providerCostMinor: 2,
+    });
+    expect(settle.settled).toBe(true);
+    expect(settle.actualCredits).toBe(1);
+    expect(settle.remainingBalance).toBe(9); // 10 - 1 = 9
+
+    const finalWallet = await getOrCreateAIWallet(freshOrg.id);
+    expect(finalWallet.balance).toBe(9);
   });
 
   // V. Private Invitation Security & Token Invariants
