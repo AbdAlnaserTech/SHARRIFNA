@@ -138,23 +138,6 @@ export async function checkDatabaseConnection(): Promise<boolean> {
     } catch {
       // Idempotent: ignore if already added or in memory mock
     }
-    // Ensure non-negative balance constraint (Migration 8: chk_ai_wallet_balance_non_negative)
-    try {
-      await prisma.$executeRawUnsafe(`
-        DO $$
-        BEGIN
-            IF NOT EXISTS (
-                SELECT 1 FROM pg_constraint WHERE conname = 'chk_ai_wallet_balance_non_negative'
-            ) THEN
-                ALTER TABLE "ai_wallets"
-                ADD CONSTRAINT "chk_ai_wallet_balance_non_negative"
-                CHECK ("balance" >= 0);
-            END IF;
-        END $$;
-      `);
-    } catch {
-      // Idempotent: ignore if already added or in memory mock
-    }
     isDbConnected = true;
     lastDbError = null;
     return true;
