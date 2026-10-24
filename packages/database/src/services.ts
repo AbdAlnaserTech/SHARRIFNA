@@ -6328,7 +6328,7 @@ export interface ReserveAICreditsInput {
   feature: string;
   creditsToReserve: number;
   requestReference: string;
-  operationId?: string;
+  operationId: string; // Strictly mandatory logical operation key
   forceRetry?: boolean;
   provider?: string;
   modelAlias?: string;
@@ -6348,13 +6348,28 @@ export interface ReserveAICreditsResult {
 export async function reserveAICreditsAtomically(input: ReserveAICreditsInput): Promise<ReserveAICreditsResult> {
   if (input.creditsToReserve <= 0) throw new Error("INVALID_CREDIT_AMOUNT: Reservation amount must be greater than 0");
 
+  // Strictly enforce mandatory operationId: no silent fallback to requestReference
+  if (!input.operationId || typeof input.operationId !== "string" || input.operationId.trim().length === 0) {
+    throw new Error("MISSING_OPERATION_ID: 'operationId' is mandatory for logical idempotency tracking");
+  }
+
+  const opId = input.operationId.trim();
+  // Properly scope the operation key to tenant, event, and feature boundaries
+  const scopedKey = `${input.organizationId}:${input.eventId || "global"}:${input.feature}:${opId}`;
+
   const connected = await checkDatabaseConnection();
   const now = new Date();
-  const opId = input.operationId || input.requestReference;
 
   if (connected) {
     return prisma.$transaction(async (tx: any) => {
-      // 1. Idempotency Check A: Physical attempt / requestReference
+      // 1. Transaction-level advisory lock on scoped operation key
+      // Eliminates cross-instance concurrency races before querying or mutating
+      await tx.$executeRawUnsafe(
+        `SELECT pg_advisory_xact_lock(hashtext($1))`,
+        `ai_op:${scopedKey}`
+      );
+
+      // 2. Idempotency Check A: Physical attempt / requestReference
       const existing = await tx.aIUsage.findUnique({
         where: { requestReference: input.requestReference },
       });
@@ -6368,23 +6383,20 @@ export async function reserveAICreditsAtomically(input: ReserveAICreditsInput): 
           alreadyReserved: true,
           existingStatus: existing.status,
           operationId: opId,
-          blockedReason: existing.status === "SETTLED" ? "ALREADY_COMPLETED" : "BURNED_REFERENCE",
+          blockedReason: existing.status === "SETTLED" ? ("ALREADY_COMPLETED" as const) : ("BURNED_REFERENCE" as const),
         };
       }
 
-      // 2. Idempotency Check B: Logical operation identity (operationId)
-      // Deduplication at database level across retries
-      const latestOpLog = await tx.auditLog.findFirst({
-        where: {
-          entityType: "AI_OPERATION",
-          entityId: opId,
-        },
-        orderBy: { createdAt: "desc" },
+      // 3. Idempotency Check B: Durable database-level logical operation record
+      // Stored in platform_settings protected by unique constraint on 'key'
+      const existingSetting = await tx.platformSetting.findUnique({
+        where: { key: `ai_op:${scopedKey}` },
       });
 
-      if (latestOpLog) {
-        const meta = (latestOpLog.metadata as any) || {};
-        const opStatus = (meta.status || latestOpLog.action.replace("AI_OPERATION_", "")) as AIOperationStatus;
+      if (existingSetting) {
+        let meta: any = {};
+        try { meta = JSON.parse(existingSetting.value); } catch {}
+        const opStatus = meta.status as AIOperationStatus;
         const wallet = await tx.aIWallet.findUnique({ where: { organizationId: input.organizationId } });
         const remainingBal = wallet?.balance ?? 0;
 
@@ -6428,7 +6440,7 @@ export async function reserveAICreditsAtomically(input: ReserveAICreditsInput): 
         }
       }
 
-      // 3. Ensure wallet row exists via atomic insert on conflict
+      // 4. Ensure wallet row exists via atomic insert on conflict
       await tx.$executeRawUnsafe(
         `INSERT INTO "ai_wallets" ("id", "organizationId", "balance", "createdAt", "updatedAt")
          VALUES ($1, $2, 0, $3, $3)
@@ -6438,7 +6450,7 @@ export async function reserveAICreditsAtomically(input: ReserveAICreditsInput): 
         now
       );
 
-      // 4. Database-level conditional atomic update:
+      // 5. Database-level conditional atomic update:
       // Evaluates balance >= creditsToReserve atomically within PostgreSQL row write lock.
       // If balance is insufficient, affected rows = 0.
       const updatedRows: Array<{ id: string; balance: number }> = await tx.$queryRawUnsafe(
@@ -6464,7 +6476,7 @@ export async function reserveAICreditsAtomically(input: ReserveAICreditsInput): 
         throw new Error("FAILED_UPDATE: Could not acquire wallet balance");
       }
 
-      // 5. Create reservation ledger entry in the SAME transaction
+      // 6. Create reservation ledger entry in AIUsage in the SAME transaction
       const usage = await tx.aIUsage.create({
         data: {
           organizationId: input.organizationId,
@@ -6479,7 +6491,42 @@ export async function reserveAICreditsAtomically(input: ReserveAICreditsInput): 
         },
       });
 
-      // 6. Record logical operation state as IN_FLIGHT in database audit log
+      // 7. Persist durable operation record in platform_settings (unique key protected)
+      await tx.platformSetting.upsert({
+        where: { key: `ai_op:${scopedKey}` },
+        update: {
+          value: JSON.stringify({
+            status: "IN_FLIGHT",
+            requestReference: input.requestReference,
+            creditsReserved: input.creditsToReserve,
+            organizationId: input.organizationId,
+            eventId: input.eventId || null,
+            feature: input.feature,
+            operationId: opId,
+            updatedAt: now.toISOString(),
+          }),
+          updatedAt: now,
+        },
+        create: {
+          key: `ai_op:${scopedKey}`,
+          value: JSON.stringify({
+            status: "IN_FLIGHT",
+            requestReference: input.requestReference,
+            creditsReserved: input.creditsToReserve,
+            organizationId: input.organizationId,
+            eventId: input.eventId || null,
+            feature: input.feature,
+            operationId: opId,
+            createdAt: now.toISOString(),
+            updatedAt: now.toISOString(),
+          }),
+          description: "Durable AI Operation Lock",
+          createdAt: now,
+          updatedAt: now,
+        },
+      });
+
+      // 8. Record audit log for operational tracing
       await tx.auditLog.create({
         data: {
           organizationId: input.organizationId,
@@ -6493,6 +6540,7 @@ export async function reserveAICreditsAtomically(input: ReserveAICreditsInput): 
             requestReference: input.requestReference,
             creditsReserved: input.creditsToReserve,
             operationId: opId,
+            scopedKey,
             feature: input.feature,
           },
         },
@@ -6523,16 +6571,16 @@ export async function reserveAICreditsAtomically(input: ReserveAICreditsInput): 
           alreadyReserved: true,
           existingStatus: u.status,
           operationId: opId,
-          blockedReason: u.status === "SETTLED" ? "ALREADY_COMPLETED" : "BURNED_REFERENCE",
+          blockedReason: u.status === "SETTLED" ? ("ALREADY_COMPLETED" as const) : ("BURNED_REFERENCE" as const),
         };
       }
     }
 
-    // 2. Idempotency Check B: Logical operation identity (operationId)
-    const existingOp = memoryStore.aiOperations.get(opId);
+    // 2. Idempotency Check B: Logical operation identity (scopedKey)
+    const existingOp = memoryStore.aiOperations.get(scopedKey);
     if (existingOp) {
       const wallet = await getOrCreateAIWallet(input.organizationId);
-      if (existingOp.status === "SETTLED" || existingOp.status === "SUCCEEDED") {
+      if (existingOp.status === "SETTLED") {
         return {
           success: true,
           reservationId: existingOp.completedRequestReference || opId,
@@ -6545,7 +6593,7 @@ export async function reserveAICreditsAtomically(input: ReserveAICreditsInput): 
         };
       }
 
-      if (existingOp.status === "IN_FLIGHT" || existingOp.status === "RESERVED") {
+      if (existingOp.status === "IN_FLIGHT") {
         return {
           success: true,
           reservationId: existingOp.activeRequestReference || opId,
@@ -6598,9 +6646,10 @@ export async function reserveAICreditsAtomically(input: ReserveAICreditsInput): 
     };
     memoryStore.aiUsages.set(id, usage);
 
-    // Record logical operation in memory store
-    memoryStore.aiOperations.set(opId, {
+    // Record logical operation in memory store scoped to tenant/event
+    memoryStore.aiOperations.set(scopedKey, {
       operationId: opId,
+      scopedKey,
       organizationId: input.organizationId,
       userId: input.userId,
       eventId: input.eventId || null,
@@ -6627,6 +6676,7 @@ export async function reserveAICreditsAtomically(input: ReserveAICreditsInput): 
         requestReference: input.requestReference,
         creditsReserved: input.creditsToReserve,
         operationId: opId,
+        scopedKey,
       },
     });
 
@@ -6646,6 +6696,8 @@ export interface SettleAICreditsInput {
   actualCredits: number;
   providerCostMinor?: number;
   operationId?: string;
+  organizationId?: string;
+  eventId?: string;
 }
 
 export interface SettleAICreditsResult {
@@ -6674,6 +6726,7 @@ export async function settleAICreditsAtomically(input: SettleAICreditsInput): Pr
 
       const usage = lockedUsages[0];
       const opId = input.operationId || usage.requestReference;
+      const scopedKey = `${usage.organizationId}:${usage.eventId || "global"}:${usage.feature}:${opId}`;
       const wallet = await tx.aIWallet.findUnique({ where: { organizationId: usage.organizationId } });
 
       // 2. Idempotency: if already settled or succeeded, return without duplicate charge
@@ -6714,7 +6767,40 @@ export async function settleAICreditsAtomically(input: SettleAICreditsInput): Pr
         },
       });
 
-      // Update operation status in database audit log
+      // Update durable operation record in platform_settings
+      await tx.platformSetting.upsert({
+        where: { key: `ai_op:${scopedKey}` },
+        update: {
+          value: JSON.stringify({
+            status: "SETTLED",
+            requestReference: input.requestReference,
+            completedRequestReference: input.requestReference,
+            creditsSettled: input.actualCredits,
+            estimatedCostMinor: input.providerCostMinor || null,
+            operationId: opId,
+            updatedAt: now.toISOString(),
+          }),
+          updatedAt: now,
+        },
+        create: {
+          key: `ai_op:${scopedKey}`,
+          value: JSON.stringify({
+            status: "SETTLED",
+            requestReference: input.requestReference,
+            completedRequestReference: input.requestReference,
+            creditsSettled: input.actualCredits,
+            estimatedCostMinor: input.providerCostMinor || null,
+            operationId: opId,
+            createdAt: now.toISOString(),
+            updatedAt: now.toISOString(),
+          }),
+          description: "Durable AI Operation Lock",
+          createdAt: now,
+          updatedAt: now,
+        },
+      });
+
+      // Audit log
       await tx.auditLog.create({
         data: {
           organizationId: usage.organizationId,
@@ -6729,6 +6815,7 @@ export async function settleAICreditsAtomically(input: SettleAICreditsInput): Pr
             completedRequestReference: input.requestReference,
             creditsSettled: input.actualCredits,
             estimatedCostMinor: input.providerCostMinor || null,
+            scopedKey,
           },
         },
       });
@@ -6759,6 +6846,7 @@ export async function settleAICreditsAtomically(input: SettleAICreditsInput): Pr
   return withWalletLock(usage.organizationId, async () => {
     const wallet = await getOrCreateAIWallet(usage.organizationId);
     const opId = input.operationId || usage.requestReference;
+    const scopedKey = `${usage.organizationId}:${usage.eventId || "global"}:${usage.feature}:${opId}`;
 
     if (usage.status === "SETTLED" || usage.status === "SUCCEEDED") {
       return {
@@ -6784,13 +6872,14 @@ export async function settleAICreditsAtomically(input: SettleAICreditsInput): Pr
     usage.creditsUsed = input.actualCredits;
     usage.estimatedCostMinor = input.providerCostMinor || null;
 
-    const op = memoryStore.aiOperations.get(opId);
+    const op = memoryStore.aiOperations.get(scopedKey) || memoryStore.aiOperations.get(opId);
     if (op) {
       op.status = "SETTLED" as AIOperationStatus;
       op.creditsSettled = input.actualCredits;
       op.estimatedCostMinor = input.providerCostMinor || null;
       op.completedRequestReference = input.requestReference;
       op.updatedAt = now;
+      memoryStore.aiOperations.set(scopedKey, op);
     }
 
     logAudit({
@@ -6806,6 +6895,7 @@ export async function settleAICreditsAtomically(input: SettleAICreditsInput): Pr
         completedRequestReference: input.requestReference,
         creditsSettled: input.actualCredits,
         estimatedCostMinor: input.providerCostMinor || null,
+        scopedKey,
       },
     });
 
@@ -6855,6 +6945,7 @@ export async function releaseAICreditReservation(input: ReleaseAICreditsInput): 
 
       const usage = lockedUsages[0];
       const opId = input.operationId || usage.requestReference;
+      const scopedKey = `${usage.organizationId}:${usage.eventId || "global"}:${usage.feature}:${opId}`;
       const wallet = await tx.aIWallet.findUnique({ where: { organizationId: usage.organizationId } });
 
       // 2. Idempotency: if already released or refunded, return safely without duplicate refund
@@ -6896,6 +6987,39 @@ export async function releaseAICreditReservation(input: ReleaseAICreditsInput): 
       const targetOpStatus = isTimeout ? "AMBIGUOUS_TIMEOUT" : (input.outcomeStatus || "RELEASED");
       const action = isTimeout ? "AI_OPERATION_AMBIGUOUS_TIMEOUT" : "AI_OPERATION_RELEASED";
 
+      // Update durable operation record in platform_settings
+      await tx.platformSetting.upsert({
+        where: { key: `ai_op:${scopedKey}` },
+        update: {
+          value: JSON.stringify({
+            status: targetOpStatus,
+            requestReference: input.requestReference,
+            reason: input.reason,
+            refundedCredits: usage.creditsUsed,
+            estimatedCostMinor: input.estimatedProviderCostMinor || null,
+            operationId: opId,
+            updatedAt: now.toISOString(),
+          }),
+          updatedAt: now,
+        },
+        create: {
+          key: `ai_op:${scopedKey}`,
+          value: JSON.stringify({
+            status: targetOpStatus,
+            requestReference: input.requestReference,
+            reason: input.reason,
+            refundedCredits: usage.creditsUsed,
+            estimatedCostMinor: input.estimatedProviderCostMinor || null,
+            operationId: opId,
+            createdAt: now.toISOString(),
+            updatedAt: now.toISOString(),
+          }),
+          description: "Durable AI Operation Lock",
+          createdAt: now,
+          updatedAt: now,
+        },
+      });
+
       await tx.auditLog.create({
         data: {
           organizationId: usage.organizationId,
@@ -6910,6 +7034,7 @@ export async function releaseAICreditReservation(input: ReleaseAICreditsInput): 
             reason: input.reason,
             refundedCredits: usage.creditsUsed,
             estimatedCostMinor: input.estimatedProviderCostMinor || null,
+            scopedKey,
           },
         },
       });
@@ -6955,6 +7080,7 @@ export async function releaseAICreditReservation(input: ReleaseAICreditsInput): 
   return withWalletLock(usage.organizationId, async () => {
     const wallet = await getOrCreateAIWallet(usage.organizationId);
     const opId = input.operationId || usage.requestReference;
+    const scopedKey = `${usage.organizationId}:${usage.eventId || "global"}:${usage.feature}:${opId}`;
 
     if (usage.status === "RELEASED" || usage.status === "REFUNDED") {
       return {
@@ -6982,7 +7108,7 @@ export async function releaseAICreditReservation(input: ReleaseAICreditsInput): 
     const isTimeout = input.isAmbiguousTimeout || input.outcomeStatus === "AMBIGUOUS_TIMEOUT";
     const targetOpStatus = isTimeout ? "AMBIGUOUS_TIMEOUT" : (input.outcomeStatus || "RELEASED");
 
-    const op = memoryStore.aiOperations.get(opId);
+    const op = memoryStore.aiOperations.get(scopedKey) || memoryStore.aiOperations.get(opId);
     if (op) {
       op.status = targetOpStatus as AIOperationStatus;
       op.lastOutcomeReason = input.reason || null;
@@ -6990,6 +7116,7 @@ export async function releaseAICreditReservation(input: ReleaseAICreditsInput): 
         op.estimatedCostMinor = input.estimatedProviderCostMinor;
       }
       op.updatedAt = now;
+      memoryStore.aiOperations.set(scopedKey, op);
     }
 
     logAudit({
@@ -7005,6 +7132,7 @@ export async function releaseAICreditReservation(input: ReleaseAICreditsInput): 
         reason: input.reason,
         refundedCredits: usage.creditsUsed,
         estimatedCostMinor: input.estimatedProviderCostMinor || null,
+        scopedKey,
       },
     });
 
@@ -7033,11 +7161,44 @@ export async function releaseAICreditReservation(input: ReleaseAICreditsInput): 
   });
 }
 
-export async function getAIOperationRecord(operationId: string): Promise<AIOperationRecord | null> {
+export async function getAIOperationRecord(
+  operationId: string,
+  organizationId?: string,
+  eventId?: string
+): Promise<AIOperationRecord | null> {
   const connected = await checkDatabaseConnection();
   if (connected) {
+    if (organizationId) {
+      const scopedKey = `${organizationId}:${eventId || "global"}:INVITATION_COPY_GENERATION:${operationId}`;
+      const setting = await prisma.platformSetting.findUnique({ where: { key: `ai_op:${scopedKey}` } });
+      if (setting) {
+        try {
+          const meta = JSON.parse(setting.value);
+          return {
+            operationId,
+            organizationId,
+            userId: meta.userId || "",
+            eventId: eventId || null,
+            feature: meta.feature || "AI_FEATURE",
+            status: meta.status as AIOperationStatus,
+            activeRequestReference: meta.requestReference || null,
+            completedRequestReference: meta.completedRequestReference || null,
+            creditsReserved: meta.creditsReserved ?? 0,
+            creditsSettled: meta.creditsSettled ?? 0,
+            estimatedCostMinor: meta.estimatedCostMinor ?? null,
+            lastOutcomeReason: meta.reason || null,
+            createdAt: setting.createdAt,
+            updatedAt: setting.updatedAt,
+          };
+        } catch {}
+      }
+    }
     const latestLog = await prisma.auditLog.findFirst({
-      where: { entityType: "AI_OPERATION", entityId: operationId },
+      where: {
+        entityType: "AI_OPERATION",
+        entityId: operationId,
+        ...(organizationId ? { organizationId } : {}),
+      },
       orderBy: { createdAt: "desc" },
     });
     if (!latestLog) return null;
@@ -7058,6 +7219,15 @@ export async function getAIOperationRecord(operationId: string): Promise<AIOpera
       createdAt: latestLog.createdAt,
       updatedAt: latestLog.createdAt,
     };
+  }
+
+  // Memory fallback
+  for (const op of memoryStore.aiOperations.values()) {
+    if (op.operationId === operationId) {
+      if (organizationId && op.organizationId !== organizationId) continue;
+      if (eventId && op.eventId && op.eventId !== eventId) continue;
+      return op;
+    }
   }
   return memoryStore.aiOperations.get(operationId) || null;
 }

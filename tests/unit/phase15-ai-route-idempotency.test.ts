@@ -27,6 +27,7 @@ describe("Phase 15: AI Route-Level Retry-Safety, Operation Idempotency & Lifecyc
   let eventId: string;
 
   beforeEach(async () => {
+    vi.restoreAllMocks();
     const user = await createUser({
       email: `route-ai-${Date.now()}-${Math.random().toString(36).substring(2, 6)}@example.com`,
       password: "Password123!",
@@ -233,7 +234,7 @@ describe("Phase 15: AI Route-Level Retry-Safety, Operation Idempotency & Lifecyc
     const req = new Request(`http://localhost:3000/api/v1/events/${brokeEvent.id}/ai/invitation-copy`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ tone: "WARM_FAMILY", language: "ar" }),
+      body: JSON.stringify({ tone: "WARM_FAMILY", language: "ar", operationId: `op_broke_${Date.now()}` }),
     });
 
     const res = await copyRoute(req, { params: Promise.resolve({ id: brokeEvent.id }) });
@@ -252,11 +253,12 @@ describe("Phase 15: AI Route-Level Retry-Safety, Operation Idempotency & Lifecyc
     const copySpy = vi.spyOn(defaultAIGateway, "generateInvitationCopy");
     copySpy.mockRejectedValueOnce(new Error("AI_PROVIDER_HTTP_ERROR: 400 Bad Request: Invalid prompt characters"));
 
+    const failOp = `op_prov_fail_${Date.now()}`;
     const failRef = `req_prov_fail_${Date.now()}`;
     const req = new Request(`http://localhost:3000/api/v1/events/${eventId}/ai/invitation-copy`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ tone: "CONCISE_MINIMAL", language: "ar", requestReference: failRef }),
+      body: JSON.stringify({ tone: "CONCISE_MINIMAL", language: "ar", operationId: failOp, requestReference: failRef }),
     });
 
     const res = await copyRoute(req, { params: Promise.resolve({ id: eventId }) });
@@ -481,5 +483,200 @@ describe("Phase 15: AI Route-Level Retry-Safety, Operation Idempotency & Lifecyc
     const res2 = await rewriteRoute(makeReq(dupPayload), { params: Promise.resolve({ id: eventId }) });
     expect(res2.status).toBe(409);
     expect(rewriteSpy).toHaveBeenCalledTimes(1); // Provider NOT called again
+  });
+
+  // Scenario 11: Mandatory operationId validation (rejects missing or empty)
+  it("(L11) rejects request when operationId is missing or whitespace-only (400 VALIDATION_ERROR: MISSING_OPERATION_ID)", async () => {
+    const copySpy = vi.spyOn(defaultAIGateway, "generateInvitationCopy");
+    copySpy.mockClear();
+
+    // 1. Missing operationId
+    const reqMissing = new Request(`http://localhost:3000/api/v1/events/${eventId}/ai/invitation-copy`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        tone: "WARM_FAMILY",
+        language: "ar",
+      }),
+    });
+    const resMissing = await copyRoute(reqMissing, { params: Promise.resolve({ id: eventId }) });
+    expect(resMissing.status).toBe(400);
+    const jsonMissing = await resMissing.json();
+    expect(jsonMissing.error.code).toBe("VALIDATION_ERROR");
+    expect(jsonMissing.error.message).toContain("MISSING_OPERATION_ID");
+
+    // 2. Whitespace-only operationId
+    const reqEmpty = new Request(`http://localhost:3000/api/v1/events/${eventId}/ai/invitation-copy`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        tone: "WARM_FAMILY",
+        language: "ar",
+        operationId: "   ",
+      }),
+    });
+    const resEmpty = await copyRoute(reqEmpty, { params: Promise.resolve({ id: eventId }) });
+    expect(resEmpty.status).toBe(400);
+    const jsonEmpty = await resEmpty.json();
+    expect(jsonEmpty.error.code).toBe("VALIDATION_ERROR");
+    expect(jsonEmpty.error.message).toContain("MISSING_OPERATION_ID");
+
+    // Provider never invoked
+    expect(copySpy).toHaveBeenCalledTimes(0);
+  });
+
+  // Scenario 12: Client-supplied forceRetry: true is completely ignored / disallowed
+  it("(L12) ignores/rejects client-supplied forceRetry: true when operation is in AMBIGUOUS_TIMEOUT state (returns 409 CONFLICT, does not call provider)", async () => {
+    const copySpy = vi.spyOn(defaultAIGateway, "generateInvitationCopy");
+    copySpy.mockClear();
+
+    // Initial attempt encounters ambiguous timeout
+    copySpy.mockRejectedValueOnce(new Error("GATEWAY_TIMEOUT: 30000ms"));
+    const stableOpId = `op_force_retry_test_${Date.now()}`;
+    const req1 = new Request(`http://localhost:3000/api/v1/events/${eventId}/ai/invitation-copy`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        tone: "FORMAL_ROYAL",
+        language: "ar",
+        operationId: stableOpId,
+      }),
+    });
+    const res1 = await copyRoute(req1, { params: Promise.resolve({ id: eventId }) });
+    expect(res1.status).toBe(503);
+    expect(copySpy).toHaveBeenCalledTimes(1);
+
+    // Malicious or desperate client attempts to bypass protection with forceRetry: true
+    const req2 = new Request(`http://localhost:3000/api/v1/events/${eventId}/ai/invitation-copy`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        tone: "FORMAL_ROYAL",
+        language: "ar",
+        operationId: stableOpId,
+        forceRetry: true,
+      }),
+    });
+    const res2 = await copyRoute(req2, { params: Promise.resolve({ id: eventId }) });
+    expect(res2.status).toBe(409);
+    const json2 = await res2.json();
+    expect(json2.error.code).toBe("CONFLICT");
+    expect(json2.error.message).toContain("ambiguous provider timeout");
+
+    // Provider was NOT called again despite forceRetry: true
+    expect(copySpy).toHaveBeenCalledTimes(1);
+  });
+
+  // Scenario 13: Cross-tenant & cross-event operationId isolation
+  it("(L13) cross-tenant and cross-event operationId isolation: Tenant B / Event B cannot collide with or be blocked by Tenant A using identical operationId", async () => {
+    const copySpy = vi.spyOn(defaultAIGateway, "generateInvitationCopy");
+    copySpy.mockClear();
+
+    const sharedOpString = `op_tenant_shared_${Date.now()}`;
+
+    // Tenant A executes generation
+    const reqA = new Request(`http://localhost:3000/api/v1/events/${eventId}/ai/invitation-copy`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        tone: "FORMAL_ROYAL",
+        language: "ar",
+        operationId: sharedOpString,
+      }),
+    });
+    const resA = await copyRoute(reqA, { params: Promise.resolve({ id: eventId }) });
+    expect(resA.status).toBe(200);
+
+    // Now Tenant B (different user, different organization, different event) uses identical operationId
+    const userB = await createUser({
+      email: `tenant-b-${Date.now()}@example.com`,
+      password: "Password123!",
+      fullName: "Tenant B User",
+    });
+    const orgB = await createOrganization({
+      name: `Tenant B Org ${Date.now()}`,
+      slug: `org-b-${Date.now()}`,
+      ownerId: userB.id,
+    });
+    const eventB = await createEventDraft({
+      organizationId: orgB.id,
+      createdById: userB.id,
+      name: "Tenant B Event",
+    });
+    await addAICredits(orgB.id, 5, "TENANT_B_INIT");
+
+    // Switch session to Tenant B
+    currentSessionToken = createSessionToken(userB.id, orgB.id, "OWNER");
+
+    const reqB = new Request(`http://localhost:3000/api/v1/events/${eventB.id}/ai/invitation-copy`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        tone: "FORMAL_ROYAL",
+        language: "ar",
+        operationId: sharedOpString, // Same operationId string!
+      }),
+    });
+    const resB = await copyRoute(reqB, { params: Promise.resolve({ id: eventB.id }) });
+    // Tenant B must SUCCEED (200), not be blocked by Tenant A's operation
+    expect(resB.status).toBe(200);
+    expect(copySpy).toHaveBeenCalledTimes(2);
+
+    // Both wallets appropriately debited
+    const walletA = await getOrCreateAIWallet(orgId);
+    const walletB = await getOrCreateAIWallet(orgB.id);
+    expect(walletA.balance).toBe(4);
+    expect(walletB.balance).toBe(4);
+  });
+
+  // Scenario 14: Real UI caller pattern (initial attempt -> timeout -> retry with same operationId & new requestReference -> blocked with 409)
+  it("(L14) simulates real UI caller pattern: initial attempt -> timeout -> retry with same operationId & new requestReference -> blocked with 409", async () => {
+    const copySpy = vi.spyOn(defaultAIGateway, "generateInvitationCopy");
+    copySpy.mockClear();
+
+    // UI initiates generation with lazily initialized operationId
+    const clientOpId = `op_client_ui_${Date.now()}`;
+    const attempt1Ref = `req_ui_attempt_1_${Date.now()}`;
+
+    // Provider fails with timeout
+    copySpy.mockRejectedValueOnce(new Error("TIMEOUT: Provider response timed out after 30000ms"));
+
+    const uiAttempt1 = new Request(`http://localhost:3000/api/v1/events/${eventId}/ai/invitation-copy`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        tone: "POETIC_ARABIC",
+        language: "ar",
+        operationId: clientOpId,
+        requestReference: attempt1Ref,
+      }),
+    });
+    const res1 = await copyRoute(uiAttempt1, { params: Promise.resolve({ id: eventId }) });
+    expect(res1.status).toBe(503);
+
+    // Customer clicks retry button in UI: UI reuses clientOpId but generates new attempt2Ref
+    const attempt2Ref = `req_ui_attempt_2_${Date.now()}`;
+    const uiAttempt2 = new Request(`http://localhost:3000/api/v1/events/${eventId}/ai/invitation-copy`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        tone: "POETIC_ARABIC",
+        language: "ar",
+        operationId: clientOpId, // Stable across UI retries!
+        requestReference: attempt2Ref,
+      }),
+    });
+    const res2 = await copyRoute(uiAttempt2, { params: Promise.resolve({ id: eventId }) });
+    expect(res2.status).toBe(409);
+    const json2 = await res2.json();
+    expect(json2.error.code).toBe("CONFLICT");
+    expect(json2.error.message).toContain("ambiguous provider timeout");
+
+    // Provider invoked at most once
+    expect(copySpy).toHaveBeenCalledTimes(1);
+
+    // Customer balance preserved
+    const wallet = await getOrCreateAIWallet(orgId);
+    expect(wallet.balance).toBe(5);
   });
 });

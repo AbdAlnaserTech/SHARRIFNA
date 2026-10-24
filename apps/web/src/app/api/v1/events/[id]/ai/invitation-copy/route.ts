@@ -57,13 +57,25 @@ export async function POST(request: Request, { params }: RouteParams) {
   }
 
   const body = await request.json().catch(() => ({}));
+  const rawOperationId = body.operationId;
+  if (!rawOperationId || typeof rawOperationId !== "string" || rawOperationId.trim().length === 0) {
+    return NextResponse.json(
+      createErrorResponse(
+        "VALIDATION_ERROR",
+        "MISSING_OPERATION_ID: 'operationId' is mandatory for logical idempotency tracking and duplicate prevention."
+      ),
+      { status: 400 }
+    );
+  }
+  const operationId = rawOperationId.trim();
   const tone = body.tone || "FORMAL_ROYAL";
   const language = body.language || "ar";
   const hostName = body.hostName || "";
   const notes = body.notes || "";
-  const operationId = body.operationId || body.requestReference || `op_copy_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
   const requestReference = body.requestReference || `req_copy_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-  const forceRetry = body.forceRetry === true;
+  // Security & Financial Safety: Client-supplied forceRetry is strictly ignored/disabled on public generation endpoints.
+  // Manual overrides require a separately authorized administrative action.
+  const forceRetry = false;
 
   // =========================================================================
   // CONCURRENCY-SAFE BUDGET AUTHORIZATION ARCHITECTURE:

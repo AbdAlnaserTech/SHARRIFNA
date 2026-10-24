@@ -549,6 +549,7 @@ describe("Phase 15: Invitation & Experience Studio 2.0 Acceptance Gate", () => {
           feature: "INVITATION_COPY_GENERATION",
           creditsToReserve: 1,
           requestReference: ref,
+          operationId: `op_${ref}`,
         });
       } catch (err: any) {
         // Reservation failed: must reject immediately without calling provider!
@@ -611,6 +612,7 @@ describe("Phase 15: Invitation & Experience Studio 2.0 Acceptance Gate", () => {
           feature: "INVITATION_COPY_GENERATION",
           creditsToReserve: 1,
           requestReference: ref,
+          operationId: `op_${ref}`,
         });
 
         // Provider is only called if reservation succeeded
@@ -653,6 +655,7 @@ describe("Phase 15: Invitation & Experience Studio 2.0 Acceptance Gate", () => {
       feature: "INVITATION_COPY_GENERATION",
       creditsToReserve: 1,
       requestReference: ref,
+      operationId: `op_${ref}`,
     });
     expect(reservation.remainingBalance).toBe(4);
 
@@ -695,6 +698,7 @@ describe("Phase 15: Invitation & Experience Studio 2.0 Acceptance Gate", () => {
       feature: "INVITATION_COPY_GENERATION",
       creditsToReserve: 1,
       requestReference: ref,
+      operationId: `op_${ref}`,
     });
     const afterResWallet = await getOrCreateAIWallet(freshOrg.id);
     expect(afterResWallet.balance).toBe(1);
@@ -734,6 +738,7 @@ describe("Phase 15: Invitation & Experience Studio 2.0 Acceptance Gate", () => {
       feature: "INVITATION_COPY_GENERATION",
       creditsToReserve: 1,
       requestReference: ref,
+      operationId: `op_${ref}`,
     });
 
     // First settlement: transitions RESERVED -> SETTLED
@@ -778,6 +783,7 @@ describe("Phase 15: Invitation & Experience Studio 2.0 Acceptance Gate", () => {
       feature: "COMPLEX_INVITATION_ORCHESTRATION",
       creditsToReserve: 3,
       requestReference: ref,
+      operationId: `op_${ref}`,
     });
     expect(reservation.remainingBalance).toBe(7);
 
@@ -813,6 +819,7 @@ describe("Phase 15: Invitation & Experience Studio 2.0 Acceptance Gate", () => {
       feature: "INVITATION_COPY_GENERATION",
       creditsToReserve: 1,
       requestReference: ref,
+      operationId: `op_${ref}`,
     });
     expect((await getOrCreateAIWallet(freshOrg.id)).balance).toBe(3);
 
@@ -852,6 +859,7 @@ describe("Phase 15: Invitation & Experience Studio 2.0 Acceptance Gate", () => {
       feature: "INVITATION_COPY_GENERATION",
       creditsToReserve: 1,
       requestReference: ref,
+      operationId: `op_${ref}`,
     });
     expect((await getOrCreateAIWallet(freshOrg.id)).balance).toBe(4);
 
@@ -896,6 +904,7 @@ describe("Phase 15: Invitation & Experience Studio 2.0 Acceptance Gate", () => {
         feature: "INVITATION_COPY_GENERATION",
         creditsToReserve: 1,
         requestReference: ref,
+        operationId: `op_${ref}`,
       });
     } catch (err: any) {
       errorThrown = true;
@@ -925,6 +934,7 @@ describe("Phase 15: Invitation & Experience Studio 2.0 Acceptance Gate", () => {
       feature: "INVITATION_COPY_GENERATION",
       creditsToReserve: 1,
       requestReference: ref,
+      operationId: `op_${ref}`,
     });
     expect((await getOrCreateAIWallet(freshOrg.id)).balance).toBe(1);
 

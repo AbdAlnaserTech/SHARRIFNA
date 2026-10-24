@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useDirection } from "@/providers/DirectionProvider";
 import {
   Button,
@@ -125,8 +125,13 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
   const [aiHostName, setAiHostName] = useState<string>("");
   const [aiNotes, setAiNotes] = useState<string>("");
   const [isGeneratingAi, setIsGeneratingAi] = useState<boolean>(false);
+  const [isRewritingAi, setIsRewritingAi] = useState<boolean>(false);
   const [aiSuggestion, setAiSuggestion] = useState<any>(null);
   const [aiError, setAiError] = useState<string | null>(null);
+
+  // Stable logical operation ID trackers (invariant across retries of the same intent)
+  const aiCopyOperationIdRef = useRef<string | null>(null);
+  const aiRewriteOperationIdRef = useRef<string | null>(null);
 
   // Autosave and Publishing States
   const [saveStatus, setSaveStatus] = useState<"saved" | "saving" | "unsaved">("saved");
@@ -316,15 +321,25 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
     }
   };
 
-  // AI Generation Handler
+  // AI Copy Generation Handler (Enforces Stable operationId Lifecycle)
   const handleGenerateAi = async () => {
     setIsGeneratingAi(true);
     setAiError(null);
+
+    // Reuse stable operation ID across retries; generate fresh ID only if starting fresh intent
+    if (!aiCopyOperationIdRef.current) {
+      aiCopyOperationIdRef.current = `op_copy_${eventId}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+    }
+    const currentOpId = aiCopyOperationIdRef.current;
+    const requestReference = `req_copy_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+
     try {
       const res = await fetch(`/api/v1/events/${eventId}/ai/invitation-copy`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          operationId: currentOpId,
+          requestReference,
           tone: aiTone,
           language: locale === "ar" ? "ar" : "en",
           hostName: aiHostName,
@@ -335,6 +350,8 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
       if (res.ok) {
         const json = await res.json();
         setAiSuggestion(json.data);
+        // Operation completed successfully; clear stable operationId for next fresh generation
+        aiCopyOperationIdRef.current = null;
         setWallet((prev: any) => ({ ...prev, balance: Math.max(0, prev.balance - 1) }));
       } else {
         const errData = await res.json().catch(() => ({}));
@@ -353,6 +370,53 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
       );
     } finally {
       setIsGeneratingAi(false);
+    }
+  };
+
+  // AI Copy Rewrite Handler (Enforces Stable operationId Lifecycle)
+  const handleRewriteAi = async () => {
+    const textToRewrite = invitation.body || "";
+    if (!textToRewrite.trim()) return;
+
+    setIsRewritingAi(true);
+    setAiError(null);
+
+    if (!aiRewriteOperationIdRef.current) {
+      aiRewriteOperationIdRef.current = `op_rw_${eventId}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+    }
+    const currentOpId = aiRewriteOperationIdRef.current;
+    const requestReference = `req_rw_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+
+    try {
+      const res = await fetch(`/api/v1/events/${eventId}/ai/rewrite`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          operationId: currentOpId,
+          requestReference,
+          currentCopy: textToRewrite,
+          targetTone: aiTone,
+          language: locale === "ar" ? "ar" : "en",
+        }),
+      });
+
+      if (res.ok) {
+        const json = await res.json();
+        const rewritten = json.data?.rewrittenText || json.data?.body;
+        if (rewritten) {
+          setInvitation((prev: any) => ({ ...prev, body: rewritten }));
+          setSaveStatus("unsaved");
+        }
+        aiRewriteOperationIdRef.current = null;
+        setWallet((prev: any) => ({ ...prev, balance: Math.max(0, prev.balance - 1) }));
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        setAiError(errData.error?.message || "AI rewrite failed. No credits deducted.");
+      }
+    } catch {
+      setAiError("AI rewrite connection failed. No credits deducted.");
+    } finally {
+      setIsRewritingAi(false);
     }
   };
 
@@ -870,6 +934,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                     value={invitation.body || ""}
                     onChange={(e) => {
                       setInvitation({ ...invitation, body: e.target.value });
+                      aiRewriteOperationIdRef.current = null; // Manual edit constitutes a fresh rewrite intent
                       setSaveStatus("unsaved");
                     }}
                     placeholder={
@@ -879,6 +944,28 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                     }
                     className="text-xs leading-relaxed"
                   />
+                  <div className="flex items-center justify-between mt-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleRewriteAi}
+                      disabled={isRewritingAi || !invitation.body || !invitation.body.trim()}
+                      className="text-[11px] h-7 border-[#BC9368]/40 text-[#BC9368] hover:bg-[#BC9368]/10"
+                    >
+                      {isRewritingAi ? (
+                        <>
+                          <RefreshCw className="w-3 h-3 animate-spin ltr:mr-1 rtl:ml-1" />
+                          {locale === "ar" ? "جاري إعادة الصياغة..." : "Rephrasing..."}
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="w-3 h-3 ltr:mr-1 rtl:ml-1" />
+                          {locale === "ar" ? "إعادة صياغة ذكية بالذكاء الاصطناعي" : "Rephrase with AI"}
+                        </>
+                      )}
+                    </Button>
+                  </div>
                 </div>
               </CardContent>
             </Card>
@@ -1160,7 +1247,10 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                 </label>
                 <Select
                   value={aiTone}
-                  onChange={(e) => setAiTone(e.target.value)}
+                  onChange={(e) => {
+                    setAiTone(e.target.value);
+                    aiCopyOperationIdRef.current = null; // New tone constitutes a fresh generation intent
+                  }}
                   options={[
                     { value: "FORMAL_ROYAL", label: locale === "ar" ? "رسمي رفيع المستوى (Formal Executive)" : "Formal Executive" },
                     { value: "POETIC_ARABIC", label: locale === "ar" ? "أدبي شاعري بليغ (Poetic Classical Arabic)" : "Poetic Arabic" },
@@ -1177,7 +1267,10 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                 </label>
                 <Input
                   value={aiHostName}
-                  onChange={(e) => setAiHostName(e.target.value)}
+                  onChange={(e) => {
+                    setAiHostName(e.target.value);
+                    aiCopyOperationIdRef.current = null; // New host name constitutes a fresh generation intent
+                  }}
                   placeholder={locale === "ar" ? "مثال: أبناء الشيخ عبدالعزيز آل سعود أو مجلس إدارة الشركة" : "Host Name"}
                   className="text-xs"
                 />
@@ -1190,7 +1283,10 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                 <Textarea
                   rows={3}
                   value={aiNotes}
-                  onChange={(e) => setAiNotes(e.target.value)}
+                  onChange={(e) => {
+                    setAiNotes(e.target.value);
+                    aiCopyOperationIdRef.current = null; // Modified notes constitute a fresh generation intent
+                  }}
                   placeholder={locale === "ar" ? "مثال: نرجو التأكيد على قدوم الضيوف في تمام الساعة الثامنة..." : "Notes"}
                   className="text-xs"
                 />
