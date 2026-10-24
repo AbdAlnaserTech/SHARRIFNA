@@ -6312,6 +6312,7 @@ export interface ReserveAICreditsResult {
   reservedCredits: number;
   remainingBalance: number;
   alreadyReserved?: boolean;
+  existingStatus?: string;
 }
 
 export async function reserveAICreditsAtomically(input: ReserveAICreditsInput): Promise<ReserveAICreditsResult> {
@@ -6334,6 +6335,7 @@ export async function reserveAICreditsAtomically(input: ReserveAICreditsInput): 
           reservedCredits: existing.creditsUsed,
           remainingBalance: wallet?.balance ?? 0,
           alreadyReserved: true,
+          existingStatus: existing.status,
         };
       }
 
@@ -6409,6 +6411,7 @@ export async function reserveAICreditsAtomically(input: ReserveAICreditsInput): 
           reservedCredits: u.creditsUsed,
           remainingBalance: wallet.balance,
           alreadyReserved: true,
+          existingStatus: u.status,
         };
       }
     }

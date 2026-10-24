@@ -76,10 +76,17 @@ export async function POST(request: Request, { params }: RouteParams) {
 
   // Idempotency Gate: Block duplicate provider call
   if (reservation.alreadyReserved) {
+    const statusNote =
+      reservation.existingStatus === "SETTLED"
+        ? "has already completed and settled"
+        : reservation.existingStatus === "RELEASED"
+        ? "was released following a failure or timeout"
+        : "is currently in-flight";
+
     return NextResponse.json(
       createErrorResponse(
         "CONFLICT",
-        `A rewrite request with reference '${requestReference}' has already been processed or reserved. Duplicate provider invocation blocked.`
+        `A rewrite request with reference '${requestReference}' ${statusNote}. Duplicate provider invocation blocked.`
       ),
       { status: 409 }
     );

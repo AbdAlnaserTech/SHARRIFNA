@@ -100,10 +100,17 @@ export async function POST(request: Request, { params }: RouteParams) {
   // Idempotency Gate: If reservation already exists for this requestReference,
   // do NOT invoke the paid AI provider again. Return explicit duplicate conflict response.
   if (reservation.alreadyReserved) {
+    const statusNote =
+      reservation.existingStatus === "SETTLED"
+        ? "has already completed and settled"
+        : reservation.existingStatus === "RELEASED"
+        ? "was released following a failure or timeout"
+        : "is currently in-flight";
+
     return NextResponse.json(
       createErrorResponse(
         "CONFLICT",
-        `A generation request with reference '${requestReference}' has already been processed or reserved. Duplicate provider invocation blocked.`
+        `A generation request with reference '${requestReference}' ${statusNote}. Duplicate provider invocation blocked.`
       ),
       { status: 409 }
     );
