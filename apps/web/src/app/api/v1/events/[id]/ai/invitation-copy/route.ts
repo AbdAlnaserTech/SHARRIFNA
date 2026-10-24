@@ -61,7 +61,9 @@ export async function POST(request: Request, { params }: RouteParams) {
   const language = body.language || "ar";
   const hostName = body.hostName || "";
   const notes = body.notes || "";
+  const operationId = body.operationId || body.requestReference || `op_copy_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
   const requestReference = body.requestReference || `req_copy_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+  const forceRetry = body.forceRetry === true;
 
   // =========================================================================
   // CONCURRENCY-SAFE BUDGET AUTHORIZATION ARCHITECTURE:
@@ -83,6 +85,8 @@ export async function POST(request: Request, { params }: RouteParams) {
       feature: "INVITATION_COPY_GENERATION",
       creditsToReserve: requiredCredits,
       requestReference,
+      operationId,
+      forceRetry,
     });
   } catch (err: any) {
     if (err.message?.includes("INSUFFICIENT_AI_CREDITS")) {
@@ -97,21 +101,22 @@ export async function POST(request: Request, { params }: RouteParams) {
     );
   }
 
-  // Idempotency Gate: If reservation already exists for this requestReference,
+  // Idempotency Gate: If reservation already exists for this operation or reference,
   // do NOT invoke the paid AI provider again. Return explicit duplicate conflict response.
   if (reservation.alreadyReserved) {
-    const statusNote =
-      reservation.existingStatus === "SETTLED"
-        ? "has already completed and settled"
-        : reservation.existingStatus === "RELEASED"
-        ? "was released following a failure or timeout"
-        : "is currently in-flight";
+    let message = "";
+    if (reservation.existingStatus === "SETTLED" || reservation.blockedReason === "ALREADY_COMPLETED") {
+      message = `A generation for logical operation '${operationId}' has already completed and settled. Duplicate provider invocation blocked.`;
+    } else if (reservation.existingStatus === "AMBIGUOUS_TIMEOUT" || reservation.blockedReason === "UNKNOWN_OUTCOME_BLOCKED") {
+      message = `A previous attempt for logical operation '${operationId}' encountered an ambiguous provider timeout with unknown outcome. Automatic re-invocation is blocked to prevent duplicate billing.`;
+    } else if (reservation.existingStatus === "RESERVED" || reservation.blockedReason === "IN_FLIGHT") {
+      message = `A generation for logical operation '${operationId}' is currently in-flight. Duplicate provider invocation blocked.`;
+    } else {
+      message = `A generation request with reference '${requestReference}' was released following a failure or timeout. Duplicate provider invocation blocked.`;
+    }
 
     return NextResponse.json(
-      createErrorResponse(
-        "CONFLICT",
-        `A generation request with reference '${requestReference}' ${statusNote}. Duplicate provider invocation blocked.`
-      ),
+      createErrorResponse("CONFLICT", message),
       { status: 409 }
     );
   }
@@ -128,10 +133,22 @@ export async function POST(request: Request, { params }: RouteParams) {
       notes,
     });
   } catch (err: any) {
-    // On provider failure: safely release reservation so customer is not charged
+    const isTimeout =
+      err.message?.includes("TIMEOUT") ||
+      err.message?.includes("timed out") ||
+      err.name === "AbortError" ||
+      err.message?.includes("ETIMEDOUT") ||
+      err.message?.includes("ECONNRESET");
+
+    // On provider failure: safely release reservation so customer is not charged.
+    // Explicitly track unknown outcome state for ambiguous timeouts to block unguarded retries.
     await releaseAICreditReservation({
       requestReference,
+      operationId,
       reason: `AI provider execution failed: ${err.message}`,
+      outcomeStatus: isTimeout ? "AMBIGUOUS_TIMEOUT" : "RELEASED",
+      isAmbiguousTimeout: isTimeout,
+      estimatedProviderCostMinor: isTimeout ? 50 : undefined,
     });
     return NextResponse.json(
       createErrorResponse("SERVICE_UNAVAILABLE", `AI generation provider unavailable or failed: ${err.message}`),
@@ -150,7 +167,9 @@ export async function POST(request: Request, { params }: RouteParams) {
     // On malformed output: release reservation safely
     await releaseAICreditReservation({
       requestReference,
+      operationId,
       reason: "Malformed AI output rejected by schema validator",
+      outcomeStatus: "FAILED",
     });
     return NextResponse.json(
       createErrorResponse("INTERNAL_SERVER_ERROR", "AI provider returned malformed or empty output"),
@@ -162,12 +181,15 @@ export async function POST(request: Request, { params }: RouteParams) {
   try {
     const settlement = await settleAICreditsAtomically({
       requestReference,
+      operationId,
       actualCredits: requiredCredits,
+      providerCostMinor: aiOutput.providerCostMinor || 50,
     });
 
     return NextResponse.json(
       createSuccessResponse({
         ...aiOutput,
+        operationId,
         requestReference,
         creditsDeducted: settlement.actualCredits,
         remainingBalance: settlement.remainingBalance,

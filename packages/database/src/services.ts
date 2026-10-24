@@ -64,6 +64,7 @@ interface MemoryStore {
   invitations: Map<string, any>;
   aiWallets: Map<string, any>;
   aiUsages: Map<string, any>;
+  aiOperations: Map<string, any>;
   messageTemplates: Map<string, any>;
   messageCampaigns: Map<string, any>;
   messageRecipients: Map<string, any>;
@@ -103,6 +104,7 @@ export const memoryStore: MemoryStore = {
   invitations: new Map(),
   aiWallets: new Map(),
   aiUsages: new Map(),
+  aiOperations: new Map(),
   messageTemplates: new Map(),
   messageCampaigns: new Map(),
   messageRecipients: new Map(),
@@ -6295,6 +6297,30 @@ async function withWalletLock<T>(organizationId: string, task: () => Promise<T>)
 // 4. Safe release on provider failure, malformed response, or timeout
 // =========================================================================
 
+export type AIOperationStatus =
+  | "IN_FLIGHT"
+  | "SETTLED"
+  | "AMBIGUOUS_TIMEOUT"
+  | "FAILED"
+  | "RELEASED";
+
+export interface AIOperationRecord {
+  operationId: string;
+  organizationId: string;
+  userId: string;
+  eventId?: string | null;
+  feature: string;
+  status: AIOperationStatus;
+  activeRequestReference?: string | null;
+  completedRequestReference?: string | null;
+  creditsReserved: number;
+  creditsSettled: number;
+  estimatedCostMinor?: number | null;
+  lastOutcomeReason?: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 export interface ReserveAICreditsInput {
   organizationId: string;
   userId: string;
@@ -6302,6 +6328,8 @@ export interface ReserveAICreditsInput {
   feature: string;
   creditsToReserve: number;
   requestReference: string;
+  operationId?: string;
+  forceRetry?: boolean;
   provider?: string;
   modelAlias?: string;
 }
@@ -6313,6 +6341,8 @@ export interface ReserveAICreditsResult {
   remainingBalance: number;
   alreadyReserved?: boolean;
   existingStatus?: string;
+  operationId?: string;
+  blockedReason?: "ALREADY_COMPLETED" | "IN_FLIGHT" | "UNKNOWN_OUTCOME_BLOCKED" | "BURNED_REFERENCE" | string;
 }
 
 export async function reserveAICreditsAtomically(input: ReserveAICreditsInput): Promise<ReserveAICreditsResult> {
@@ -6320,10 +6350,11 @@ export async function reserveAICreditsAtomically(input: ReserveAICreditsInput): 
 
   const connected = await checkDatabaseConnection();
   const now = new Date();
+  const opId = input.operationId || input.requestReference;
 
   if (connected) {
     return prisma.$transaction(async (tx: any) => {
-      // 1. Idempotency: check if requestReference was already processed
+      // 1. Idempotency Check A: Physical attempt / requestReference
       const existing = await tx.aIUsage.findUnique({
         where: { requestReference: input.requestReference },
       });
@@ -6336,10 +6367,68 @@ export async function reserveAICreditsAtomically(input: ReserveAICreditsInput): 
           remainingBalance: wallet?.balance ?? 0,
           alreadyReserved: true,
           existingStatus: existing.status,
+          operationId: opId,
+          blockedReason: existing.status === "SETTLED" ? "ALREADY_COMPLETED" : "BURNED_REFERENCE",
         };
       }
 
-      // 2. Ensure wallet row exists via atomic insert on conflict
+      // 2. Idempotency Check B: Logical operation identity (operationId)
+      // Deduplication at database level across retries
+      const latestOpLog = await tx.auditLog.findFirst({
+        where: {
+          entityType: "AI_OPERATION",
+          entityId: opId,
+        },
+        orderBy: { createdAt: "desc" },
+      });
+
+      if (latestOpLog) {
+        const meta = (latestOpLog.metadata as any) || {};
+        const opStatus = (meta.status || latestOpLog.action.replace("AI_OPERATION_", "")) as AIOperationStatus;
+        const wallet = await tx.aIWallet.findUnique({ where: { organizationId: input.organizationId } });
+        const remainingBal = wallet?.balance ?? 0;
+
+        if (opStatus === "SETTLED") {
+          return {
+            success: true,
+            reservationId: meta.requestReference || opId,
+            reservedCredits: meta.creditsSettled ?? input.creditsToReserve,
+            remainingBalance: remainingBal,
+            alreadyReserved: true,
+            existingStatus: "SETTLED",
+            operationId: opId,
+            blockedReason: "ALREADY_COMPLETED",
+          };
+        }
+
+        if (opStatus === "IN_FLIGHT") {
+          return {
+            success: true,
+            reservationId: meta.requestReference || opId,
+            reservedCredits: meta.creditsReserved ?? input.creditsToReserve,
+            remainingBalance: remainingBal,
+            alreadyReserved: true,
+            existingStatus: "RESERVED",
+            operationId: opId,
+            blockedReason: "IN_FLIGHT",
+          };
+        }
+
+        if (opStatus === "AMBIGUOUS_TIMEOUT" && !input.forceRetry) {
+          return {
+            success: false,
+            reservationId: meta.requestReference || opId,
+            reservedCredits: 0,
+            remainingBalance: remainingBal,
+            alreadyReserved: true,
+            existingStatus: "AMBIGUOUS_TIMEOUT",
+            operationId: opId,
+            blockedReason: "UNKNOWN_OUTCOME_BLOCKED",
+          };
+        }
+      }
+
+      // 3. Ensure wallet row exists via atomic insert on conflict
       await tx.$executeRawUnsafe(
         `INSERT INTO "ai_wallets" ("id", "organizationId", "balance", "createdAt", "updatedAt")
          VALUES ($1, $2, 0, $3, $3)
@@ -6349,7 +6438,7 @@ export async function reserveAICreditsAtomically(input: ReserveAICreditsInput): 
         now
       );
 
-      // 3. Database-level conditional atomic update:
+      // 4. Database-level conditional atomic update:
       // Evaluates balance >= creditsToReserve atomically within PostgreSQL row write lock.
       // If balance is insufficient, affected rows = 0.
       const updatedRows: Array<{ id: string; balance: number }> = await tx.$queryRawUnsafe(
@@ -6375,7 +6464,7 @@ export async function reserveAICreditsAtomically(input: ReserveAICreditsInput): 
         throw new Error("FAILED_UPDATE: Could not acquire wallet balance");
       }
 
-      // 4. Create reservation ledger entry in the SAME transaction
+      // 5. Create reservation ledger entry in the SAME transaction
       const usage = await tx.aIUsage.create({
         data: {
           organizationId: input.organizationId,
@@ -6390,18 +6479,39 @@ export async function reserveAICreditsAtomically(input: ReserveAICreditsInput): 
         },
       });
 
+      // 6. Record logical operation state as IN_FLIGHT in database audit log
+      await tx.auditLog.create({
+        data: {
+          organizationId: input.organizationId,
+          userId: input.userId,
+          eventId: input.eventId || null,
+          action: "AI_OPERATION_RESERVED",
+          entityType: "AI_OPERATION",
+          entityId: opId,
+          metadata: {
+            status: "IN_FLIGHT",
+            requestReference: input.requestReference,
+            creditsReserved: input.creditsToReserve,
+            operationId: opId,
+            feature: input.feature,
+          },
+        },
+      });
+
       return {
         success: true,
         reservationId: usage.id,
         reservedCredits: input.creditsToReserve,
         remainingBalance: updatedWallet.balance,
         alreadyReserved: false,
+        operationId: opId,
       };
     });
   }
 
   // Memory fallback with mutex queue (offline / test mode)
   return withWalletLock(input.organizationId, async () => {
+    // 1. Idempotency Check A: Physical attempt / requestReference
     for (const u of memoryStore.aiUsages.values()) {
       if (u.requestReference === input.requestReference) {
         const wallet = await getOrCreateAIWallet(input.organizationId);
@@ -6412,6 +6522,52 @@ export async function reserveAICreditsAtomically(input: ReserveAICreditsInput): 
           remainingBalance: wallet.balance,
           alreadyReserved: true,
           existingStatus: u.status,
+          operationId: opId,
+          blockedReason: u.status === "SETTLED" ? "ALREADY_COMPLETED" : "BURNED_REFERENCE",
+        };
+      }
+    }
+
+    // 2. Idempotency Check B: Logical operation identity (operationId)
+    const existingOp = memoryStore.aiOperations.get(opId);
+    if (existingOp) {
+      const wallet = await getOrCreateAIWallet(input.organizationId);
+      if (existingOp.status === "SETTLED" || existingOp.status === "SUCCEEDED") {
+        return {
+          success: true,
+          reservationId: existingOp.completedRequestReference || opId,
+          reservedCredits: existingOp.creditsSettled || input.creditsToReserve,
+          remainingBalance: wallet.balance,
+          alreadyReserved: true,
+          existingStatus: "SETTLED",
+          operationId: opId,
+          blockedReason: "ALREADY_COMPLETED",
+        };
+      }
+
+      if (existingOp.status === "IN_FLIGHT" || existingOp.status === "RESERVED") {
+        return {
+          success: true,
+          reservationId: existingOp.activeRequestReference || opId,
+          reservedCredits: existingOp.creditsReserved || input.creditsToReserve,
+          remainingBalance: wallet.balance,
+          alreadyReserved: true,
+          existingStatus: "RESERVED",
+          operationId: opId,
+          blockedReason: "IN_FLIGHT",
+        };
+      }
+
+      if (existingOp.status === "AMBIGUOUS_TIMEOUT" && !input.forceRetry) {
+        return {
+          success: false,
+          reservationId: existingOp.activeRequestReference || opId,
+          reservedCredits: 0,
+          remainingBalance: wallet.balance,
+          alreadyReserved: true,
+          existingStatus: "AMBIGUOUS_TIMEOUT",
+          operationId: opId,
+          blockedReason: "UNKNOWN_OUTCOME_BLOCKED",
         };
       }
     }
@@ -6442,12 +6598,45 @@ export async function reserveAICreditsAtomically(input: ReserveAICreditsInput): 
     };
     memoryStore.aiUsages.set(id, usage);
 
+    // Record logical operation in memory store
+    memoryStore.aiOperations.set(opId, {
+      operationId: opId,
+      organizationId: input.organizationId,
+      userId: input.userId,
+      eventId: input.eventId || null,
+      feature: input.feature,
+      status: "IN_FLIGHT" as AIOperationStatus,
+      activeRequestReference: input.requestReference,
+      completedRequestReference: null,
+      creditsReserved: input.creditsToReserve,
+      creditsSettled: 0,
+      estimatedCostMinor: 0,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    logAudit({
+      organizationId: input.organizationId,
+      userId: input.userId,
+      eventId: input.eventId,
+      action: "AI_OPERATION_RESERVED",
+      entityType: "AI_OPERATION",
+      entityId: opId,
+      metadata: {
+        status: "IN_FLIGHT",
+        requestReference: input.requestReference,
+        creditsReserved: input.creditsToReserve,
+        operationId: opId,
+      },
+    });
+
     return {
       success: true,
       reservationId: id,
       reservedCredits: input.creditsToReserve,
       remainingBalance: wallet.balance,
       alreadyReserved: false,
+      operationId: opId,
     };
   });
 }
@@ -6456,6 +6645,7 @@ export interface SettleAICreditsInput {
   requestReference: string;
   actualCredits: number;
   providerCostMinor?: number;
+  operationId?: string;
 }
 
 export interface SettleAICreditsResult {
@@ -6463,6 +6653,7 @@ export interface SettleAICreditsResult {
   actualCredits: number;
   remainingBalance: number;
   alreadySettled?: boolean;
+  operationId?: string;
 }
 
 export async function settleAICreditsAtomically(input: SettleAICreditsInput): Promise<SettleAICreditsResult> {
@@ -6482,6 +6673,7 @@ export async function settleAICreditsAtomically(input: SettleAICreditsInput): Pr
       }
 
       const usage = lockedUsages[0];
+      const opId = input.operationId || usage.requestReference;
       const wallet = await tx.aIWallet.findUnique({ where: { organizationId: usage.organizationId } });
 
       // 2. Idempotency: if already settled or succeeded, return without duplicate charge
@@ -6491,6 +6683,7 @@ export async function settleAICreditsAtomically(input: SettleAICreditsInput): Pr
           actualCredits: usage.creditsUsed,
           remainingBalance: wallet?.balance ?? 0,
           alreadySettled: true,
+          operationId: opId,
         };
       }
 
@@ -6521,11 +6714,31 @@ export async function settleAICreditsAtomically(input: SettleAICreditsInput): Pr
         },
       });
 
+      // Update operation status in database audit log
+      await tx.auditLog.create({
+        data: {
+          organizationId: usage.organizationId,
+          userId: usage.userId,
+          eventId: usage.eventId || null,
+          action: "AI_OPERATION_SETTLED",
+          entityType: "AI_OPERATION",
+          entityId: opId,
+          metadata: {
+            status: "SETTLED",
+            requestReference: input.requestReference,
+            completedRequestReference: input.requestReference,
+            creditsSettled: input.actualCredits,
+            estimatedCostMinor: input.providerCostMinor || null,
+          },
+        },
+      });
+
       return {
         settled: true,
         actualCredits: input.actualCredits,
         remainingBalance: finalBalance,
         alreadySettled: false,
+        operationId: opId,
       };
     });
   }
@@ -6545,6 +6758,7 @@ export async function settleAICreditsAtomically(input: SettleAICreditsInput): Pr
 
   return withWalletLock(usage.organizationId, async () => {
     const wallet = await getOrCreateAIWallet(usage.organizationId);
+    const opId = input.operationId || usage.requestReference;
 
     if (usage.status === "SETTLED" || usage.status === "SUCCEEDED") {
       return {
@@ -6552,6 +6766,7 @@ export async function settleAICreditsAtomically(input: SettleAICreditsInput): Pr
         actualCredits: usage.creditsUsed,
         remainingBalance: wallet.balance,
         alreadySettled: true,
+        operationId: opId,
       };
     }
 
@@ -6569,11 +6784,37 @@ export async function settleAICreditsAtomically(input: SettleAICreditsInput): Pr
     usage.creditsUsed = input.actualCredits;
     usage.estimatedCostMinor = input.providerCostMinor || null;
 
+    const op = memoryStore.aiOperations.get(opId);
+    if (op) {
+      op.status = "SETTLED" as AIOperationStatus;
+      op.creditsSettled = input.actualCredits;
+      op.estimatedCostMinor = input.providerCostMinor || null;
+      op.completedRequestReference = input.requestReference;
+      op.updatedAt = now;
+    }
+
+    logAudit({
+      organizationId: usage.organizationId,
+      userId: usage.userId,
+      eventId: usage.eventId,
+      action: "AI_OPERATION_SETTLED",
+      entityType: "AI_OPERATION",
+      entityId: opId,
+      metadata: {
+        status: "SETTLED",
+        requestReference: input.requestReference,
+        completedRequestReference: input.requestReference,
+        creditsSettled: input.actualCredits,
+        estimatedCostMinor: input.providerCostMinor || null,
+      },
+    });
+
     return {
       settled: true,
       actualCredits: input.actualCredits,
       remainingBalance: wallet.balance,
       alreadySettled: false,
+      operationId: opId,
     };
   });
 }
@@ -6581,6 +6822,10 @@ export async function settleAICreditsAtomically(input: SettleAICreditsInput): Pr
 export interface ReleaseAICreditsInput {
   requestReference: string;
   reason?: string;
+  operationId?: string;
+  outcomeStatus?: "RELEASED" | "AMBIGUOUS_TIMEOUT" | "FAILED";
+  isAmbiguousTimeout?: boolean;
+  estimatedProviderCostMinor?: number;
 }
 
 export interface ReleaseAICreditsResult {
@@ -6588,6 +6833,8 @@ export interface ReleaseAICreditsResult {
   refundedCredits: number;
   remainingBalance: number;
   alreadyReleased?: boolean;
+  operationId?: string;
+  outcomeStatus?: string;
 }
 
 export async function releaseAICreditReservation(input: ReleaseAICreditsInput): Promise<ReleaseAICreditsResult> {
@@ -6607,6 +6854,7 @@ export async function releaseAICreditReservation(input: ReleaseAICreditsInput): 
       }
 
       const usage = lockedUsages[0];
+      const opId = input.operationId || usage.requestReference;
       const wallet = await tx.aIWallet.findUnique({ where: { organizationId: usage.organizationId } });
 
       // 2. Idempotency: if already released or refunded, return safely without duplicate refund
@@ -6616,6 +6864,7 @@ export async function releaseAICreditReservation(input: ReleaseAICreditsInput): 
           refundedCredits: 0,
           remainingBalance: wallet?.balance ?? 0,
           alreadyReleased: true,
+          operationId: opId,
         };
       }
 
@@ -6625,10 +6874,11 @@ export async function releaseAICreditReservation(input: ReleaseAICreditsInput): 
           released: false,
           refundedCredits: 0,
           remainingBalance: wallet?.balance ?? 0,
+          operationId: opId,
         };
       }
 
-      // 4. Restore reserved credits back to wallet in same transaction
+      // 4. Restore reserved credits back to customer wallet in same transaction
       const updatedWallet = await tx.aIWallet.update({
         where: { organizationId: usage.organizationId },
         data: {
@@ -6642,12 +6892,40 @@ export async function releaseAICreditReservation(input: ReleaseAICreditsInput): 
         data: { status: "RELEASED" },
       });
 
+      const isTimeout = input.isAmbiguousTimeout || input.outcomeStatus === "AMBIGUOUS_TIMEOUT";
+      const targetOpStatus = isTimeout ? "AMBIGUOUS_TIMEOUT" : (input.outcomeStatus || "RELEASED");
+      const action = isTimeout ? "AI_OPERATION_AMBIGUOUS_TIMEOUT" : "AI_OPERATION_RELEASED";
+
+      await tx.auditLog.create({
+        data: {
+          organizationId: usage.organizationId,
+          userId: usage.userId,
+          eventId: usage.eventId || null,
+          action,
+          entityType: "AI_OPERATION",
+          entityId: opId,
+          metadata: {
+            status: targetOpStatus,
+            requestReference: input.requestReference,
+            reason: input.reason,
+            refundedCredits: usage.creditsUsed,
+            estimatedCostMinor: input.estimatedProviderCostMinor || null,
+          },
+        },
+      });
+
       logAudit({
         organizationId: usage.organizationId,
         action: "AI_RESERVATION_RELEASED",
         entityType: "AI_WALLET",
         entityId: updatedWallet.id,
-        metadata: { requestReference: input.requestReference, restoredCredits: usage.creditsUsed, reason: input.reason },
+        metadata: {
+          requestReference: input.requestReference,
+          restoredCredits: usage.creditsUsed,
+          reason: input.reason,
+          operationId: opId,
+          outcomeStatus: targetOpStatus,
+        },
       });
 
       return {
@@ -6655,6 +6933,8 @@ export async function releaseAICreditReservation(input: ReleaseAICreditsInput): 
         refundedCredits: usage.creditsUsed,
         remainingBalance: updatedWallet.balance,
         alreadyReleased: false,
+        operationId: opId,
+        outcomeStatus: targetOpStatus,
       };
     });
   }
@@ -6674,6 +6954,7 @@ export async function releaseAICreditReservation(input: ReleaseAICreditsInput): 
 
   return withWalletLock(usage.organizationId, async () => {
     const wallet = await getOrCreateAIWallet(usage.organizationId);
+    const opId = input.operationId || usage.requestReference;
 
     if (usage.status === "RELEASED" || usage.status === "REFUNDED") {
       return {
@@ -6681,6 +6962,7 @@ export async function releaseAICreditReservation(input: ReleaseAICreditsInput): 
         refundedCredits: 0,
         remainingBalance: wallet.balance,
         alreadyReleased: true,
+        operationId: opId,
       };
     }
 
@@ -6689,6 +6971,7 @@ export async function releaseAICreditReservation(input: ReleaseAICreditsInput): 
         released: false,
         refundedCredits: 0,
         remainingBalance: wallet.balance,
+        operationId: opId,
       };
     }
 
@@ -6696,13 +6979,87 @@ export async function releaseAICreditReservation(input: ReleaseAICreditsInput): 
     wallet.updatedAt = now;
     usage.status = "RELEASED" as AIUsageStatus;
 
+    const isTimeout = input.isAmbiguousTimeout || input.outcomeStatus === "AMBIGUOUS_TIMEOUT";
+    const targetOpStatus = isTimeout ? "AMBIGUOUS_TIMEOUT" : (input.outcomeStatus || "RELEASED");
+
+    const op = memoryStore.aiOperations.get(opId);
+    if (op) {
+      op.status = targetOpStatus as AIOperationStatus;
+      op.lastOutcomeReason = input.reason || null;
+      if (input.estimatedProviderCostMinor) {
+        op.estimatedCostMinor = input.estimatedProviderCostMinor;
+      }
+      op.updatedAt = now;
+    }
+
+    logAudit({
+      organizationId: usage.organizationId,
+      userId: usage.userId,
+      eventId: usage.eventId,
+      action: isTimeout ? "AI_OPERATION_AMBIGUOUS_TIMEOUT" : "AI_OPERATION_RELEASED",
+      entityType: "AI_OPERATION",
+      entityId: opId,
+      metadata: {
+        status: targetOpStatus,
+        requestReference: input.requestReference,
+        reason: input.reason,
+        refundedCredits: usage.creditsUsed,
+        estimatedCostMinor: input.estimatedProviderCostMinor || null,
+      },
+    });
+
+    logAudit({
+      organizationId: usage.organizationId,
+      action: "AI_RESERVATION_RELEASED",
+      entityType: "AI_WALLET",
+      entityId: wallet.id,
+      metadata: {
+        requestReference: input.requestReference,
+        restoredCredits: usage.creditsUsed,
+        reason: input.reason,
+        operationId: opId,
+        outcomeStatus: targetOpStatus,
+      },
+    });
+
     return {
       released: true,
       refundedCredits: usage.creditsUsed,
       remainingBalance: wallet.balance,
       alreadyReleased: false,
+      operationId: opId,
+      outcomeStatus: targetOpStatus,
     };
   });
+}
+
+export async function getAIOperationRecord(operationId: string): Promise<AIOperationRecord | null> {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    const latestLog = await prisma.auditLog.findFirst({
+      where: { entityType: "AI_OPERATION", entityId: operationId },
+      orderBy: { createdAt: "desc" },
+    });
+    if (!latestLog) return null;
+    const meta = (latestLog.metadata as any) || {};
+    return {
+      operationId,
+      organizationId: latestLog.organizationId || "",
+      userId: latestLog.userId || "",
+      eventId: latestLog.eventId || null,
+      feature: meta.feature || "AI_FEATURE",
+      status: (meta.status || latestLog.action.replace("AI_OPERATION_", "")) as AIOperationStatus,
+      activeRequestReference: meta.requestReference || null,
+      completedRequestReference: meta.completedRequestReference || null,
+      creditsReserved: meta.creditsReserved ?? 0,
+      creditsSettled: meta.creditsSettled ?? 0,
+      estimatedCostMinor: meta.estimatedCostMinor ?? null,
+      lastOutcomeReason: meta.reason || null,
+      createdAt: latestLog.createdAt,
+      updatedAt: latestLog.createdAt,
+    };
+  }
+  return memoryStore.aiOperations.get(operationId) || null;
 }
 
 export interface DeductAICreditsInput {

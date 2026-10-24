@@ -43,7 +43,9 @@ export async function POST(request: Request, { params }: RouteParams) {
   const currentCopy = body.currentCopy || "";
   const targetTone = body.targetTone || "FORMAL_ROYAL";
   const language = body.language || "ar";
+  const operationId = body.operationId || body.requestReference || `op_rewrite_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
   const requestReference = body.requestReference || `req_rewrite_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+  const forceRetry = body.forceRetry === true;
 
   if (!currentCopy.trim()) {
     return NextResponse.json(createErrorResponse("VALIDATION_ERROR", "Current copy cannot be empty"), { status: 400 });
@@ -60,6 +62,8 @@ export async function POST(request: Request, { params }: RouteParams) {
       feature: "INVITATION_COPY_REWRITE",
       creditsToReserve: requiredCredits,
       requestReference,
+      operationId,
+      forceRetry,
     });
   } catch (err: any) {
     if (err.message?.includes("INSUFFICIENT_AI_CREDITS")) {
@@ -76,18 +80,19 @@ export async function POST(request: Request, { params }: RouteParams) {
 
   // Idempotency Gate: Block duplicate provider call
   if (reservation.alreadyReserved) {
-    const statusNote =
-      reservation.existingStatus === "SETTLED"
-        ? "has already completed and settled"
-        : reservation.existingStatus === "RELEASED"
-        ? "was released following a failure or timeout"
-        : "is currently in-flight";
+    let message = "";
+    if (reservation.existingStatus === "SETTLED" || reservation.blockedReason === "ALREADY_COMPLETED") {
+      message = `A rewrite for logical operation '${operationId}' has already completed and settled. Duplicate provider invocation blocked.`;
+    } else if (reservation.existingStatus === "AMBIGUOUS_TIMEOUT" || reservation.blockedReason === "UNKNOWN_OUTCOME_BLOCKED") {
+      message = `A previous attempt for logical operation '${operationId}' encountered an ambiguous provider timeout with unknown outcome. Automatic re-invocation is blocked to prevent duplicate billing.`;
+    } else if (reservation.existingStatus === "RESERVED" || reservation.blockedReason === "IN_FLIGHT") {
+      message = `A rewrite for logical operation '${operationId}' is currently in-flight. Duplicate provider invocation blocked.`;
+    } else {
+      message = `A rewrite request with reference '${requestReference}' was released following a failure or timeout. Duplicate provider invocation blocked.`;
+    }
 
     return NextResponse.json(
-      createErrorResponse(
-        "CONFLICT",
-        `A rewrite request with reference '${requestReference}' ${statusNote}. Duplicate provider invocation blocked.`
-      ),
+      createErrorResponse("CONFLICT", message),
       { status: 409 }
     );
   }
@@ -101,9 +106,20 @@ export async function POST(request: Request, { params }: RouteParams) {
       language,
     });
   } catch (err: any) {
+    const isTimeout =
+      err.message?.includes("TIMEOUT") ||
+      err.message?.includes("timed out") ||
+      err.name === "AbortError" ||
+      err.message?.includes("ETIMEDOUT") ||
+      err.message?.includes("ECONNRESET");
+
     await releaseAICreditReservation({
       requestReference,
+      operationId,
       reason: `AI rewrite provider failed: ${err.message}`,
+      outcomeStatus: isTimeout ? "AMBIGUOUS_TIMEOUT" : "RELEASED",
+      isAmbiguousTimeout: isTimeout,
+      estimatedProviderCostMinor: isTimeout ? 50 : undefined,
     });
     return NextResponse.json(
       createErrorResponse("SERVICE_UNAVAILABLE", `AI rewrite provider unavailable or failed: ${err.message}`),
@@ -116,7 +132,9 @@ export async function POST(request: Request, { params }: RouteParams) {
   if (!aiOutput || typeof rewrittenContent !== "string" || rewrittenContent.trim().length === 0) {
     await releaseAICreditReservation({
       requestReference,
+      operationId,
       reason: "Malformed AI output rejected by validator",
+      outcomeStatus: "FAILED",
     });
     return NextResponse.json(
       createErrorResponse("INTERNAL_SERVER_ERROR", "AI provider returned malformed or empty rewritten copy"),
@@ -128,13 +146,16 @@ export async function POST(request: Request, { params }: RouteParams) {
   try {
     const settlement = await settleAICreditsAtomically({
       requestReference,
+      operationId,
       actualCredits: requiredCredits,
+      providerCostMinor: aiOutput.providerCostMinor || 50,
     });
 
     return NextResponse.json(
       createSuccessResponse({
         ...aiOutput,
         rewrittenText: rewrittenContent,
+        operationId,
         requestReference,
         creditsDeducted: settlement.actualCredits,
         remainingBalance: settlement.remainingBalance,
