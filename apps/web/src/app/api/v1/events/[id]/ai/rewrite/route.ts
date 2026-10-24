@@ -51,8 +51,9 @@ export async function POST(request: Request, { params }: RouteParams) {
 
   // 1. Atomic credit reservation / hold (Budget Authorization)
   const requiredCredits = AI_CREDIT_COSTS.REWRITE_COPY || 1;
+  let reservation;
   try {
-    await reserveAICreditsAtomically({
+    reservation = await reserveAICreditsAtomically({
       organizationId: session.organizationId,
       userId: session.userId,
       eventId: id,
@@ -70,6 +71,17 @@ export async function POST(request: Request, { params }: RouteParams) {
     return NextResponse.json(
       createErrorResponse("INTERNAL_SERVER_ERROR", err.message),
       { status: 500 }
+    );
+  }
+
+  // Idempotency Gate: Block duplicate provider call
+  if (reservation.alreadyReserved) {
+    return NextResponse.json(
+      createErrorResponse(
+        "CONFLICT",
+        `A rewrite request with reference '${requestReference}' has already been processed or reserved. Duplicate provider invocation blocked.`
+      ),
+      { status: 409 }
     );
   }
 
@@ -93,7 +105,8 @@ export async function POST(request: Request, { params }: RouteParams) {
   }
 
   // 3. Validate AI output
-  if (!aiOutput || typeof aiOutput.rewrittenText !== "string" || aiOutput.rewrittenText.trim().length === 0) {
+  const rewrittenContent = aiOutput?.rewrittenText || aiOutput?.body;
+  if (!aiOutput || typeof rewrittenContent !== "string" || rewrittenContent.trim().length === 0) {
     await releaseAICreditReservation({
       requestReference,
       reason: "Malformed AI output rejected by validator",
@@ -114,6 +127,7 @@ export async function POST(request: Request, { params }: RouteParams) {
     return NextResponse.json(
       createSuccessResponse({
         ...aiOutput,
+        rewrittenText: rewrittenContent,
         requestReference,
         creditsDeducted: settlement.actualCredits,
         remainingBalance: settlement.remainingBalance,

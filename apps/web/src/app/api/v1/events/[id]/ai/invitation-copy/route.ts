@@ -97,7 +97,19 @@ export async function POST(request: Request, { params }: RouteParams) {
     );
   }
 
-  // 2. Call AI Provider (guaranteed backed by reservation)
+  // Idempotency Gate: If reservation already exists for this requestReference,
+  // do NOT invoke the paid AI provider again. Return explicit duplicate conflict response.
+  if (reservation.alreadyReserved) {
+    return NextResponse.json(
+      createErrorResponse(
+        "CONFLICT",
+        `A generation request with reference '${requestReference}' has already been processed or reserved. Duplicate provider invocation blocked.`
+      ),
+      { status: 409 }
+    );
+  }
+
+  // 2. Call AI Provider (guaranteed backed by fresh reservation)
   let aiOutput: any = null;
   try {
     aiOutput = await defaultAIGateway.generateInvitationCopy({
