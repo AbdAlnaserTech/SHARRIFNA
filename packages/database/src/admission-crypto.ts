@@ -187,3 +187,61 @@ export async function generateAdmissionQrSvg(rawToken: string): Promise<string> 
     },
   });
 }
+
+/**
+ * Safely masks a Saudi IBAN for API responses and logs.
+ * Preserves country code ("SA") and last 4 digits; masks all intermediate routing digits.
+ * Example: SA8080000123456789012345 -> SA******************2345
+ */
+export function maskIban(iban: string): string {
+  if (!iban) return "";
+  const clean = iban.replace(/\s+/g, "").toUpperCase();
+  if (clean.length < 8) return clean;
+  return clean.slice(0, 2) + "*".repeat(clean.length - 6) + clean.slice(-4);
+}
+
+/**
+ * Encrypts an organizer IBAN at rest using AES-256-GCM authenticated cipher.
+ * Payload format: "enc_gcm_v1:<nonce_hex>:<tag_hex>:<ciphertext_hex>"
+ * Guaranteed never to log or leak raw IBAN or secret keys.
+ */
+export function encryptIban(cleanIban: string, keyVersion = "v1"): string {
+  if (!cleanIban || typeof cleanIban !== "string") {
+    throw new Error("CANNOT_ENCRYPT_EMPTY_IBAN");
+  }
+  const normalized = cleanIban.replace(/\s+/g, "").toUpperCase();
+  const key = getAdmissionEncryptionKey(keyVersion);
+  const nonce = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-256-gcm", key, nonce);
+  const ciphertext = cipher.update(normalized, "utf8", "hex") + cipher.final("hex");
+  const authTag = cipher.getAuthTag();
+  return `enc_gcm_v1:${nonce.toString("hex")}:${authTag.toString("hex")}:${ciphertext}`;
+}
+
+/**
+ * Decrypts an organizer IBAN from rest storage.
+ * Transparently handles backward compatibility for legacy plaintext records.
+ */
+export function decryptIban(storedValue: string, keyVersion = "v1"): string {
+  if (!storedValue || typeof storedValue !== "string") {
+    return "";
+  }
+  if (!storedValue.startsWith("enc_gcm_v1:")) {
+    // Transparent backward compatibility: legacy unencrypted record
+    return storedValue.trim().toUpperCase();
+  }
+  const parts = storedValue.split(":");
+  if (parts.length !== 4) {
+    throw new Error("MALFORMED_ENCRYPTED_IBAN_PAYLOAD");
+  }
+  const [, nonceHex, tagHex, ciphertextHex] = parts;
+  if (!nonceHex || !tagHex || !ciphertextHex) {
+    throw new Error("MALFORMED_ENCRYPTED_IBAN_PAYLOAD");
+  }
+  const key = getAdmissionEncryptionKey(keyVersion);
+  const nonce = Buffer.from(nonceHex, "hex");
+  const authTag = Buffer.from(tagHex, "hex");
+  const decipher = crypto.createDecipheriv("aes-256-gcm", key, nonce);
+  decipher.setAuthTag(authTag);
+  return decipher.update(ciphertextHex, "hex", "utf8") + decipher.final("utf8");
+}

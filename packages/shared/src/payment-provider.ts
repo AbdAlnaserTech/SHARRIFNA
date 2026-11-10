@@ -19,7 +19,7 @@ export interface PaymentIntentResult {
 export interface WebhookVerificationResult {
   isValid: boolean;
   orderId?: string;
-  status?: "SUCCEEDED" | "FAILED" | "CANCELLED";
+  status?: "SUCCEEDED" | "FAILED" | "CANCELLED" | "AUTHORIZED" | "REFUNDED";
   transactionId?: string;
   rawPayload?: unknown;
 }

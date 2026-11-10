@@ -21,6 +21,10 @@ export * from "./observability";
 export * from "./webhook-adapters";
 export * from "./production-readiness";
 export * from "./invitation-tokens";
+export * from "./invitation-layers";
+export * from "./event-operations";
+export * from "./sector-profiles";
+export * from "./venue-seating";
 
 // Environment Schema
 export const envSchema = z.object({
@@ -114,8 +118,8 @@ export function createErrorResponse(
 }
 
 // Brand & Localization Constants
-export const BRAND_EN = "SHARRIFNA";
-export const BRAND_AR = "شَرِّفنا";
+export const BRAND_EN = "INVAILIX";
+export const BRAND_AR = "إنفايليكس";
 
 // Official Dark Luxury Brand Palette (Immutable core design system)
 export const BRAND_PALETTE = {
@@ -140,8 +144,8 @@ export const SEMANTIC_STATUS_COLORS = {
   INFO_NEUTRAL: "#0A84FF",   // Informational states
 } as const;
 
-export const HERO_TITLE_AR = "من أول دعوة إلى آخر ضيف";
-export const HERO_DESC_AR = "صمّم دعوات استثنائية بالذكاء الاصطناعي، وأدر تجربة مناسبتك وضيوفك بكل سهولة.";
+export const HERO_TITLE_AR = "من أول دعوة إلى تجربة استثنائية";
+export const HERO_DESC_AR = "صمّم دعوتك بالذكاء الاصطناعي، وأدر ضيوفك وتفاصيل مناسبتك بكل سهولة.";
 export const HERO_CTA_PRIMARY_AR = "ابدأ التصميم الآن";
 export const HERO_CTA_SECONDARY_AR = "مشاهدة العرض التوضيحي";
 export const TEMPLATES_SECTION_TITLE_AR = "دعوات استثنائية لتجارب لا تُنسى";

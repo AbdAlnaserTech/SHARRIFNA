@@ -139,6 +139,45 @@ export function requireEventAccess(
   requireOrganizationRole(session, minimumRole);
 }
 
+// Reception RBAC Primitives & Scoped Gate Access
+export type ReceptionRole = "RECEPTION_SCANNER" | "RECEPTION_OPERATOR" | "RECEPTION_MANAGER";
+
+export const RECEPTION_ROLE_HIERARCHY: Record<ReceptionRole, number> = {
+  RECEPTION_MANAGER: 3,
+  RECEPTION_OPERATOR: 2,
+  RECEPTION_SCANNER: 1,
+};
+
+export function hasRequiredReceptionRole(
+  currentRole: ReceptionRole,
+  requiredRole: ReceptionRole
+): boolean {
+  return (RECEPTION_ROLE_HIERARCHY[currentRole] ?? 0) >= (RECEPTION_ROLE_HIERARCHY[requiredRole] ?? 0);
+}
+
+export function requireReceptionAccess(
+  session: SessionContext | null | undefined,
+  eventOrganizationId: string,
+  receptionAssignment?: { role: ReceptionRole; gateId?: string | null; isActive: boolean } | null,
+  minimumRole: ReceptionRole = "RECEPTION_SCANNER"
+): void {
+  const user = requireUser(session);
+
+  // If user is organization OWNER or ORGANIZER, they have full managerial reception access
+  if (session?.organizationId === eventOrganizationId && session.role && hasRequiredRole(session.role, "ORGANIZER")) {
+    return;
+  }
+
+  // Otherwise, user must have an active event-scoped reception assignment
+  if (!receptionAssignment || !receptionAssignment.isActive) {
+    throw new AuthorizationError("Access denied: No active reception staff assignment for this event");
+  }
+
+  if (!hasRequiredReceptionRole(receptionAssignment.role, minimumRole)) {
+    throw new AuthorizationError(`Insufficient reception permissions. Required role: ${minimumRole}`);
+  }
+}
+
 export function requirePlatformAdmin(
   session: SessionContext | null | undefined,
   minimumPlatformRole: PlatformRole = "ANALYST"

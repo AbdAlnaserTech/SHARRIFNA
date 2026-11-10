@@ -87,7 +87,7 @@ export const DEFAULT_PLANS: PlanDefinition[] = [
     description: "لحفلات الخطوبة والمناسبات الخاصة الكبيرة",
     audienceType: "B2C",
     billingModel: "PER_EVENT",
-    priceMinor: 39900, // 399 SAR
+    priceMinor: 44900, // 449 SAR (VAT included)
     currency: "SAR",
     isPublic: true,
     sortOrder: 3,
@@ -111,7 +111,7 @@ export const DEFAULT_PLANS: PlanDefinition[] = [
     description: "لحفلات الزفاف الفاخرة والمناسبات الكبرى مع ميزات غير محدودة",
     audienceType: "B2C",
     billingModel: "PER_EVENT",
-    priceMinor: 79900, // 799 SAR
+    priceMinor: 89900, // 899 SAR (VAT included)
     currency: "SAR",
     isPublic: true,
     sortOrder: 4,
@@ -130,14 +130,14 @@ export const DEFAULT_PLANS: PlanDefinition[] = [
     },
   },
 
-  // B2B Plans (Flexible Architecture: PER_EVENT, MONTHLY, YEARLY, CUSTOM)
+  // B2B Plans (Approved Default Model: PER_EVENT; Recurring schedules pending owner approval)
   {
     code: "B2B_STARTER",
     name: "Starter",
-    description: "للشركات الصغيرة والمؤسسات الناشئة لإدارة فعالياتها السنوية",
+    description: "للشركات الصغيرة والمؤسسات الناشئة لإدارة فعالياتها المستقلة",
     audienceType: "B2B",
-    billingModel: "MONTHLY",
-    priceMinor: 49900, // 499 SAR
+    billingModel: "PER_EVENT",
+    priceMinor: 49900, // 499 SAR per event (+15% VAT on invoice)
     currency: "SAR",
     isPublic: true,
     sortOrder: 5,
@@ -160,8 +160,8 @@ export const DEFAULT_PLANS: PlanDefinition[] = [
     name: "Business",
     description: "لوكلات تنظيم الفعاليات والشركات المتوسطة",
     audienceType: "B2B",
-    billingModel: "MONTHLY",
-    priceMinor: 149900, // 1499 SAR
+    billingModel: "PER_EVENT",
+    priceMinor: 149900, // 1499 SAR per event (+15% VAT on invoice)
     currency: "SAR",
     isPublic: true,
     sortOrder: 6,
@@ -184,8 +184,8 @@ export const DEFAULT_PLANS: PlanDefinition[] = [
     name: "Professional",
     description: "للمؤتمرات الكبيرة والمعارض والشركات المتخصصة",
     audienceType: "B2B",
-    billingModel: "MONTHLY",
-    priceMinor: 299900, // 2999 SAR
+    billingModel: "PER_EVENT",
+    priceMinor: 349900, // 3,499 SAR per event (+15% VAT on invoice)
     currency: "SAR",
     isPublic: true,
     sortOrder: 7,

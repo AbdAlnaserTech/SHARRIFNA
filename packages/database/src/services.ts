@@ -27,9 +27,113 @@ Role,
   BillingModel,
   SubscriptionStatus,
   EntitlementValueType,
+  TaskPriority,
+  TaskStatus,
+  TaskCategory,
+  VendorCategory,
+  VendorStatus,
+  TableShape,
 } from "@prisma/client";
 import { hashPassword, verifyPassword, generateUniqueSlug, generateSecureToken, hashToken } from "@sharrifna/auth";
-import { DEFAULT_PLANS, ENTITLEMENT_KEYS } from "@sharrifna/shared";
+import {
+  DEFAULT_PLANS,
+  ENTITLEMENT_KEYS,
+  normalizeLayerDocument,
+  createDefaultLayerDocument,
+  updateCanvasBackground,
+  addTextLayer,
+  updateTextLayer,
+  deleteTextLayer,
+  reorderLayers,
+  toggleLayerVisibility,
+  generateInvitationSvg,
+  generateLocalMockArtwork,
+  sanitizeSvgColor,
+  sanitizeSvgImageUrl,
+  xmlEscape,
+  EXPORT_FORMATS,
+  EXPORT_CAPABILITIES,
+  validateExportRequest,
+  buildPdfFromJpeg,
+  getStudioPlanCapabilities,
+  type ExportFormat,
+  type ExportCapability,
+  type StudioPlanCapabilities,
+  type MockArtworkStyle,
+  type MockArtworkResult,
+  type InvitationLayerDocument,
+  type InvitationTextLayer,
+  type EventTask,
+  type CreateTaskInput,
+  type UpdateTaskInput,
+  type TimelineItem,
+  type TimelineConflict,
+  type CreateTimelineItemInput,
+  type UpdateTimelineItemInput,
+  detectTimelineConflicts,
+  type BudgetCategory,
+  type BudgetPlanItem,
+  type ExpenseEntry,
+  type BudgetSummary,
+  type CreateBudgetPlanInput,
+  type CreateExpenseInput,
+  type EventVendor,
+  type CreateVendorInput,
+  type UpdateVendorInput,
+  type EventTable,
+  type TableSeatAssignment,
+  type EventTableWithGuests,
+  type SeatingPlanOverview,
+  type CreateTableInput,
+  type UpdateTableInput,
+} from "@sharrifna/shared";
+import { cleanExpiredSeatHolds } from "./venue-seating-services";
+
+export {
+  normalizeLayerDocument,
+  createDefaultLayerDocument,
+  updateCanvasBackground,
+  addTextLayer,
+  updateTextLayer,
+  deleteTextLayer,
+  reorderLayers,
+  toggleLayerVisibility,
+  generateInvitationSvg,
+  generateLocalMockArtwork,
+  sanitizeSvgColor,
+  sanitizeSvgImageUrl,
+  xmlEscape,
+  detectTimelineConflicts,
+  EXPORT_FORMATS,
+  EXPORT_CAPABILITIES,
+  validateExportRequest,
+  buildPdfFromJpeg,
+  getStudioPlanCapabilities,
+  type ExportFormat,
+  type ExportCapability,
+  type StudioPlanCapabilities,
+  type MockArtworkStyle,
+  type MockArtworkResult,
+  type InvitationLayerDocument,
+  type InvitationTextLayer,
+  type CreateTaskInput,
+  type UpdateTaskInput,
+  type TimelineItem,
+  type TimelineConflict,
+  type CreateTimelineItemInput,
+  type UpdateTimelineItemInput,
+  type BudgetPlanItem,
+  type ExpenseEntry,
+  type BudgetSummary,
+  type CreateBudgetPlanInput,
+  type CreateExpenseInput,
+  type CreateVendorInput,
+  type UpdateVendorInput,
+  type EventTableWithGuests,
+  type SeatingPlanOverview,
+  type CreateTableInput,
+  type UpdateTableInput,
+};
 import crypto from "crypto";
 import {
   encryptAdmissionToken,
@@ -77,6 +181,22 @@ interface MemoryStore {
   platformSettings: Map<string, any>;
   savedSegments: Map<string, any>;
   notifications: Map<string, any>;
+  // Phase C: Operational Features
+  eventTasks: Map<string, any>;
+  eventTimeline: Map<string, any>;
+  eventBudgets: Map<string, any>;
+  eventExpenses: Map<string, any>;
+  eventVendors: Map<string, any>;
+  eventTables: Map<string, any>;
+  tableSeatAssignments: Map<string, any>;
+  eventFeedback: Map<string, any>;
+  eventAlbums: Map<string, any>;
+  eventAlbumPhotos: Map<string, any>;
+  // Phase 16: Commerce, Subscriptions & Payouts
+  paymentWebhookEvents: Map<string, any>;
+  organizerBankAccounts: Map<string, any>;
+  organizerPayouts: Map<string, any>;
+  subscriptionInvoices: Map<string, any>;
 }
 
 export const memoryStore: MemoryStore = {
@@ -117,6 +237,22 @@ export const memoryStore: MemoryStore = {
   platformSettings: new Map(),
   savedSegments: new Map(),
   notifications: new Map(),
+  // Phase C: Operational Features
+  eventTasks: new Map(),
+  eventTimeline: new Map(),
+  eventBudgets: new Map(),
+  eventExpenses: new Map(),
+  eventVendors: new Map(),
+  eventTables: new Map(),
+  tableSeatAssignments: new Map(),
+  eventFeedback: new Map(),
+  eventAlbums: new Map(),
+  eventAlbumPhotos: new Map(),
+  // Phase 16: Commerce, Subscriptions & Payouts
+  paymentWebhookEvents: new Map(),
+  organizerBankAccounts: new Map(),
+  organizerPayouts: new Map(),
+  subscriptionInvoices: new Map(),
 };
 
 // Check PostgreSQL connection
@@ -125,7 +261,51 @@ export const memoryStore: MemoryStore = {
 let isDbConnected: boolean | null = null;
 let lastDbError: string | null = null;
 let lastDbCheckTime = 0;
+let simulateDbOfflineForTesting = false;
+let phaseCTestMockActive = false;
+let phaseCTestMemoryMockExplicitlyDisabled = false;
+
+export function enablePhaseCTestMemoryMock(): void {
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("SECURITY_VIOLATION: Phase C test memory mock cannot be enabled in production environment.");
+  }
+  phaseCTestMockActive = true;
+  phaseCTestMemoryMockExplicitlyDisabled = false;
+}
+
+export function disablePhaseCTestMemoryMock(): void {
+  phaseCTestMockActive = false;
+  phaseCTestMemoryMockExplicitlyDisabled = true;
+}
+
+export function isPhaseCTestMemoryMockEnabled(): boolean {
+  if (process.env.NODE_ENV === "production") {
+    return false;
+  }
+  if (process.env.USE_REAL_DB === "true") {
+    return false;
+  }
+  if (phaseCTestMemoryMockExplicitlyDisabled) {
+    return false;
+  }
+  return phaseCTestMockActive || process.env.ENABLE_PHASE_C_TEST_MOCK === "true" || process.env.VITEST === "true";
+}
+
+export function setSimulateDbOffline(simulate: boolean): void {
+  simulateDbOfflineForTesting = simulate;
+}
+
+export function isSimulateDbOffline(): boolean {
+  return simulateDbOfflineForTesting;
+}
+
 export async function checkDatabaseConnection(): Promise<boolean> {
+  if (simulateDbOfflineForTesting) {
+    return false;
+  }
+  if (isPhaseCTestMemoryMockEnabled()) {
+    return false;
+  }
   if (isDbConnected === true) return true;
   const now = Date.now();
   if (isDbConnected === false && now - lastDbCheckTime < 10000) {
@@ -134,11 +314,14 @@ export async function checkDatabaseConnection(): Promise<boolean> {
   lastDbCheckTime = now;
   try {
     await prisma.$queryRaw`SELECT 1`;
-    // Ensure additive enum migrations (Migration 7: NEWBORN) are applied to live PostgreSQL
-    try {
-      await prisma.$executeRawUnsafe(`ALTER TYPE "EventType" ADD VALUE IF NOT EXISTS 'NEWBORN'`);
-    } catch {
-      // Idempotent: ignore if already added or in memory mock
+    // Ensure additive enum migrations (Migration 7: NEWBORN, Migration 12: Sector Profiles) are applied to live PostgreSQL
+    const additiveTypes = ['NEWBORN', 'TOURISM', 'HOSPITALITY', 'FESTIVAL', 'ENTERTAINMENT', 'CINEMA', 'THEATRE', 'PERFORMING_ARTS'];
+    for (const addType of additiveTypes) {
+      try {
+        await prisma.$executeRawUnsafe(`ALTER TYPE "EventType" ADD VALUE IF NOT EXISTS '${addType}'`);
+      } catch {
+        // Idempotent: ignore if already added or in memory mock
+      }
     }
     isDbConnected = true;
     lastDbError = null;
@@ -184,7 +367,7 @@ export async function createUser(data: {
   const connected = await checkDatabaseConnection();
 
   if (connected) {
-    return prisma.user.create({
+    const user = await prisma.user.create({
       data: {
         email: data.email.toLowerCase(),
         fullName: data.fullName,
@@ -193,6 +376,8 @@ export async function createUser(data: {
         isVerified: true,
       },
     });
+    memoryStore.users.set(user.id, user as any);
+    return user;
   }
 
   // Memory fallback
@@ -270,29 +455,50 @@ export async function findUserById(id: string) {
 // ==========================================
 export async function createOrganization(data: {
   name: string;
-  userId: string;
+  userId?: string;
+  ownerId?: string;
+  slug?: string;
 }) {
-  const slug = generateUniqueSlug(data.name);
+  const userId = data.userId || (data as any).ownerId;
+  const slug = (data as any).slug || generateUniqueSlug(data.name);
   const connected = await checkDatabaseConnection();
 
   if (connected) {
-    return prisma.organization.create({
+    if (userId) {
+      await prisma.user.upsert({
+        where: { id: userId },
+        update: {},
+        create: {
+          id: userId,
+          email: `${userId}@autogen.sharrifna.internal`,
+          fullName: 'Organization Owner',
+        },
+      });
+    }
+
+    const org = await prisma.organization.create({
       data: {
         name: data.name,
         slug,
         aiCreditBalance: 0,
-        planTier: "FREE",
-        members: {
-          create: {
-            userId: data.userId,
-            role: "OWNER",
-          },
-        },
+        planTier: 'FREE',
+        ...(userId
+          ? {
+              members: {
+                create: {
+                  userId,
+                  role: 'OWNER',
+                },
+              },
+            }
+          : {}),
       },
       include: {
         members: true,
       },
     });
+    memoryStore.organizations.set(org.id, org as any);
+    return org;
   }
 
   // Memory fallback
@@ -311,18 +517,21 @@ export async function createOrganization(data: {
   };
   memoryStore.organizations.set(id, org);
 
-  const memberId = `mem_${crypto.randomUUID()}`;
-  const member = {
-    id: memberId,
-    organizationId: id,
-    userId: data.userId,
-    role: "OWNER",
-    createdAt: now,
-    updatedAt: now,
-  };
-  memoryStore.organizationMembers.set(memberId, member);
+  let member = null;
+  if (userId) {
+    const memberId = `mem_${crypto.randomUUID()}`;
+    member = {
+      id: memberId,
+      organizationId: id,
+      userId,
+      role: "OWNER" as const,
+      createdAt: now,
+      updatedAt: now,
+    };
+    memoryStore.organizationMembers.set(memberId, member);
+  }
 
-  return { ...org, members: [member] };
+  return { ...org, members: member ? [member] : [] };
 }
 
 export async function getOrganizationById(id: string) {
@@ -364,15 +573,33 @@ export async function updateOrganizationMemberRole(organizationId: string, userI
 }
 
 export async function addOrganizationMember(organizationId: string, userId: string, role: Role | string = "STAFF") {
+  const memberLimit = await checkTeamMemberLimit(organizationId, 1);
+  if (!memberLimit.allowed) {
+    throw new Error(
+      `ENTITLEMENT_LIMIT_REACHED: Your plan allows a maximum of ${memberLimit.maxLimit} team member(s). Please upgrade to invite more.`
+    );
+  }
+  const safeRole = (role === "OWNER" ? Role.OWNER : (role === "ORGANIZER" ? Role.ORGANIZER : Role.STAFF));
   const connected = await checkDatabaseConnection();
   if (connected) {
-    return prisma.organizationMember.create({
+    await prisma.user.upsert({
+      where: { id: userId },
+      update: {},
+      create: {
+        id: userId,
+        email: `${userId}@autogen.sharrifna.internal`,
+        fullName: 'Team Member',
+      },
+    });
+    const createdMember = await prisma.organizationMember.create({
       data: {
         organizationId,
         userId,
-        role: role as any,
+        role: safeRole,
       },
     });
+    memoryStore.organizationMembers.set(createdMember.id, createdMember as any);
+    return createdMember;
   }
 
   const existing = Array.from(memoryStore.organizationMembers.values()).find(
@@ -674,17 +901,43 @@ export async function createEventDraft(data: {
 
   const name = data.name || "مناسبة جديدة";
   const slug = data.slug || generateUniqueSlug(name);
+  const rawEventType = data.eventType;
+  const validEventTypes = [
+    "WEDDING", "ENGAGEMENT", "BIRTHDAY", "GRADUATION", "PRIVATE",
+    "CONFERENCE", "EXHIBITION", "WORKSHOP", "CORPORATE", "PRODUCT_LAUNCH",
+    "NEWBORN", "TOURISM", "HOSPITALITY", "FESTIVAL", "ENTERTAINMENT",
+    "CINEMA", "THEATRE", "PERFORMING_ARTS", "OTHER"
+  ];
+  const safeEventType = (rawEventType && validEventTypes.includes(rawEventType as string)
+    ? rawEventType
+    : rawEventType ? "OTHER" : "WEDDING") as EventType;
+  const rawAccessModel = data.accessModel;
+  const validAccessModels = ["PRIVATE_INVITATION", "FREE_REGISTRATION", "PAID_TICKETS", "MIXED"];
+  const safeAccessModel = (rawAccessModel && validAccessModels.includes(rawAccessModel as string)
+    ? rawAccessModel
+    : "PRIVATE_INVITATION") as AccessModel;
   const connected = await checkDatabaseConnection();
 
   if (connected) {
-    return prisma.event.create({
+    if (data.createdById) {
+      await prisma.user.upsert({
+        where: { id: data.createdById },
+        update: {},
+        create: {
+          id: data.createdById,
+          email: `${data.createdById}@autogen.sharrifna.internal`,
+          fullName: 'Event Creator',
+        },
+      });
+    }
+    const event = await prisma.event.create({
       data: {
         organizationId: data.organizationId,
         createdById: data.createdById,
         name,
         slug,
-        eventType: data.eventType || "WEDDING",
-        accessModel: data.accessModel || "PRIVATE_INVITATION",
+        eventType: safeEventType,
+        accessModel: safeAccessModel,
         status: "DRAFT",
         registrationCapacity: data.capacity !== undefined ? data.capacity : null,
         startDateTime: data.startDateTime || null,
@@ -707,6 +960,8 @@ export async function createEventDraft(data: {
         schedules: true,
       },
     });
+    memoryStore.events.set(event.id, event as any);
+    return event;
   }
 
   // Memory fallback
@@ -883,6 +1138,42 @@ export async function updateEventDraft(
   const nextVersion = existing.version + 1;
 
   if (connected) {
+    if (data.brand) {
+      await prisma.eventBrand.upsert({
+        where: { eventId: id },
+        update: {
+          ...(data.brand.primaryColor ? { primaryColor: data.brand.primaryColor } : {}),
+          ...(data.brand.secondaryColor ? { secondaryColor: data.brand.secondaryColor } : {}),
+          ...(data.brand.fontPreference ? { fontPreference: data.brand.fontPreference } : {}),
+          ...(data.brand.logo ? { logo: data.brand.logo } : {}),
+        },
+        create: {
+          eventId: id,
+          primaryColor: data.brand.primaryColor || "#BC9368",
+          secondaryColor: data.brand.secondaryColor || "#252322",
+          fontPreference: data.brand.fontPreference || "IBM Plex Sans Arabic",
+          logo: data.brand.logo || null,
+        },
+      });
+    }
+
+    if (data.schedules) {
+      await prisma.eventSchedule.deleteMany({ where: { eventId: id } });
+      if (data.schedules.length > 0) {
+        await prisma.eventSchedule.createMany({
+          data: data.schedules.map((s, idx) => ({
+            ...(s.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s.id) ? { id: s.id } : {}),
+            eventId: id,
+            title: s.title,
+            time: s.time || null,
+            description: s.description || null,
+            sortOrder: s.sortOrder !== undefined ? s.sortOrder : idx,
+            isVisible: true,
+          })),
+        });
+      }
+    }
+
     // Update main event fields
     const updated = await prisma.event.update({
       where: { id },
@@ -904,8 +1195,15 @@ export async function updateEventDraft(
         ...(data.ticketingEnabled !== undefined ? { ticketingEnabled: data.ticketingEnabled } : {}),
         version: nextVersion,
       },
-      include: { brand: true, schedules: true },
+      include: {
+        brand: true,
+        schedules: {
+          orderBy: { sortOrder: "asc" },
+        },
+      },
     });
+
+    memoryStore.events.set(id, updated as any);
 
     logAudit({
       organizationId: updated.organizationId,
@@ -1219,6 +1517,12 @@ export interface CreateGuestInput {
 }
 
 export async function createGuest(data: CreateGuestInput) {
+  const guestLimit = await checkGuestLimitForEvent(data.eventId, 1);
+  if (!guestLimit.allowed) {
+    throw new Error(
+      `ENTITLEMENT_LIMIT_REACHED: Your plan allows a maximum of ${guestLimit.maxLimit} guest(s) per event. Please upgrade to invite more.`
+    );
+  }
   const rawToken = generateSecureToken(32);
   const tokenHash = hashToken(rawToken);
   const connected = await checkDatabaseConnection();
@@ -1239,6 +1543,7 @@ export async function createGuest(data: CreateGuestInput) {
       },
       include: { group: true },
     });
+    memoryStore.guests.set(guest.id, guest as any);
     return { ...guest, rawInvitationToken: rawToken };
   }
 
@@ -1291,7 +1596,24 @@ export async function getGuestsByEvent(
           : {}),
       },
       orderBy: { createdAt: "desc" },
-      include: { group: true, rsvpRecords: { orderBy: { respondedAt: "desc" }, take: 1 } },
+      include: {
+        group: true,
+        rsvpRecords: { orderBy: { respondedAt: "desc" }, take: 1 },
+        seatAssignment: {
+          include: {
+            table: true,
+          },
+        },
+        venueSeat: {
+          include: {
+            section: {
+              include: { gate: true },
+            },
+          },
+        },
+        admissionCredential: true,
+        checkIns: { take: 1, orderBy: { checkedInAt: "desc" } },
+      },
     });
   }
 
@@ -1309,14 +1631,34 @@ export async function getGuestsByEvent(
       }
       return true;
     })
-    .map((g) => ({
-      ...g,
-      group: g.guestGroupId ? memoryStore.guestGroups.get(g.guestGroupId) : null,
-      rsvpRecords: Array.from(memoryStore.rsvps.values())
-        .filter((r) => r.guestId === g.id)
-        .sort((a, b) => b.respondedAt.getTime() - a.respondedAt.getTime())
-        .slice(0, 1),
-    }));
+    .map((g) => {
+      const seatAssignmentRaw = Array.from(memoryStore.tableSeatAssignments.values()).find(
+        (a: any) => a.guestId === g.id
+      );
+      let seatAssignment: any = null;
+      if (seatAssignmentRaw) {
+        const table = memoryStore.eventTables.get(seatAssignmentRaw.tableId) || null;
+        seatAssignment = { ...seatAssignmentRaw, table };
+      }
+      const admissionCredential =
+        Array.from(memoryStore.admissionCredentials.values()).find((c: any) => c.guestId === g.id) || null;
+      const checkIns = Array.from(memoryStore.checkIns.values())
+        .filter((chk: any) => chk.guestId === g.id)
+        .sort((a, b) => b.checkedInAt.getTime() - a.checkedInAt.getTime())
+        .slice(0, 1);
+
+      return {
+        ...g,
+        group: g.guestGroupId ? memoryStore.guestGroups.get(g.guestGroupId) : null,
+        rsvpRecords: Array.from(memoryStore.rsvps.values())
+          .filter((r) => r.guestId === g.id)
+          .sort((a, b) => b.respondedAt.getTime() - a.respondedAt.getTime())
+          .slice(0, 1),
+        seatAssignment,
+        admissionCredential,
+        checkIns,
+      };
+    });
 }
 
 export async function getGuestById(id: string) {
@@ -1324,7 +1666,18 @@ export async function getGuestById(id: string) {
   if (connected) {
     return prisma.guest.findUnique({
       where: { id },
-      include: { group: true, rsvpRecords: true, event: true },
+      include: {
+        group: true,
+        rsvpRecords: true,
+        event: true,
+        seatAssignment: {
+          include: {
+            table: true,
+          },
+        },
+        admissionCredential: true,
+        checkIns: { take: 1, orderBy: { checkedInAt: "desc" } },
+      },
     });
   }
 
@@ -1333,7 +1686,22 @@ export async function getGuestById(id: string) {
   const group = guest.guestGroupId ? memoryStore.guestGroups.get(guest.guestGroupId) : null;
   const rsvpRecords = Array.from(memoryStore.rsvps.values()).filter((r) => r.guestId === guest.id);
   const event = memoryStore.events.get(guest.eventId);
-  return { ...guest, group, rsvpRecords, event };
+  const seatAssignmentRaw = Array.from(memoryStore.tableSeatAssignments.values()).find(
+    (a: any) => a.guestId === guest.id
+  );
+  let seatAssignment: any = null;
+  if (seatAssignmentRaw) {
+    const table = memoryStore.eventTables.get(seatAssignmentRaw.tableId) || null;
+    seatAssignment = { ...seatAssignmentRaw, table };
+  }
+  const admissionCredential =
+    Array.from(memoryStore.admissionCredentials.values()).find((c: any) => c.guestId === guest.id) || null;
+  const checkIns = Array.from(memoryStore.checkIns.values())
+    .filter((chk: any) => chk.guestId === guest.id)
+    .sort((a, b) => b.checkedInAt.getTime() - a.checkedInAt.getTime())
+    .slice(0, 1);
+
+  return { ...guest, group, rsvpRecords, event, seatAssignment, admissionCredential, checkIns };
 }
 
 export async function updateGuest(
@@ -1391,6 +1759,7 @@ export async function rotateOrIssueInvitationToken(guestId: string) {
   const rawToken = generateSecureToken(32);
   const tokenHash = hashToken(rawToken);
   const now = new Date();
+
   const connected = await checkDatabaseConnection();
 
   if (connected) {
@@ -1447,6 +1816,19 @@ export async function findGuestByInvitationToken(rawToken: string) {
         event: { include: { brand: true, schedules: { where: { isVisible: true }, orderBy: { sortOrder: "asc" } } } },
         group: true,
         rsvpRecords: { orderBy: { respondedAt: "desc" }, take: 1 },
+        seatAssignment: {
+          include: {
+            table: true,
+          },
+        },
+        venueSeat: {
+          include: {
+            section: {
+              include: { gate: true },
+            },
+          },
+        },
+        admissionCredential: true,
       },
     });
     if (!guest || guest.invitationTokenRevokedAt) return null;
@@ -1466,11 +1848,34 @@ export async function findGuestByInvitationToken(rawToken: string) {
         .sort((a, b) => b.respondedAt.getTime() - a.respondedAt.getTime())
         .slice(0, 1);
 
+      const seatAssignmentRaw = Array.from(memoryStore.tableSeatAssignments.values()).find(
+        (a: any) => a.guestId === g.id
+      );
+      let seatAssignment: any = null;
+      if (seatAssignmentRaw) {
+        const table = memoryStore.eventTables.get(seatAssignmentRaw.tableId) || null;
+        seatAssignment = { ...seatAssignmentRaw, table };
+      }
+      const venueSeatRaw = (memoryStore as any).venueSeats
+        ? Array.from((memoryStore as any).venueSeats.values()).find((s: any) => (s as any).guestId === g.id)
+        : null;
+      let venueSeat: any = null;
+      if (venueSeatRaw) {
+        const section = (memoryStore as any).venueSections?.get((venueSeatRaw as any).sectionId) || null;
+        venueSeat = { ...(venueSeatRaw as any), section };
+      }
+
+      const admissionCredential =
+        Array.from(memoryStore.admissionCredentials.values()).find((c: any) => c.guestId === g.id) || null;
+
       return {
         ...g,
         event: event ? { ...event, brand, schedules } : null,
         group,
         rsvpRecords,
+        seatAssignment,
+        venueSeat,
+        admissionCredential,
       };
     }
   }
@@ -1491,15 +1896,37 @@ export async function submitRsvp(data: {
   const guest = await getGuestById(data.guestId);
   if (!guest) throw new Error("Guest not found");
 
-  // Companion limit verification
-  const companionsConfirmed = data.status === "CONFIRMED" ? (data.companionsConfirmed ?? 0) : 0;
-  if (companionsConfirmed > guest.companionsAllowed) {
-    throw new Error(
-      `COMPANION_LIMIT_EXCEEDED: Allowed companions is ${guest.companionsAllowed}, requested ${companionsConfirmed}`
-    );
+  // Companion limit verification & strict validation
+  let companionsConfirmed = 0;
+  if (data.status === "CONFIRMED") {
+    const rawVal = data.companionsConfirmed ?? 0;
+    if (
+      typeof rawVal !== "number" ||
+      !Number.isFinite(rawVal) ||
+      !Number.isInteger(rawVal) ||
+      rawVal < 0
+    ) {
+      throw new Error("INVALID_COMPANION_COUNT: Companion count must be a non-negative integer");
+    }
+    if (rawVal > guest.companionsAllowed) {
+      throw new Error(
+        `COMPANION_LIMIT_EXCEEDED: Allowed companions is ${guest.companionsAllowed}, requested ${rawVal}`
+      );
+    }
+    companionsConfirmed = rawVal;
   }
 
   const now = new Date();
+
+  // Registration & RSVP deadline verification (defense-in-depth)
+  const registrationCloseAt = guest.event?.registrationCloseAt;
+  if (registrationCloseAt) {
+    const closeTime = new Date(registrationCloseAt).getTime();
+    if (closeTime <= now.getTime()) {
+      throw new Error("REGISTRATION_CLOSED: The RSVP and registration deadline for this event has passed.");
+    }
+  }
+
   const connected = await checkDatabaseConnection();
 
   if (connected) {
@@ -1532,7 +1959,19 @@ export async function submitRsvp(data: {
       entityId: rsvpRecord.id,
     });
 
-    return rsvpRecord;
+    let displayCode: string | undefined;
+    let admissionToken: string | undefined;
+    if (data.status === "CONFIRMED") {
+      const cred = await getOrCreateGuestCredential(data.guestId);
+      displayCode = cred.displayCode;
+      admissionToken = cred.token;
+    }
+
+    return {
+      ...rsvpRecord,
+      displayCode,
+      admissionToken,
+    };
   }
 
   // Memory fallback
@@ -1565,7 +2004,19 @@ export async function submitRsvp(data: {
     entityId: rsvpId,
   });
 
-  return rsvpRecord;
+  let memDisplayCode: string | undefined;
+  let memAdmissionToken: string | undefined;
+  if (data.status === "CONFIRMED") {
+    const cred = await getOrCreateGuestCredential(data.guestId);
+    memDisplayCode = cred.displayCode;
+    memAdmissionToken = cred.token;
+  }
+
+  return {
+    ...rsvpRecord,
+    displayCode: memDisplayCode,
+    admissionToken: memAdmissionToken,
+  };
 }
 
 export async function getEventRsvpMetrics(eventId: string) {
@@ -1909,15 +2360,25 @@ export async function createRegistration(data: {
         entityId: reg.id,
       });
 
+      const { credential: cred, token: admToken, displayCode } = await issueAdmissionCredential({
+        eventId: reg.eventId,
+        credentialType: "REGISTRATION_PASS",
+        registrationId: reg.id,
+        tx,
+      });
+
       return {
         ...reg,
         registrationReference: reg.publicReference,
         status: "CONFIRMED", // UI / Pass confirmation contract alias
+        displayCode,
+        admissionToken: admToken,
         qrPayload: JSON.stringify({
           ref: reg.publicReference,
           name: reg.name,
           eventId: reg.eventId,
           type: "FREE_PASS",
+          displayCode,
         }),
       };
     });
@@ -1971,15 +2432,24 @@ export async function createRegistration(data: {
     entityId: id,
   });
 
+  const { credential: cred, token: admToken, displayCode } = await issueAdmissionCredential({
+    eventId: reg.eventId,
+    credentialType: "REGISTRATION_PASS",
+    registrationId: id,
+  });
+
   return {
     ...reg,
     registrationReference: publicRef,
     status: "CONFIRMED",
+    displayCode,
+    admissionToken: admToken,
     qrPayload: JSON.stringify({
       ref: publicRef,
       name: reg.name,
       eventId: reg.eventId,
       type: "FREE_PASS",
+      displayCode,
     }),
   };
 }
@@ -2311,6 +2781,8 @@ export interface CreateOrderInput {
   buyerMobile?: string;
   customerMobile?: string;
   reservationMinutes?: number;
+  seatIds?: string[];
+  holdToken?: string;
 }
 
 export async function createOrderWithReservation(input: CreateOrderInput) {
@@ -2362,6 +2834,11 @@ export async function createOrderWithReservation(input: CreateOrderInput) {
         });
       });
     }
+
+    // Lazy cleanup of any expired seat holds for this event during order reservation write path
+    try {
+      await cleanExpiredSeatHolds(input.eventId);
+    } catch {}
 
     // Execute atomic transaction for inventory reservation and order creation
     return prisma.$transaction(async (tx: any): Promise<CheckInResult> => {
@@ -2429,6 +2906,37 @@ export async function createOrderWithReservation(input: CreateOrderInput) {
       const totalMinor = subtotalMinor + platformFeeMinor + gatewayFeeMinor;
       const publicReference = `ORD-${crypto.randomBytes(16).toString("hex").toUpperCase()}`;
 
+      // Phase C: Server-authoritative seat hold verification
+      const rawSeatIds = input.seatIds || [];
+      const sortedSeatIds = Array.from(new Set(rawSeatIds)).sort();
+      if (sortedSeatIds.length > 0) {
+        const totalQuantity = input.items.reduce((s, it) => s + it.quantity, 0);
+        if (sortedSeatIds.length !== totalQuantity) {
+          throw new Error(`VALIDATION_ERROR: Number of selected seats (${sortedSeatIds.length}) must match order ticket quantity (${totalQuantity})`);
+        }
+        if (!input.holdToken) {
+          throw new Error("VALIDATION_ERROR: holdToken is required when seatIds are provided");
+        }
+
+        const seatsToReserve = await tx.venueSeat.findMany({
+          where: { id: { in: sortedSeatIds }, eventId: input.eventId },
+        });
+        if (seatsToReserve.length !== sortedSeatIds.length) {
+          throw new Error("SEAT_NOT_FOUND: One or more selected seats could not be found for this event");
+        }
+        for (const s of seatsToReserve) {
+          if (s.status === "BOOKED" || s.ticketId) {
+            throw new Error(`SEAT_ALREADY_RESERVED: Seat ${s.seatNumber} is already booked`);
+          }
+          if (s.currentHoldToken !== input.holdToken) {
+            throw new Error(`SEAT_HOLD_MISMATCH: Invalid hold token for seat ${s.seatNumber}`);
+          }
+          if (s.holdExpiresAt && s.holdExpiresAt < now) {
+            throw new Error(`SEAT_HOLD_EXPIRED: Hold on seat ${s.seatNumber} has expired`);
+          }
+        }
+      }
+
       const order = await tx.order.create({
         data: {
           eventId: input.eventId,
@@ -2456,6 +2964,17 @@ export async function createOrderWithReservation(input: CreateOrderInput) {
         },
         include: { items: true, event: true },
       });
+
+      // Associate verified held seats directly with the created order in PostgreSQL
+      if (sortedSeatIds.length > 0) {
+        await tx.venueSeat.updateMany({
+          where: { id: { in: sortedSeatIds } },
+          data: {
+            holderIdentifier: publicReference,
+            holdExpiresAt: expiresAt,
+          },
+        });
+      }
 
       return {
         ...order,
@@ -2756,6 +3275,8 @@ export async function processVerifiedPaymentSuccess(params: {
   amountMinor?: number;
   currency?: string;
   providerPayload?: any;
+  seatIds?: string[];
+  holdToken?: string;
 }) {
   const connected = await checkDatabaseConnection();
   const now = new Date();
@@ -2772,11 +3293,24 @@ export async function processVerifiedPaymentSuccess(params: {
 
       // IDEMPOTENCY CHECK: If already paid, return existing state without duplicate issuance
       if (order.status === "PAID") {
-        const mappedTickets = (order.tickets || []).map((t: any) => ({
+        const existingTickets = await tx.ticket.findMany({
+          where: { orderId: order.id },
+          include: { venueSeat: { include: { section: true } }, admissionCredential: true },
+        });
+        const mappedTickets = (existingTickets || []).map((t: any) => ({
           ...t,
           ticketReference: t.publicReference,
           status: "ISSUED",
-          qrPayload: JSON.stringify({ ref: t.publicReference, orderId: t.orderId }),
+          qrPayload: t.admissionCredential?.tokenHash || t.publicReference,
+          admissionToken: t.admissionCredential?.tokenHash,
+          displayCode: t.admissionCredential?.displayCode,
+          seatAssignment: t.venueSeat ? {
+            id: t.venueSeat.id,
+            seatNumber: t.venueSeat.seatNumber,
+            rowLabel: t.venueSeat.rowLabel,
+            sectionNameAr: t.venueSeat.section?.nameAr || "المنطقة المخصصة",
+            sectionNameEn: t.venueSeat.section?.nameEn || "Assigned Section",
+          } : null,
         }));
         return { order, tickets: mappedTickets, alreadyProcessed: true };
       }
@@ -2856,6 +3390,36 @@ export async function processVerifiedPaymentSuccess(params: {
         where: { orderId: order.id },
       });
 
+      // Phase C: Server-authoritative transactional seat-to-ticket binding
+      const candidateSeats = await tx.venueSeat.findMany({
+        where: {
+          eventId: order.eventId,
+          OR: [
+            { holderIdentifier: order.publicReference },
+            ...(params.seatIds && params.seatIds.length > 0 ? [{ id: { in: params.seatIds } }] : []),
+          ],
+        },
+        orderBy: { id: "asc" },
+        include: { section: true },
+      });
+
+      for (let i = 0; i < Math.min(createdTickets.length, candidateSeats.length); i++) {
+        const tkt = createdTickets[i];
+        const s = candidateSeats[i];
+        if (s && (!s.ticketId || s.ticketId === tkt.id)) {
+          await tx.venueSeat.update({
+            where: { id: s.id },
+            data: {
+              ticketId: tkt.id,
+              status: "BOOKED",
+              currentHoldToken: null,
+              holdExpiresAt: null,
+            },
+          });
+          s.ticketId = tkt.id;
+        }
+      }
+
       const mappedTickets = [];
       for (const t of createdTickets) {
         // Issue Phase 5 opaque 256-bit CSPRNG credential + SHA-256 tokenHash + AES-256-GCM encryption
@@ -2880,6 +3444,8 @@ export async function processVerifiedPaymentSuccess(params: {
           },
         });
 
+        const boundSeat = candidateSeats.find((s: any) => s.ticketId === t.id);
+
         mappedTickets.push({
           ...t,
           ticketReference: t.publicReference,
@@ -2887,6 +3453,13 @@ export async function processVerifiedPaymentSuccess(params: {
           admissionToken: rawToken,
           displayCode,
           qrPayload: rawToken,
+          seatAssignment: boundSeat ? {
+            id: boundSeat.id,
+            seatNumber: boundSeat.seatNumber,
+            rowLabel: boundSeat.rowLabel,
+            sectionNameAr: boundSeat.section?.nameAr || "المنطقة المخصصة",
+            sectionNameEn: boundSeat.section?.nameEn || "Assigned Section",
+          } : null,
         });
       }
 
@@ -3038,6 +3611,22 @@ export async function processPaymentFailure(params: {
       });
       if (!order) return null;
 
+      // IMMUTABILITY: An already PAID or REFUNDED order must NEVER be invalidated or downgraded by a delayed failed event
+      if (order.status === "PAID" || order.status === "REFUNDED") {
+        await tx.payment.create({
+          data: {
+            orderId: order.id,
+            provider: params.provider,
+            providerReference: params.providerReference || null,
+            amountMinor: order.totalMinor,
+            currency: order.currency,
+            status: "FAILED",
+            failedAt: now,
+          },
+        });
+        return order;
+      }
+
       // Release reserved inventory immediately on failed payment
       if (order.status === "PENDING") {
         for (const item of order.items) {
@@ -3069,6 +3658,10 @@ export async function processPaymentFailure(params: {
 
   const order = memoryStore.orders.get(params.orderId);
   if (!order) return null;
+
+  if (order.status === "PAID" || order.status === "REFUNDED") {
+    return order;
+  }
 
   if (order.status === "PENDING") {
     const items = Array.from(memoryStore.orderItems.values()).filter((oi) => oi.orderId === order.id);
@@ -3147,6 +3740,7 @@ export async function processPaymentRefund(params: {
   orderId: string;
   refundAmountMinor?: number;
   reason?: string;
+  isPartial?: boolean;
 }) {
   const connected = await checkDatabaseConnection();
   const now = new Date();
@@ -3164,29 +3758,12 @@ export async function processPaymentRefund(params: {
         return { order, alreadyProcessed: true };
       }
 
-      // Invalidate tickets and revoke associated admission credentials
-      await tx.ticket.updateMany({
-        where: { orderId: order.id },
-        data: { status: "REFUNDED" },
-      });
+      const baseAmount = (order.subtotalMinor && order.subtotalMinor > 0) ? order.subtotalMinor : order.totalMinor;
+      const isPartial = params.isPartial !== undefined
+        ? params.isPartial
+        : Boolean(params.refundAmountMinor && params.refundAmountMinor > 0 && params.refundAmountMinor < baseAmount);
 
-      const orderTicketIds = (order.tickets || []).map((t: any) => t.id);
-      if (orderTicketIds.length > 0) {
-        await tx.admissionCredential.updateMany({
-          where: { ticketId: { in: orderTicketIds } },
-          data: { status: "REVOKED", revokedAt: now },
-        });
-      }
-
-      // Adjust inventory: decrement soldCount
-      for (const item of order.items) {
-        await tx.ticketType.update({
-          where: { id: item.ticketTypeId },
-          data: { soldCount: { decrement: item.quantity } },
-        });
-      }
-
-      // Record refund payment
+      // Record refund payment transaction
       await tx.payment.create({
         data: {
           orderId: order.id,
@@ -3198,6 +3775,74 @@ export async function processPaymentRefund(params: {
           paidAt: now,
         },
       });
+
+      if (isPartial) {
+        // Partial refund: Preserve remaining tickets and do not cancel the whole order
+        logAudit({
+          eventId: order.eventId,
+          action: "ORDER_PARTIALLY_REFUNDED",
+          entityType: "ORDER",
+          entityId: order.id,
+        });
+        return { order, alreadyProcessed: false, isPartial: true };
+      }
+
+      // Full refund: Invalidate tickets and revoke associated admission credentials
+      await tx.ticket.updateMany({
+        where: { orderId: order.id },
+        data: { status: "REFUNDED" },
+      });
+
+      const orderTicketIds = (order.tickets || []).map((t: any) => t.id);
+      if (orderTicketIds.length > 0) {
+        await tx.admissionCredential.updateMany({
+          where: { ticketId: { in: orderTicketIds } },
+          data: { status: "REVOKED", revokedAt: now },
+        });
+
+        // Release venue seats associated with these tickets, BUT:
+        // PROVISIONAL BUSINESS POLICY PENDING OWNER ACCEPTANCE:
+        // If a seat has status === "CHECKED_IN", the attendee was already physically admitted!
+        // We MUST NOT automatically release an occupied seat back to AVAILABLE for resale during an event.
+        // It remains CHECKED_IN (unavailable for resale) and requires explicit authorized operator action to release.
+        await tx.venueSeat.updateMany({
+          where: {
+            ticketId: { in: orderTicketIds },
+            status: { not: "CHECKED_IN" },
+          },
+          data: {
+            status: "AVAILABLE",
+            ticketId: null,
+            currentHoldToken: null,
+            holdExpiresAt: null,
+            holderIdentifier: null,
+          },
+        });
+
+        const checkedInSeats = await tx.venueSeat.findMany({
+          where: {
+            ticketId: { in: orderTicketIds },
+            status: "CHECKED_IN",
+          },
+        });
+
+        for (const seat of checkedInSeats) {
+          logAudit({
+            eventId: order.eventId,
+            action: "REFUND_AFTER_CHECKIN_OCCUPIED_SEAT_HELD",
+            entityType: "VENUE_SEAT",
+            entityId: seat.id,
+          });
+        }
+      }
+
+      // Adjust inventory: decrement soldCount
+      for (const item of order.items) {
+        await tx.ticketType.update({
+          where: { id: item.ticketTypeId },
+          data: { soldCount: { decrement: item.quantity } },
+        });
+      }
 
       const updated = await tx.order.update({
         where: { id: order.id },
@@ -3222,6 +3867,30 @@ export async function processPaymentRefund(params: {
     return { order, alreadyProcessed: true };
   }
 
+  const baseAmount = (order.subtotalMinor && order.subtotalMinor > 0) ? order.subtotalMinor : order.totalMinor;
+  const isPartial = params.isPartial !== undefined
+    ? params.isPartial
+    : Boolean(params.refundAmountMinor && params.refundAmountMinor > 0 && params.refundAmountMinor < baseAmount);
+
+  const refPaymentId = `pmt_ref_${crypto.randomUUID()}`;
+  memoryStore.payments.set(refPaymentId, {
+    id: refPaymentId,
+    orderId: order.id,
+    provider: "MOYASAR",
+    providerReference: `ref_${Date.now()}`,
+    amountMinor: params.refundAmountMinor || order.totalMinor,
+    currency: order.currency,
+    status: "CANCELLED" as PaymentStatus,
+    paidAt: now,
+    failedAt: null,
+    createdAt: now,
+    updatedAt: now,
+  });
+
+  if (isPartial) {
+    return { order, alreadyProcessed: false, isPartial: true };
+  }
+
   order.status = "REFUNDED";
   order.updatedAt = now;
 
@@ -3241,6 +3910,27 @@ export async function processPaymentRefund(params: {
       c.status = "REVOKED";
       c.revokedAt = now;
     });
+
+  // Release any associated venue seats in memory, preserving occupied CHECKED_IN seats
+  if ((memoryStore as any).venueSeats && orderTicketIds.size > 0) {
+    for (const seat of (memoryStore as any).venueSeats.values()) {
+      if (seat.ticketId && orderTicketIds.has(seat.ticketId)) {
+        if (seat.status !== "CHECKED_IN") {
+          seat.status = "AVAILABLE";
+          seat.ticketId = undefined;
+          seat.currentHoldToken = undefined;
+          seat.holdExpiresAt = undefined;
+        } else {
+          logAudit({
+            eventId: order.eventId,
+            action: "REFUND_AFTER_CHECKIN_OCCUPIED_SEAT_HELD",
+            entityType: "VENUE_SEAT",
+            entityId: seat.id,
+          });
+        }
+      }
+    }
+  }
 
   // Decrement sold count
   const items = Array.from(memoryStore.orderItems.values()).filter((oi) => oi.orderId === order.id);
@@ -3329,6 +4019,24 @@ export async function recordPaymentAttempt(input: RecordPaymentAttemptInput) {
   };
   memoryStore.payments.set(pmtId, record);
   return record;
+}
+
+export async function findPaymentByProviderReference(provider: string, providerReference: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    return prisma.payment.findFirst({
+      where: {
+        provider,
+        providerReference,
+      },
+    });
+  }
+
+  return (
+    Array.from(memoryStore.payments.values()).find(
+      (p) => p.provider === provider && p.providerReference === providerReference
+    ) || null
+  );
 }
 
 export interface ReconcilePaymentInput {
@@ -3480,6 +4188,28 @@ export async function getTicketByReference(publicReference: string) {
         }
         const recoveredToken = cred ? getRecoveredAdmissionToken(cred) : null;
         const qrCodeSvg = recoveredToken ? await generateAdmissionQrSvg(recoveredToken) : null;
+
+        const regSeat = await prisma.venueSeat.findFirst({
+          where: { registrationId: reg.id },
+          include: {
+            section: {
+              include: { gate: { select: { id: true, name: true } } },
+            },
+          },
+        });
+
+        const regSeatAssignment = regSeat
+          ? {
+              sectionNameAr: regSeat.section.nameAr,
+              sectionNameEn: regSeat.section.nameEn,
+              rowLabel: regSeat.rowLabel,
+              seatNumber: regSeat.seatNumber,
+              category: regSeat.category,
+              assignedGateName: regSeat.section.gate?.name || null,
+              assignedGateId: regSeat.section.gateId || null,
+            }
+          : null;
+
         return {
           id: reg.id,
           eventId: reg.eventId,
@@ -3491,6 +4221,7 @@ export async function getTicketByReference(publicReference: string) {
           displayCode: cred?.displayCode || null,
           qrCodeSvg,
           qrPayloadType: recoveredToken ? "ADMISSION_CREDENTIAL" : "LEGACY_NON_RECOVERABLE",
+          seatAssignment: regSeatAssignment,
           qrPayload: JSON.stringify({
             ref: reg.publicReference,
             name: reg.name,
@@ -3524,6 +4255,27 @@ export async function getTicketByReference(publicReference: string) {
     const recoveredToken = cred ? getRecoveredAdmissionToken(cred) : null;
     const qrCodeSvg = recoveredToken ? await generateAdmissionQrSvg(recoveredToken) : null;
 
+    const ticketSeat = await prisma.venueSeat.findFirst({
+      where: { ticketId: res.id },
+      include: {
+        section: {
+          include: { gate: { select: { id: true, name: true } } },
+        },
+      },
+    });
+
+    const ticketSeatAssignment = ticketSeat
+      ? {
+          sectionNameAr: ticketSeat.section.nameAr,
+          sectionNameEn: ticketSeat.section.nameEn,
+          rowLabel: ticketSeat.rowLabel,
+          seatNumber: ticketSeat.seatNumber,
+          category: ticketSeat.category,
+          assignedGateName: ticketSeat.section.gate?.name || null,
+          assignedGateId: ticketSeat.section.gateId || null,
+        }
+      : null;
+
     return {
       id: res.id,
       eventId: res.eventId,
@@ -3535,6 +4287,8 @@ export async function getTicketByReference(publicReference: string) {
       qrCodeSvg,
       qrPayloadType: recoveredToken ? "ADMISSION_CREDENTIAL" : "LEGACY_NON_RECOVERABLE",
       qrPayload: JSON.stringify({ ref: res.publicReference, orderId: res.orderId }),
+      venueSeat: ticketSeat || null,
+      seatAssignment: ticketSeatAssignment,
       ticketType: res.ticketType,
       order: res.order
         ? {
@@ -3567,6 +4321,7 @@ export async function getTicketByReference(publicReference: string) {
         displayCode: cred?.displayCode || null,
         qrCodeSvg,
         qrPayloadType: recoveredToken ? "ADMISSION_CREDENTIAL" : "LEGACY_NON_RECOVERABLE",
+        seatAssignment: null,
         qrPayload: JSON.stringify({ ref: t.publicReference, orderId: t.orderId }),
         ticketType,
         order: order
@@ -3668,7 +4423,10 @@ export async function getEventCommerceMetrics(eventId: string) {
     const [regs, ticketTypes, orders] = await Promise.all([
       prisma.registration.findMany({ where: { eventId } }),
       prisma.ticketType.findMany({ where: { eventId } }),
-      prisma.order.findMany({ where: { eventId } }),
+      prisma.order.findMany({
+        where: { eventId },
+        include: { payments: true },
+      }),
     ]);
 
     const activeRegs = regs.filter((r: any) => r.status === "ACTIVE").length;
@@ -3687,27 +4445,65 @@ export async function getEventCommerceMetrics(eventId: string) {
 
     let totalOrders = orders.length;
     let paidOrders = 0;
+    let settledPaidOrders = 0;
+    let simulatedPaidOrders = 0;
     let failedOrders = 0;
     let expiredOrders = 0;
+    let refundedOrders = 0;
+    let cancelledOrders = 0;
     let grossRevenueMinor = 0;
+    let settledGrossRevenueMinor = 0;
+    let simulatedGrossRevenueMinor = 0;
+    let refundedAmountMinor = 0;
     let platformFeesMinor = 0;
     let gatewayFeesMinor = 0;
 
-    orders.forEach((o) => {
+    orders.forEach((o: any) => {
+      const primaryPayment = o.payments?.[0];
+      const provider = (primaryPayment?.provider || "MOCK").toUpperCase();
+      const isSimulated =
+        provider.includes("SANDBOX") ||
+        provider.includes("MOCK") ||
+        provider === "SIMULATED";
+
       if (o.status === "PAID") {
         paidOrders += 1;
         grossRevenueMinor += o.totalMinor;
+        if (isSimulated) {
+          simulatedPaidOrders += 1;
+          simulatedGrossRevenueMinor += o.totalMinor;
+        } else {
+          settledPaidOrders += 1;
+          settledGrossRevenueMinor += o.totalMinor;
+        }
+        platformFeesMinor += o.platformFeeMinor;
+        gatewayFeesMinor += o.gatewayFeeMinor;
+      } else if (o.status === "REFUNDED") {
+        refundedOrders += 1;
+        grossRevenueMinor += o.totalMinor;
+        if (isSimulated) {
+          simulatedGrossRevenueMinor += o.totalMinor;
+        } else {
+          settledGrossRevenueMinor += o.totalMinor;
+        }
+        refundedAmountMinor += o.totalMinor;
         platformFeesMinor += o.platformFeeMinor;
         gatewayFeesMinor += o.gatewayFeeMinor;
       } else if (o.status === "FAILED") {
         failedOrders += 1;
       } else if (o.status === "EXPIRED") {
         expiredOrders += 1;
+      } else if (o.status === "CANCELLED") {
+        cancelledOrders += 1;
       }
     });
 
+    const netRevenueMinor = Math.max(0, grossRevenueMinor - (refundedAmountMinor + platformFeesMinor + gatewayFeesMinor));
+    const settledNetRevenueMinor = Math.max(0, settledGrossRevenueMinor - (refundedAmountMinor + platformFeesMinor + gatewayFeesMinor));
+
     return {
       totalRegistrations: activeRegs,
+      activeRegistrations: activeRegs,
       registrationCapacity: regCapacity,
       remainingRegistrationCapacity: remainingRegCapacity,
 
@@ -3719,14 +4515,22 @@ export async function getEventCommerceMetrics(eventId: string) {
 
       totalOrders,
       paidOrders,
+      settledPaidOrders,
+      simulatedPaidOrders,
       failedOrders,
       expiredOrders,
+      refundedOrders,
+      cancelledOrders,
 
       grossRevenueMinor,
+      settledGrossRevenueMinor,
+      simulatedGrossRevenueMinor,
+      refundedAmountMinor,
       platformFeeMinor: platformFeesMinor,
       platformFeesMinor,
       gatewayFeesMinor,
-      netRevenueMinor: grossRevenueMinor - (platformFeesMinor + gatewayFeesMinor),
+      netRevenueMinor,
+      settledNetRevenueMinor,
     };
   }
 
@@ -3752,7 +4556,10 @@ export async function getEventCommerceMetrics(eventId: string) {
   let paidOrders = 0;
   let failedOrders = 0;
   let expiredOrders = 0;
+  let refundedOrders = 0;
+  let cancelledOrders = 0;
   let grossRevenueMinor = 0;
+  let refundedAmountMinor = 0;
   let platformFeesMinor = 0;
   let gatewayFeesMinor = 0;
 
@@ -3762,15 +4569,26 @@ export async function getEventCommerceMetrics(eventId: string) {
       grossRevenueMinor += o.totalMinor;
       platformFeesMinor += o.platformFeeMinor;
       gatewayFeesMinor += o.gatewayFeeMinor;
+    } else if (o.status === "REFUNDED") {
+      refundedOrders += 1;
+      grossRevenueMinor += o.totalMinor;
+      refundedAmountMinor += o.totalMinor;
+      platformFeesMinor += o.platformFeeMinor;
+      gatewayFeesMinor += o.gatewayFeeMinor;
     } else if (o.status === "FAILED") {
       failedOrders += 1;
     } else if (o.status === "EXPIRED") {
       expiredOrders += 1;
+    } else if (o.status === "CANCELLED") {
+      cancelledOrders += 1;
     }
   });
 
+  const netRevenueMinor = Math.max(0, grossRevenueMinor - (refundedAmountMinor + platformFeesMinor + gatewayFeesMinor));
+
   return {
     totalRegistrations: activeRegs,
+    activeRegistrations: activeRegs,
     registrationCapacity: regCapacity,
     remainingRegistrationCapacity: remainingRegCapacity,
 
@@ -3784,12 +4602,15 @@ export async function getEventCommerceMetrics(eventId: string) {
     paidOrders,
     failedOrders,
     expiredOrders,
+    refundedOrders,
+    cancelledOrders,
 
     grossRevenueMinor,
+    refundedAmountMinor,
     platformFeeMinor: platformFeesMinor,
     platformFeesMinor,
     gatewayFeesMinor,
-    netRevenueMinor: grossRevenueMinor - (platformFeesMinor + gatewayFeesMinor),
+    netRevenueMinor,
   };
 }
 
@@ -3904,6 +4725,7 @@ export async function issueAdmissionCredential(params: {
   ticketId?: string;
   registrationId?: string;
   guestId?: string;
+  tx?: any;
 }) {
   // 256 bits (32 bytes) of cryptographic entropy for opaque credential token
   const token = `CRED-${crypto.randomBytes(32).toString("hex").toUpperCase()}`;
@@ -3917,8 +4739,9 @@ export async function issueAdmissionCredential(params: {
   const connected = await checkDatabaseConnection();
   const now = new Date();
 
+  const dbClient = params.tx || prisma;
   if (connected) {
-    const cred = await prisma.admissionCredential.create({
+    const cred = await dbClient.admissionCredential.create({
       data: {
         eventId: params.eventId,
         credentialType: params.credentialType,
@@ -4093,6 +4916,59 @@ export async function getOrCreateRegistrationCredential(registrationId: string) 
   };
 }
 
+// Ensure credential exists for Guest
+export async function getOrCreateGuestCredential(guestId: string) {
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    const existing = await prisma.admissionCredential.findUnique({
+      where: { guestId },
+      include: { guest: true },
+    });
+    if (existing) {
+      const recoveredToken = getRecoveredAdmissionToken(existing);
+      return {
+        ...existing,
+        token: recoveredToken || undefined,
+      };
+    }
+    const guest = await prisma.guest.findUnique({ where: { id: guestId } });
+    if (!guest) throw new Error("GUEST_NOT_FOUND");
+    const { credential, token, displayCode } = await issueAdmissionCredential({
+      eventId: guest.eventId,
+      credentialType: "GUEST_INVITATION",
+      guestId: guest.id,
+    });
+    return {
+      ...credential,
+      token,
+      displayCode,
+    };
+  }
+
+  for (const c of memoryStore.admissionCredentials.values()) {
+    if (c.guestId === guestId) {
+      const recoveredToken = getRecoveredAdmissionToken(c);
+      return {
+        ...c,
+        token: recoveredToken || undefined,
+      };
+    }
+  }
+  const guest = memoryStore.guests.get(guestId);
+  if (!guest) throw new Error("GUEST_NOT_FOUND");
+  const { credential, token, displayCode } = await issueAdmissionCredential({
+    eventId: guest.eventId,
+    credentialType: "GUEST_INVITATION",
+    guestId: guest.id,
+  });
+  return {
+    ...credential,
+    token,
+    rawToken: token,
+    displayCode,
+  };
+}
+
 // Revoke an admission credential
 export async function revokeAdmissionCredential(credentialId: string, reason?: string) {
   const connected = await checkDatabaseConnection();
@@ -4189,18 +5065,35 @@ export async function processAtomicCheckIn(input: CheckInScanInput): Promise<any
 
   if (connected) {
     return prisma.$transaction(async (tx: any) => {
-      // 1. Resolve credential by tokenHash OR displayCode
-      const cred = await tx.admissionCredential.findFirst({
+      // 1. Resolve credential by tokenHash OR displayCode OR reference
+      let cred = await tx.admissionCredential.findFirst({
         where: {
           OR: [{ tokenHash }, { displayCode: tokenInput.toUpperCase() }],
         },
         include: {
-          ticket: { include: { ticketType: true, order: true } },
+          ticket: { include: { ticketType: true, order: { include: { payments: true } } } },
           registration: true,
           guest: true,
           event: true,
         },
       });
+
+      if (!cred && (tokenInput.startsWith("REG-") || tokenInput.startsWith("TKT-"))) {
+        cred = await tx.admissionCredential.findFirst({
+          where: {
+            OR: [
+              { registration: { publicReference: tokenInput } },
+              { ticket: { publicReference: tokenInput } },
+            ],
+          },
+          include: {
+            ticket: { include: { ticketType: true, order: { include: { payments: true } } } },
+            registration: true,
+            guest: true,
+            event: true,
+          },
+        });
+      }
 
       if (!cred) {
         logAudit({
@@ -4274,6 +5167,30 @@ export async function processAtomicCheckIn(input: CheckInScanInput): Promise<any
         if (cred.ticket.status === "CANCELLED") {
           return { success: false, status: "CANCELLED", message: "تم إلغاء هذه التذكرة" };
         }
+
+        // Production security boundary: simulated sandbox tickets cannot be used for admission in production
+        const isSimulatedTicket = cred.ticket.order?.payments?.some(
+          (p: any) => p.provider === "SANDBOX_SIMULATED_GATEWAY"
+        );
+        if (
+          isSimulatedTicket &&
+          process.env.APP_ENV === "production" &&
+          process.env.NODE_ENV !== "test"
+        ) {
+          logAudit({
+            eventId: input.eventId,
+            action: "CHECK_IN_REJECTED",
+            entityType: "CHECK_IN",
+            entityId: cred.id,
+            metadata: { reason: "SIMULATED_TICKET_IN_PRODUCTION", staffUserId: input.staffUserId },
+          });
+          return {
+            success: false,
+            status: "INVALID_CREDENTIAL",
+            message: "لا يمكن استخدام تذكرة تجريبية للدخول في بيئة الإنتاج المباشرة",
+          };
+        }
+
         attendeeName = cred.ticket.holderName;
         tierOrRole = cred.ticket.ticketType.name;
       } else if (cred.credentialType === "REGISTRATION_PASS" && cred.registration) {
@@ -4283,6 +5200,16 @@ export async function processAtomicCheckIn(input: CheckInScanInput): Promise<any
         attendeeName = cred.registration.name;
         tierOrRole = "تسجيل مجاني";
       } else if (cred.credentialType === "GUEST_INVITATION" && cred.guest) {
+        if (cred.guest.status === "REVOKED") {
+          return { success: false, status: "CANCELLED", message: "تم إلغاء هذه الدعوة مسبقاً" };
+        }
+        if (cred.guest.rsvpStatus !== "CONFIRMED") {
+          return {
+            success: false,
+            status: "GUEST_NOT_CONFIRMED",
+            message: "لم يتم تأكيد الحضور لهذه الدعوة بعد",
+          };
+        }
         attendeeName = cred.guest.name;
         tierOrRole = "دعوة خاصة";
       }
@@ -4354,6 +5281,46 @@ export async function processAtomicCheckIn(input: CheckInScanInput): Promise<any
         },
       });
 
+      // 7. Phase 2: Check for Numbered Seat assignment & Gate routing
+      let seatAssignment: any = null;
+      const venueSeatWhere: any = {};
+      if (cred.ticketId) venueSeatWhere.ticketId = cred.ticketId;
+      else if (cred.guestId) venueSeatWhere.guestId = cred.guestId;
+      else if (cred.registrationId) venueSeatWhere.registrationId = cred.registrationId;
+
+      if (Object.keys(venueSeatWhere).length > 0) {
+        const assignedSeat = await tx.venueSeat.findFirst({
+          where: venueSeatWhere,
+          include: {
+            section: {
+              include: { gate: { select: { id: true, name: true } } },
+            },
+          },
+        });
+
+        if (assignedSeat) {
+          await tx.venueSeat.update({
+            where: { id: assignedSeat.id },
+            data: { status: "CHECKED_IN" },
+          });
+
+          const assignedGateId = assignedSeat.section.gateId;
+          const assignedGateName = assignedSeat.section.gate?.name || null;
+          const isGateMatched = !assignedGateId || (input.gateId ? assignedGateId === input.gateId : true);
+
+          seatAssignment = {
+            sectionNameAr: assignedSeat.section.nameAr,
+            sectionNameEn: assignedSeat.section.nameEn,
+            rowLabel: assignedSeat.rowLabel,
+            seatNumber: assignedSeat.seatNumber,
+            category: assignedSeat.category,
+            assignedGateId,
+            assignedGateName,
+            isGateMatched,
+          };
+        }
+      }
+
       return {
         success: true,
         status: "VALID_CHECKED_IN",
@@ -4361,6 +5328,8 @@ export async function processAtomicCheckIn(input: CheckInScanInput): Promise<any
         attendeeName,
         message: "تم تسجيل الدخول بنجاح، مرحباً بك!",
         checkIn,
+        seatAssignment,
+        attendee: { name: attendeeName, tierOrRole, seatAssignment },
         attendeeSummary: {
           name: attendeeName,
           credentialType: cred.credentialType,
@@ -4368,6 +5337,7 @@ export async function processAtomicCheckIn(input: CheckInScanInput): Promise<any
           displayCode: cred.displayCode,
           checkedInAt: now,
           gateName: checkIn.gate?.name || "البوابة الرئيسية",
+          seatAssignment,
         },
       };
     });
@@ -4379,6 +5349,20 @@ export async function processAtomicCheckIn(input: CheckInScanInput): Promise<any
     if (c.tokenHash === tokenHash || c.displayCode === tokenInput.toUpperCase()) {
       cred = c;
       break;
+    }
+    if (tokenInput.startsWith("REG-") && c.registrationId) {
+      const reg = memoryStore.registrations.get(c.registrationId);
+      if (reg && reg.publicReference === tokenInput) {
+        cred = c;
+        break;
+      }
+    }
+    if (tokenInput.startsWith("TKT-") && c.ticketId) {
+      const tkt = memoryStore.tickets.get(c.ticketId);
+      if (tkt && tkt.publicReference === tokenInput) {
+        cred = c;
+        break;
+      }
     }
   }
 
@@ -4454,6 +5438,20 @@ export async function processAtomicCheckIn(input: CheckInScanInput): Promise<any
     }
     attendeeName = reg.name;
     tierOrRole = "تسجيل مجاني";
+  } else if (cred.guestId) {
+    const guest = memoryStore.guests.get(cred.guestId);
+    if (!guest || guest.status === "REVOKED") {
+      return { success: false, status: "CANCELLED", message: "تم إلغاء هذه الدعوة مسبقاً" };
+    }
+    if (guest.rsvpStatus !== "CONFIRMED") {
+      return {
+        success: false,
+        status: "GUEST_NOT_CONFIRMED",
+        message: "لم يتم تأكيد الحضور لهذه الدعوة بعد",
+      };
+    }
+    attendeeName = guest.name;
+    tierOrRole = "دعوة خاصة";
   }
 
   // Memory atomic check-in duplicate check
@@ -4525,6 +5523,7 @@ export async function processAtomicCheckIn(input: CheckInScanInput): Promise<any
     attendeeName,
     message: "تم تسجيل الدخول بنجاح، مرحباً بك!",
     checkIn,
+    attendee: { name: attendeeName, tierOrRole },
     attendeeSummary: {
       name: attendeeName,
       credentialType: cred.credentialType,
@@ -4613,6 +5612,8 @@ export async function processManualCheckIn(params: {
       cred = await getOrCreateTicketCredential(params.sourceId);
     } else if (params.sourceType === "REGISTRATION" && params.sourceId) {
       cred = await getOrCreateRegistrationCredential(params.sourceId);
+    } else if (params.sourceType === "GUEST" && params.sourceId) {
+      cred = await getOrCreateGuestCredential(params.sourceId);
     } else {
       throw new Error("UNSUPPORTED_MANUAL_SOURCE");
     }
@@ -4740,23 +5741,44 @@ export async function getEventAttendanceMetrics(eventId: string) {
   const connected = await checkDatabaseConnection();
 
   if (connected) {
-    const [tickets, regs, checkIns, gates] = await Promise.all([
+    const [tickets, regs, guests, checkIns, gates] = await Promise.all([
       prisma.ticket.findMany({ where: { eventId, status: "VALID" } }),
       prisma.registration.findMany({ where: { eventId, status: "ACTIVE" } }),
+      prisma.guest.findMany({ where: { eventId, rsvpStatus: "CONFIRMED" } }),
       prisma.checkIn.findMany({
         where: { eventId, status: "VALID_CHECKED_IN", isReversed: false },
-        include: { ticket: true, registration: true, gate: true },
+        include: { ticket: true, registration: true, guest: true, gate: true },
       }),
       prisma.gate.findMany({ where: { eventId } }),
     ]);
 
-    const totalEligible = tickets.length + regs.length;
+    const totalEligible = tickets.length + regs.length + guests.length;
     const checkedInCount = checkIns.length;
     const remainingCount = Math.max(0, totalEligible - checkedInCount);
     const checkInRate = totalEligible > 0 ? Math.round((checkedInCount / totalEligible) * 100) : 0;
 
     const paidTicketCheckedIn = checkIns.filter((ci) => !!ci.ticketId).length;
     const freeRegCheckedIn = checkIns.filter((ci) => !!ci.registrationId).length;
+    const guestCheckedIn = checkIns.filter((ci) => !!ci.guestId).length;
+
+    const gateBreakdown = gates.map((gate) => {
+      const gateCheckIns = checkIns.filter((ci) => ci.gateId === gate.id);
+      return {
+        id: gate.id,
+        name: gate.name,
+        count: gateCheckIns.length,
+        percentage: checkedInCount > 0 ? Math.round((gateCheckIns.length / checkedInCount) * 100) : 0,
+      };
+    });
+    const unassignedCount = checkIns.filter((ci) => !ci.gateId).length;
+    if (unassignedCount > 0) {
+      gateBreakdown.push({
+        id: "unassigned",
+        name: "البوابة العامة",
+        count: unassignedCount,
+        percentage: checkedInCount > 0 ? Math.round((unassignedCount / checkedInCount) * 100) : 0,
+      });
+    }
 
     return {
       totalEligible,
@@ -4765,7 +5787,9 @@ export async function getEventAttendanceMetrics(eventId: string) {
       checkInRate,
       paidTicketAttendance: paidTicketCheckedIn,
       freeRegistrationAttendance: freeRegCheckedIn,
+      guestAttendance: guestCheckedIn,
       activeGatesCount: gates.filter((g) => g.isActive).length,
+      gateBreakdown,
     };
   }
 
@@ -4775,15 +5799,37 @@ export async function getEventAttendanceMetrics(eventId: string) {
   const activeRegs = Array.from(memoryStore.registrations.values()).filter(
     (r) => r.eventId === eventId && r.status === "ACTIVE"
   );
+  const confirmedGuests = Array.from(memoryStore.guests.values()).filter(
+    (g) => g.eventId === eventId && ((g as any).rsvpStatus === "CONFIRMED" || (g as any).status === "CONFIRMED")
+  );
   const validCheckIns = Array.from(memoryStore.checkIns.values()).filter(
     (ci) => ci.eventId === eventId && ci.status === "VALID_CHECKED_IN" && !ci.isReversed
   );
   const eventGates = Array.from(memoryStore.gates.values()).filter((g) => g.eventId === eventId);
 
-  const totalEligible = validTickets.length + activeRegs.length;
+  const totalEligible = validTickets.length + activeRegs.length + confirmedGuests.length;
   const checkedInCount = validCheckIns.length;
   const remainingCount = Math.max(0, totalEligible - checkedInCount);
   const checkInRate = totalEligible > 0 ? Math.round((checkedInCount / totalEligible) * 100) : 0;
+
+  const memGateBreakdown = eventGates.map((gate) => {
+    const gateCheckIns = validCheckIns.filter((ci) => ci.gateId === gate.id);
+    return {
+      id: gate.id,
+      name: gate.name,
+      count: gateCheckIns.length,
+      percentage: checkedInCount > 0 ? Math.round((gateCheckIns.length / checkedInCount) * 100) : 0,
+    };
+  });
+  const memUnassignedCount = validCheckIns.filter((ci) => !ci.gateId).length;
+  if (memUnassignedCount > 0) {
+    memGateBreakdown.push({
+      id: "unassigned",
+      name: "البوابة العامة",
+      count: memUnassignedCount,
+      percentage: checkedInCount > 0 ? Math.round((memUnassignedCount / checkedInCount) * 100) : 0,
+    });
+  }
 
   return {
     totalEligible,
@@ -4792,7 +5838,9 @@ export async function getEventAttendanceMetrics(eventId: string) {
     checkInRate,
     paidTicketAttendance: validCheckIns.filter((ci) => !!ci.ticketId).length,
     freeRegistrationAttendance: validCheckIns.filter((ci) => !!ci.registrationId).length,
+    guestAttendance: validCheckIns.filter((ci) => !!ci.guestId).length,
     activeGatesCount: eventGates.filter((g) => g.isActive).length,
+    gateBreakdown: memGateBreakdown,
   };
 }
 
@@ -4807,6 +5855,7 @@ export async function getEventCheckInFeed(eventId: string, limit = 50) {
       include: {
         ticket: { include: { ticketType: true } },
         registration: true,
+        guest: true,
         gate: true,
       },
     });
@@ -4817,7 +5866,7 @@ export async function getEventCheckInFeed(eventId: string, limit = 50) {
       status: ci.status,
       isReversed: ci.isReversed,
       gateName: ci.gate?.name || "البوابة الرئيسية",
-      attendeeName: ci.ticket?.holderName || ci.registration?.name || "ضيف",
+      attendeeName: ci.ticket?.holderName || ci.registration?.name || ci.guest?.name || "ضيف",
       credentialType: ci.ticket ? "TICKET" : ci.registration ? "REGISTRATION_PASS" : "GUEST",
       detail: ci.ticket?.ticketType.name || (ci.registration ? "تسجيل مجاني" : "دعوة"),
     }));
@@ -4830,6 +5879,7 @@ export async function getEventCheckInFeed(eventId: string, limit = 50) {
     .map((ci) => {
       const ticket = ci.ticketId ? memoryStore.tickets.get(ci.ticketId) : null;
       const reg = ci.registrationId ? memoryStore.registrations.get(ci.registrationId) : null;
+      const guest = ci.guestId ? memoryStore.guests.get(ci.guestId) : null;
       const tt = ticket ? memoryStore.ticketTypes.get(ticket.ticketTypeId) : null;
       const gate = ci.gateId ? memoryStore.gates.get(ci.gateId) : null;
 
@@ -4839,7 +5889,7 @@ export async function getEventCheckInFeed(eventId: string, limit = 50) {
         status: ci.status,
         isReversed: ci.isReversed,
         gateName: gate?.name || "البوابة الرئيسية",
-        attendeeName: ticket?.holderName || reg?.name || "ضيف",
+        attendeeName: ticket?.holderName || reg?.name || guest?.name || "ضيف",
         credentialType: ticket ? "TICKET" : reg ? "REGISTRATION_PASS" : "GUEST",
         detail: tt?.name || (reg ? "تسجيل مجاني" : "دعوة"),
       };
@@ -4852,7 +5902,7 @@ export async function searchEventAttendees(eventId: string, query: string) {
   const connected = await checkDatabaseConnection();
 
   if (connected) {
-    const [tickets, regs, checkIns] = await Promise.all([
+    const [tickets, regs, guests, checkIns] = await Promise.all([
       prisma.ticket.findMany({
         where: {
           eventId,
@@ -4876,6 +5926,18 @@ export async function searchEventAttendees(eventId: string, query: string) {
           ],
         },
         include: { admissionCredential: true },
+      }),
+      prisma.guest.findMany({
+        where: {
+          eventId,
+          rsvpStatus: "CONFIRMED",
+          OR: [
+            { name: { contains: q, mode: "insensitive" } },
+            { email: { contains: q, mode: "insensitive" } },
+            { mobile: { contains: q } },
+          ],
+        },
+        include: { admissionCredential: true } as any,
       }),
       prisma.checkIn.findMany({
         where: { eventId, status: "VALID_CHECKED_IN", isReversed: false },
@@ -4903,6 +5965,16 @@ export async function searchEventAttendees(eventId: string, query: string) {
         detail: "تسجيل مجاني",
         contact: r.mobile || r.email,
         isCheckedIn: r.admissionCredential ? checkedInCredIds.has(r.admissionCredential.id) : false,
+      })),
+      ...guests.map((g: any) => ({
+        sourceType: "GUEST" as const,
+        id: g.id,
+        name: g.name,
+        reference: `INV-${g.id.substring(0, 8).toUpperCase()}`,
+        displayCode: g.admissionCredential?.displayCode,
+        detail: `دعوة خاصة (${(g.companionsConfirmed || 0) > 0 ? `+${g.companionsConfirmed} مرافق` : "فردية"})`,
+        contact: g.mobile || g.email,
+        isCheckedIn: g.admissionCredential ? checkedInCredIds.has(g.admissionCredential.id) : false,
       })),
     ];
 
@@ -4960,7 +6032,30 @@ export async function searchEventAttendees(eventId: string, query: string) {
       };
     });
 
-  return [...tickets, ...regs];
+  const guests = Array.from(memoryStore.guests.values())
+    .filter(
+      (g) =>
+        g.eventId === eventId &&
+        (g.rsvpStatus === "ACCEPTED" || g.rsvpStatus === "ATTENDING" || g.rsvpStatus === "CONFIRMED" || g.status === "ACTIVE") &&
+        (g.name.toLowerCase().includes(q) ||
+          (g.email && g.email.toLowerCase().includes(q)) ||
+          (g.mobile && g.mobile.includes(q)))
+    )
+    .map((g) => {
+      const cred = Array.from(memoryStore.admissionCredentials.values()).find((c) => c.guestId === g.id);
+      return {
+        sourceType: "GUEST" as const,
+        id: g.id,
+        name: g.name,
+        reference: g.invitationToken ? `INV-${g.id.substring(0, 8).toUpperCase()}` : `GST-${g.id.substring(0, 8).toUpperCase()}`,
+        displayCode: cred?.displayCode,
+        detail: `دعوة خاصة (${(g.companionsConfirmed || g.companionCount || 0) > 0 ? `+${g.companionsConfirmed || g.companionCount} مرافق` : "فردية"})`,
+        contact: g.mobile || g.email,
+        isCheckedIn: cred ? checkedInCredIds.has(cred.id) : false,
+      };
+    });
+
+  return [...tickets, ...regs, ...guests];
 }
 
 // ==========================================
@@ -5734,9 +6829,16 @@ export async function getInvitationByEvent(eventId: string, options?: { publicVi
     };
   }
 
+  // Normalize layoutConfig to ensure valid versioned layer document
+  const normalizedLayout = normalizeLayerDocument(record.layoutConfig, {
+    event: record.event,
+    invitation: record,
+  });
+
   // Working draft for Studio
   return {
     ...record,
+    layoutConfig: normalizedLayout,
     hasPublishedSnapshot: !!record.publishedSnapshot,
     publishedVersion: record.publishedSnapshot?.version ?? null,
   };
@@ -5776,6 +6878,10 @@ export async function upsertInvitationDraft(params: {
   const event = await getEventById(params.eventId);
   if (!event) throw new Error("EVENT_NOT_FOUND");
 
+  const normalizedLayout = params.layoutConfig
+    ? normalizeLayerDocument(params.layoutConfig, { event, invitation: params })
+    : undefined;
+
   const connected = await checkDatabaseConnection();
   const now = new Date();
 
@@ -5789,7 +6895,7 @@ export async function upsertInvitationDraft(params: {
           ...(params.headline !== undefined ? { headline: params.headline } : {}),
           ...(params.subheadline !== undefined ? { subheadline: params.subheadline } : {}),
           ...(params.body !== undefined ? { body: params.body } : {}),
-          ...(params.layoutConfig !== undefined ? { layoutConfig: params.layoutConfig } : {}),
+          ...(normalizedLayout !== undefined ? { layoutConfig: normalizedLayout as any } : {}),
           ...(params.styleConfig !== undefined ? { styleConfig: params.styleConfig } : {}),
           ...(params.sectionConfig !== undefined ? { sectionConfig: params.sectionConfig } : {}),
           updatedAt: now,
@@ -5806,7 +6912,7 @@ export async function upsertInvitationDraft(params: {
         headline: params.headline || `دعوة لحضور ${event.name}`,
         subheadline: params.subheadline || "يسعدنا ويشرفنا تواجدكم معنا",
         body: params.body || event.description || "أهلاً وسهلاً بكم في مناسبتنا المميزة.",
-        layoutConfig: params.layoutConfig || { showHeroImage: true, showCountdown: true },
+        layoutConfig: (normalizedLayout || normalizeLayerDocument(null, { event, invitation: params })) as any,
         styleConfig: params.styleConfig || { animationPreset: "smooth" },
         sectionConfig: params.sectionConfig || {
           details: true,
@@ -5836,7 +6942,7 @@ export async function upsertInvitationDraft(params: {
     if (params.headline !== undefined) existing.headline = params.headline;
     if (params.subheadline !== undefined) existing.subheadline = params.subheadline;
     if (params.body !== undefined) existing.body = params.body;
-    if (params.layoutConfig !== undefined) existing.layoutConfig = params.layoutConfig;
+    if (normalizedLayout !== undefined) existing.layoutConfig = normalizedLayout;
     if (params.styleConfig !== undefined) existing.styleConfig = params.styleConfig;
     if (params.sectionConfig !== undefined) existing.sectionConfig = params.sectionConfig;
     existing.updatedAt = now;
@@ -5852,7 +6958,7 @@ export async function upsertInvitationDraft(params: {
     headline: params.headline || `دعوة لحضور ${event.name}`,
     subheadline: params.subheadline || "يسعدنا ويشرفنا تواجدكم معنا",
     body: params.body || event.description || "أهلاً وسهلاً بكم في مناسبتنا المميزة.",
-    layoutConfig: params.layoutConfig || { showHeroImage: true, showCountdown: true },
+    layoutConfig: normalizedLayout || normalizeLayerDocument(null, { event, invitation: params }),
     styleConfig: params.styleConfig || { animationPreset: "smooth" },
     sectionConfig: params.sectionConfig || {
       details: true,
@@ -6107,7 +7213,7 @@ export async function validateInvitationReadiness(eventId: string): Promise<Invi
     warnings.push({
       code: "BRAND_LOGO_RECOMMENDED",
       field: "logoUrl",
-      messageAr: "لم يتم رفع شعار خاص؛ سيتم استخدام الخط والتنسيق الفاخر لشرفنا.",
+      messageAr: "لم يتم رفع شعار خاص؛ سيتم استخدام الخط والتنسيق الفاخر لإنفايليكس.",
       messageEn: "No custom brand logo uploaded; defaulting to standard luxury typography.",
     });
   }
@@ -8420,6 +9526,69 @@ export async function requireEntitlement(organizationId: string, featureKey: str
   }
 }
 
+export async function checkGuestLimitForEvent(
+  eventId: string,
+  additionalGuests: number = 1
+): Promise<{
+  allowed: boolean;
+  currentCount: number;
+  maxLimit: number;
+  remaining: number;
+}> {
+  const event = await getEventById(eventId);
+  if (!event) throw new Error("Event not found");
+
+  const maxLimit = await getUsageLimit(event.organizationId, ENTITLEMENT_KEYS.MAX_GUESTS_PER_EVENT);
+  const connected = await checkDatabaseConnection();
+
+  let currentCount = 0;
+  if (connected) {
+    currentCount = await prisma.guest.count({ where: { eventId } });
+  } else {
+    currentCount = Array.from(memoryStore.guests.values()).filter((g) => g.eventId === eventId).length;
+  }
+
+  if (maxLimit <= 0) {
+    return { allowed: true, currentCount, maxLimit: 0, remaining: 999999 };
+  }
+
+  const remaining = Math.max(0, maxLimit - currentCount);
+  const allowed = currentCount + additionalGuests <= maxLimit;
+
+  return { allowed, currentCount, maxLimit, remaining };
+}
+
+export async function checkTeamMemberLimit(
+  organizationId: string,
+  additionalMembers: number = 1
+): Promise<{
+  allowed: boolean;
+  currentCount: number;
+  maxLimit: number;
+  remaining: number;
+}> {
+  const maxLimit = await getUsageLimit(organizationId, ENTITLEMENT_KEYS.TEAM_MEMBERS_LIMIT);
+  const connected = await checkDatabaseConnection();
+
+  let currentCount = 0;
+  if (connected) {
+    currentCount = await prisma.organizationMember.count({ where: { organizationId } });
+  } else {
+    currentCount = Array.from(memoryStore.organizationMembers.values()).filter(
+      (m) => m.organizationId === organizationId
+    ).length;
+  }
+
+  if (maxLimit <= 0) {
+    return { allowed: true, currentCount, maxLimit: 0, remaining: 999999 };
+  }
+
+  const remaining = Math.max(0, maxLimit - currentCount);
+  const allowed = currentCount + additionalMembers <= maxLimit;
+
+  return { allowed, currentCount, maxLimit, remaining };
+}
+
 // Atomic AI Credit Adjustments with Ledger and Negative-Balance Prevention
 export async function adjustAICredits(params: {
   organizationId: string;
@@ -8466,7 +9635,14 @@ export async function adjustAICredits(params: {
       const adjustment = await (tx as any).aICreditAdjustment.create({
         data: {
           organizationId: params.organizationId,
-          adminUserId: params.adminUserId,
+          adminUserId: await (async () => {
+            const u = await tx.user.findUnique({ where: { id: params.adminUserId } });
+            if (u) return params.adminUserId;
+            const m = await tx.organizationMember.findFirst({ where: { organizationId: params.organizationId, role: "OWNER" } });
+            if (m) return m.userId;
+            const anyU = await tx.user.findFirst();
+            return anyU ? anyU.id : params.adminUserId;
+          })(),
           amount: params.amount,
           balanceBefore,
           balanceAfter,
@@ -10973,37 +12149,60 @@ export async function getEventExportData(
 
   if (type === "GUESTS_RSVP") {
     let guests: any[] = [];
+    let regs: any[] = [];
     if (connected) {
-      guests = await prisma.guest.findMany({
-        where: { eventId },
-        include: { group: true },
-        orderBy: { createdAt: "desc" },
-        take: maxLimit + 1,
-      });
+      const [gList, rList] = await Promise.all([
+        prisma.guest.findMany({
+          where: { eventId },
+          include: { group: true },
+          orderBy: { createdAt: "desc" },
+          take: maxLimit + 1,
+        }),
+        prisma.registration.findMany({
+          where: { eventId, status: "ACTIVE" },
+          orderBy: { registeredAt: "desc" },
+          take: maxLimit + 1,
+        }),
+      ]);
+      guests = gList;
+      regs = rList;
     } else {
       guests = Array.from(memoryStore.guests.values()).filter((g) => g.eventId === eventId);
+      regs = Array.from(memoryStore.registrations.values()).filter((r) => r.eventId === eventId && r.status === "ACTIVE");
     }
 
-    if (guests.length > maxLimit) {
+    if (guests.length + regs.length > maxLimit) {
       throw new Error(
         `EXPORT_TOO_LARGE: Requested export exceeds operational limit of ${maxLimit} records. Please filter by group or narrower date range.`
       );
     }
 
     const headers = ["Name", "Mobile", "Email", "Group", "RSVP Status", "Companions Allowed", "Companions Confirmed", "Created At"];
-    const rows = guests.map((g: any) => [
-      `"${(g.name || "").replace(/"/g, '""')}"`,
-      `"${(g.mobile || "").replace(/"/g, '""')}"`,
-      `"${(g.email || "").replace(/"/g, '""')}"`,
-      `"${(g.group?.name || "").replace(/"/g, '""')}"`,
-      g.rsvpStatus || "PENDING",
-      g.companionsAllowed || 0,
-      g.companionsConfirmed || 0,
-      g.createdAt ? new Date(g.createdAt).toISOString() : "",
-    ]);
-    const csvContent = "\uFEFF" + [headers.join(","), ...rows.map((r: string[]) => r.join(","))].join("\n");
+    const rows = [
+      ...guests.map((g: any) => [
+        `"${(g.name || "").replace(/"/g, '""')}"`,
+        `"${(g.mobile || "").replace(/"/g, '""')}"`,
+        `"${(g.email || "").replace(/"/g, '""')}"`,
+        `"${(g.group?.name || "").replace(/"/g, '""')}"`,
+        g.rsvpStatus || "PENDING",
+        g.companionsAllowed || 0,
+        g.companionsConfirmed || 0,
+        g.createdAt ? new Date(g.createdAt).toISOString() : "",
+      ]),
+      ...regs.map((r: any) => [
+        `"${(r.name || "").replace(/"/g, '""')}"`,
+        `"${(r.mobile || "").replace(/"/g, '""')}"`,
+        `"${(r.email || "").replace(/"/g, '""')}"`,
+        `"تسجيل عام مجاني (Public Registration)"`,
+        "CONFIRMED",
+        0,
+        0,
+        r.registeredAt ? new Date(r.registeredAt).toISOString() : "",
+      ]),
+    ];
+    const csvContent = "\uFEFF" + [headers.join(","), ...rows.map((r: any) => r.join(","))].join("\n");
     return {
-      filename: `sharrifna-guests-${safeEventId}-${Date.now()}.csv`,
+      filename: `invailix-guests-${safeEventId}-${Date.now()}.csv`,
       csvContent,
       recordCount: rows.length,
     };
@@ -11044,7 +12243,7 @@ export async function getEventExportData(
     });
     const csvContent = "\uFEFF" + [headers.join(","), ...rows.map((r: string[]) => r.join(","))].join("\n");
     return {
-      filename: `sharrifna-attendance-${safeEventId}-${Date.now()}.csv`,
+      filename: `invailix-attendance-${safeEventId}-${Date.now()}.csv`,
       csvContent,
       recordCount: rows.length,
     };
@@ -11082,7 +12281,7 @@ export async function getEventExportData(
     ]);
     const csvContent = "\uFEFF" + [headers.join(","), ...rows.map((r: string[]) => r.join(","))].join("\n");
     return {
-      filename: `sharrifna-orders-${safeEventId}-${Date.now()}.csv`,
+      filename: `invailix-orders-${safeEventId}-${Date.now()}.csv`,
       csvContent,
       recordCount: rows.length,
     };
@@ -11118,12 +12317,223 @@ export async function getEventExportData(
   ]);
   const csvContent = "\uFEFF" + [headers.join(","), ...rows.map((r: string[]) => r.join(","))].join("\n");
   return {
-    filename: `sharrifna-gate-scans-${safeEventId}-${Date.now()}.csv`,
+    filename: `invailix-gate-scans-${safeEventId}-${Date.now()}.csv`,
     csvContent,
     recordCount: rows.length,
   };
 }
 
+// =========================================================================
+// PHASE C: EVENT OPERATIONS, PLANNING & LOGISTICS SERVICES
+// =========================================================================
+export * from "./phase-c-services";
+export * from "./intelligence-services";
+export * from "./commerce-services";
 
+// ==========================================
+// Phase D: Guest Synchronization & Self-Service
+// ==========================================
 
+export async function syncRegistrationsToGuests(
+  eventId: string,
+  options?: {
+    organizationId?: string;
+    defaultCompanions?: number;
+    accessType?: AccessType;
+  }
+): Promise<{
+  syncedCount: number;
+  existingCount: number;
+  totalRegistrations: number;
+  createdGuestIds: string[];
+}> {
+  const connected = await checkDatabaseConnection();
 
+  if (connected) {
+    const event = await prisma.event.findUnique({
+      where: { id: eventId },
+      include: { registrations: { where: { status: "ACTIVE" } }, guests: true },
+    });
+    if (!event) throw new Error("EVENT_NOT_FOUND");
+    if (options?.organizationId && event.organizationId !== options.organizationId) {
+      throw new Error("UNAUTHORIZED_TENANT_ACCESS");
+    }
+
+    const existingGuestEmails = new Set(
+      event.guests.filter((g) => g.email).map((g) => g.email!.toLowerCase().trim())
+    );
+    const existingGuestMobiles = new Set(
+      event.guests.filter((g) => g.mobile).map((g) => g.mobile!.replace(/\s+/g, "").trim())
+    );
+
+    let syncedCount = 0;
+    let existingCount = 0;
+    const createdGuestIds: string[] = [];
+
+    for (const reg of event.registrations) {
+      const emailNorm = reg.email?.toLowerCase().trim();
+      const mobileNorm = reg.mobile?.replace(/\s+/g, "").trim();
+
+      const trimmedName = reg.name?.trim();
+      if (!trimmedName) {
+        continue;
+      }
+
+      const isDuplicate =
+        (emailNorm && existingGuestEmails.has(emailNorm)) ||
+        (mobileNorm && existingGuestMobiles.has(mobileNorm));
+
+      if (isDuplicate) {
+        existingCount++;
+        continue;
+      }
+
+      const rawToken = generateSecureToken(32);
+      const tokenHash = hashToken(rawToken);
+      const now = new Date();
+
+      const guest = await prisma.guest.create({
+        data: {
+          eventId,
+          name: reg.name,
+          email: reg.email || null,
+          mobile: reg.mobile || null,
+          rsvpStatus: "CONFIRMED",
+          neverResponded: false,
+          respondedAt: reg.registeredAt || now,
+          companionsAllowed: Math.max(0, Math.floor(Number(options?.defaultCompanions) || 0)),
+          companionsConfirmed: 0,
+          accessType: options?.accessType ?? "GENERAL",
+          invitationTokenHash: tokenHash,
+          invitationTokenCreatedAt: now,
+        },
+      });
+
+      // Ensure credential exists for admission
+      await getOrCreateGuestCredential(guest.id);
+
+      if (emailNorm) existingGuestEmails.add(emailNorm);
+      if (mobileNorm) existingGuestMobiles.add(mobileNorm);
+
+      createdGuestIds.push(guest.id);
+      syncedCount++;
+    }
+
+    logAudit({
+      eventId,
+      organizationId: event.organizationId,
+      action: "REGISTRATIONS_SYNCED_TO_GUESTS",
+      entityType: "EVENT",
+      entityId: eventId,
+      metadata: {
+        syncedCount,
+        existingCount,
+        totalRegistrations: event.registrations.length,
+      },
+    });
+
+    return {
+      syncedCount,
+      existingCount,
+      totalRegistrations: event.registrations.length,
+      createdGuestIds,
+    };
+  }
+
+  // Memory fallback
+  const event = memoryStore.events.get(eventId);
+  if (!event) throw new Error("EVENT_NOT_FOUND");
+  if (options?.organizationId && event.organizationId !== options.organizationId) {
+    throw new Error("UNAUTHORIZED_TENANT_ACCESS");
+  }
+
+  const registrations = Array.from(memoryStore.registrations.values()).filter(
+    (r: any) => r.eventId === eventId && r.status === "ACTIVE"
+  );
+  const eventGuests = Array.from(memoryStore.guests.values()).filter((g: any) => g.eventId === eventId);
+
+  const existingGuestEmails = new Set(
+    eventGuests.filter((g: any) => g.email).map((g: any) => g.email.toLowerCase().trim())
+  );
+  const existingGuestMobiles = new Set(
+    eventGuests.filter((g: any) => g.mobile).map((g: any) => g.mobile.replace(/\s+/g, "").trim())
+  );
+
+  let syncedCount = 0;
+  let existingCount = 0;
+  const createdGuestIds: string[] = [];
+
+  for (const reg of registrations) {
+    const emailNorm = reg.email?.toLowerCase().trim();
+    const mobileNorm = reg.mobile?.replace(/\s+/g, "").trim();
+
+    const trimmedName = reg.name?.trim();
+    if (!trimmedName) {
+      continue;
+    }
+
+    const isDuplicate =
+      (emailNorm && existingGuestEmails.has(emailNorm)) ||
+      (mobileNorm && existingGuestMobiles.has(mobileNorm));
+
+    if (isDuplicate) {
+      existingCount++;
+      continue;
+    }
+
+    const guestId = `gst_${crypto.randomUUID()}`;
+    const rawToken = generateSecureToken(32);
+    const tokenHash = hashToken(rawToken);
+    const now = new Date();
+
+    const newGuest = {
+      id: guestId,
+      eventId,
+      guestGroupId: null,
+      name: reg.name,
+      email: reg.email || null,
+      mobile: reg.mobile || null,
+      companionsAllowed: Math.max(0, Math.floor(Number(options?.defaultCompanions) || 0)),
+      companionsConfirmed: 0,
+      rsvpStatus: "CONFIRMED" as RsvpStatus,
+      accessType: options?.accessType ?? ("GENERAL" as AccessType),
+      invitationTokenHash: tokenHash,
+      invitationTokenCreatedAt: now,
+      invitationTokenRevokedAt: null,
+      notes: null,
+      neverResponded: false,
+      respondedAt: reg.registeredAt || now,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    memoryStore.guests.set(guestId, newGuest);
+    await getOrCreateGuestCredential(guestId);
+
+    if (emailNorm) existingGuestEmails.add(emailNorm);
+    if (mobileNorm) existingGuestMobiles.add(mobileNorm);
+
+    createdGuestIds.push(guestId);
+    syncedCount++;
+  }
+
+  logAudit({
+    eventId,
+    organizationId: event.organizationId,
+    action: "REGISTRATIONS_SYNCED_TO_GUESTS",
+    entityType: "EVENT",
+    entityId: eventId,
+    metadata: {
+      syncedCount,
+      existingCount,
+      totalRegistrations: registrations.length,
+    },
+  });
+
+  return {
+    syncedCount,
+    existingCount,
+    totalRegistrations: registrations.length,
+    createdGuestIds,
+  };
+}

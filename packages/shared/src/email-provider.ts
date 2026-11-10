@@ -76,7 +76,7 @@ export class ResendEmailProvider implements MessagingProvider {
 
   constructor(config?: ResendConfig) {
     this.apiKey = config?.apiKey || process.env.RESEND_API_KEY || "";
-    this.fromEmail = config?.fromEmail || process.env.EMAIL_FROM || "SHARRIFNA Events <invitations@sharrifna.com>";
+    this.fromEmail = config?.fromEmail || process.env.EMAIL_FROM || "INVAILIX Events <invitations@sharrifna.com>";
 
     this.circuitBreaker = new CircuitBreaker({
       name: "ResendEmailGateway",

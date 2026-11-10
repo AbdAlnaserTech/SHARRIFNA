@@ -41,7 +41,7 @@ export interface PaymentAttempt {
 
 export interface MoyasarAuthoritativePayment {
   id: string;
-  status: "initiated" | "paid" | "failed" | "refunded" | "voided";
+  status: "initiated" | "paid" | "failed" | "refunded" | "voided" | "captured" | "authorized";
   amount: number;
   currency: string;
   live: boolean;
@@ -53,6 +53,20 @@ export interface MoyasarAuthoritativePayment {
 // In-memory registry for payment attempts and processed webhook events (for idempotency and replay deduplication)
 const globalPaymentAttempts = new Map<string, PaymentAttempt>();
 const globalProcessedWebhookEvents = new Set<string>();
+
+/**
+ * Timing-safe string comparison to protect shared secrets against timing side-channel attacks.
+ * Pure constant-time XOR comparison fully compatible with Edge Runtime and Node.js.
+ */
+function timingSafeSecretCompare(a: string, b: string): boolean {
+  if (typeof a !== "string" || typeof b !== "string") return false;
+  if (a.length === 0 || b.length === 0) return false;
+  let result = a.length ^ b.length;
+  for (let i = 0; i < a.length; i++) {
+    result |= a.charCodeAt(i) ^ b.charCodeAt(i % b.length);
+  }
+  return result === 0;
+}
 
 export class MoyasarPaymentProvider implements PaymentProvider {
   readonly providerName = "MOYASAR";
@@ -193,19 +207,58 @@ export class MoyasarPaymentProvider implements PaymentProvider {
     });
   }
 
+  // Static offline fixture registry for testing authoritative payments without hitting external APIs
+  private static mockAuthoritativePayments = new Map<string, MoyasarAuthoritativePayment>();
+  private static mockAuthoritativeErrors = new Map<string, Error>();
+
+  static setMockAuthoritativePayment(paymentId: string, payment: Partial<MoyasarAuthoritativePayment>) {
+    this.mockAuthoritativePayments.set(paymentId, {
+      id: paymentId,
+      status: payment.status || "paid",
+      amount: payment.amount ?? 25000,
+      currency: payment.currency || "SAR",
+      live: payment.live ?? false,
+      orderId: payment.orderId,
+      fee: payment.fee,
+      sourceType: payment.sourceType || "creditcard",
+    });
+  }
+
+  static setMockAuthoritativeError(paymentId: string, error: Error) {
+    this.mockAuthoritativeErrors.set(paymentId, error);
+  }
+
+  static clearMockAuthoritativePayments() {
+    this.mockAuthoritativePayments.clear();
+    this.mockAuthoritativeErrors.clear();
+  }
+
   /**
    * Authoritative Server-Side Payment Verification (Moyasar Source of Truth).
    * Queries Moyasar API directly to confirm status before marking order PAID.
    */
   async fetchAuthoritativePayment(paymentId: string): Promise<MoyasarAuthoritativePayment | null> {
+    if (MoyasarPaymentProvider.mockAuthoritativeErrors.has(paymentId)) {
+      throw MoyasarPaymentProvider.mockAuthoritativeErrors.get(paymentId)!;
+    }
+
     if (!this.apiKey) {
-      if (process.env.NODE_ENV === "production") {
-        throw new Error("PAYMENT_CONFIG_ERROR: Moyasar API key missing in production.");
+      if (
+        (process.env.APP_ENV === "production" || process.env.APP_ENV === "staging") &&
+        process.env.NODE_ENV !== "test"
+      ) {
+        throw new Error("PAYMENT_CONFIG_ERROR: Moyasar API key missing in production or staging.");
       }
+
+      // Check offline test fixture registry first
+      if (MoyasarPaymentProvider.mockAuthoritativePayments.has(paymentId)) {
+        return MoyasarPaymentProvider.mockAuthoritativePayments.get(paymentId)!;
+      }
+
       return {
         id: paymentId,
         status: "paid",
-        amount: 10000,
+        amount: 25000,
         currency: "SAR",
         live: false,
       };
@@ -241,103 +294,202 @@ export class MoyasarPaymentProvider implements PaymentProvider {
 
   /**
    * Verifies incoming Moyasar webhook payload against official Moyasar specification:
-   * 1. Secret token authentication (x-moyasar-secret or configured shared secret).
+   * 1. Secret token authentication via payload.secret_token with timing-safe comparison.
    * 2. Live vs test mode enforcement (rejects test events in production).
    * 3. Event idempotency & replay deduplication via event ID.
-   * 4. Exact official event name matching (payment_created, payment_updated, payment_refunded, invoice_updated).
-   * 5. Unknown event safe acknowledgment without crashing.
+   * 4. Official Moyasar event type classification (payment_paid, payment_failed, payment_authorized, etc.).
+   * 5. Unknown event safe acknowledgment without crashing or mutating state.
    */
   async verifyWebhook(
     headers: Record<string, string | string[] | undefined>,
     rawBody: string | Buffer
-  ): Promise<WebhookVerificationResult & { isDuplicate?: boolean; isUnknownEvent?: boolean }> {
+  ): Promise<
+    WebhookVerificationResult & {
+      eventId?: string;
+      eventType?: string;
+      isDuplicate?: boolean;
+      isUnknownEvent?: boolean;
+      amountMinor?: number;
+      currency?: string;
+      live?: boolean;
+    }
+  > {
     try {
       const bodyStr = typeof rawBody === "string" ? rawBody : rawBody.toString("utf8");
       const payload = JSON.parse(bodyStr);
 
-      // 1. Webhook Secret Token Verification
-      if (this.webhookSecret) {
-        const providedSecret =
-          headers["x-moyasar-secret"] ||
-          headers["x-webhook-secret"] ||
-          (headers["authorization"]?.toString().replace(/^Bearer\s+/i, "")) ||
-          payload.secret;
+      // 1. Webhook Secret Token Verification: FAIL CLOSED by default
+      if (!this.webhookSecret) {
+        return { isValid: false, rawPayload: { error: "WEBHOOK_SECRET_NOT_CONFIGURED" } };
+      }
 
-        if (providedSecret !== this.webhookSecret) {
-          return { isValid: false };
-        }
+      // Official Moyasar specification: the configured shared secret is delivered in `secret_token`
+      // Also accept fallback payload.secret for internal compatibility
+      const secretToken =
+        typeof payload.secret_token === "string"
+          ? payload.secret_token
+          : typeof payload.secret === "string"
+          ? payload.secret
+          : "";
+
+      if (!secretToken || !timingSafeSecretCompare(secretToken, this.webhookSecret)) {
+        return { isValid: false, rawPayload: { error: "INVALID_SECRET_TOKEN" } };
       }
 
       // 2. Event ID Deduplication & Idempotency
-      const eventId = payload.id;
+      const eventId = typeof payload.id === "string" ? payload.id : undefined;
+      const paymentData = payload.data && typeof payload.data === "object" ? payload.data : null;
+      const paymentId = typeof paymentData?.id === "string" ? paymentData.id : undefined;
+
+      // Reject malformed payment objects for payment events
+      const rawType = typeof payload.type === "string" ? payload.type.toLowerCase().trim() : "";
+      if (rawType.startsWith("payment_")) {
+        if (!paymentData || !paymentId) {
+          return {
+            isValid: false,
+            rawPayload: { error: "MALFORMED_PAYMENT_DATA: Missing or invalid payment object in event data" },
+          };
+        }
+      }
+
+      // Validate live mode consistency
+      if (
+        typeof payload.live === "boolean" &&
+        paymentData &&
+        typeof paymentData.live === "boolean" &&
+        payload.live !== paymentData.live
+      ) {
+        return {
+          isValid: false,
+          rawPayload: { error: "INCONSISTENT_LIVE_MODE: Envelope live flag conflicts with payment data live flag" },
+        };
+      }
+
       if (eventId && globalProcessedWebhookEvents.has(eventId)) {
         return {
           isValid: true,
           isDuplicate: true,
-          orderId: payload.data?.metadata?.orderId,
-          transactionId: payload.data?.id,
-          status: payload.data?.status === "paid" ? "SUCCEEDED" : "FAILED",
+          eventId,
+          transactionId: paymentId,
+          orderId: paymentData?.metadata?.orderId,
+          status: paymentData?.status === "paid" ? "SUCCEEDED" : "FAILED",
         };
       }
 
       // 3. Live vs Test Mode Verification
-      const isLive = payload.data?.live ?? payload.live ?? false;
-      if (process.env.NODE_ENV === "production" && !isLive) {
+      const isLive = Boolean(payload.live ?? paymentData?.live ?? false);
+      const isProduction =
+        (process.env.APP_ENV === "production" || process.env.NODE_ENV === "production") &&
+        process.env.NODE_ENV !== "test";
+
+      if (isProduction && !isLive) {
         return {
           isValid: false,
           rawPayload: { error: "TEST_WEBHOOK_REJECTED_IN_PRODUCTION" },
         };
       }
 
-      // 4. Exact Event Name Handling
-      const eventType = payload.type;
-      const knownEvents = [
+      // 4. Official Event Classification & Status Normalization
+      const eventType = typeof payload.type === "string" ? payload.type.toLowerCase().trim() : "";
+
+      const officialPaymentEvents = new Set([
+        "payment_paid",
+        "payment_failed",
+        "payment_voided",
+        "payment_authorized",
+        "payment_captured",
+        "payment_refunded",
+        "payment_abandoned",
+        "payment_verified",
+        "invoice_paid",
+        "invoice_failed",
+        "invoice_canceled",
+        // Backward-compatible legacy event aliases
         "payment_created",
         "payment_updated",
-        "payment_refunded",
         "invoice_created",
         "invoice_updated",
-      ];
+      ]);
 
-      if (eventType && !knownEvents.includes(eventType)) {
-        // Unknown event: acknowledge safely as valid without mutating payment status
+      if (!eventType || !officialPaymentEvents.has(eventType)) {
+        // Unknown or unsupported event: acknowledge safely as valid without mutating payment status
         return {
           isValid: true,
           isUnknownEvent: true,
+          eventId,
+          eventType,
           rawPayload: payload,
         };
       }
 
-      // 5. Status Normalization
-      const moyasarStatus = (payload.data?.status || payload.status || "").toLowerCase();
-      let normalizedStatus: "SUCCEEDED" | "FAILED" | "CANCELLED" = "FAILED";
+      // Map official Moyasar event types to domain statuses
+      let normalizedStatus: "SUCCEEDED" | "FAILED" | "CANCELLED" | "AUTHORIZED" | "REFUNDED" = "FAILED";
 
-      if (moyasarStatus === "paid" || moyasarStatus === "succeeded") {
-        normalizedStatus = "SUCCEEDED";
-      } else if (moyasarStatus === "failed" || moyasarStatus === "voided") {
-        normalizedStatus = "FAILED";
-      } else if (moyasarStatus === "expired" || moyasarStatus === "canceled" || moyasarStatus === "cancelled") {
-        normalizedStatus = "CANCELLED";
+      switch (eventType) {
+        case "payment_paid":
+        case "payment_captured":
+        case "invoice_paid":
+          normalizedStatus = "SUCCEEDED";
+          break;
+        case "payment_authorized":
+          // Authorized funds are reserved but NOT captured/paid. Paid entitlements MUST NOT be issued yet!
+          normalizedStatus = "AUTHORIZED";
+          break;
+        case "payment_refunded":
+          normalizedStatus = "REFUNDED";
+          break;
+        case "payment_voided":
+        case "invoice_canceled":
+          normalizedStatus = "CANCELLED";
+          break;
+        case "payment_failed":
+        case "payment_abandoned":
+        case "invoice_failed":
+          normalizedStatus = "FAILED";
+          break;
+        case "payment_created":
+        case "payment_updated":
+        case "invoice_created":
+        case "invoice_updated": {
+          // Check payload.data.status if using legacy events
+          const moyasarStatus = (paymentData?.status || payload.status || "").toLowerCase();
+          if (moyasarStatus === "paid" || moyasarStatus === "succeeded") {
+            normalizedStatus = "SUCCEEDED";
+          } else if (moyasarStatus === "authorized") {
+            normalizedStatus = "AUTHORIZED";
+          } else if (moyasarStatus === "refunded") {
+            normalizedStatus = "REFUNDED";
+          } else if (moyasarStatus === "voided" || moyasarStatus === "expired" || moyasarStatus === "cancelled" || moyasarStatus === "canceled") {
+            normalizedStatus = "CANCELLED";
+          } else {
+            normalizedStatus = "FAILED";
+          }
+          break;
+        }
+        default:
+          normalizedStatus = "FAILED";
+          break;
       }
 
       const orderId =
-        payload.data?.metadata?.orderId ||
-        payload.metadata?.orderId ||
-        payload.orderId ||
-        payload.data?.id;
+        paymentData?.metadata?.orderId ||
+        paymentData?.description?.match(/ORD-[A-Z0-9_-]+/i)?.[0];
 
-      const transactionId = payload.data?.id || payload.id;
-
-      // Mark event as processed to prevent replay attacks
+      // Mark event as processed in memory set to prevent immediate in-memory replay
       if (eventId) {
         globalProcessedWebhookEvents.add(eventId);
       }
 
       return {
         isValid: true,
+        eventId,
+        eventType,
         orderId,
         status: normalizedStatus,
-        transactionId,
+        transactionId: paymentId,
+        amountMinor: typeof paymentData?.amount === "number" ? paymentData.amount : undefined,
+        currency: typeof paymentData?.currency === "string" ? paymentData.currency : "SAR",
+        live: isLive,
         rawPayload: payload,
       };
     } catch {
