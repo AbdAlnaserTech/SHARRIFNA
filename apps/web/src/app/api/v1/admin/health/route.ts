@@ -44,16 +44,16 @@ export async function GET() {
     },
     providers: {
       ai: {
-        configuredProvider: process.env.AI_PROVIDER || "MOCK",
-        status: process.env.AI_PROVIDER === "GEMINI" ? (process.env.GEMINI_API_KEY ? "HEALTHY" : "DEGRADED") : "MOCK_READY",
+        configuredProvider: process.env.AI_PROVIDER || "NOT_CONFIGURED",
+        status: process.env.GEMINI_API_KEY ? "CONFIGURED" : (process.env.AI_PROVIDER && process.env.AI_PROVIDER !== "MOCK" ? "CONFIGURED" : "NOT_CONFIGURED"),
       },
       messaging: {
-        configuredProvider: process.env.MESSAGING_PROVIDER || "MOCK",
-        status: process.env.MESSAGING_PROVIDER !== "MOCK" ? "HEALTHY" : "MOCK_READY",
+        configuredProvider: process.env.MESSAGING_PROVIDER || "NOT_CONFIGURED",
+        status: (process.env.META_WHATSAPP_TOKEN || process.env.UNIFONIC_AUTH_TOKEN || process.env.RESEND_API_KEY) ? "CONFIGURED" : "NOT_CONFIGURED",
       },
       payments: {
-        configuredProvider: process.env.PAYMENT_PROVIDER || "MOCK",
-        status: process.env.PAYMENT_PROVIDER !== "MOCK" ? "HEALTHY" : "MOCK_READY",
+        configuredProvider: process.env.PAYMENT_PROVIDER || "NOT_CONFIGURED",
+        status: process.env.MOYASAR_API_KEY ? "CONFIGURED" : "NOT_CONFIGURED",
       },
     },
     backups: {

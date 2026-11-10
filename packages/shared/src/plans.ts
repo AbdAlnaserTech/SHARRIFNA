@@ -92,7 +92,7 @@ export const DEFAULT_PLANS: PlanDefinition[] = [
     isPublic: true,
     sortOrder: 3,
     entitlements: {
-      [ENTITLEMENT_KEYS.MAX_EVENTS]: { type: "INTEGER", value: 3 },
+      [ENTITLEMENT_KEYS.MAX_EVENTS]: { type: "INTEGER", value: 1 },
       [ENTITLEMENT_KEYS.MAX_GUESTS_PER_EVENT]: { type: "INTEGER", value: 400 },
       [ENTITLEMENT_KEYS.AI_CREDITS_INCLUDED]: { type: "INTEGER", value: 60 },
       [ENTITLEMENT_KEYS.PREMIUM_TEMPLATES]: { type: "BOOLEAN", value: true },
@@ -116,7 +116,7 @@ export const DEFAULT_PLANS: PlanDefinition[] = [
     isPublic: true,
     sortOrder: 4,
     entitlements: {
-      [ENTITLEMENT_KEYS.MAX_EVENTS]: { type: "INTEGER", value: 5 },
+      [ENTITLEMENT_KEYS.MAX_EVENTS]: { type: "INTEGER", value: 1 },
       [ENTITLEMENT_KEYS.MAX_GUESTS_PER_EVENT]: { type: "INTEGER", value: 1500 },
       [ENTITLEMENT_KEYS.AI_CREDITS_INCLUDED]: { type: "INTEGER", value: 150 },
       [ENTITLEMENT_KEYS.PREMIUM_TEMPLATES]: { type: "BOOLEAN", value: true },
@@ -142,7 +142,7 @@ export const DEFAULT_PLANS: PlanDefinition[] = [
     isPublic: true,
     sortOrder: 5,
     entitlements: {
-      [ENTITLEMENT_KEYS.MAX_EVENTS]: { type: "INTEGER", value: 5 },
+      [ENTITLEMENT_KEYS.MAX_EVENTS]: { type: "INTEGER", value: 1 },
       [ENTITLEMENT_KEYS.MAX_GUESTS_PER_EVENT]: { type: "INTEGER", value: 300 },
       [ENTITLEMENT_KEYS.AI_CREDITS_INCLUDED]: { type: "INTEGER", value: 100 },
       [ENTITLEMENT_KEYS.PREMIUM_TEMPLATES]: { type: "BOOLEAN", value: true },
@@ -166,7 +166,7 @@ export const DEFAULT_PLANS: PlanDefinition[] = [
     isPublic: true,
     sortOrder: 6,
     entitlements: {
-      [ENTITLEMENT_KEYS.MAX_EVENTS]: { type: "INTEGER", value: 20 },
+      [ENTITLEMENT_KEYS.MAX_EVENTS]: { type: "INTEGER", value: 1 },
       [ENTITLEMENT_KEYS.MAX_GUESTS_PER_EVENT]: { type: "INTEGER", value: 1000 },
       [ENTITLEMENT_KEYS.AI_CREDITS_INCLUDED]: { type: "INTEGER", value: 400 },
       [ENTITLEMENT_KEYS.PREMIUM_TEMPLATES]: { type: "BOOLEAN", value: true },
@@ -190,7 +190,7 @@ export const DEFAULT_PLANS: PlanDefinition[] = [
     isPublic: true,
     sortOrder: 7,
     entitlements: {
-      [ENTITLEMENT_KEYS.MAX_EVENTS]: { type: "INTEGER", value: 50 },
+      [ENTITLEMENT_KEYS.MAX_EVENTS]: { type: "INTEGER", value: 1 },
       [ENTITLEMENT_KEYS.MAX_GUESTS_PER_EVENT]: { type: "INTEGER", value: 3000 },
       [ENTITLEMENT_KEYS.AI_CREDITS_INCLUDED]: { type: "INTEGER", value: 1000 },
       [ENTITLEMENT_KEYS.PREMIUM_TEMPLATES]: { type: "BOOLEAN", value: true },

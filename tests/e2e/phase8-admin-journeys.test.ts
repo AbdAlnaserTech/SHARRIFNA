@@ -43,7 +43,7 @@ describe("Phase 8: End-to-End Platform Admin Journeys", () => {
     const initialLimit = await getUsageLimit(org.id, ENTITLEMENT_KEYS.MAX_EVENTS);
     expect(initialLimit).toBe(1);
 
-    // 3. Admin assigns B2B_PRO plan (50 events, 3000 guests, 1000 AI credits)
+    // 3. Admin assigns B2B_PRO plan (1 event per purchase, 3000 guests, 1000 AI credits)
     const b2bProPlan = await getPlanByCode("B2B_PRO");
     expect(b2bProPlan).toBeDefined();
 
@@ -58,7 +58,7 @@ describe("Phase 8: End-to-End Platform Admin Journeys", () => {
 
     // 4. Entitlements update dynamically
     const maxEvents = await getUsageLimit(org.id, ENTITLEMENT_KEYS.MAX_EVENTS);
-    expect(maxEvents).toBe(50);
+    expect(maxEvents).toBe(1);
 
     const maxGuests = await getUsageLimit(org.id, ENTITLEMENT_KEYS.MAX_GUESTS_PER_EVENT);
     expect(maxGuests).toBe(3000);

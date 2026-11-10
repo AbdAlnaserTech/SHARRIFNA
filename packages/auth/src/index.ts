@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
-import { Role, PlatformRole } from "@sharrifna/database";
+import { Role, PlatformRole, getSession } from "@sharrifna/database";
 
 export interface SessionUser {
   id: string;
@@ -191,6 +191,53 @@ export function requirePlatformAdmin(
     );
   }
   return user;
+}
+
+/**
+ * Validates whether an incoming HTTP request is authorized to receive detailed
+ * infrastructure diagnostics from /api/health and /api/health/ready.
+ */
+export function isAuthorizedHealthOperator(req: Request): boolean {
+  // 1. Check Bearer Token (AUTH_SECRET or INTERNAL_HEALTH_TOKEN)
+  const authHeader = req.headers.get("authorization");
+  if (authHeader && authHeader.startsWith("Bearer ")) {
+    const token = authHeader.slice(7).trim();
+    const secrets = [
+      process.env.INTERNAL_HEALTH_TOKEN,
+      process.env.AUTH_SECRET,
+    ].filter(Boolean) as string[];
+
+    for (const secret of secrets) {
+      if (token.length === secret.length) {
+        try {
+          if (crypto.timingSafeEqual(Buffer.from(token), Buffer.from(secret))) {
+            return true;
+          }
+        } catch {
+          // Continue to next check
+        }
+      }
+    }
+  }
+
+  // 2. Check Platform Admin Session Cookie
+  try {
+    const cookieHeader = req.headers.get("cookie") || "";
+    const sessionMatch = cookieHeader.match(/(?:^|;\s*)sharrifna_session=([^;]+)/);
+    if (sessionMatch && sessionMatch[1]) {
+      const sessionToken = decodeURIComponent(sessionMatch[1]);
+      const session = getSession(sessionToken);
+      if (session && session.platformRole) {
+        if (hasRequiredPlatformRole(session.platformRole as PlatformRole, "ANALYST")) {
+          return true;
+        }
+      }
+    }
+  } catch {
+    // Fail closed
+  }
+
+  return false;
 }
 
 // Re-export AES-256-GCM admission credential encryption primitives

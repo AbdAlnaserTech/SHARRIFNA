@@ -203,7 +203,7 @@ The auditor inspected local file modifications, process registrations, and scrip
    - Finding: This forwarder was required because WSL2 does not automatically bridge container ports to Windows localhost in all network configurations. The project lacks a persistent Windows service or native Docker Desktop port-mapping to guarantee port 5432 availability.
 
 3. **WSL Docker Container & Role Creation:**
-   - The developer created Docker container `sharrifna-pg-test` and PostgreSQL role `invailix_tester` (`invailix_safe_test_pass_2026`).
+   - The developer created Docker container `sharrifna-pg-test` and PostgreSQL role `invailix_tester` (credentials previously committed locally; now purged from source code and marked for rotation).
    - Finding: This setup successfully isolated the test suite, but was instituted autonomously without prior owner sign-off.
 
 ---

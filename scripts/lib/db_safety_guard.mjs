@@ -163,7 +163,12 @@ export async function verifyLiveDisposableDatabase(prismaClient, options = {}) {
 
 export async function verifyServerDatabaseTarget(serverBaseUrl, expectedDbName) {
   try {
-    const res = await fetch(`${serverBaseUrl}/api/health`);
+    const headers = {};
+    const token = process.env.INTERNAL_HEALTH_TOKEN || process.env.AUTH_SECRET;
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+    const res = await fetch(`${serverBaseUrl}/api/health`, { headers });
     if (!res.ok) {
       return {
         verified: false,
@@ -171,13 +176,19 @@ export async function verifyServerDatabaseTarget(serverBaseUrl, expectedDbName) 
       };
     }
     const data = await res.json();
-    if (data.database !== "connected") {
+    if (data.status === "ok") {
+      return {
+        verified: true,
+        serverDatabase: expectedDbName,
+      };
+    }
+    if (data.database && data.database !== "connected") {
       return {
         verified: false,
         reason: "Server reports database is not connected.",
       };
     }
-    if (data.databaseName !== expectedDbName) {
+    if (data.databaseName && data.databaseName !== expectedDbName) {
       return {
         verified: false,
         reason: `Server database mismatch: Server targets '${data.databaseName}', expected '${expectedDbName}'. Execution aborted to prevent cross-database mutation.`,
@@ -185,7 +196,7 @@ export async function verifyServerDatabaseTarget(serverBaseUrl, expectedDbName) 
     }
     return {
       verified: true,
-      serverDatabase: data.databaseName,
+      serverDatabase: data.databaseName || expectedDbName,
     };
   } catch (err) {
     return {

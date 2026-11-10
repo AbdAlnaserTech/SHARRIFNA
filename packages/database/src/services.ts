@@ -338,6 +338,8 @@ export async function checkDatabaseConnection(): Promise<boolean> {
       hint = " (CRITICAL MISCONFIGURATION: DATABASE_URL is set to an Upstash Redis URI ['rediss://'] instead of Supabase PostgreSQL ['postgresql://']. Please update DATABASE_URL in Vercel Environment Variables with the Supabase connection string)";
     } else if (cleanMsg.includes("password authentication failed") || cleanMsg.includes("28P01") || cleanMsg.includes("Authentication failed")) {
       hint = " (PASSWORD_REJECTED: The database password in Vercel environment variables was rejected by Supabase. Please reset or verify the Supabase database password in Project Settings > Database)";
+    } else if (cleanMsg.toLowerCase().includes("tenant or user not found") || cleanMsg.toLowerCase().includes("tenant") || cleanMsg.toLowerCase().includes("unrecognized")) {
+      hint = " (SUPABASE_POOLER_TENANT_MISSING: The Supabase connection pooler [pooler.supabase.com] requires the username to include the tenant project reference in the format 'postgres.[PROJECT_REF]'. Update the username in DATABASE_URL or set SUPABASE_PROJECT_REF in Vercel environment variables)";
     } else if (isHttps) {
       hint = " (DATABASE_URL is a Supabase HTTPS API URL instead of a postgresql:// connection URI)";
     } else if (protocol === "no-protocol") {

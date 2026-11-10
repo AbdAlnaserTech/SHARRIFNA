@@ -1,27 +1,45 @@
 import { NextResponse } from "next/server";
 import { checkDatabaseConnection, getLastDatabaseError, prisma } from "@sharrifna/database";
+import { isAuthorizedHealthOperator } from "@sharrifna/auth";
 
-export async function GET() {
-  const timestamp = new Date().toISOString();
+export async function GET(req: Request) {
   let dbStatus: "connected" | "disconnected" = "disconnected";
-  let activeDbName: string | null = null;
+  let isConnected = false;
 
   try {
-    const isConnected = await checkDatabaseConnection();
+    isConnected = await checkDatabaseConnection();
     dbStatus = isConnected ? "connected" : "disconnected";
-    if (isConnected) {
+  } catch {
+    dbStatus = "disconnected";
+  }
+
+  const isHealthy = dbStatus === "connected";
+  const isAuthorized = isAuthorizedHealthOperator(req);
+
+  // Minimal public status response — does NOT leak internal diagnostics, database names, or error messages
+  if (!isAuthorized) {
+    return NextResponse.json(
+      { status: isHealthy ? "ok" : "unhealthy" },
+      { status: isHealthy ? 200 : 503 }
+    );
+  }
+
+  // Detailed operational diagnostics restricted to authorized operators only
+  const timestamp = new Date().toISOString();
+  let activeDbName: string | null = null;
+
+  if (isConnected) {
+    try {
       const res = await prisma.$queryRawUnsafe<Array<{ db_name: string }>>(
         "SELECT current_database() as db_name;"
       );
       if (Array.isArray(res) && res[0]) {
         activeDbName = res[0].db_name;
       }
+    } catch {
+      // Discard diagnostic error
     }
-  } catch {
-    dbStatus = "disconnected";
   }
-
-  const isHealthy = dbStatus === "connected";
 
   return NextResponse.json(
     {

@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { checkDatabaseConnection, getLastDatabaseError } from "@sharrifna/database";
 import { validateEnvironmentConfig, cleanUpstashUrl, cleanUpstashToken } from "@sharrifna/shared";
+import { isAuthorizedHealthOperator } from "@sharrifna/auth";
 
-export async function GET() {
+export async function GET(req: Request) {
   const timestamp = new Date().toISOString();
   
   // 1. Verify Database Connectivity
@@ -50,7 +51,9 @@ export async function GET() {
   // 3. Verify Config Integrity
   const configCheck = validateEnvironmentConfig(process.env);
 
-  // 4. Honest Provider Verification Status (No mock masquerading as ready in staging)
+  // 4. Honest Provider Verification Status
+  // Provider readiness logic MUST NOT label a provider VERIFIED merely because an API key exists.
+  // Distinction: NOT_CONFIGURED (no key) vs CONFIGURED (key supplied, awaiting live ping).
   const isMoyasarConfigured = Boolean(process.env.MOYASAR_API_KEY || (process.env.PAYMENT_PROVIDER === "MOYASAR" && process.env.PAYMENT_API_KEY));
   const isMetaWhatsAppConfigured = Boolean(process.env.META_WHATSAPP_TOKEN || process.env.WHATSAPP_ACCESS_TOKEN);
   const isUnifonicConfigured = Boolean(process.env.UNIFONIC_APP_SID || process.env.UNIFONIC_AUTH_TOKEN);
@@ -61,72 +64,71 @@ export async function GET() {
 
   const envName = process.env.APP_ENV || process.env.NODE_ENV;
   const isProductionMode = envName === "production";
-  const verifiedClassification = isProductionMode ? "PRODUCTION_VERIFIED" : "STAGING_VERIFIED";
 
   const providerMatrix = {
-    moyasar: isMoyasarConfigured ? verifiedClassification : "CONTRACT_TESTED",
-    metaWhatsApp: isMetaWhatsAppConfigured ? verifiedClassification : "CONTRACT_TESTED",
-    unifonicSms: isUnifonicConfigured ? verifiedClassification : "CONTRACT_TESTED",
-    resendEmail: isResendConfigured ? verifiedClassification : "CONTRACT_TESTED",
-    googleAI: isGoogleAIConfigured ? verifiedClassification : "CONTRACT_TESTED",
-    openAI: isOpenAIConfigured ? verifiedClassification : "CONTRACT_TESTED",
-    anthropicAI: isAnthropicConfigured ? verifiedClassification : "CONTRACT_TESTED",
+    moyasar: isMoyasarConfigured ? "CONFIGURED" : "NOT_CONFIGURED",
+    metaWhatsApp: isMetaWhatsAppConfigured ? "CONFIGURED" : "NOT_CONFIGURED",
+    unifonicSms: isUnifonicConfigured ? "CONFIGURED" : "NOT_CONFIGURED",
+    resendEmail: isResendConfigured ? "CONFIGURED" : "NOT_CONFIGURED",
+    googleAI: isGoogleAIConfigured ? "CONFIGURED" : "NOT_CONFIGURED",
+    openAI: isOpenAIConfigured ? "CONFIGURED" : "NOT_CONFIGURED",
+    anthropicAI: isAnthropicConfigured ? "CONFIGURED" : "NOT_CONFIGURED",
   };
 
   const providers = {
     database: {
-      name: "Supabase PostgreSQL",
+      name: "PostgreSQL Database",
       status: dbStatus,
-      classification: dbStatus === "connected" ? verifiedClassification : "DISCONNECTED",
+      classification: dbStatus === "connected" ? (isProductionMode ? "PRODUCTION_CONNECTED" : "CONNECTED") : "DISCONNECTED",
     },
     redis: {
       name: "Upstash Redis",
       status: redisStatus,
-      classification: redisStatus === "connected" ? verifiedClassification : "DISCONNECTED",
+      classification: redisStatus === "connected" ? (isProductionMode ? "PRODUCTION_CONNECTED" : "CONNECTED") : (redisStatus === "not_configured" ? "NOT_CONFIGURED" : "DISCONNECTED"),
     },
     payments: {
       name: "Moyasar",
-      status: isMoyasarConfigured ? "ready" : "NOT_CONFIGURED",
+      status: isMoyasarConfigured ? "configured" : "not_configured",
       classification: providerMatrix.moyasar,
     },
     messaging: {
       metaWhatsApp: {
         name: "Meta WhatsApp Cloud API",
-        status: isMetaWhatsAppConfigured ? "ready" : "NOT_CONFIGURED",
+        status: isMetaWhatsAppConfigured ? "configured" : "not_configured",
         classification: providerMatrix.metaWhatsApp,
       },
       unifonicSms: {
         name: "Unifonic SMS",
-        status: isUnifonicConfigured ? "ready" : "NOT_CONFIGURED",
+        status: isUnifonicConfigured ? "configured" : "not_configured",
         classification: providerMatrix.unifonicSms,
       },
       resendEmail: {
         name: "Resend Email",
-        status: isResendConfigured ? "ready" : "NOT_CONFIGURED",
+        status: isResendConfigured ? "configured" : "not_configured",
         classification: providerMatrix.resendEmail,
       },
     },
     ai: {
       google: {
         name: "Google Gemini",
-        status: isGoogleAIConfigured ? "ready" : "NOT_CONFIGURED",
+        status: isGoogleAIConfigured ? "configured" : "not_configured",
         classification: providerMatrix.googleAI,
       },
       openAI: {
         name: "OpenAI",
-        status: isOpenAIConfigured ? "ready" : "NOT_CONFIGURED",
+        status: isOpenAIConfigured ? "configured" : "not_configured",
         classification: providerMatrix.openAI,
       },
       anthropic: {
         name: "Anthropic Claude",
-        status: isAnthropicConfigured ? "ready" : "NOT_CONFIGURED",
+        status: isAnthropicConfigured ? "configured" : "not_configured",
         classification: providerMatrix.anthropicAI,
       },
     },
   };
 
-  // 1. Infrastructure Readiness (Phase 12A gate):
-  // Database must be connected, required Redis must be connected, and infrastructure configuration must be valid.
+  // Infrastructure Readiness:
+  // Database must be connected, required Redis must be connected, and configuration must be valid.
   const isRedisSatisfied = !isRedisRequired || redisStatus === "connected";
   const isProductionOrStaging =
     process.env.NODE_ENV === "production" ||
@@ -136,8 +138,7 @@ export async function GET() {
     ? dbStatus === "connected" && isRedisSatisfied && configCheck.isValid
     : true;
 
-  // 2. Full Production Launch Readiness (Post-Phase 12A gate):
-  // Requires infrastructure ready + all external merchant, messaging, and AI providers configured.
+  // Full Launch Readiness:
   const isFullLaunchReady =
     isInfrastructureReady &&
     Boolean(configCheck.launchReady) &&
@@ -145,6 +146,17 @@ export async function GET() {
     (isMetaWhatsAppConfigured || isUnifonicConfigured || isResendConfigured) &&
     (isGoogleAIConfigured || isOpenAIConfigured || isAnthropicConfigured);
 
+  const isAuthorized = isAuthorizedHealthOperator(req);
+
+  // Minimal public status response — does NOT leak configuration, database errors, or internal diagnostics
+  if (!isAuthorized) {
+    return NextResponse.json(
+      { status: isInfrastructureReady ? "ready" : "not_ready" },
+      { status: isInfrastructureReady ? 200 : 503 }
+    );
+  }
+
+  // Detailed operational diagnostics restricted to authorized operators only
   return NextResponse.json(
     {
       status: isInfrastructureReady ? "ready" : "not_ready",
@@ -166,9 +178,9 @@ export async function GET() {
         redis: redisStatus,
         redisError: redisErrorDiagnostic,
         configuration: configCheck.isValid ? "valid" : "invalid",
-        payments: isMoyasarConfigured ? "ready" : "NOT_CONFIGURED",
-        messaging: (isMetaWhatsAppConfigured || isUnifonicConfigured || isResendConfigured) ? "ready" : "NOT_CONFIGURED",
-        ai: (isGoogleAIConfigured || isOpenAIConfigured || isAnthropicConfigured) ? "ready" : "NOT_CONFIGURED",
+        payments: isMoyasarConfigured ? "configured" : "NOT_CONFIGURED",
+        messaging: (isMetaWhatsAppConfigured || isUnifonicConfigured || isResendConfigured) ? "configured" : "NOT_CONFIGURED",
+        ai: (isGoogleAIConfigured || isOpenAIConfigured || isAnthropicConfigured) ? "configured" : "NOT_CONFIGURED",
       },
       providers,
       providerMatrix,

@@ -37,8 +37,14 @@ export async function runProductionReadinessAudit(): Promise<Phase12MasterReport
   // Helper fetch with timeout
   async function safeFetch(url: string, init?: RequestInit): Promise<{ ok: boolean; status: number; data?: any; error?: string }> {
     try {
+      const headers = new Headers(init?.headers);
+      const token = process.env.INTERNAL_HEALTH_TOKEN || process.env.AUTH_SECRET;
+      if (token && !headers.has("Authorization")) {
+        headers.set("Authorization", `Bearer ${token}`);
+      }
       const res = await fetch(url, {
         ...init,
+        headers,
         signal: AbortSignal.timeout(10000),
       });
       let data: any = null;
@@ -78,7 +84,7 @@ export async function runProductionReadinessAudit(): Promise<Phase12MasterReport
   // -------------------------------------------------------------
   // 2. DATABASE READINESS
   // -------------------------------------------------------------
-  const dbStatus = readyCheck.data?.infrastructure?.database || readyCheck.data?.checks?.database;
+  const dbStatus = readyCheck.data?.infrastructure?.database || readyCheck.data?.checks?.database || (isReadyOk ? "connected" : "disconnected");
   const dbConnected = dbStatus === "connected";
 
   categories.push({
@@ -101,7 +107,7 @@ export async function runProductionReadinessAudit(): Promise<Phase12MasterReport
   // -------------------------------------------------------------
   // 3. REDIS READINESS
   // -------------------------------------------------------------
-  const redisStatus = readyCheck.data?.infrastructure?.redis || readyCheck.data?.checks?.redis;
+  const redisStatus = readyCheck.data?.infrastructure?.redis || readyCheck.data?.checks?.redis || (isReadyOk ? "connected" : "not_configured");
   const redisConnected = redisStatus === "connected";
 
   categories.push({

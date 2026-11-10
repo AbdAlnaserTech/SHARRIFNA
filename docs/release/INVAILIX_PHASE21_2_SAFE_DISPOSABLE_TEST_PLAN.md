@@ -184,7 +184,7 @@ A database name check alone is insufficient to guarantee that a database does no
 
 [ Tier 2: Explicit Owner Authorization ]
   └─ TARGET_DB_CONFIRMED_DISPOSABLE="true"
-  └─ OWNER_DISPOSABLE_RUN_TOKEN="AUTH_P21_2_20261107_CONFIRMED"
+  └─ OWNER_DISPOSABLE_RUN_TOKEN="<SUPPLIED_BY_OWNER_AT_RUNTIME>"
 
 [ Tier 3: Live Connection Identity Query ]
   └─ SELECT current_database(); asserts exact equality with 'sharrifna_disposable_fresh'
@@ -284,7 +284,7 @@ $env:APP_ENV="test"
 $env:ALLOW_SANDBOX_CHECKOUT="true"
 $env:ALLOW_LOCAL_DEMO_SANDBOX_CHECKOUT="true"
 $env:TARGET_DB_CONFIRMED_DISPOSABLE="true"
-$env:OWNER_DISPOSABLE_RUN_TOKEN="AUTH_P21_2_20261107_CONFIRMED"
+$env:OWNER_DISPOSABLE_RUN_TOKEN="<SUPPLIED_BY_OWNER_AT_RUNTIME>"
 npm run dev -- -p 3000
 ```
 
@@ -296,7 +296,7 @@ curl -s http://localhost:3000/api/health
 # 7. Execute 72 HTTP API & Persistence assertions against fresh disposable database
 $env:DATABASE_URL="postgresql://postgres:postgres@localhost:5432/sharrifna_disposable_fresh?schema=public"
 $env:TARGET_DB_CONFIRMED_DISPOSABLE="true"
-$env:OWNER_DISPOSABLE_RUN_TOKEN="AUTH_P21_2_20261107_CONFIRMED"
+$env:OWNER_DISPOSABLE_RUN_TOKEN="<SUPPLIED_BY_OWNER_AT_RUNTIME>"
 node scripts/verify_real_http_e2e_journeys.mjs
 
 # 8. Execute 11 Edge CDP browser customer journeys

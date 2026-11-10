@@ -55,8 +55,24 @@ export function cleanDatabaseUrl(raw?: string, isDirect: boolean = false): strin
     cleaned = `${scheme}${poolerUser}:${pass}@aws-0-${region}.pooler.supabase.com:${port}${pathPart}${query}`;
   }
 
-  // 5. Ensure sslmode=require and pgbouncer=true for Supabase pooler connections
+  // 5. Ensure tenant qualification, sslmode=require and pgbouncer=true for Supabase pooler connections
   if (cleaned.includes("pooler.supabase.com")) {
+    const poolerUserMatch = cleaned.match(/^(postgres(?:ql)?:\/\/)([^:@]+)(:[^@]+@)/i);
+    if (poolerUserMatch && poolerUserMatch[1] && poolerUserMatch[2] && poolerUserMatch[3]) {
+      const scheme = poolerUserMatch[1];
+      const user = poolerUserMatch[2];
+      const restCreds = poolerUserMatch[3];
+      if (!user.includes(".")) {
+        const projectRef =
+          process.env.SUPABASE_PROJECT_REF ||
+          process.env.NEXT_PUBLIC_SUPABASE_PROJECT_REF ||
+          process.env.NEXT_PUBLIC_SUPABASE_URL?.match(/https:\/\/([a-z0-9_-]+)\.supabase\.co/i)?.[1];
+        if (projectRef) {
+          cleaned = `${scheme}${user}.${projectRef}${restCreds}${cleaned.slice(poolerUserMatch[0].length)}`;
+        }
+      }
+    }
+
     if (!isDirect) {
       cleaned = cleaned.replace(/:5432(?=[/?#]|$)/, ":6543");
       if (!cleaned.includes("pgbouncer=")) {

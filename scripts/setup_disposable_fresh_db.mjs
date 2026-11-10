@@ -12,12 +12,26 @@ import { PrismaClient } from "@prisma/client";
 // and seeds pure synthetic test fixtures only.
 // ==============================================================================
 
-const ADMIN_DB_URL = "postgresql://postgres:postgres@localhost:5432/postgres";
-const TARGET_DB_NAME = "sharrifna_disposable_fresh";
-const TEST_ROLE_NAME = "invailix_tester";
-const TEST_ROLE_PASS = "invailix_safe_test_pass_2026";
+// Require explicit, externally supplied environment configuration.
+// Hardcoded credentials and static authorization tokens are strictly prohibited.
+const ADMIN_DB_URL = process.env.ADMIN_DB_URL;
+if (!ADMIN_DB_URL) {
+  console.error("[FATAL CONFIGURATION ERROR] Missing mandatory environment variable: ADMIN_DB_URL.");
+  console.error("Please supply the administrative PostgreSQL connection URL via ADMIN_DB_URL externally.");
+  process.exit(1);
+}
 
-const DISPOSABLE_DB_URL = `postgresql://${TEST_ROLE_NAME}:${TEST_ROLE_PASS}@localhost:5432/${TARGET_DB_NAME}?schema=public`;
+const TARGET_DB_NAME = process.env.TARGET_DB_NAME || "sharrifna_disposable_fresh";
+const TEST_ROLE_NAME = process.env.TEST_ROLE_NAME || "invailix_tester";
+const TEST_ROLE_PASS = process.env.TEST_ROLE_PASSWORD || process.env.DISPOSABLE_DB_PASSWORD;
+
+if (!TEST_ROLE_PASS) {
+  console.error("[FATAL CONFIGURATION ERROR] Missing mandatory environment variable: TEST_ROLE_PASSWORD (or DISPOSABLE_DB_PASSWORD).");
+  console.error("Hardcoded database passwords are strictly prohibited. Supply TEST_ROLE_PASSWORD externally.");
+  process.exit(1);
+}
+
+const DISPOSABLE_DB_URL = process.env.DISPOSABLE_DB_URL || `postgresql://${TEST_ROLE_NAME}:${encodeURIComponent(TEST_ROLE_PASS)}@localhost:5432/${TARGET_DB_NAME}?schema=public`;
 
 const MIGRATIONS_CHRONOLOGICAL = [
   "0_init",

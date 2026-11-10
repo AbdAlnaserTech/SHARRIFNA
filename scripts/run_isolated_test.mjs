@@ -6,11 +6,24 @@ if (!scriptToRun) {
   process.exit(1);
 }
 
-const DB_URL = "postgresql://invailix_tester:invailix_safe_test_pass_2026@localhost:5432/sharrifna_disposable_fresh?schema=public";
+const DB_URL = process.env.DATABASE_URL || process.env.DISPOSABLE_DATABASE_URL;
+const OWNER_RUN_TOKEN = process.env.OWNER_DISPOSABLE_RUN_TOKEN;
+
+if (!DB_URL) {
+  console.error("[FATAL CONFIGURATION ERROR] Missing mandatory environment variable: DATABASE_URL (or DISPOSABLE_DATABASE_URL).");
+  console.error("Hardcoded database connection strings are strictly prohibited. Supply DATABASE_URL externally.");
+  process.exit(1);
+}
+
+if (!OWNER_RUN_TOKEN) {
+  console.error("[FATAL CONFIGURATION ERROR] Missing mandatory environment variable: OWNER_DISPOSABLE_RUN_TOKEN.");
+  console.error("Hardcoded authorization tokens are strictly prohibited. Provide an external owner authorization token.");
+  process.exit(1);
+}
 
 const testEnv = {
   ...process.env,
-  BASE_URL: "http://localhost:3100",
+  BASE_URL: process.env.BASE_URL || "http://localhost:3100",
   DATABASE_URL: DB_URL,
   DIRECT_URL: DB_URL,
   TARGET_DB_CONFIRMED_DISPOSABLE: "true",
@@ -18,10 +31,10 @@ const testEnv = {
   ALLOW_SANDBOX_CHECKOUT: "true",
   ALLOW_LOCAL_DEMO_SANDBOX_CHECKOUT: "true",
   NEXT_PUBLIC_ALLOW_SANDBOX_PAYMENTS: "true",
-  OWNER_DISPOSABLE_RUN_TOKEN: "AUTH_P21_2_20261107_CONFIRMED",
+  OWNER_DISPOSABLE_RUN_TOKEN: OWNER_RUN_TOKEN,
 };
 
-console.log(`[ISOLATED TEST RUNNER] Running ${scriptToRun} with disposable target sharrifna_disposable_fresh...`);
+console.log(`[ISOLATED TEST RUNNER] Running ${scriptToRun} with verified target...`);
 
 const extraArgs = process.argv.slice(3);
 const child = spawn(process.execPath, [scriptToRun, ...extraArgs], {

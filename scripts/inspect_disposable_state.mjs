@@ -1,9 +1,15 @@
 import { PrismaClient } from "@prisma/client";
 
+const dbUrl = process.env.DATABASE_URL || process.env.DISPOSABLE_DATABASE_URL;
+if (!dbUrl) {
+  console.error("[FATAL CONFIGURATION ERROR] Missing mandatory DATABASE_URL environment variable.");
+  process.exit(1);
+}
+
 const prisma = new PrismaClient({
   datasources: {
     db: {
-      url: "postgresql://invailix_tester:invailix_safe_test_pass_2026@localhost:5432/sharrifna_disposable_fresh?schema=public",
+      url: dbUrl,
     },
   },
 });
