@@ -4,8 +4,17 @@ import { DirectionProvider } from "@/providers/DirectionProvider";
 import { StagingBanner } from "@/components/StagingBanner";
 
 export const metadata: Metadata = {
-  title: "شَرِّفنا | SHARRIFNA — AI-Native EventTech SaaS",
-  description: "صمّم دعوات استثنائية بالذكاء الاصطناعي، وأدر تجربة مناسبتك وضيوفك بكل سهولة.",
+  title: "إنفايليكس | INVAILIX — AI-Native EventTech Platform",
+  description: "صمّم دعوتك بالذكاء الاصطناعي، وأدر ضيوفك وتفاصيل مناسبتك بكل سهولة.",
+  icons: {
+    icon: "/favicon.ico",
+    apple: "/apple-icon.png",
+  },
+  openGraph: {
+    title: "إنفايليكس | INVAILIX",
+    description: "صمّم دعوتك بالذكاء الاصطناعي، وأدر ضيوفك وتفاصيل مناسبتك بكل سهولة.",
+    images: [{ url: "/brand/invailix_stacked_gold.png" }],
+  },
 };
 
 export default function RootLayout({

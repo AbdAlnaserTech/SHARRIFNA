@@ -135,7 +135,7 @@ export default function HomePage() {
                 <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-[#5A5759]" />
                 <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-[#252322]" />
                 <span className="hidden sm:inline text-[11px] text-[#D4D0CD]/70 ms-2 font-mono">
-                  {heroPreviewType === "wedding" ? "sharrifna.sa/e/ahmed-sarah" : "sharrifna.sa/e/tech-summit"}
+                  {heroPreviewType === "wedding" ? "invailix.sa/e/ahmed-sarah" : "invailix.sa/e/tech-summit"}
                 </span>
               </div>
               <div className="flex items-center gap-1.5 sm:gap-2">
@@ -217,7 +217,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 4. "How SHARRIFNA Works" — Approved 7-Step Event Wizard Engine */}
+      {/* 4. "How INVAILIX Works" — Approved 7-Step Event Wizard Engine */}
       <section id="features" className="py-12 sm:py-16 md:py-20 bg-[#1B1B1B] relative scroll-reveal">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#252322] border border-[#BC9368]/30 mb-3 sm:mb-4">
@@ -227,12 +227,12 @@ export default function HomePage() {
           </div>
 
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-[#FFFFFF] mb-3 font-arabic">
-            {locale === "ar" ? "خطوات إدارة وتدشين المناسبة" : "How SHARRIFNA Orchestrates Excellence"}
+            {locale === "ar" ? "خطوات إدارة وتدشين المناسبة" : "How INVAILIX Orchestrates Excellence"}
           </h2>
           <p className="text-xs sm:text-sm md:text-base text-[#D4D0CD] max-w-2xl mx-auto mb-8 sm:mb-12 leading-relaxed">
             {locale === "ar"
-              ? "سبع خطوات ذكية في معالج شَرِّفنا تنقلك بسلاسة من اختيار النموذج إلى تنظيم الحضور والإطلاق المباشر."
-              : "Seven intelligent steps in the SHARRIFNA wizard moving seamlessly from event scope to VIP execution."}
+              ? "سبع خطوات ذكية في معالج إنفايليكس تنقلك بسلاسة من اختيار النموذج إلى تنظيم الحضور والإطلاق المباشر."
+              : "Seven intelligent steps in the INVAILIX wizard moving seamlessly from event scope to VIP execution."}
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 sm:gap-3.5 relative">
@@ -845,8 +845,8 @@ export default function HomePage() {
 
               <p className="text-xs sm:text-sm text-[#D4D0CD] leading-relaxed max-w-xl">
                 {locale === "ar"
-                  ? "تحرص شَرِّفنا على تقديم هوية متناسقة تبدأ من الدعوة الرقمية الذكية وتمتد إلى مطبوعات المناسبة، بطاقات كبار الشخصيات المذهبة، ودفاتر التشريفات الفاخرة."
-                  : "SHARRIFNA ensures seamless visual continuity from AI digital passes to luxury foiled VIP cards, physical credentials, and bespoke executive stationery."}
+                  ? "تحرص إنفايليكس على تقديم هوية متناسقة تبدأ من الدعوة الرقمية الذكية وتمتد إلى مطبوعات المناسبة، بطاقات كبار الشخصيات المذهبة، ودفاتر التشريفات الفاخرة."
+                  : "INVAILIX ensures seamless visual continuity from AI digital passes to luxury foiled VIP cards, physical credentials, and bespoke executive stationery."}
               </p>
 
               <div className="grid grid-cols-2 gap-3.5 pt-1">
@@ -875,7 +875,7 @@ export default function HomePage() {
 
             <div className="relative rounded-2xl sm:rounded-3xl bg-[#1B1B1B] border border-[#BC9368]/30 p-6 sm:p-8 shadow-[0_10px_40px_rgba(0,0,0,0.8)] flex flex-col items-center justify-center min-h-[220px] sm:min-h-[260px]">
               <div className="absolute top-3.5 start-4 text-[10px] font-mono text-[#BC9368]/60">
-                SHARRIFNA // BRAND IDENTITY
+                INVAILIX // BRAND IDENTITY
               </div>
               <BrandLogo variant="stacked" width={110} height={130} />
               <div className="mt-4 text-center">
@@ -905,8 +905,8 @@ export default function HomePage() {
           </h2>
           <p className="text-xs sm:text-sm text-[#D4D0CD] max-w-xl mx-auto mb-8 sm:mb-10 leading-relaxed">
             {locale === "ar"
-              ? "أسعار بيانات معتمدة تدعم المناسبة الواحدة أو الاشتراكات الشهرية والسنوية."
-              : "Synchronized directly with platform plan entitlements. Supports single events, monthly, yearly, and custom tiers."}
+              ? "أسعار معتمدة لكل فعالية (باقات الأفراد شاملة ضريبة 15%، وباقات الشركات تُضاف 15% ضريبة على الفاتورة. الاشتراكات الدورية رهن الجدولة المعتمدة)."
+              : "Approved Per-Event commercial model (B2C includes 15% VAT; B2B quotes net with 15% VAT on invoice). Recurring subscriptions remain pending commercial approval."}
           </p>
 
           {/* Audience Toggle */}
@@ -961,9 +961,9 @@ export default function HomePage() {
 
                   <div>
                     <span className="text-[11px] font-semibold text-[#BC9368] uppercase tracking-wider font-mono">
-                      {plan.billingModel === "PER_EVENT"
-                        ? locale === "ar" ? "مناسبة واحدة" : "Per Event"
-                        : locale === "ar" ? "اشتراك شهري" : "Monthly"}
+                      {plan.audienceType === "B2C"
+                        ? locale === "ar" ? "لكل مناسبة (شامل 15% ضريبة)" : "Per Event (15% VAT incl.)"
+                        : locale === "ar" ? "لكل فعالية (+15% ضريبة)" : "Per Event (+15% VAT on invoice)"}
                     </span>
                     <h3 className="text-xl sm:text-2xl font-bold text-[#FFFFFF] mt-1 font-arabic">
                       {plan.name}
@@ -978,7 +978,7 @@ export default function HomePage() {
                         {plan.priceMinor
                           ? plan.audienceType === "B2C"
                             ? locale === "ar" ? "ريال / للمناسبة" : "SAR / event"
-                            : locale === "ar" ? "ريال / شهرياً" : "SAR / month"
+                            : locale === "ar" ? "ريال / للفعالية" : "SAR / event"
                           : ""}
                       </span>
                     </div>
@@ -1002,7 +1002,7 @@ export default function HomePage() {
                       </li>
                       <li className="flex items-center gap-2">
                         <Check className="w-4 h-4 text-[#BC9368] shrink-0" />
-                        <span>{customBranding ? (locale === "ar" ? "هوية مخصصة بدون علامة مائية" : "Custom Branding, No Watermark") : (locale === "ar" ? "شعار شَرِّفنا المعتمد" : "SHARRIFNA Standard Badge")}</span>
+                        <span>{customBranding ? (locale === "ar" ? "هوية مخصصة بدون علامة مائية" : "Custom Branding, No Watermark") : (locale === "ar" ? "شعار إنفايليكس المعتمد" : "INVAILIX Standard Badge")}</span>
                       </li>
                     </ul>
                   </div>
@@ -1047,7 +1047,7 @@ export default function HomePage() {
           </h2>
           <p className="text-xs sm:text-sm md:text-base text-[#D4D0CD] max-w-xl mx-auto mb-8 font-sans leading-relaxed">
             {locale === "ar"
-              ? "انضم إلى نخبة المنظمين وصناع المناسبات الفاخرة في المملكة مع منصة شَرِّفنا."
+              ? "انضم إلى نخبة المنظمين وصناع المناسبات الفاخرة في المملكة مع منصة إنفايليكس."
               : "Join leading organizers across the Kingdom delivering unforgettable hospitality and seamless digital experiences."}
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { getEventCommandCenterData, getSession } from "@sharrifna/database";
+import { getEventCommandCenterData, getSession, getEventById } from "@sharrifna/database";
+import { requireEventAccess } from "@sharrifna/auth";
 import { createSuccessResponse, createErrorResponse } from "@sharrifna/shared";
 
 interface RouteParams {
@@ -14,7 +15,6 @@ export async function GET(request: Request, { params }: RouteParams) {
       return NextResponse.json(createErrorResponse("VALIDATION_ERROR", "Missing event ID"), { status: 400 });
     }
 
-    // RBAC: STAFF role is strictly restricted to gate scanning and denied command center financials
     const cookieStore = await cookies();
     let token = cookieStore.get("sharrifna_session")?.value;
     if (!token) {
@@ -24,14 +24,38 @@ export async function GET(request: Request, { params }: RouteParams) {
       }
     }
 
-    if (token) {
-      const session = getSession(token);
-      if (session && session.role === "STAFF") {
-        return NextResponse.json(
-          createErrorResponse("FORBIDDEN", "Staff role is restricted to gate scanning operations only."),
-          { status: 403 }
-        );
-      }
+    if (!token) {
+      return NextResponse.json(createErrorResponse("UNAUTHORIZED", "Not authenticated"), { status: 401 });
+    }
+
+    const session = getSession(token);
+    if (!session) {
+      return NextResponse.json(createErrorResponse("UNAUTHORIZED", "Invalid session"), { status: 401 });
+    }
+
+    if (session.role === "STAFF") {
+      return NextResponse.json(
+        createErrorResponse("FORBIDDEN", "Staff role is restricted to gate scanning operations only."),
+        { status: 403 }
+      );
+    }
+
+    const event = await getEventById(id);
+    if (!event) {
+      return NextResponse.json(createErrorResponse("NOT_FOUND", "Event not found"), { status: 404 });
+    }
+
+    try {
+      requireEventAccess(
+        {
+          user: { id: session.userId, email: "", fullName: "", isVerified: true },
+          organizationId: session.organizationId,
+          role: session.role as any,
+        },
+        event.organizationId
+      );
+    } catch (authErr: any) {
+      return NextResponse.json(createErrorResponse("FORBIDDEN", authErr.message), { status: 403 });
     }
 
     const commandCenterData = await getEventCommandCenterData(id);

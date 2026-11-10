@@ -30,27 +30,32 @@ export const Footer: React.FC = () => {
           {/* Col 2: Navigation Links */}
           <div className="space-y-3">
             <h4 className="text-sm font-semibold text-[#FFFFFF] tracking-wide">
-              {locale === "ar" ? "المنصة" : "Platform"}
+              {locale === "ar" ? "المنصة والأنظمة" : "Platform & Systems"}
             </h4>
             <ul className="space-y-2 text-xs">
               <li>
-                <Link href="/#features" className="hover:text-[#BC9368] transition-colors">
-                  {locale === "ar" ? "المميزات الذكية" : "AI Features"}
+                <Link href="/product" className="hover:text-[#BC9368] transition-colors">
+                  {locale === "ar" ? "الأنظمة الثمانية الأساسية" : "Eight Core Systems"}
                 </Link>
               </li>
               <li>
                 <Link href="/templates" className="hover:text-[#BC9368] transition-colors">
-                  {locale === "ar" ? "معرض التصاميم الفاخرة" : "Template Gallery"}
+                  {locale === "ar" ? "استوديو وتصاميم الدعوات" : "Invitation Studio & Templates"}
                 </Link>
               </li>
               <li>
                 <Link href="/pricing" className="hover:text-[#BC9368] transition-colors">
-                  {locale === "ar" ? "الباقات والأسعار" : "Pricing Plans"}
+                  {locale === "ar" ? "الباقات والأسعار المعتمدة" : "Pricing Plans (Per Event)"}
                 </Link>
               </li>
               <li>
                 <Link href="/dashboard" className="hover:text-[#BC9368] transition-colors">
                   {locale === "ar" ? "لوحة تحكم المنظم" : "Organizer Dashboard"}
+                </Link>
+              </li>
+              <li>
+                <Link href="/about" className="hover:text-[#BC9368] transition-colors">
+                  {locale === "ar" ? "عن إنفايليكس" : "About INVAILIX"}
                 </Link>
               </li>
             </ul>
@@ -59,36 +64,41 @@ export const Footer: React.FC = () => {
           {/* Col 3: Event Solutions */}
           <div className="space-y-3">
             <h4 className="text-sm font-semibold text-[#FFFFFF] tracking-wide">
-              {locale === "ar" ? "حلول المناسبات" : "Solutions"}
+              {locale === "ar" ? "قطاعات الفعاليات" : "Event Sectors"}
             </h4>
             <ul className="space-y-2 text-xs">
               <li>
-                <span className="hover:text-[#BC9368] transition-colors cursor-pointer">
-                  {locale === "ar" ? "حفلات الزفاف والمناسبات الخاصة" : "Luxury Weddings & Galas"}
-                </span>
+                <Link href="/sectors" className="hover:text-[#BC9368] transition-colors">
+                  {locale === "ar" ? "كافة القطاعات السبعة" : "All Seven Sectors"}
+                </Link>
               </li>
               <li>
-                <span className="hover:text-[#BC9368] transition-colors cursor-pointer">
-                  {locale === "ar" ? "المؤتمرات والمنتديات الحكومية" : "Government & Corporate Summits"}
-                </span>
+                <Link href="/events/new?category=WEDDING" className="hover:text-[#BC9368] transition-colors">
+                  {locale === "ar" ? "المناسبات الخاصة والأعراس" : "Private & Weddings"}
+                </Link>
               </li>
               <li>
-                <span className="hover:text-[#BC9368] transition-colors cursor-pointer">
-                  {locale === "ar" ? "المعارض والفعاليات العامة" : "Exhibitions & Public Events"}
-                </span>
+                <Link href="/events/new?category=CORPORATE" className="hover:text-[#BC9368] transition-colors">
+                  {locale === "ar" ? "فعاليات الشركات والمؤسسات" : "Corporate & Townhalls"}
+                </Link>
               </li>
               <li>
-                <span className="hover:text-[#BC9368] transition-colors cursor-pointer">
-                  {locale === "ar" ? "بوابات الدخول السريع (QR)" : "Fast Gate Check-in"}
-                </span>
+                <Link href="/events/new?category=CONFERENCE" className="hover:text-[#BC9368] transition-colors">
+                  {locale === "ar" ? "المؤتمرات والمعارض الدولية" : "Conferences & Expos"}
+                </Link>
+              </li>
+              <li>
+                <Link href="/events/new?category=THEATRE" className="hover:text-[#BC9368] transition-colors">
+                  {locale === "ar" ? "المسرح والفنون الأدائية" : "Theatre & Performing Arts"}
+                </Link>
               </li>
             </ul>
           </div>
 
-          {/* Col 4: Trust & Security */}
+          {/* Col 4: Trust, Support & Security */}
           <div className="space-y-3">
             <h4 className="text-sm font-semibold text-[#FFFFFF] tracking-wide">
-              {locale === "ar" ? "الأمان والامتثال" : "Security & Trust"}
+              {locale === "ar" ? "الدعم والأمان المعتمد" : "Support & Trust"}
             </h4>
             <p className="text-xs text-[#D4D0CD]/80 leading-relaxed">
               {locale === "ar"
@@ -99,22 +109,30 @@ export const Footer: React.FC = () => {
               <Shield className="w-4 h-4 text-[#BC9368]" />
               <span>{locale === "ar" ? "حماية بنكية للبيانات والمدفوعات" : "Enterprise Data Protection"}</span>
             </div>
+            <div className="pt-2">
+              <Link href="/contact" className="inline-flex items-center gap-1.5 text-xs text-[#BC9368] hover:text-[#D5B490]">
+                <span>{locale === "ar" ? "مركز الدعم والعمليات ←" : "Contact Operations Support →"}</span>
+              </Link>
+            </div>
           </div>
         </div>
 
         {/* Bottom Bar */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-[#D4D0CD]/60 gap-4">
-          <p>© 2026 {locale === "ar" ? "شَرِّفنا (SHARRIFNA). جميع الحقوق محفوظة." : "SHARRIFNA. All rights reserved."}</p>
+          <p>© 2026 {locale === "ar" ? "إنفايليكس (INVAILIX). جميع الحقوق محفوظة." : "INVAILIX. All rights reserved."}</p>
           <div className="flex items-center gap-6">
-            <span className="hover:text-[#BC9368] transition-colors cursor-pointer">
-              {locale === "ar" ? "سياسة الخصوصية" : "Privacy Policy"}
-            </span>
-            <span className="hover:text-[#BC9368] transition-colors cursor-pointer">
+            <Link href="/privacy" className="hover:text-[#BC9368] transition-colors">
+              {locale === "ar" ? "سياسة الخصوصية (PDPL)" : "Privacy Policy"}
+            </Link>
+            <Link href="/terms" className="hover:text-[#BC9368] transition-colors">
               {locale === "ar" ? "شروط الخدمة" : "Terms of Service"}
-            </span>
-            <span className="hover:text-[#BC9368] transition-colors cursor-pointer">
-              {locale === "ar" ? "اتفاقية الاستخدام" : "Security"}
-            </span>
+            </Link>
+            <Link href="/refund-policy" className="hover:text-[#BC9368] transition-colors">
+              {locale === "ar" ? "سياسة الاسترجاع" : "Refund Policy"}
+            </Link>
+            <Link href="/faq" className="hover:text-[#BC9368] transition-colors">
+              {locale === "ar" ? "الأسئلة الشائعة" : "FAQ"}
+            </Link>
           </div>
         </div>
       </div>

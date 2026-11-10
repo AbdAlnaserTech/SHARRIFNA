@@ -37,7 +37,19 @@ import {
   CheckCircle2,
   LogIn,
   Baby,
+  Building2,
+  Palmtree,
+  Film,
+  Clapperboard,
+  Theater,
+  Info,
 } from "lucide-react";
+import {
+  getSectorProfileByEventType,
+  SECTOR_PROFILES,
+  EVENT_TYPE_TO_SECTOR,
+  SectorProfileId,
+} from "@sharrifna/shared";
 
 interface ValidationErrorItem {
   field: string;
@@ -74,7 +86,7 @@ function WizardContent() {
   const isNewbornParam = categoryParam?.toUpperCase() === "NEWBORN";
   const [formData, setFormData] = useState({
     name: isNewbornParam ? "استقبال وبشارة مولود" : "زفاف أحمد وسارة",
-    eventType: categoryParam && ["WEDDING", "CONFERENCE", "EXHIBITION", "PRIVATE", "GRADUATION", "CORPORATE", "BIRTHDAY", "NEWBORN"].includes(categoryParam.toUpperCase()) ? categoryParam.toUpperCase() : "WEDDING",
+    eventType: categoryParam && ["WEDDING", "ENGAGEMENT", "BIRTHDAY", "GRADUATION", "PRIVATE", "NEWBORN", "CORPORATE", "PRODUCT_LAUNCH", "WORKSHOP", "CONFERENCE", "EXHIBITION", "TOURISM", "HOSPITALITY", "FESTIVAL", "ENTERTAINMENT", "CINEMA", "THEATRE", "PERFORMING_ARTS", "OTHER"].includes(categoryParam.toUpperCase()) ? categoryParam.toUpperCase() : "WEDDING",
     accessModel: "PRIVATE_INVITATION",
     shortDescription: isNewbornParam ? "نتشرف بدعوتكم لمشاركتنا بهجة قدوم مولودنا الغالي" : "نتشرف بدعوتكم لحضور حفل الزفاف ومشاركتنا فرحتنا",
     description: isNewbornParam ? "بارك الله لنا في الموهوب ورزقنا بره، يسرنا دعوتكم لمشاركتنا استقبال المولود ومشاركتنا فرحة العائلة" : "يسرنا دعوتكم لمشاركتنا فرحة العمر في قاعة الخزامى الفاخرة بالرياض",
@@ -219,7 +231,7 @@ function WizardContent() {
         }
 
         // 3. Auto-create initial draft if none specified
-        const initialEventType = categoryParam && ["WEDDING", "CONFERENCE", "EXHIBITION", "PRIVATE", "GRADUATION", "CORPORATE", "BIRTHDAY", "NEWBORN"].includes(categoryParam.toUpperCase())
+        const initialEventType = categoryParam && ["WEDDING", "ENGAGEMENT", "BIRTHDAY", "GRADUATION", "PRIVATE", "NEWBORN", "CORPORATE", "PRODUCT_LAUNCH", "WORKSHOP", "CONFERENCE", "EXHIBITION", "TOURISM", "HOSPITALITY", "FESTIVAL", "ENTERTAINMENT", "CINEMA", "THEATRE", "PERFORMING_ARTS", "OTHER"].includes(categoryParam.toUpperCase())
           ? categoryParam.toUpperCase()
           : "WEDDING";
 
@@ -360,10 +372,46 @@ function WizardContent() {
     [eventId, formData, authRequired]
   );
 
-  // Auto-save debounced when data changes
+  const [sectorFilter, setSectorFilter] = useState<string>("ALL");
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const handleEventTypeSelect = (typeId: string) => {
+    const profile = getSectorProfileByEventType(typeId);
+    const defaultModel = profile.defaultAccessModel;
+    setFormData((prev) => ({
+      ...prev,
+      eventType: typeId,
+      accessModel: defaultModel,
+      guestModeEnabled: profile.features.supportsVipGuests,
+      registrationEnabled: defaultModel === "FREE_REGISTRATION" || defaultModel === "MIXED",
+      ticketingEnabled: defaultModel === "PAID_TICKETS" || defaultModel === "MIXED",
+    }));
+    setSaveStatus("saving");
+
+    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    saveTimeoutRef.current = setTimeout(() => {
+      saveDraft(false);
+    }, 1500);
+  };
+
   const handleFieldChange = (field: string, value: any) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
+    setSaveStatus("saving");
+
+    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    saveTimeoutRef.current = setTimeout(() => {
+      saveDraft(false);
+    }, 1500);
+  };
+
+  const handleAccessModelSelect = (modelId: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      accessModel: modelId,
+      registrationEnabled: modelId === "FREE_REGISTRATION" || modelId === "MIXED",
+      guestModeEnabled: modelId === "PRIVATE_INVITATION" || modelId === "MIXED",
+      ticketingEnabled: modelId === "PAID_TICKETS" || modelId === "MIXED",
+    }));
     setSaveStatus("saving");
 
     if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
@@ -584,57 +632,136 @@ function WizardContent() {
           </CardHeader>
 
           <CardContent className="space-y-6 pt-2">
-            {/* Step 1: Event Type (Matching Reference Mockups) */}
+            {/* Step 1: Sector Profile & Event Type Selection */}
             {currentStep === 1 && (
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                {[
-                  { id: "WEDDING", ar: "زفاف (أعراس)", en: "Wedding", icon: Heart, descAr: "دعوات مذهبة وتأكيد مرافقين" },
-                  { id: "NEWBORN", ar: "إعلان مولود / استقبال", en: "Newborn Arrival", icon: Baby, descAr: "بشارات قدوم واستقبال مولود" },
-                  { id: "CONFERENCE", ar: "مؤتمر ومنتدى", en: "Conference", icon: Award, descAr: "تذاكر وجداول أعمال" },
-                  { id: "EXHIBITION", ar: "معرض", en: "Exhibition", icon: Layers, descAr: "تسجيل فوري وتفويج زوار" },
-                  { id: "PRIVATE", ar: "مناسبة خاصة / عشاء", en: "Private Event", icon: Flame, descAr: "دعوة مقيدة وسرية تامة" },
-                  { id: "GRADUATION", ar: "حفل وتكريم", en: "Celebration", icon: Sparkles, descAr: "احتفاء وإبراز إنجاز" },
-                  { id: "CORPORATE", ar: "فعالية شركات", en: "Corporate", icon: Shield, descAr: "اجتماعات ومؤتمرات أعمال" },
-                  { id: "ENGAGEMENT", ar: "خطوبة وعقد قران", en: "Engagement", icon: Heart, descAr: "أمسيات عائلية راقية" },
-                  { id: "BIRTHDAY", ar: "ذكرى سنوية / ميلاد", en: "Anniversary", icon: Calendar, descAr: "حفلات خاصة مصغرة" },
-                  { id: "OTHER", ar: "أخرى", en: "Other", icon: Plus, descAr: "تخصيص كامل لكافة الفعاليات" },
-                ].map((type) => {
-                  const TypeIcon = type.icon;
-                  const isSelected = formData.eventType === type.id;
-                  return (
-                    <button
-                      key={type.id}
-                      type="button"
-                      onClick={() => handleFieldChange("eventType", type.id)}
-                      className={`p-5 rounded-2xl border text-start transition-all cursor-pointer flex flex-col justify-between h-32 group ${
-                        isSelected
-                          ? "border-[#BC9368] bg-[#BC9368]/15 shadow-[0_4px_20px_rgba(188,147,104,0.25)] text-[#FFFFFF]"
-                          : "border-[#5A5759]/30 bg-[#252322] text-[#D4D0CD] hover:border-[#BC9368]/50 hover:bg-[#2F2C2B]"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between w-full">
-                        <div
-                          className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
+              <div className="space-y-6">
+                {/* Sector Filter Bar */}
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-2 border-b border-[#5A5759]/20 scrollbar-none">
+                  {[
+                    { id: "ALL", ar: "كافة القطاعات", en: "All Sectors" },
+                    { id: "PRIVATE_SOCIAL", ar: "الأفراد والمناسبات الخاصة", en: "Private & Social" },
+                    { id: "CORPORATE", ar: "الشركات والمؤسسات", en: "Corporate" },
+                    { id: "CONFERENCES_EXPOS", ar: "المؤتمرات والمعارض", en: "Conferences & Expos" },
+                    { id: "TOURISM_HOSPITALITY", ar: "السياحة والضيافة", en: "Tourism & Hospitality" },
+                    { id: "FESTIVALS_ENTERTAINMENT", ar: "المهرجانات والترفيه", en: "Entertainment & Festivals" },
+                    { id: "CINEMA_EVENTS", ar: "قطاع السينما", en: "Cinema" },
+                    { id: "THEATRE_PERFORMING_ARTS", ar: "المسرح والفنون الأدائية", en: "Theatre & Arts" },
+                  ].map((filter) => {
+                    const isFilterActive = sectorFilter === filter.id;
+                    return (
+                      <button
+                        key={filter.id}
+                        data-sector-filter={filter.id}
+                        type="button"
+                        onClick={() => setSectorFilter(filter.id)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all cursor-pointer ${
+                          isFilterActive
+                            ? "bg-[#BC9368] text-[#0C0A0A] font-bold shadow-sm"
+                            : "bg-[#252322] text-[#D4D0CD] hover:bg-[#2F2C2B] border border-[#5A5759]/30"
+                        }`}
+                      >
+                        {locale === "ar" ? filter.ar : filter.en}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Event Types Grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                  {[
+                    // 1. الأفراد والمناسبات الخاصة
+                    { id: "WEDDING", ar: "حفل زفاف (أعراس)", en: "Wedding", sectorId: "PRIVATE_SOCIAL", icon: Heart, descAr: "دعوات مذهبة وتأكيد مرافقين وطاولات VIP" },
+                    { id: "NEWBORN", ar: "إعلان مولود / استقبال", en: "Newborn Arrival", sectorId: "PRIVATE_SOCIAL", icon: Baby, descAr: "بشارات قدوم واستقبال عائلي راقٍ" },
+                    { id: "PRIVATE", ar: "مناسبة خاصة / عشاء", en: "Private Event", sectorId: "PRIVATE_SOCIAL", icon: Flame, descAr: "دعوة مقيدة وسرية تامة للأفراد" },
+                    { id: "GRADUATION", ar: "حفل تخرج وتكريم", en: "Celebration", sectorId: "PRIVATE_SOCIAL", icon: Sparkles, descAr: "احتفاء بالخريجين وإبراز الإنجازات" },
+                    { id: "ENGAGEMENT", ar: "خطوبة وعقد قران", en: "Engagement", sectorId: "PRIVATE_SOCIAL", icon: Heart, descAr: "أمسيات عائلية راقية ومحدودة" },
+                    { id: "BIRTHDAY", ar: "ذكرى سنوية / ميلاد", en: "Anniversary", sectorId: "PRIVATE_SOCIAL", icon: Calendar, descAr: "حفلات عائلية ومحطات خاصة" },
+
+                    // 2. فعاليات الشركات والمؤسسات
+                    { id: "CORPORATE", ar: "ملتقيات وفعاليات الشركات", en: "Corporate", sectorId: "CORPORATE", icon: Building2, descAr: "اجتماعات دورية وتواصل مؤسسي" },
+                    { id: "PRODUCT_LAUNCH", ar: "إطلاق منتج / تدشين", en: "Product Launch", sectorId: "CORPORATE", icon: Shield, descAr: "حملات تدشين وإبراز العلامة التجارية" },
+                    { id: "WORKSHOP", ar: "ورش عمل وتدريب", en: "Workshop", sectorId: "CORPORATE", icon: Layers, descAr: "جلسات تدريب وتفاعل وتفويج الحضور" },
+
+                    // 3. المؤتمرات والمعارض
+                    { id: "CONFERENCE", ar: "مؤتمر ومنتدى دولي", en: "Conference", sectorId: "CONFERENCES_EXPOS", icon: Award, descAr: "تذاكر وبطاقات وشارات دخول وجداول أعمال" },
+                    { id: "EXHIBITION", ar: "معرض تجاري وفني", en: "Exhibition", sectorId: "CONFERENCES_EXPOS", icon: Layers, descAr: "تسجيل فوري وأجنحة وتفويج زوار" },
+
+                    // 4. الفعاليات السياحية والضيافة
+                    { id: "TOURISM", ar: "فعاليات وبرامج سياحية", en: "Tourism Event", sectorId: "TOURISM_HOSPITALITY", icon: Palmtree, descAr: "تجارب زوار وبرامج سياحية (إدارة حضور فقط)" },
+                    { id: "HOSPITALITY", ar: "استقبالات الضيافة والمنتجعات", en: "Hospitality Gala", sectorId: "TOURISM_HOSPITALITY", icon: Palmtree, descAr: "فعاليات المنتجعات والفنادق الفاخرة وتأكيد الحضور" },
+
+                    // 5. المهرجانات والترفيه
+                    { id: "FESTIVAL", ar: "مهرجانات جماهيرية وكرنفال", en: "Festival", sectorId: "FESTIVALS_ENTERTAINMENT", icon: Sparkles, descAr: "بوابات تذاكر وسرعة مسح عالية للجمهور" },
+                    { id: "ENTERTAINMENT", ar: "عروض وفعاليات ترفيهية", en: "Entertainment", sectorId: "FESTIVALS_ENTERTAINMENT", icon: Sparkles, descAr: "عروض حية وتجارب ترفيهية وتفاعلية" },
+
+                    // 6. فعاليات قطاع السينما
+                    { id: "CINEMA", ar: "عروض السينما والسجادة الحمراء", en: "Cinema Premiere", sectorId: "CINEMA_EVENTS", icon: Film, descAr: "عروض أولى وخاصة للفيلم ومهرجانات (ليس بيع تذاكر يومية)" },
+
+                    // 7. المسرح والفنون الأدائية
+                    { id: "THEATRE", ar: "عروض مسرحية وإنتاج حي", en: "Theatre Play", sectorId: "THEATRE_PERFORMING_ARTS", icon: Theater, descAr: "مسرحيات وتوزيع صفوف ومقاعد منظم" },
+                    { id: "PERFORMING_ARTS", ar: "أمسيات موسيقية وفنون أدائية", en: "Performing Arts", sectorId: "THEATRE_PERFORMING_ARTS", icon: Clapperboard, descAr: "حفلات موسيقية وفنون أدائية وتراثية" },
+
+                    // أخرى
+                    { id: "OTHER", ar: "مناسبات مخصصة أخرى", en: "Other", sectorId: "CORPORATE", icon: Plus, descAr: "تخصيص كامل للأدوات والخيارات" },
+                  ]
+                    .filter((type) => sectorFilter === "ALL" || type.sectorId === sectorFilter)
+                    .map((type) => {
+                      const TypeIcon = type.icon;
+                      const isSelected = formData.eventType === type.id;
+                      return (
+                        <button
+                          key={type.id}
+                          data-event-type={type.id}
+                          type="button"
+                          onClick={() => handleEventTypeSelect(type.id)}
+                          className={`p-4 rounded-2xl border text-start transition-all cursor-pointer flex flex-col justify-between min-h-[135px] group ${
                             isSelected
-                              ? "bg-[#BC9368] text-[#0C0A0A]"
-                              : "bg-[#1B1B1B] text-[#BC9368] border border-[#BC9368]/30 group-hover:border-[#BC9368]"
+                              ? "border-[#BC9368] bg-[#BC9368]/15 shadow-[0_4px_20px_rgba(188,147,104,0.25)] text-[#FFFFFF]"
+                              : "border-[#5A5759]/30 bg-[#252322] text-[#D4D0CD] hover:border-[#BC9368]/50 hover:bg-[#2F2C2B]"
                           }`}
                         >
-                          <TypeIcon className="w-4 h-4" />
+                          <div className="flex items-center justify-between w-full">
+                            <div
+                              className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors ${
+                                isSelected
+                                  ? "bg-[#BC9368] text-[#0C0A0A]"
+                                  : "bg-[#1B1B1B] text-[#BC9368] border border-[#BC9368]/30 group-hover:border-[#BC9368]"
+                              }`}
+                            >
+                              <TypeIcon className="w-4 h-4" />
+                            </div>
+                            {isSelected && <Check className="w-4 h-4 text-[#BC9368]" />}
+                          </div>
+                          <div className="mt-2">
+                            <div className="font-bold text-xs sm:text-sm text-[#FFFFFF] font-arabic">
+                              {locale === "ar" ? type.ar : type.en}
+                            </div>
+                            <div className="text-[10px] sm:text-[11px] text-[#D4D0CD]/70 mt-1 line-clamp-2">
+                              {locale === "ar" ? type.descAr : type.en}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                </div>
+
+                {/* Scope Notice for Specific Sectors */}
+                {(() => {
+                  const profile = getSectorProfileByEventType(formData.eventType);
+                  if (profile.features.scopeNoticeAr) {
+                    return (
+                      <div className="p-3.5 rounded-xl border border-[#BC9368]/30 bg-[#BC9368]/10 flex items-start gap-2.5 text-xs text-[#BC9368]">
+                        <Info className="w-4 h-4 shrink-0 mt-0.5" />
+                        <div>
+                          <p className="font-medium">
+                            {locale === "ar" ? profile.features.scopeNoticeAr : profile.features.scopeNoticeEn}
+                          </p>
                         </div>
-                        {isSelected && <Check className="w-4 h-4 text-[#BC9368]" />}
                       </div>
-                      <div>
-                        <div className="font-bold text-sm text-[#FFFFFF] font-arabic">
-                          {locale === "ar" ? type.ar : type.en}
-                        </div>
-                        <div className="text-[11px] text-[#D4D0CD]/70 mt-0.5">
-                          {locale === "ar" ? type.descAr : type.en}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
+                    );
+                  }
+                  return null;
+                })()}
               </div>
             )}
 
@@ -669,7 +796,7 @@ function WizardContent() {
                 ].map((m) => (
                   <button
                     key={m.id}
-                    onClick={() => handleFieldChange("accessModel", m.id)}
+                    onClick={() => handleAccessModelSelect(m.id)}
                     className={`p-5 rounded-2xl border text-start transition-all cursor-pointer ${
                       formData.accessModel === m.id
                         ? "border-[#BC9368] bg-[#BC9368]/10 text-[#FFFFFF]"

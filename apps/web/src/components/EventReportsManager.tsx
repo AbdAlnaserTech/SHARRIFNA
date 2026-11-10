@@ -79,7 +79,7 @@ export function EventReportsManager({ eventId, eventTitle }: EventReportsManager
       if (!res.ok) throw new Error("Failed to download CSV");
       const blob = await res.blob();
       const disposition = res.headers.get("Content-Disposition");
-      let filename = `sharrifna-${type.toLowerCase()}-${eventId}.csv`;
+      let filename = `invailix-${type.toLowerCase()}-${eventId}.csv`;
       if (disposition && disposition.includes("filename=")) {
         const parts = disposition.split("filename=");
         if (parts[1]) {

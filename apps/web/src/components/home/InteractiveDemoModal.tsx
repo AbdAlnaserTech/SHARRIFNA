@@ -129,7 +129,7 @@ export const InteractiveDemoModal: React.FC<InteractiveDemoModalProps> = ({
           <div className="flex items-center gap-3">
             <BrandLogo variant="icon" width={24} height={32} />
             <h2 id="demo-modal-title" className="text-sm font-bold text-[#FFFFFF] font-arabic">
-              {locale === "ar" ? "شَرِّفنا — العرض التوضيحي للمنصة" : "SHARRIFNA Interactive Tour"}
+              {locale === "ar" ? "إنفايليكس — العرض التوضيحي للمنصة" : "INVAILIX Interactive Tour"}
             </h2>
           </div>
           <button

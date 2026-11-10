@@ -14,20 +14,14 @@ export default function PricingPage() {
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
 
   const [audienceType, setAudienceType] = useState<"B2C" | "B2B">("B2C");
-  const [b2bCycle, setB2bCycle] = useState<"MONTHLY" | "YEARLY">("MONTHLY");
 
   const plans = DEFAULT_PLANS.filter((p) => p.audienceType === audienceType);
 
   const formatPrice = (plan: (typeof DEFAULT_PLANS)[0]) => {
     if (plan.priceMinor === null) {
-      return locale === "ar" ? "مخصص" : "Custom";
+      return locale === "ar" ? "عرض مخصص" : "Custom";
     }
     const sar = plan.priceMinor / 100;
-    if (audienceType === "B2B" && b2bCycle === "YEARLY") {
-      // 20% discount on annual billing
-      const annualSar = Math.round(sar * 12 * 0.8);
-      return annualSar.toLocaleString();
-    }
     return sar.toLocaleString();
   };
 
@@ -36,12 +30,9 @@ export default function PricingPage() {
       return locale === "ar" ? "اتفاقية مخصصة" : "Tailored SLA";
     }
     if (plan.audienceType === "B2C") {
-      return locale === "ar" ? "ريال / للمناسبة" : "SAR / event";
+      return locale === "ar" ? "ريال / للمناسبة (شامل ضريبة 15%)" : "SAR / event (15% VAT incl.)";
     }
-    if (b2bCycle === "YEARLY") {
-      return locale === "ar" ? "ريال / سنوياً (خصم ٢٠٪)" : "SAR / year (-20%)";
-    }
-    return locale === "ar" ? "ريال / شهرياً" : "SAR / month";
+    return locale === "ar" ? "ريال / للفعالية (تضاف 15% ضريبة على الفاتورة)" : "SAR / event (+15% VAT on invoice)";
   };
 
   return (
@@ -64,8 +55,8 @@ export default function PricingPage() {
 
           <p className="text-sm sm:text-base text-[#D4D0CD] leading-relaxed">
             {locale === "ar"
-              ? "أسعار بيانات معتمدة من قاعدة البيانات مباشرة، تدعم المناسبات الفردية واشتراكات الشركات الشهرية والسنوية."
-              : "Synchronized directly with platform plan entitlements. Supports single-event passes, monthly, yearly, and custom enterprise tiers."}
+              ? "أسعار بيانات معتمدة من قاعدة البيانات مباشرة (باقات الأفراد B2C لكل مناسبة شاملة ضريبة 15%، وباقات الشركات B2B لكل فعالية وتُضاف 15% ضريبة على الفاتورة. الاشتراكات الدورية الشهرية والسنوية تتطلب جدولة تجارية معتمدة)."
+              : "Synchronized directly with platform plan entitlements. Approved prices are Per Event (B2C includes 15% VAT; B2B quotes net with 15% VAT on invoice). Recurring monthly/annual subscription price schedules are pending commercial approval."}
           </p>
 
           {/* Audience Switcher (B2C vs B2B) */}
@@ -97,28 +88,10 @@ export default function PricingPage() {
               </button>
             </div>
 
-            {/* B2B Billing Cycle Toggle */}
+            {/* B2B Model Notice */}
             {audienceType === "B2B" && (
-              <div className="inline-flex p-1 rounded-xl bg-[#252322] border border-[#5A5759]/30 text-xs">
-                <button
-                  type="button"
-                  onClick={() => setB2bCycle("MONTHLY")}
-                  className={`px-3 py-1.5 rounded-lg transition-all ${
-                    b2bCycle === "MONTHLY" ? "bg-[#1B1B1B] text-[#D5B490] font-bold" : "text-[#D4D0CD]"
-                  }`}
-                >
-                  {locale === "ar" ? "شهري" : "Monthly"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setB2bCycle("YEARLY")}
-                  className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1 ${
-                    b2bCycle === "YEARLY" ? "bg-[#1B1B1B] text-[#D5B490] font-bold" : "text-[#D4D0CD]"
-                  }`}
-                >
-                  <span>{locale === "ar" ? "سنوي" : "Yearly"}</span>
-                  <span className="text-[10px] px-1 rounded bg-[#BC9368] text-[#0C0A0A] font-bold">٢٠٪-</span>
-                </button>
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#252322] border border-[#BC9368]/30 text-xs text-[#D5B490]">
+                <span>{locale === "ar" ? "📌 تسعير معتمد لكل فعالية (PER_EVENT)" : "📌 Approved model: Per Event (PER_EVENT)"}</span>
               </div>
             )}
           </div>

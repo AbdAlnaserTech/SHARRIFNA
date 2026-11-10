@@ -21,9 +21,28 @@ export async function GET(request: Request, { params }: RouteParams) {
     );
   }
 
+  // Validate event slug binding if slug query parameter is provided
+  const { searchParams } = new URL(request.url);
+  const rawSlug = searchParams.get("slug");
+  let decodedSlug: string | null = null;
+  if (rawSlug) {
+    try {
+      decodedSlug = decodeURIComponent(rawSlug);
+    } catch {
+      decodedSlug = rawSlug;
+    }
+  }
+  if (rawSlug && guest.event.slug !== rawSlug && guest.event.slug !== decodedSlug) {
+    return NextResponse.json(
+      createErrorResponse("NOT_FOUND", "Invitation link does not belong to this event"),
+      { status: 404 }
+    );
+  }
+
   const invitation = await getInvitationByEvent(guest.event.id, { publicView: true });
 
   // Return public invitation payload (strip sensitive hash/internal secrets)
+  // Security hardening: Credential is only revealed if guest is CONFIRMED
   const publicPayload = {
     guest: {
       id: guest.id,
@@ -46,6 +65,7 @@ export async function GET(request: Request, { params }: RouteParams) {
       description: guest.event.description,
       startDateTime: guest.event.startDateTime,
       endDateTime: guest.event.endDateTime,
+      registrationCloseAt: (guest.event as any).registrationCloseAt || null,
       timezone: guest.event.timezone,
       venueName: guest.event.venueName,
       address: guest.event.address,
@@ -53,6 +73,53 @@ export async function GET(request: Request, { params }: RouteParams) {
       brand: guest.event.brand,
       schedules: guest.event.schedules,
       invitation: invitation,
+    },
+    seating: (guest as any).seatAssignment
+      ? {
+          type: "TABLE",
+          tableId: (guest as any).seatAssignment.tableId,
+          tableNumber: (guest as any).seatAssignment.table?.tableNumber ?? null,
+          tableName: (guest as any).seatAssignment.table?.name ?? null,
+          seatNumber: (guest as any).seatAssignment.seatNumber ?? null,
+          zoneName: (guest as any).seatAssignment.table?.zoneName ?? null,
+          shape: (guest as any).seatAssignment.table?.shape ?? null,
+        }
+      : (guest as any).venueSeat
+      ? {
+          type: "NUMBERED_SEAT",
+          seatId: (guest as any).venueSeat.id,
+          sectionNameAr: (guest as any).venueSeat.section?.nameAr ?? null,
+          sectionNameEn: (guest as any).venueSeat.section?.nameEn ?? null,
+          rowLabel: (guest as any).venueSeat.rowLabel,
+          seatNumber: (guest as any).venueSeat.seatNumber,
+          category: (guest as any).venueSeat.category,
+          gateName: (guest as any).venueSeat.section?.gate?.name ?? null,
+        }
+      : null,
+    numberedSeat: (guest as any).venueSeat
+      ? {
+          seatId: (guest as any).venueSeat.id,
+          sectionNameAr: (guest as any).venueSeat.section?.nameAr ?? null,
+          sectionNameEn: (guest as any).venueSeat.section?.nameEn ?? null,
+          rowLabel: (guest as any).venueSeat.rowLabel,
+          seatNumber: (guest as any).venueSeat.seatNumber,
+          category: (guest as any).venueSeat.category,
+          gateName: (guest as any).venueSeat.section?.gate?.name ?? null,
+        }
+      : null,
+    credential:
+      (guest as any).admissionCredential && guest.rsvpStatus === "CONFIRMED"
+        ? {
+            displayCode: (guest as any).admissionCredential.displayCode,
+            status: (guest as any).admissionCredential.status,
+            issuedAt: (guest as any).admissionCredential.issuedAt,
+          }
+        : null,
+    deadline: {
+      registrationCloseAt: (guest.event as any).registrationCloseAt || null,
+      isClosed: (guest.event as any).registrationCloseAt
+        ? new Date((guest.event as any).registrationCloseAt).getTime() <= Date.now()
+        : false,
     },
   };
 

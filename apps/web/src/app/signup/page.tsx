@@ -53,7 +53,7 @@ export default function SignUpPage() {
             <BrandLogo variant="stacked" width={130} height={160} />
           </Link>
           <h1 className="text-xl font-semibold text-[#FFFFFF]">
-            {locale === "ar" ? "ابدأ رحلتك مع شَرِّفنا" : "Create your SHARRIFNA account"}
+            {locale === "ar" ? "ابدأ رحلتك مع إنفايليكس" : "Create your INVAILIX account"}
           </h1>
           <p className="text-xs text-[#D4D0CD] mt-1">
             {locale === "ar" ? "أنشئ حسابك ومساحة عمل مناسباتك الآن" : "Set up your workspace for luxury event management"}

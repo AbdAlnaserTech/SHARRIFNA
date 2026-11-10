@@ -27,7 +27,7 @@ export default function ForgotPasswordPage() {
               <Sparkles className="w-5 h-5 text-[#0C0A0A]" />
             </div>
             <span className="text-2xl font-bold tracking-tight text-[#FFFFFF]">
-              {locale === "ar" ? "شَرِّفنا" : "SHARRIFNA"}
+              {locale === "ar" ? "إنفايليكس" : "INVAILIX"}
             </span>
           </Link>
           <h1 className="text-xl font-semibold text-[#FFFFFF]">

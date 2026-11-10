@@ -56,11 +56,14 @@ export async function POST(request: Request) {
       })
     );
 
+    const isHttps = request.url.startsWith("https://") || request.headers.get("x-forwarded-proto") === "https";
+    const isStrictRemoteProd = process.env.VERCEL_ENV === "production" || process.env.APP_ENV === "production";
+
     response.cookies.set({
       name: "sharrifna_session",
       value: token,
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: isHttps || isStrictRemoteProd,
       sameSite: "lax",
       maxAge: 7 * 24 * 60 * 60,
       path: "/",

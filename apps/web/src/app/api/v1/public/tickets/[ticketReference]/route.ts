@@ -44,6 +44,7 @@ export async function GET(request: Request, { params }: RouteParams) {
     displayCode: ticket.displayCode || null,
     qrCodeSvg: ticket.qrCodeSvg || null,
     qrPayloadType: ticket.qrPayloadType || (ticket.qrCodeSvg ? "ADMISSION_CREDENTIAL" : "LEGACY_NON_RECOVERABLE"),
+    seatAssignment: (ticket as any).seatAssignment || null,
     ticketType: {
       name: ticket.ticketType?.name,
       description: ticket.ticketType?.description,

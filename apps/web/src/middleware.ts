@@ -4,12 +4,12 @@ import { globalRateLimiter, RateLimitCategory, logger } from "@sharrifna/shared"
 
 // Dynamic trusted origins for CORS reflecting only verified deployment hosts (Custom domain: PENDING_OWNER_CONFIRMATION)
 export function getAllowedOrigins(): Set<string> {
-  const isProd = process.env.APP_ENV === "production" || process.env.NODE_ENV === "production";
+  const isStrictRemoteProd = process.env.VERCEL_ENV === "production" || process.env.APP_ENV === "production";
   const origins = new Set<string>();
 
   if (process.env.NEXT_PUBLIC_APP_URL) {
     const appUrl = process.env.NEXT_PUBLIC_APP_URL.trim();
-    if (!isProd || (!appUrl.includes("localhost") && !appUrl.includes("127.0.0.1"))) {
+    if (!isStrictRemoteProd || (!appUrl.includes("localhost") && !appUrl.includes("127.0.0.1"))) {
       origins.add(appUrl);
     }
   }
@@ -17,7 +17,7 @@ export function getAllowedOrigins(): Set<string> {
   // Verified active deployment host on Vercel
   origins.add("https://sharrifna.vercel.app");
 
-  if (!isProd) {
+  if (!isStrictRemoteProd) {
     origins.add("http://localhost:3000");
     origins.add("http://127.0.0.1:3000");
     origins.add("https://staging.sharrifna.com");
@@ -26,6 +26,130 @@ export function getAllowedOrigins(): Set<string> {
   }
 
   return origins;
+}
+
+/**
+ * Verifies if a hostname belongs to trusted SHARRIFNA infrastructure or local testing.
+ * Prevents host header injection attacks by refusing unrecognized hosts.
+ */
+export function isTrustedHost(hostWithPort: string): boolean {
+  if (!hostWithPort || typeof hostWithPort !== "string") return false;
+  const parts = hostWithPort.split(":");
+  const host = parts[0]?.toLowerCase().trim() || "";
+  if (!host) return false;
+
+  // 1. Localhost and loopback
+  if (host === "localhost" || host === "127.0.0.1" || host === "::1") {
+    return true;
+  }
+
+  // 2. Private LAN IPs (for mobile/device testing on local Wi-Fi)
+  if (
+    /^192\.168\.\d{1,3}\.\d{1,3}$/.test(host) ||
+    /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host) ||
+    /^172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}$/.test(host)
+  ) {
+    const isStrictRemoteProd = process.env.VERCEL_ENV === "production" || process.env.APP_ENV === "production";
+    return !isStrictRemoteProd;
+  }
+
+  // 3. Official Vercel deployment domains & project previews
+  if (host === "sharrifna.vercel.app" || host === "sharrifna-staging.vercel.app") {
+    return true;
+  }
+  if (host.endsWith(".vercel.app") && host.startsWith("sharrifna")) {
+    return true;
+  }
+
+  // 4. Staging domains
+  if (
+    host === "staging.sharrifna.com" ||
+    host === "www.staging.sharrifna.com" ||
+    host === "staging.sharrifna.sa" ||
+    host === "www.staging.sharrifna.sa"
+  ) {
+    return true;
+  }
+
+  // 5. Production apex & subdomains
+  if (
+    host === "sharrifna.sa" ||
+    host === "www.sharrifna.sa" ||
+    host === "sharrifna.com" ||
+    host === "www.sharrifna.com"
+  ) {
+    return true;
+  }
+
+  // 6. Explicitly configured environment app URL
+  if (process.env.NEXT_PUBLIC_APP_URL) {
+    try {
+      const configuredHost = new URL(process.env.NEXT_PUBLIC_APP_URL).hostname.toLowerCase();
+      if (host === configuredHost) return true;
+    } catch {}
+  }
+
+  if (process.env.VERCEL_URL) {
+    try {
+      const vercelParts = process.env.VERCEL_URL.split(":");
+      const vercelHost = vercelParts[0]?.toLowerCase().trim();
+      if (vercelHost && host === vercelHost) return true;
+    } catch {}
+  }
+
+  return false;
+}
+
+/**
+ * Safely verify if an incoming request is same-origin under RFC 6454 & OWASP CSRF guidelines.
+ * Does NOT blindly trust unverified forwarded headers.
+ */
+export function isSameOriginRequest(request: any, origin: string): boolean {
+  if (!origin || typeof origin !== "string") return false;
+
+  try {
+    const originUrl = new URL(origin);
+    const originHost = originUrl.host.toLowerCase();
+
+    // Browser-enforced Fetch Metadata check:
+    // If the browser explicitly marks the request as cross-site, it cannot be same-origin.
+    const secFetchSite = request.headers.get("sec-fetch-site");
+    if (secFetchSite === "cross-site") {
+      return false;
+    }
+
+    // 1. Direct comparison with request.nextUrl / request.url origin
+    if (request.url) {
+      try {
+        const reqUrl = new URL(request.url);
+        if (originUrl.origin === reqUrl.origin) {
+          return true;
+        }
+      } catch {}
+    }
+    if (request.nextUrl && originUrl.origin === request.nextUrl.origin) {
+      return true;
+    }
+
+    // 2. Comparison with request's standard Host header
+    const hostHeader = request.headers.get("host")?.toLowerCase();
+    if (hostHeader && originHost === hostHeader) {
+      return true;
+    }
+
+    // 3. For reverse proxy setups (e.g. Vercel edge, AWS ALB, Nginx):
+    // Only trust x-forwarded-host if it matches an authorized domain pattern
+    const forwardedHost = request.headers.get("x-forwarded-host")?.toLowerCase();
+    if (forwardedHost && originHost === forwardedHost) {
+      if (isTrustedHost(forwardedHost)) {
+        return true;
+      }
+    }
+
+    return false;
+  } catch {
+    return false;
+  }
 }
 
 // Anti-spoofing client IP resolution prioritizing edge-verified headers
@@ -49,6 +173,7 @@ export function getClientIp(request: any): string {
 
 // Determine rate limit category from route path
 function getRateLimitCategory(pathname: string): RateLimitCategory | null {
+  if (pathname === "/api/v1/auth/me") return null;
   if (pathname.startsWith("/api/v1/auth")) return "AUTH";
   if (pathname.startsWith("/api/v1/events/") && pathname.includes("/ai/")) return "AI";
   if (pathname.startsWith("/api/v1/events/") && pathname.includes("/campaigns/") && pathname.includes("/send")) return "MESSAGING";
@@ -75,9 +200,13 @@ export async function middleware(request: any) {
   const isStateChanging = ["POST", "PUT", "PATCH", "DELETE"].includes(method);
   const isWebhook = pathname.startsWith("/api/v1/webhooks/");
 
+  // Determine origin validity: true if verified same-origin (RFC 6454 / OWASP) or in allowed origins
+  const isSameOrigin = origin ? isSameOriginRequest(request, origin) : false;
+  const isAllowedOrigin = origin ? (isSameOrigin || allowedOrigins.has(origin)) : false;
+
   // Webhooks have independent cryptographic signature validation
   if (isApiRoute && isStateChanging && origin && !isWebhook) {
-    if (!allowedOrigins.has(origin)) {
+    if (!isAllowedOrigin) {
       logger.warn("CORS/CSRF check rejected unauthorized origin", {
         requestId,
         origin,
@@ -147,7 +276,7 @@ export async function middleware(request: any) {
 
   // 4. Handle Preflight OPTIONS
   if (method === "OPTIONS" && isApiRoute) {
-    const preflightOrigin = origin && allowedOrigins.has(origin) ? origin : "";
+    const preflightOrigin = origin && isAllowedOrigin ? origin : "";
     return new NextResponse(null, {
       status: 204,
       headers: {
@@ -206,7 +335,7 @@ export async function middleware(request: any) {
   }
 
   // CORS for authenticated API responses
-  if (isApiRoute && origin && allowedOrigins.has(origin)) {
+  if (isApiRoute && origin && isAllowedOrigin) {
     response.headers.set("Access-Control-Allow-Origin", origin);
     response.headers.set("Access-Control-Allow-Credentials", "true");
   }

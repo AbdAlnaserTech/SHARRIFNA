@@ -23,7 +23,8 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { BrandLogo } from "./brand/BrandLogo";
-import { applyPersonalizationTokens, PersonalizationTokens } from "@sharrifna/shared";
+import { applyPersonalizationTokens, PersonalizationTokens, normalizeLayerDocument } from "@sharrifna/shared";
+import { InvitationCanvasCard } from "./InvitationCanvasCard";
 
 export interface InvitationRendererProps {
   event: {
@@ -83,6 +84,12 @@ export interface InvitationRendererProps {
     rsvpStatus: string;
     companionsConfirmed?: number;
     companionNames?: string[];
+    seating?: {
+      tableNumber?: number | null;
+      tableName?: string | null;
+      seatNumber?: number | null;
+      zoneName?: string | null;
+    } | null;
   } | null;
   previewTokens?: PersonalizationTokens;
   viewport?: "mobile" | "tablet" | "desktop";
@@ -148,6 +155,10 @@ export function InvitationRenderer({
       hostName: previewTokens?.hostName || (locale === "ar" ? "الداعي الكريم" : "The Host"),
       eventName: event.name || previewTokens?.eventName,
       venueName: event.venueName || previewTokens?.venueName || (locale === "ar" ? "قاعة الاحتفال" : "Celebration Hall"),
+      tableNumber: guest?.seating?.tableNumber ?? previewTokens?.tableNumber,
+      tableName: guest?.seating?.tableName ?? previewTokens?.tableName,
+      seatNumber: guest?.seating?.seatNumber ?? previewTokens?.seatNumber,
+      zoneName: guest?.seating?.zoneName ?? previewTokens?.zoneName,
       ...previewTokens,
     };
   }, [guest, previewTokens, event, locale]);
@@ -163,6 +174,14 @@ export function InvitationRenderer({
   const headline = applyPersonalizationTokens(rawHeadline, effectiveTokens, locale as "ar" | "en");
   const subheadline = applyPersonalizationTokens(rawSubheadline, effectiveTokens, locale as "ar" | "en");
   const body = applyPersonalizationTokens(rawBody, effectiveTokens, locale as "ar" | "en");
+
+  // Normalized Layer Document for Canvas View
+  const layerDoc = useMemo(() => {
+    if (invitation?.layoutConfig?.layers && Array.isArray(invitation.layoutConfig.layers)) {
+      return normalizeLayerDocument(invitation.layoutConfig, { event, brand, invitation });
+    }
+    return null;
+  }, [invitation?.layoutConfig, event, brand, invitation]);
 
   // Operational Date & Time
   const eventDate = new Date(event.startDateTime);
@@ -288,7 +307,7 @@ export function InvitationRenderer({
                         backgroundColor: secondary,
                       }}
                     >
-                      {invitation?.template?.category || "SHARRIFNA LUXURY"}
+                      {invitation?.template?.category || "INVAILIX LUXURY"}
                     </span>
                   </div>
 
@@ -322,6 +341,17 @@ export function InvitationRenderer({
                           )}
                         </div>
                       )}
+                    </div>
+                  )}
+
+                  {/* Render Visual Canvas Card if custom layers are defined */}
+                  {layerDoc && (
+                    <div className="max-w-md mx-auto my-3 transition-transform hover:scale-[1.01] duration-300">
+                      <InvitationCanvasCard
+                        document={layerDoc}
+                        tokens={effectiveTokens}
+                        locale={locale as "ar" | "en"}
+                      />
                     </div>
                   )}
 

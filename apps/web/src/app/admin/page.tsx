@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { BRAND_PALETTE } from "@sharrifna/shared";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { Alert, Button, Badge } from "@sharrifna/ui";
@@ -10,6 +11,7 @@ import { ShieldAlert, Activity, Server, ArrowLeft, RefreshCw, CheckCircle2 } fro
 type AdminTab = "dashboard" | "organizations" | "users" | "plans" | "ai_credits" | "reports" | "settings";
 
 export default function AdminConsolePage() {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<AdminTab>("dashboard");
   const [loading, setLoading] = useState(true);
   const [dashboardMetrics, setDashboardMetrics] = useState<any>(null);
@@ -44,34 +46,44 @@ export default function AdminConsolePage() {
     setLoading(true);
     setErrorMessage(null);
     try {
-      if (activeTab === "dashboard") {
-        const res = await fetch("/api/v1/admin/dashboard");
-        const json = await res.json();
+      const endpoints: Record<AdminTab, string> = {
+        dashboard: "/api/v1/admin/dashboard",
+        organizations: "/api/v1/admin/organizations",
+        users: "/api/v1/admin/users",
+        plans: "/api/v1/admin/plans",
+        ai_credits: "/api/v1/admin/ai-credits/adjustments",
+        settings: "/api/v1/admin/settings",
+        reports: "/api/v1/admin/dashboard",
+      };
+
+      const res = await fetch(endpoints[activeTab] || "/api/v1/admin/dashboard");
+      if (res.status === 401) {
+        router.push("/login?callbackUrl=/admin");
+        return;
+      }
+
+      const json = await res.json();
+      if (!res.ok && (json.error?.code === "UNAUTHORIZED" || res.status === 401)) {
+        router.push("/login?callbackUrl=/admin");
+        return;
+      }
+
+      if (activeTab === "dashboard" || activeTab === "reports") {
         if (json.success) setDashboardMetrics(json.data);
         else setErrorMessage(json.error?.message || "فشل تحميل مؤشرات المنصة");
       } else if (activeTab === "organizations") {
-        const res = await fetch("/api/v1/admin/organizations");
-        const json = await res.json();
         if (json.success) setOrganizations(json.data.organizations || []);
         else setErrorMessage(json.error?.message || "فشل تحميل المنظمات");
       } else if (activeTab === "users") {
-        const res = await fetch("/api/v1/admin/users");
-        const json = await res.json();
         if (json.success) setUsers(json.data.users || []);
         else setErrorMessage(json.error?.message || "فشل تحميل المستخدمين");
       } else if (activeTab === "plans") {
-        const res = await fetch("/api/v1/admin/plans");
-        const json = await res.json();
         if (json.success) setPlans(json.data || []);
         else setErrorMessage(json.error?.message || "فشل تحميل الباقات");
       } else if (activeTab === "ai_credits") {
-        const res = await fetch("/api/v1/admin/ai-credits/adjustments");
-        const json = await res.json();
         if (json.success) setAiAdjustments(json.data || []);
         else setErrorMessage(json.error?.message || "فشل تحميل سجل الرصيد");
       } else if (activeTab === "settings") {
-        const res = await fetch("/api/v1/admin/settings");
-        const json = await res.json();
         if (json.success) setSettings(json.data || []);
         else setErrorMessage(json.error?.message || "فشل تحميل إعدادات المنصة");
       }
@@ -308,7 +320,7 @@ export default function AdminConsolePage() {
                 <div className="space-y-6">
                   <div>
                     <h1 className="text-2xl font-bold mb-1">المؤشرات الحيوية للمنصة</h1>
-                    <p className="text-sm text-[#D4D0CD]">نظرة تشغيلية ومالية شاملة لجميع فعاليات ومستخدمي شَرِّفنا</p>
+                    <p className="text-sm text-[#D4D0CD]">نظرة تشغيلية ومالية شاملة لجميع فعاليات ومستخدمي إنفايليكس</p>
                   </div>
 
                   {/* KPI Cards Grid */}
@@ -334,7 +346,7 @@ export default function AdminConsolePage() {
                         {((dashboardMetrics.commerce?.gmvMinor || 0) / 100).toLocaleString("ar-SA")} ر.س
                       </div>
                       <span className="text-xs text-[#D4D0CD] mt-2 block">
-                        رسوم منصة شَرِّفنا (5%):{" "}
+                        رسوم منصة إنفايليكس (5%):{" "}
                         <strong className="text-emerald-400">
                           {((dashboardMetrics.commerce?.platformFeesMinor || 0) / 100).toLocaleString("ar-SA")} ر.س
                         </strong>

@@ -16,37 +16,36 @@ export const HeroContent: React.FC<HeroContentProps> = ({ onOpenDemo }) => {
   return (
     <div
       className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-12 sm:pt-16 sm:pb-16 lg:pt-16 lg:pb-24 w-full flex flex-col justify-end md:justify-center min-h-[640px] sm:min-h-[680px] lg:min-h-[720px]"
-      dir="ltr"
+      dir={direction}
     >
       <div
-        className="w-full md:w-[48%] lg:w-[44%] xl:w-[42%] max-w-lg lg:max-w-xl text-start"
-        dir="rtl"
+        className="w-full md:w-[50%] lg:w-[46%] xl:w-[44%] max-w-full md:max-w-xl text-start"
       >
         {/* Official Hero Headline (Exact Phrasing: Line 1 White, Line 2 Champagne Gold) */}
-        <h1 className="text-3xl sm:text-4xl md:text-4xl lg:text-5xl xl:text-6xl font-extrabold tracking-tight text-[#FFFFFF] leading-[1.2] sm:leading-[1.18] mb-4 sm:mb-6 font-arabic select-none drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)]">
+        <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-extrabold tracking-tight text-[#FFFFFF] leading-[1.24] sm:leading-[1.18] mb-4 sm:mb-6 font-arabic select-none drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)]">
           {locale === "ar" ? (
             <>
-              <span className="block overflow-hidden py-1">
+              <span className="block py-1">
                 <span className="block text-[#FFFFFF] drop-shadow-sm hero-line-reveal-1">
                   من أول دعوة
                 </span>
               </span>
-              <span className="block overflow-hidden pt-2 pb-1 sm:pt-2.5 sm:pb-1 mt-0.5 sm:mt-1">
-                <span className="block headline-gold-shimmer hero-line-reveal-2 leading-[1.26]">
-                  إلى آخر ضيف
+              <span className="block pt-1.5 pb-1 sm:pt-2 sm:pb-1 mt-0.5 sm:mt-1">
+                <span className="block headline-gold-shimmer hero-line-reveal-2 leading-[1.28]">
+                  إلى تجربة استثنائية
                 </span>
               </span>
             </>
           ) : (
             <>
-              <span className="block overflow-hidden py-1">
+              <span className="block py-1">
                 <span className="block text-[#FFFFFF] hero-line-reveal-1">
                   From the First Invite
                 </span>
               </span>
-              <span className="block overflow-hidden py-1 mt-0.5 sm:mt-1.5">
+              <span className="block py-1 mt-0.5 sm:mt-1.5">
                 <span className="block headline-gold-shimmer hero-line-reveal-2">
-                  To the Last Guest
+                  To an Exceptional Experience
                 </span>
               </span>
             </>
@@ -56,8 +55,8 @@ export const HeroContent: React.FC<HeroContentProps> = ({ onOpenDemo }) => {
         {/* 3. Official Hero Description */}
         <p className="text-sm sm:text-base md:text-sm lg:text-base xl:text-lg text-[#D4D0CD] leading-relaxed mb-6 sm:mb-8 lg:mb-10 max-w-lg font-normal font-sans drop-shadow-md hero-fade-desc">
           {locale === "ar"
-            ? "صمّم دعوات استثنائية بالذكاء الاصطناعي، وأدر تجربة مناسبتك وضيوفك بكل سهولة."
-            : "Design extraordinary AI invitations, and seamlessly orchestrate your event experience and guest journey."}
+            ? "صمّم دعوتك بالذكاء الاصطناعي، وأدر ضيوفك وتفاصيل مناسبتك بكل سهولة."
+            : "Design your invitation with AI, and manage your guests and event details effortlessly."}
         </p>
 
         {/* 4. Dual Hero Action Buttons (Primary Gold Pill + Secondary Glass Play Pill) */}

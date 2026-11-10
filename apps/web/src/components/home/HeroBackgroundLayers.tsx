@@ -2,12 +2,14 @@
 
 import React, { useEffect, useState, useRef } from "react";
 import Image from "next/image";
+import { useDirection } from "@/providers/DirectionProvider";
 
 interface HeroBackgroundLayersProps {
   children?: React.ReactNode;
 }
 
 export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
+  const { direction } = useDirection();
   const [mouseOffset, setMouseOffset] = useState({ x: 0, y: 0 });
   const [reducedMotion, setReducedMotion] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -119,7 +121,7 @@ export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
           priority
           sizes="100vw"
           quality={95}
-          className="object-cover object-[88%_72%] md:object-right"
+          className={`object-cover object-[88%_72%] ${direction === "rtl" ? "md:object-left" : "md:object-right"}`}
         />
 
         {/* Desktop Atmospheric Smoothing Gradient (Strict 50/50 visual split: Dark Content Half | Luxury Event Half) */}
@@ -127,7 +129,9 @@ export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
           className="hidden md:block absolute inset-0 pointer-events-none"
           style={{
             background:
-              "linear-gradient(to right, #0C0A0A 0%, #0C0A0A 46%, rgba(12, 10, 10, 0.75) 49%, rgba(12, 10, 10, 0.2) 52%, transparent 55%)",
+              direction === "rtl"
+                ? "linear-gradient(to left, #0C0A0A 0%, #0C0A0A 46%, rgba(12, 10, 10, 0.75) 49%, rgba(12, 10, 10, 0.2) 52%, transparent 55%)"
+                : "linear-gradient(to right, #0C0A0A 0%, #0C0A0A 46%, rgba(12, 10, 10, 0.75) 49%, rgba(12, 10, 10, 0.2) 52%, transparent 55%)",
           }}
         />
 

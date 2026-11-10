@@ -70,3 +70,5 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     return NextResponse.json(createErrorResponse("INTERNAL_SERVER_ERROR", err.message || "Failed to update brand"), { status: 500 });
   }
 }
+
+export const PUT = PATCH;

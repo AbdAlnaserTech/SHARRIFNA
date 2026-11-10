@@ -32,6 +32,7 @@ import {
   ArrowUp,
   ArrowDown,
   Lock,
+  Unlock,
   UserCheck,
   Share2,
   Globe,
@@ -41,8 +42,46 @@ import {
   XCircle,
   AlertTriangle,
   Copy,
+  Layers,
+  EyeOff,
+  Plus,
+  Trash2,
+  Download,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  AlignJustify,
+  Type,
+  Move,
+  Info,
 } from "lucide-react";
-import { PersonalizationTokens } from "@sharrifna/shared";
+import {
+  PersonalizationTokens,
+  InvitationLayerDocument,
+  InvitationTextLayer,
+  normalizeLayerDocument,
+  createDefaultLayerDocument,
+  updateCanvasBackground,
+  addTextLayer,
+  updateTextLayer,
+  deleteTextLayer,
+  reorderLayers,
+  toggleLayerVisibility,
+  generateInvitationSvg,
+  generateLocalMockArtwork,
+  MockArtworkStyle,
+  MockArtworkResult,
+  SUPPORTED_TYPOGRAPHY_FONTS,
+  resolveLayerText,
+  EXPORT_FORMATS,
+  EXPORT_CAPABILITIES,
+  validateExportRequest,
+  buildPdfFromJpeg,
+  type ExportFormat,
+  type ExportCapability,
+  getStudioPlanCapabilities,
+} from "@sharrifna/shared";
+import { InvitationCanvasCard } from "./InvitationCanvasCard";
 
 export interface InvitationStudioProps {
   eventId: string;
@@ -71,13 +110,90 @@ const INITIAL_SECTIONS: SectionConfigItem[] = [
   { key: "cta", visible: true, order: 10, labelAr: "إجراء الحضور والتأكيد (CTA)", labelEn: "Admission & Response Action (CTA)", required: true },
 ];
 
+/**
+ * Renders an SVG markup string onto an offscreen HTML5 2D canvas at native resolution.
+ * Rejects with a descriptive error if decoding, cross-origin security, or drawing fails.
+ */
+function renderSvgToCanvas(
+  svgStr: string,
+  width: number,
+  height: number,
+  backgroundColor?: string
+): Promise<HTMLCanvasElement> {
+  return new Promise((resolve, reject) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      return reject(
+        new Error("CANVAS_CONTEXT_UNAVAILABLE: Browser 2D canvas context could not be initialized.")
+      );
+    }
+
+    if (backgroundColor) {
+      ctx.fillStyle = backgroundColor;
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    const svgBlob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(svgBlob);
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+
+    img.onload = () => {
+      try {
+        ctx.drawImage(img, 0, 0, width, height);
+        URL.revokeObjectURL(url);
+        resolve(canvas);
+      } catch (err: any) {
+        URL.revokeObjectURL(url);
+        reject(
+          new Error(`CANVAS_DRAW_ERROR: ${err.message || "Failed to render SVG onto canvas"}`)
+        );
+      }
+    };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(
+        new Error(
+          "SVG_DECODE_FAILED: Browser failed to decode SVG. This may occur if external background assets are unreachable or blocked by CORS."
+        )
+      );
+    };
+
+    img.src = url;
+  });
+}
+
 export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
   const { locale, direction } = useDirection();
 
   // Navigation State - 8 Core Tabs
   const [activeTab, setActiveTab] = useState<
-    "templates" | "brand" | "content" | "sections" | "personalization" | "ai" | "preview" | "publish"
+    "templates" | "brand" | "layers" | "content" | "sections" | "personalization" | "ai" | "preview" | "publish"
   >("templates");
+
+  // Phase B: Layer Document State & Inspector
+  const [layerDoc, setLayerDoc] = useState<InvitationLayerDocument>(() =>
+    createDefaultLayerDocument({ event, brand })
+  );
+  const [selectedLayerId, setSelectedLayerId] = useState<string | null>("layer_headline");
+  const [isExportingSvg, setIsExportingSvg] = useState<boolean>(false);
+  const [exportSuccessMessage, setExportSuccessMessage] = useState<string | null>(null);
+  const [showExportScopeInfo, setShowExportScopeInfo] = useState<boolean>(false);
+  const [showExportModal, setShowExportModal] = useState<boolean>(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const [selectedExportFormat, setSelectedExportFormat] = useState<ExportFormat>("SVG");
+
+  // Phase B: Local Deterministic AI Artwork Generation States
+  const [mockArtPrompt, setMockArtPrompt] = useState<string>("");
+  const [mockArtStyle, setMockArtStyle] = useState<MockArtworkStyle>("ARABESQUE_GOLD");
+  const [isGeneratingMockArt, setIsGeneratingMockArt] = useState<boolean>(false);
+  const [generatedMockArt, setGeneratedMockArt] = useState<MockArtworkResult | null>(null);
+  const [mockArtError, setMockArtError] = useState<string | null>(null);
+  const [mockArtAppliedSuccess, setMockArtAppliedSuccess] = useState<boolean>(false);
 
   // Multi-viewport & Direction Controls
   const [previewViewport, setPreviewViewport] = useState<"mobile" | "tablet" | "desktop">("desktop");
@@ -115,14 +231,32 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
 
   const [sections, setSections] = useState<SectionConfigItem[]>(INITIAL_SECTIONS);
 
-  // Personalization Test Personas
+  // Personalization Test Personas & Host Info
   const [samplePersona, setSamplePersona] = useState<string>("VIP");
   const [customGuestName, setCustomGuestName] = useState<string>("");
+  const [aiHostName, setAiHostName] = useState<string>("");
+
+  // Personalization Tokens for Studio Preview
+  const effectiveTokens: PersonalizationTokens = useMemo(() => {
+    const guestName = customGuestName.trim()
+      ? customGuestName.trim()
+      : samplePersona === "VIP"
+      ? (locale === "ar" ? "معالي الدكتور فهد السديري" : "H.E. Dr. Fahad Alsudairy")
+      : samplePersona === "SPEAKER"
+      ? (locale === "ar" ? "المهندسة سارة العتيبي" : "Eng. Sarah Al-Otaibi")
+      : (locale === "ar" ? "الأستاذ خالد الشمري" : "Mr. Khalid Al-Shammari");
+
+    return {
+      guestName,
+      hostName: aiHostName.trim() || (locale === "ar" ? "الداعي الكريم" : "The Host"),
+      eventName: event.name || (locale === "ar" ? "المناسبة الكبرى" : "The Event"),
+      venueName: event.venueName || (locale === "ar" ? "قاعة الاحتفال" : "Celebration Hall"),
+    };
+  }, [customGuestName, samplePersona, locale, aiHostName, event]);
 
   // AI Assistant States
   const [wallet, setWallet] = useState<any>({ balance: 0 });
   const [aiTone, setAiTone] = useState<string>("FORMAL_ROYAL");
-  const [aiHostName, setAiHostName] = useState<string>("");
   const [aiNotes, setAiNotes] = useState<string>("");
   const [isGeneratingAi, setIsGeneratingAi] = useState<boolean>(false);
   const [isRewritingAi, setIsRewritingAi] = useState<boolean>(false);
@@ -160,9 +294,13 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
           }
         }
 
+        let loadedBrand = brand;
         if (brandRes.ok) {
           const brandJson = await brandRes.json();
-          if (brandJson.data) setBrand(brandJson.data);
+          if (brandJson.data) {
+            loadedBrand = brandJson.data;
+            setBrand(brandJson.data);
+          }
         }
 
         if (invRes.ok) {
@@ -170,6 +308,18 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
           if (invJson.data) {
             setInvitation(invJson.data);
             if (invJson.data.templateId) setSelectedTemplateId(invJson.data.templateId);
+
+            // Phase B: Reconstruct and normalize persistent layer document
+            const normalizedLayers = normalizeLayerDocument(invJson.data.layoutConfig, {
+              event,
+              brand: loadedBrand,
+              invitation: invJson.data,
+            });
+            setLayerDoc(normalizedLayers);
+            if (normalizedLayers.layers.length > 0) {
+              const first = normalizedLayers.layers[0];
+              setSelectedLayerId((prev) => (prev && normalizedLayers.layers.some((l) => l.id === prev) ? prev : (first ? first.id : null)));
+            }
 
             // Reconstruct sections if available
             if (Array.isArray(invJson.data.sectionConfig) && invJson.data.sectionConfig.length > 0) {
@@ -226,6 +376,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
           headline: overrideData?.headline ?? invitation.headline,
           subheadline: overrideData?.subheadline ?? invitation.subheadline,
           body: overrideData?.body ?? invitation.body,
+          layoutConfig: layerDoc, // Phase B: Persist versioned layer document
           sectionConfig: sections,
           styleConfig: {
             animationPreset: motionProfile,
@@ -258,7 +409,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
         setSaveStatus("unsaved");
       }
     },
-    [brand, eventId, invitation, motionProfile, sections, selectedTemplateId, locale]
+    [brand, eventId, invitation, motionProfile, sections, selectedTemplateId, layerDoc, locale, event]
   );
 
   // Section Reordering Controls
@@ -437,6 +588,165 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
     setActiveTab("preview");
   };
 
+  // Local Deterministic Mock AI Artwork Generator Handlers
+  const handleGenerateMockArtwork = useCallback(() => {
+    const promptToUse = mockArtPrompt.trim();
+    if (!promptToUse) {
+      setMockArtError(
+        locale === "ar"
+          ? "يرجى كتابة وصف فني للخلفية المطلوبة لتشغيل المحاكاة المحلية."
+          : "Please enter a descriptive prompt for the local artwork simulation."
+      );
+      return;
+    }
+    setMockArtError(null);
+    setIsGeneratingMockArt(true);
+    setMockArtAppliedSuccess(false);
+
+    // Realistic tactile delay (400ms) for local deterministic generation
+    setTimeout(() => {
+      try {
+        const result = generateLocalMockArtwork(promptToUse, mockArtStyle);
+        setGeneratedMockArt(result);
+      } catch (err: any) {
+        setMockArtError(err?.message || "Failed to generate local mock artwork");
+      } finally {
+        setIsGeneratingMockArt(false);
+      }
+    }, 400);
+  }, [mockArtPrompt, mockArtStyle, locale]);
+
+  const handleApplyMockArtwork = useCallback(() => {
+    if (!generatedMockArt) return;
+    setLayerDoc((prev) =>
+      updateCanvasBackground(prev, {
+        backgroundType: "IMAGE_URL",
+        backgroundImageUrl: generatedMockArt.svgDataUri,
+        overlayOpacity: 0.35,
+      })
+    );
+    setSaveStatus("unsaved");
+    setMockArtAppliedSuccess(true);
+    setTimeout(() => setMockArtAppliedSuccess(false), 4000);
+  }, [generatedMockArt]);
+
+  const handleExportFormat = useCallback(
+    async (format: ExportFormat) => {
+      setExportError(null);
+      const validation = validateExportRequest(format);
+      if (!validation.allowed) {
+        setExportError(
+          locale === "ar"
+            ? `${validation.capability.labelAr}: ${validation.capability.reasonAr}`
+            : `${validation.capability.labelEn}: ${validation.capability.reasonEn}`
+        );
+        return;
+      }
+
+      setIsExportingSvg(true);
+
+      try {
+        const svgStr = generateInvitationSvg(layerDoc, {
+          previewTokens: effectiveTokens,
+          locale: locale as "ar" | "en",
+        });
+
+        const docWidth = layerDoc.canvas.width || 800;
+        const docHeight = layerDoc.canvas.height || 1130;
+        const bgColor = layerDoc.canvas.backgroundColor || "#1B1B1B";
+
+        if (format === "SVG") {
+          const blob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
+          if (!blob || blob.size === 0) {
+            throw new Error("EMPTY_EXPORT_PAYLOAD: SVG export generated an empty file.");
+          }
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `invailix-invitation-${eventId}.svg`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          setExportSuccessMessage(
+            locale === "ar" ? "تم تصدير ملف SVG عالي الدقة بنجاح!" : "High-Res SVG exported successfully!"
+          );
+        } else if (format === "PNG") {
+          const canvas = await renderSvgToCanvas(svgStr, docWidth, docHeight);
+          const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/png"));
+          if (!blob || blob.size === 0) {
+            throw new Error("EMPTY_RASTER_BLOB: Canvas failed to produce valid PNG image data.");
+          }
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `invailix-invitation-${eventId}.png`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          setExportSuccessMessage(
+            locale === "ar" ? "تم تصدير صورة PNG عالية الدقة بنجاح!" : "High-Res PNG exported successfully!"
+          );
+        } else if (format === "JPEG") {
+          const canvas = await renderSvgToCanvas(svgStr, docWidth, docHeight, bgColor);
+          const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/jpeg", 0.95));
+          if (!blob || blob.size === 0) {
+            throw new Error("EMPTY_RASTER_BLOB: Canvas failed to produce valid JPEG image data.");
+          }
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `invailix-invitation-${eventId}.jpg`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          setExportSuccessMessage(
+            locale === "ar" ? "تم تصدير صورة JPEG مضغوطة بنجاح!" : "High-Quality JPEG exported successfully!"
+          );
+        } else if (format === "PDF") {
+          const canvas = await renderSvgToCanvas(svgStr, docWidth, docHeight, bgColor);
+          const jpegBlob = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/jpeg", 0.95));
+          if (!jpegBlob || jpegBlob.size === 0) {
+            throw new Error("PDF_RASTER_FAILED: Failed to rasterize canvas for PDF generation.");
+          }
+          const arrayBuffer = await jpegBlob.arrayBuffer();
+          const pdfBytes = buildPdfFromJpeg(arrayBuffer, docWidth, docHeight);
+          const pdfBlob = new Blob([pdfBytes as unknown as BlobPart], { type: "application/pdf" });
+          if (!pdfBlob || pdfBlob.size === 0) {
+            throw new Error("EMPTY_PDF_PAYLOAD: PDF packaging produced an empty file.");
+          }
+          const url = URL.createObjectURL(pdfBlob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `invailix-invitation-${eventId}.pdf`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          setExportSuccessMessage(
+            locale === "ar" ? "تم تصدير مستند PDF جاهز للطباعة بنجاح!" : "Print-Ready PDF exported successfully!"
+          );
+        } else {
+          throw new Error(`UNSUPPORTED_FORMAT: Format '${format}' is not available for direct client download.`);
+        }
+
+        setTimeout(() => setExportSuccessMessage(null), 4000);
+      } catch (err: any) {
+        console.error("Export failed", err);
+        setExportError(
+          locale === "ar"
+            ? `فشل تصدير ${format}: ${err.message || "حدث خطأ غير متوقع أثناء المعالجة."}`
+            : `Export ${format} failed: ${err.message || "An unexpected error occurred during export."}`
+        );
+      } finally {
+        setIsExportingSvg(false);
+      }
+    },
+    [layerDoc, effectiveTokens, locale, eventId]
+  );
+
   // Effective Persona Tokens for Personalization Preview
   const previewTokens: PersonalizationTokens = useMemo(() => {
     let guestName = "ضيوفنا الكرام";
@@ -549,6 +859,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
           tabs={[
             { id: "templates", label: locale === "ar" ? "القوالب (14)" : "Templates (14)", icon: <Layout className="w-4 h-4" /> },
             { id: "brand", label: locale === "ar" ? "الهوية والألوان" : "Brand & Colors", icon: <Palette className="w-4 h-4" /> },
+            { id: "layers", label: locale === "ar" ? "الطبقات الفنية" : "Studio Layers", icon: <Layers className="w-4 h-4" /> },
             { id: "content", label: locale === "ar" ? "نصوص الدعوة" : "Content & Copy", icon: <Send className="w-4 h-4" /> },
             { id: "sections", label: locale === "ar" ? "ترتيب الأقسام" : "Sections Architecture", icon: <Sliders className="w-4 h-4" /> },
             { id: "personalization", label: locale === "ar" ? "تخصيص الضيوف" : "Personalization", icon: <UserCheck className="w-4 h-4" /> },
@@ -602,6 +913,15 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                   key={tpl.id}
                   onClick={() => {
                     setSelectedTemplateId(tpl.id);
+                    if (tpl.styleSchema?.backgroundColor || tpl.styleSchema?.backgroundImageUrl) {
+                      setLayerDoc((prev) =>
+                        updateCanvasBackground(prev, {
+                          backgroundColor: tpl.styleSchema?.backgroundColor || prev.canvas.backgroundColor,
+                          backgroundImageUrl: tpl.styleSchema?.backgroundImageUrl ?? prev.canvas.backgroundImageUrl,
+                          backgroundType: tpl.styleSchema?.backgroundImageUrl ? "IMAGE_URL" : "COLOR",
+                        })
+                      );
+                    }
                     setSaveStatus("unsaved");
                   }}
                   className={`p-5 rounded-2xl border cursor-pointer transition-all duration-300 relative group flex flex-col justify-between ${
@@ -759,6 +1079,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                     value={brand.backgroundColor || "#1B1B1B"}
                     onChange={(e) => {
                       setBrand({ ...brand, backgroundColor: e.target.value });
+                      setLayerDoc((prev) => updateCanvasBackground(prev, { backgroundColor: e.target.value }));
                       setSaveStatus("unsaved");
                     }}
                     className="w-10 h-10 rounded-xl cursor-pointer bg-transparent border border-[#5A5759]/40"
@@ -767,6 +1088,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                     value={brand.backgroundColor || "#1B1B1B"}
                     onChange={(e) => {
                       setBrand({ ...brand, backgroundColor: e.target.value });
+                      setLayerDoc((prev) => updateCanvasBackground(prev, { backgroundColor: e.target.value }));
                       setSaveStatus("unsaved");
                     }}
                     className="font-mono text-xs max-w-xs"
@@ -835,7 +1157,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                     setSaveStatus("unsaved");
                   }}
                   options={[
-                    { value: "Tajawal", label: "Tajawal (تجوال — افتراضي شرفنا)" },
+                    { value: "Tajawal", label: "Tajawal (تجوال — افتراضي إنفايليكس)" },
                     { value: "IBM Plex Sans Arabic", label: "IBM Plex Sans Arabic" },
                     { value: "Amiri", label: "Amiri (أميري كلاسيكي)" },
                   ]}
@@ -863,6 +1185,978 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
           </Card>
         </div>
       )}
+
+            {/* PHASE B TAB: INVITATION STUDIO LAYER ARCHITECTURE & CANVAS CONTROLS */}
+      {activeTab === "layers" && (
+        <div className="space-y-6">
+          {/* Header Banner & Global Actions */}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-2xl bg-[#252322] border border-[#BC9368]/30">
+            <div>
+              <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                <Layers className="w-5 h-5 text-[#BC9368]" />
+                {locale === "ar" ? "معمارية الطبقات الفنية وتصميم الكانفاس" : "Layer Architecture & Canvas Studio"}
+              </h2>
+              <p className="text-xs text-[#D4D0CD] mt-1">
+                {locale === "ar"
+                  ? "تحكم دقيق بمواقع النصوص والخطوط وترتيب الطبقات مع فصل تام ومستقل عن خلفية التصميم الفنية"
+                  : "Precision coordinate positioning, typography, and layer ordering separated from artwork."}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 self-stretch sm:self-auto flex-wrap">
+              <Button
+                onClick={() => {
+                  setLayerDoc((prev) => {
+                    const nextDoc = addTextLayer(prev, {
+                      nameAr: locale === "ar" ? "نص جديد مخصص" : "New Custom Text",
+                      nameEn: "New Custom Text",
+                      content: locale === "ar" ? "أدخل نص الدعوة هنا" : "Enter invitation copy here",
+                      x: 50,
+                      y: 50,
+                      fontSize: 22,
+                      fontFamily: "Tajawal",
+                      color: brand.primaryColor || "#BC9368",
+                    });
+                    const newLayer = nextDoc.layers[nextDoc.layers.length - 1];
+                    if (newLayer) setSelectedLayerId(newLayer.id);
+                    return nextDoc;
+                  });
+                  setSaveStatus("unsaved");
+                }}
+                className="text-xs bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A] font-bold"
+              >
+                <Plus className="w-3.5 h-3.5 inline mr-1" />
+                {locale === "ar" ? "إضافة طبقة نصية" : "Add Text Layer"}
+              </Button>
+
+              <Button
+                onClick={() => handleExportFormat("SVG")}
+                variant="outline"
+                disabled={isExportingSvg}
+                className="text-xs border-[#BC9368]/50 hover:bg-[#BC9368]/10 text-[#D5B490]"
+              >
+                <Download className="w-3.5 h-3.5 inline mr-1" />
+                {isExportingSvg
+                  ? (locale === "ar" ? "جارٍ التصدير..." : "Exporting...")
+                  : (locale === "ar" ? "تصدير SVG عالي الدقة" : "Export High-Res SVG")}
+              </Button>
+
+              <Button
+                onClick={() => setShowExportModal((prev) => !prev)}
+                variant="outline"
+                className="text-xs border-[#5A5759]/40 hover:bg-[#5A5759]/20 text-[#D4D0CD]"
+              >
+                <Download className="w-3.5 h-3.5 inline mr-1 text-[#BC9368]" />
+                {locale === "ar" ? "جميع صيغ التصدير (5)" : "All Export Formats (5)"}
+              </Button>
+
+              <Button
+                onClick={() => setShowExportScopeInfo((prev) => !prev)}
+                variant="outline"
+                className="text-xs border-[#5A5759]/40 hover:bg-[#5A5759]/20 text-[#D4D0CD]"
+              >
+                <Info className="w-3.5 h-3.5 inline mr-1 text-[#BC9368]" />
+                {locale === "ar" ? "نطاق التصدير الرسمي" : "Export Scope Policy"}
+              </Button>
+
+              <Button
+                onClick={() => {
+                  const fresh = createDefaultLayerDocument({ event, brand, invitation });
+                  setLayerDoc(fresh);
+                  if (fresh.layers.length > 0 && fresh.layers[0]) setSelectedLayerId(fresh.layers[0].id);
+                  setSaveStatus("unsaved");
+                }}
+                variant="ghost"
+                className="text-xs text-[#D4D0CD] hover:text-white"
+              >
+                <RefreshCw className="w-3.5 h-3.5 inline mr-1" />
+                {locale === "ar" ? "استعادة الافتراضي" : "Reset Defaults"}
+              </Button>
+            </div>
+          </div>
+
+          {/* Export Formats Modal / Selection Panel */}
+          {showExportModal && (
+            <div className="p-5 rounded-2xl bg-[#1B1B1B] border border-[#BC9368]/50 text-xs text-[#D4D0CD] space-y-4 shadow-2xl">
+              <div className="flex items-center justify-between border-b border-[#5A5759]/30 pb-3">
+                <div className="flex items-center gap-2">
+                  <Download className="w-4 h-4 text-[#BC9368]" />
+                  <span className="font-bold text-sm text-white">
+                    {locale === "ar" ? "إدارة صيغ التصدير ومصفوفة الصلاحيات" : "Export Formats & Scope Governance"}
+                  </span>
+                  <Badge variant="gold">Phase 15</Badge>
+                </div>
+                <button onClick={() => setShowExportModal(false)} className="opacity-70 hover:opacity-100 text-white text-base">✕</button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                {EXPORT_FORMATS.map((fmt) => {
+                  const cap = EXPORT_CAPABILITIES[fmt];
+                  const isAvailable = cap.isAvailable;
+                  return (
+                    <div
+                      key={fmt}
+                      className={`p-3.5 rounded-xl border flex flex-col justify-between space-y-2.5 transition-colors ${
+                        isAvailable
+                          ? "border-emerald-500/40 bg-emerald-950/20"
+                          : "border-amber-500/30 bg-[#252322]"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-white text-xs">
+                          {locale === "ar" ? cap.labelAr : cap.labelEn}
+                        </span>
+                        <Badge variant={isAvailable ? "success" : "warning"}>
+                          {isAvailable
+                            ? (locale === "ar" ? "متاح وجاهز" : "Available")
+                            : (locale === "ar" ? "محجوز / قرار معلق" : "Blocked / Decision Required")}
+                        </Badge>
+                      </div>
+
+                      <p className="text-[11px] leading-relaxed text-[#D4D0CD]">
+                        {locale === "ar" ? cap.reasonAr : cap.reasonEn}
+                      </p>
+
+                      {cap.ownerDecisionRef && (
+                        <div className="text-[10px] font-mono text-amber-300/90 bg-amber-950/40 px-2 py-1 rounded border border-amber-500/20">
+                          {locale === "ar" ? `مرجع قرار المالك: ${cap.ownerDecisionRef}` : `Owner Decision Ref: ${cap.ownerDecisionRef}`}
+                        </div>
+                      )}
+
+                      <Button
+                        onClick={() => handleExportFormat(fmt)}
+                        disabled={!isAvailable || isExportingSvg}
+                        variant={isAvailable ? "primary" : "outline"}
+                        className={`w-full text-xs font-bold ${
+                          isAvailable
+                            ? "bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A]"
+                            : "opacity-40 cursor-not-allowed border-[#5A5759]/40 text-[#5A5759]"
+                        }`}
+                      >
+                        <Download className="w-3.5 h-3.5 inline mr-1" />
+                        {isAvailable
+                          ? (locale === "ar" ? `تحميل ${fmt}` : `Download ${fmt}`)
+                          : (locale === "ar" ? `غير متاح حالياً (${fmt})` : `Unavailable (${fmt})`)}
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Export Error Alert Banner */}
+          {exportError && (
+            <div className="p-3.5 rounded-xl bg-amber-950/60 border border-amber-500/50 text-xs text-amber-200 flex items-start justify-between gap-3">
+              <div className="flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 text-amber-400 mt-0.5" />
+                <span className="leading-relaxed">{exportError}</span>
+              </div>
+              <button onClick={() => setExportError(null)} className="opacity-70 hover:opacity-100 text-white shrink-0">✕</button>
+            </div>
+          )}
+
+          {/* Export Scope Clarification Banner */}
+          {showExportScopeInfo && (
+            <div className="p-4 rounded-xl bg-[#1B1B1B] border border-[#BC9368]/40 text-xs text-[#D4D0CD] space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Badge variant="gold">
+                    {locale === "ar" ? "توضيح نطاق التصدير الرسمي" : "Official Export Scope Policy"}
+                  </Badge>
+                </div>
+                <button onClick={() => setShowExportScopeInfo(false)} className="opacity-70 hover:opacity-100 text-white">✕</button>
+              </div>
+              <p className="leading-relaxed">
+                {locale === "ar"
+                  ? "• تصدير المتجهات (SVG): منفذ ومفعل بنجاح بدقة متناهية ودون أي اعتماديات خارجية."
+                  : "• Vector SVG Export: Fully implemented and verified without external runtime dependencies."}
+              </p>
+              <p className="leading-relaxed text-amber-300/90">
+                {locale === "ar"
+                  ? "• تصدير الصور النقطية (PNG) ومستندات (PDF): محجوز حالياً ومدرج كـ [BLOCKED / OWNER DECISION REQUIRED]. يتطلب تثبيت مكتبات معالجة رسومية إضافية (مثل Puppeteer أو Canvas) وفقاً لتوجيهات المالك بموجب مبدأ Product First وتأجيل الحزم غير المصرح بها."
+                  : "• Raster PNG / PDF Export: Currently held as [BLOCKED / OWNER DECISION REQUIRED]. Requires installing server-side rendering libraries (e.g. Puppeteer, Canvas) which strictly require explicit owner approval."}
+              </p>
+            </div>
+          )}
+
+          {/* Export Success Message Banner */}
+          {exportSuccessMessage && (
+            <div className="p-3 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-xs text-emerald-300 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <CheckCircle className="w-4 h-4 shrink-0 text-emerald-400" />
+                <span>{exportSuccessMessage}</span>
+              </div>
+              <button onClick={() => setExportSuccessMessage(null)} className="opacity-70 hover:opacity-100">✕</button>
+            </div>
+          )}
+
+          {/* Two-Column Studio Workspace */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Visual Canvas Display (5 Cols) */}
+            <div className="lg:col-span-5 space-y-4">
+              <Card className="bg-[#252322] border-[#5A5759]/30">
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-sm text-white flex items-center gap-2">
+                      <Eye className="w-4 h-4 text-[#BC9368]" />
+                      {locale === "ar" ? "لوحة الكانفاس الحية (800 × 1130)" : "Live Canvas (800 × 1130)"}
+                    </CardTitle>
+                    <Badge variant="gold" className="text-[10px] border-[#BC9368]/40 text-[#D5B490]">
+                      {locale === "ar" ? `${layerDoc.layers.filter((l) => l.visible).length} طبقة نشطة` : `${layerDoc.layers.filter((l) => l.visible).length} Active Layers`}
+                    </Badge>
+                  </div>
+                  <CardDescription className="text-xs text-[#D4D0CD]">
+                    {locale === "ar"
+                      ? "انقر على أي عنصر داخل الكانفاس لتحديده وتعديل موقعه وخطه وألوانه فورياً"
+                      : "Click any element in the card to select and inspect its properties."}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-col items-center">
+                  <div className="w-full max-w-sm mx-auto">
+                    <InvitationCanvasCard
+                      document={layerDoc}
+                      tokens={effectiveTokens}
+                      locale={locale as "ar" | "en"}
+                      selectedLayerId={selectedLayerId}
+                      onSelectLayer={(id) => setSelectedLayerId(id)}
+                      interactive={true}
+                    />
+                  </div>
+
+                  {/* Artwork Separation Notice */}
+                  <div className="mt-4 p-3 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/30 text-[11px] text-[#D4D0CD] w-full">
+                    <p className="font-semibold text-[#BC9368] mb-1">
+                      {locale === "ar" ? "✓ استقلالية الخلفية الفنية عن طبقات النصوص" : "✓ Independent Artwork & Layers"}
+                    </p>
+                    <p>
+                      {locale === "ar"
+                        ? "يمكنك تغيير ألوان الهوية أو خلفية التصميم في أي وقت دون أن تفقد أو تعيد ضبط إحداثيات النصوص."
+                        : "Background and brand styling changes preserve all text layer coordinates and typography."}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Canvas Background Settings Card */}
+              <Card className="bg-[#252322] border-[#5A5759]/30">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-xs text-white">
+                    {locale === "ar" ? "خلفية الكانفاس الفنية" : "Canvas Artwork & Background"}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[11px] text-[#D4D0CD] block mb-1">
+                        {locale === "ar" ? "لون الخلفية" : "Background Color"}
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="color"
+                          value={layerDoc.canvas.backgroundColor || "#1B1B1B"}
+                          onChange={(e) => {
+                            setLayerDoc((prev) =>
+                              updateCanvasBackground(prev, { backgroundColor: e.target.value })
+                            );
+                            setSaveStatus("unsaved");
+                          }}
+                          className="w-8 h-8 rounded border border-[#5A5759]/40 bg-transparent cursor-pointer"
+                        />
+                        <span className="text-xs font-mono text-white">
+                          {layerDoc.canvas.backgroundColor || "#1B1B1B"}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] text-[#D4D0CD] block mb-1">
+                        {locale === "ar" ? "عتمة الطبقة (Overlay)" : "Overlay Dimming"}
+                      </label>
+                      <input
+                        type="range"
+                        min="0"
+                        max="1"
+                        step="0.05"
+                        value={layerDoc.canvas.overlayOpacity ?? 0.4}
+                        onChange={(e) => {
+                          setLayerDoc((prev) =>
+                            updateCanvasBackground(prev, { overlayOpacity: parseFloat(e.target.value) })
+                          );
+                          setSaveStatus("unsaved");
+                        }}
+                        className="w-full accent-[#BC9368]"
+                      />
+                      <span className="text-[10px] text-[#D4D0CD] block text-right font-mono">
+                        {Math.round((layerDoc.canvas.overlayOpacity ?? 0.4) * 100)}%
+                      </span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] text-[#D4D0CD] block mb-1">
+                      {locale === "ar" ? "رابط صورة الخلفية (اختياري)" : "Background Image URL (Optional)"}
+                    </label>
+                    <Input
+                      value={layerDoc.canvas.backgroundImageUrl || ""}
+                      onChange={(e) => {
+                        const url = e.target.value.trim();
+                        setLayerDoc((prev) =>
+                          updateCanvasBackground(prev, {
+                            backgroundImageUrl: url || null,
+                            backgroundType: url ? "IMAGE_URL" : "COLOR",
+                          })
+                        );
+                        setSaveStatus("unsaved");
+                      }}
+                      placeholder="https://example.com/invitation-bg.jpg"
+                      className="text-xs bg-[#1B1B1B] border-[#5A5759]/40 text-white"
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Local Mock AI Artwork Generator Card */}
+              <Card className="bg-[#252322] border-[#BC9368]/30">
+                <CardHeader className="pb-2">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-sm text-white flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-[#BC9368]" />
+                      {locale === "ar" ? "توليد خلفية فنية ذكية (محاكاة محلية)" : "AI Artwork Generator (Local Mock)"}
+                    </CardTitle>
+                    <Badge variant="gold" className="text-[10px]">
+                      {locale === "ar" ? "محاكاة آمنة • 0 رصيد" : "Local Mock • 0 Credits"}
+                    </Badge>
+                  </div>
+                  <CardDescription className="text-xs text-[#D4D0CD]">
+                    {locale === "ar"
+                      ? "محاكاة محلية لتوليد خلفيات متجهة فاخرة دون استهلاك نقاط ودون اتصال خارجي"
+                      : "Deterministic vector artwork simulation. Zero credits, no external calls."}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3 pt-2">
+                  {/* Style Presets */}
+                  <div>
+                    <label className="text-[11px] text-[#D4D0CD] block mb-1">
+                      {locale === "ar" ? "الأسلوب الفني والنمط البصري:" : "Visual Aesthetic Preset:"}
+                    </label>
+                    <Select
+                      value={mockArtStyle}
+                      onChange={(e) => setMockArtStyle(e.target.value as MockArtworkStyle)}
+                      options={[
+                        { value: "ARABESQUE_GOLD", label: locale === "ar" ? "الزخارف العربية والذهب الملكي" : "Arabesque Gold Geometry" },
+                        { value: "ROYAL_MINIMAL", label: locale === "ar" ? "الأسلوب الملكي المصغر" : "Royal Minimalist Crest" },
+                        { value: "DARK_MARBLE", label: locale === "ar" ? "الرخام الداكن والعروق الذهبية" : "Dark Slate & Gold Veining" },
+                        { value: "EMERALD_FLORAL", label: locale === "ar" ? "الزمرد الملكي والنقوش النباتية" : "Royal Emerald & Florals" },
+                        { value: "GEOMETRIC_LATTICE", label: locale === "ar" ? "المشربية الهندسية النحاسية" : "Mashrabiya Brass Lattice" },
+                      ]}
+                      className="text-xs bg-[#1B1B1B] border-[#5A5759]/40 text-white"
+                    />
+                  </div>
+
+                  {/* Descriptive Prompt Input */}
+                  <div>
+                    <label className="text-[11px] text-[#D4D0CD] block mb-1">
+                      {locale === "ar" ? "وصف الفكرة الفنية (Prompt):" : "Creative Description Prompt:"}
+                    </label>
+                    <Input
+                      value={mockArtPrompt}
+                      onChange={(e) => setMockArtPrompt(e.target.value)}
+                      placeholder={locale === "ar" ? "مثال: خلفية داكنة فخمة مع إطار ذهبي ونقوش إسلامية" : "e.g. Luxury gold lattice on dark slate"}
+                      className="text-xs bg-[#1B1B1B] border-[#5A5759]/40 text-white"
+                    />
+                  </div>
+
+                  {mockArtError && (
+                    <div className="p-2.5 rounded-lg bg-red-950/40 border border-red-500/30 text-xs text-red-300 flex items-center gap-2">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      <span>{mockArtError}</span>
+                    </div>
+                  )}
+
+                  <Button
+                    onClick={handleGenerateMockArtwork}
+                    disabled={isGeneratingMockArt}
+                    className="w-full text-xs font-bold bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A]"
+                  >
+                    {isGeneratingMockArt ? (
+                      <>
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin ltr:mr-1.5 rtl:ml-1.5 inline" />
+                        {locale === "ar" ? "جاري إنشاء الخلفية المتجهة..." : "Generating Mock Artwork..."}
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-3.5 h-3.5 ltr:mr-1.5 rtl:ml-1.5 inline" />
+                        {locale === "ar" ? "توليد خلفية تجريبية (محاكاة محلية)" : "Generate Mock Artwork (Local)"}
+                      </>
+                    )}
+                  </Button>
+
+                  {/* Generated Artwork Preview & Action */}
+                  {generatedMockArt && (
+                    <div className="p-3 rounded-xl bg-[#1B1B1B] border border-[#BC9368]/40 space-y-2 mt-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-white flex items-center gap-1.5">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                          {locale === "ar" ? generatedMockArt.nameAr : generatedMockArt.nameEn}
+                        </span>
+                        <Badge variant="gold" className="text-[9px]">
+                          {locale === "ar" ? "معاينة جاهزة" : "Preview Ready"}
+                        </Badge>
+                      </div>
+
+                      <div className="relative aspect-[3/4] max-h-48 w-full rounded-lg overflow-hidden border border-[#5A5759]/40 bg-[#0C0A0A]">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={generatedMockArt.svgDataUri}
+                          alt="Generated Mock Artwork"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+
+                      <p className="text-[10px] text-[#D4D0CD] leading-normal">
+                        {locale === "ar" ? generatedMockArt.descriptionAr : "Generated via local vector pattern simulation."}
+                      </p>
+
+                      <div className="flex items-center gap-2 pt-1">
+                        <Button
+                          onClick={handleApplyMockArtwork}
+                          className="flex-1 text-xs bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A] font-bold"
+                        >
+                          <Check className="w-3 h-3 ltr:mr-1 rtl:ml-1 inline" />
+                          {locale === "ar" ? "تطبيق كخلفية للكانفاس" : "Apply as Background"}
+                        </Button>
+                        <Button
+                          onClick={() => setGeneratedMockArt(null)}
+                          variant="ghost"
+                          className="text-xs text-[#D4D0CD] hover:text-white"
+                        >
+                          {locale === "ar" ? "مسح" : "Clear"}
+                        </Button>
+                      </div>
+
+                      {mockArtAppliedSuccess && (
+                        <div className="p-2 rounded bg-emerald-950/50 border border-emerald-500/30 text-[11px] text-emerald-300">
+                          {locale === "ar"
+                            ? "✓ تم تطبيق الخلفية الفنية مع الحفاظ الكامل على الطبقات النصية!"
+                            : "✓ Background applied preserving all text layers!"}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Layer Stack & Property Inspector (7 Cols) */}
+            <div className="lg:col-span-7 space-y-4">
+              {/* Layer Stack Manager */}
+              <Card className="bg-[#252322] border-[#5A5759]/30">
+                <CardHeader className="pb-2">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-sm text-white flex items-center gap-2">
+                      <Sliders className="w-4 h-4 text-[#BC9368]" />
+                      {locale === "ar" ? "إدارة وترتيب الطبقات (Z-Index)" : "Layer Stack & Ordering"}
+                    </CardTitle>
+                    <span className="text-xs text-[#D4D0CD]">
+                      {locale === "ar" ? "الطبقات العلوية تظهر فوق السفلية" : "Higher layers stack on top"}
+                    </span>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  {layerDoc.layers.length === 0 ? (
+                    <div className="p-6 text-center text-xs text-[#D4D0CD] border border-dashed border-[#5A5759]/40 rounded-xl">
+                      {locale === "ar" ? "لا توجد طبقات نصية حالياً." : "No layers defined."}
+                      <Button
+                        onClick={() => {
+                          const fresh = createDefaultLayerDocument({ event, brand, invitation });
+                          setLayerDoc(fresh);
+                          setSelectedLayerId(fresh.layers[0]?.id || null);
+                          setSaveStatus("unsaved");
+                        }}
+                        size="sm"
+                        className="mt-3 bg-[#BC9368] text-[#0C0A0A] font-bold text-xs"
+                      >
+                        {locale === "ar" ? "إعادة إنشاء الطبقات الافتراضية" : "Restore Default Layers"}
+                      </Button>
+                    </div>
+                  ) : (
+                    [...layerDoc.layers]
+                      .sort((a, b) => b.zIndex - a.zIndex)
+                      .map((layer) => {
+                        const isSelected = selectedLayerId === layer.id;
+                        return (
+                          <div
+                            key={layer.id}
+                            onClick={() => setSelectedLayerId(layer.id)}
+                            className={`p-2.5 rounded-xl border flex items-center justify-between gap-3 cursor-pointer transition-colors ${
+                              isSelected
+                                ? "bg-[#1B1B1B] border-[#BC9368] shadow-md ring-1 ring-[#BC9368]"
+                                : "bg-[#1B1B1B]/70 border-[#5A5759]/30 hover:border-[#BC9368]/50"
+                            } ${!layer.visible ? "opacity-50" : ""}`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setLayerDoc((prev) => toggleLayerVisibility(prev, layer.id));
+                                  setSaveStatus("unsaved");
+                                }}
+                                className="text-[#D4D0CD] hover:text-[#BC9368] p-1"
+                                title={layer.visible ? "إخفاء الطبقة" : "إظهار الطبقة"}
+                              >
+                                {layer.visible ? (
+                                  <Eye className="w-4 h-4 text-emerald-400" />
+                                ) : (
+                                  <EyeOff className="w-4 h-4 text-gray-500" />
+                                )}
+                              </button>
+
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-xs font-semibold text-white truncate">
+                                    {locale === "ar" ? layer.nameAr : layer.nameEn}
+                                  </span>
+                                  <span className="text-[10px] px-1.5 py-0.2 rounded bg-[#252322] border border-[#5A5759]/30 text-[#D4D0CD] font-mono">
+                                    z:{layer.zIndex}
+                                  </span>
+                                  <span className="text-[10px] text-[#BC9368]">
+                                    {layer.direction.toUpperCase()}
+                                  </span>
+                                </div>
+                                <p className="text-[11px] text-[#D4D0CD] truncate max-w-[200px] sm:max-w-[280px]">
+                                  {layer.content || "..."}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setLayerDoc((prev) => reorderLayers(prev, layer.id, "up"));
+                                  setSaveStatus("unsaved");
+                                }}
+                                className="p-1 rounded text-[#D4D0CD] hover:text-white hover:bg-[#252322]"
+                                title="تقديم لأعلى"
+                              >
+                                <ArrowUp className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setLayerDoc((prev) => reorderLayers(prev, layer.id, "down"));
+                                  setSaveStatus("unsaved");
+                                }}
+                                className="p-1 rounded text-[#D4D0CD] hover:text-white hover:bg-[#252322]"
+                                title="تأخير لأسفل"
+                              >
+                                <ArrowDown className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setLayerDoc((prev) => {
+                                    const nextDoc = deleteTextLayer(prev, layer.id);
+                                    if (selectedLayerId === layer.id) {
+                                      setSelectedLayerId(nextDoc.layers[0]?.id || null);
+                                    }
+                                    return nextDoc;
+                                  });
+                                  setSaveStatus("unsaved");
+                                }}
+                                className="p-1 rounded text-red-400/80 hover:text-red-300 hover:bg-red-950/40"
+                                title="حذف الطبقة"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Selected Layer Inspector */}
+              {(() => {
+                const selectedLayer = layerDoc.layers.find((l) => l.id === selectedLayerId);
+                if (!selectedLayer) {
+                  return (
+                    <Card className="bg-[#252322] border-[#5A5759]/30 p-6 text-center text-xs text-[#D4D0CD]">
+                      {locale === "ar"
+                        ? "يرجى اختيار طبقة من القائمة أعلاه لتعديل خصائصها."
+                        : "Select a layer above to inspect and edit its properties."}
+                    </Card>
+                  );
+                }
+
+                return (
+                  <Card className="bg-[#252322] border-[#BC9368]/40 shadow-xl">
+                    <CardHeader className="pb-3 border-b border-[#5A5759]/20">
+                      <div className="flex items-center justify-between">
+                        <CardTitle className="text-sm text-white flex items-center gap-2">
+                          <Type className="w-4 h-4 text-[#BC9368]" />
+                          {locale === "ar"
+                            ? `محرر خصائص: ${selectedLayer.nameAr}`
+                            : `Inspector: ${selectedLayer.nameEn}`}
+                        </CardTitle>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setLayerDoc((prev) =>
+                                updateTextLayer(prev, selectedLayer.id, { locked: !selectedLayer.locked })
+                              );
+                              setSaveStatus("unsaved");
+                            }}
+                            className={`p-1.5 rounded-lg text-xs flex items-center gap-1 border ${
+                              selectedLayer.locked
+                                ? "bg-amber-950/40 border-amber-500/40 text-amber-300"
+                                : "bg-[#1B1B1B] border-[#5A5759]/30 text-[#D4D0CD]"
+                            }`}
+                          >
+                            {selectedLayer.locked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
+                            {selectedLayer.locked ? (locale === "ar" ? "مقفل" : "Locked") : (locale === "ar" ? "متاح" : "Unlocked")}
+                          </button>
+                        </div>
+                      </div>
+                    </CardHeader>
+
+                    <CardContent className="space-y-4 pt-4">
+                      {/* Layer Names */}
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="text-[11px] text-[#D4D0CD] block mb-1">
+                            {locale === "ar" ? "اسم الطبقة (عربي)" : "Layer Name (Arabic)"}
+                          </label>
+                          <Input
+                            value={selectedLayer.nameAr}
+                            onChange={(e) => {
+                              setLayerDoc((prev) =>
+                                updateTextLayer(prev, selectedLayer.id, { nameAr: e.target.value })
+                              );
+                              setSaveStatus("unsaved");
+                            }}
+                            className="text-xs bg-[#1B1B1B] border-[#5A5759]/40 text-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] text-[#D4D0CD] block mb-1">
+                            {locale === "ar" ? "اسم الطبقة (إنجليزي)" : "Layer Name (English)"}
+                          </label>
+                          <Input
+                            value={selectedLayer.nameEn}
+                            onChange={(e) => {
+                              setLayerDoc((prev) =>
+                                updateTextLayer(prev, selectedLayer.id, { nameEn: e.target.value })
+                              );
+                              setSaveStatus("unsaved");
+                            }}
+                            className="text-xs bg-[#1B1B1B] border-[#5A5759]/40 text-white"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Content Textarea */}
+                      <div>
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="text-[11px] text-[#D4D0CD]">
+                            {locale === "ar" ? "محتوى النص" : "Text Content"}
+                          </label>
+                          <div className="flex items-center gap-1">
+                            {["{{guestName}}", "{{hostName}}", "{{eventName}}", "{{venueName}}"].map((token) => (
+                              <button
+                                key={token}
+                                type="button"
+                                onClick={() => {
+                                  const updated = selectedLayer.content + " " + token;
+                                  setLayerDoc((prev) =>
+                                    updateTextLayer(prev, selectedLayer.id, { content: updated })
+                                  );
+                                  setSaveStatus("unsaved");
+                                }}
+                                className="px-1.5 py-0.5 rounded text-[10px] bg-[#1B1B1B] border border-[#5A5759]/40 text-[#D5B490] hover:border-[#BC9368]"
+                              >
+                                {token}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <Textarea
+                          value={selectedLayer.content}
+                          onChange={(e) => {
+                            setLayerDoc((prev) =>
+                              updateTextLayer(prev, selectedLayer.id, { content: e.target.value })
+                            );
+                            setSaveStatus("unsaved");
+                          }}
+                          rows={3}
+                          dir={selectedLayer.direction === "auto" ? "auto" : selectedLayer.direction}
+                          className="text-xs bg-[#1B1B1B] border-[#5A5759]/40 text-white font-medium"
+                        />
+                      </div>
+
+                      {/* Coordinates (X, Y, Width) */}
+                      <div className="grid grid-cols-3 gap-3 p-3 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/30">
+                        <div>
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="text-[11px] text-[#D4D0CD]">
+                              {locale === "ar" ? "الموقع الأفقي (X)" : "Horizontal (X)"}
+                            </span>
+                            <span className="text-[11px] font-mono text-[#BC9368]">{selectedLayer.x}%</span>
+                          </div>
+                          <input
+                            type="range"
+                            min="0"
+                            max="100"
+                            value={selectedLayer.x}
+                            onChange={(e) => {
+                              setLayerDoc((prev) =>
+                                updateTextLayer(prev, selectedLayer.id, { x: parseInt(e.target.value) })
+                              );
+                              setSaveStatus("unsaved");
+                            }}
+                            className="w-full accent-[#BC9368]"
+                          />
+                        </div>
+
+                        <div>
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="text-[11px] text-[#D4D0CD]">
+                              {locale === "ar" ? "الموقع الرأسي (Y)" : "Vertical (Y)"}
+                            </span>
+                            <span className="text-[11px] font-mono text-[#BC9368]">{selectedLayer.y}%</span>
+                          </div>
+                          <input
+                            type="range"
+                            min="0"
+                            max="100"
+                            value={selectedLayer.y}
+                            onChange={(e) => {
+                              setLayerDoc((prev) =>
+                                updateTextLayer(prev, selectedLayer.id, { y: parseInt(e.target.value) })
+                              );
+                              setSaveStatus("unsaved");
+                            }}
+                            className="w-full accent-[#BC9368]"
+                          />
+                        </div>
+
+                        <div>
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="text-[11px] text-[#D4D0CD]">
+                              {locale === "ar" ? "العرض (Width)" : "Width"}
+                            </span>
+                            <span className="text-[11px] font-mono text-[#BC9368]">{selectedLayer.width}%</span>
+                          </div>
+                          <input
+                            type="range"
+                            min="10"
+                            max="100"
+                            value={selectedLayer.width}
+                            onChange={(e) => {
+                              setLayerDoc((prev) =>
+                                updateTextLayer(prev, selectedLayer.id, { width: parseInt(e.target.value) })
+                              );
+                              setSaveStatus("unsaved");
+                            }}
+                            className="w-full accent-[#BC9368]"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Typography Controls */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="text-[11px] text-[#D4D0CD] block mb-1">
+                            {locale === "ar" ? "عائلة الخط" : "Font Family"}
+                          </label>
+                          <Select
+                            value={selectedLayer.fontFamily}
+                            onChange={(e) => {
+                              setLayerDoc((prev) =>
+                                updateTextLayer(prev, selectedLayer.id, { fontFamily: e.target.value })
+                              );
+                              setSaveStatus("unsaved");
+                            }}
+                            options={SUPPORTED_TYPOGRAPHY_FONTS.map((f) => ({
+                              value: f.id,
+                              label: locale === "ar" ? f.nameAr : f.nameEn,
+                            }))}
+                          />
+                        </div>
+
+                        <div>
+                          <div className="flex items-center justify-between mb-1">
+                            <label className="text-[11px] text-[#D4D0CD]">
+                              {locale === "ar" ? "حجم الخط" : "Font Size"}
+                            </label>
+                            <span className="text-[11px] font-mono text-[#BC9368]">{selectedLayer.fontSize}px</span>
+                          </div>
+                          <input
+                            type="range"
+                            min="10"
+                            max="72"
+                            value={selectedLayer.fontSize}
+                            onChange={(e) => {
+                              setLayerDoc((prev) =>
+                                updateTextLayer(prev, selectedLayer.id, { fontSize: parseInt(e.target.value) })
+                              );
+                              setSaveStatus("unsaved");
+                            }}
+                            className="w-full accent-[#BC9368]"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Font Weight, Color, Alignment & Direction */}
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 items-end">
+                        {/* Font Weight */}
+                        <div>
+                          <label className="text-[11px] text-[#D4D0CD] block mb-1">
+                            {locale === "ar" ? "سماكة الخط" : "Weight"}
+                          </label>
+                          <Select
+                            value={selectedLayer.fontWeight}
+                            onChange={(e) => {
+                              setLayerDoc((prev) =>
+                                updateTextLayer(prev, selectedLayer.id, { fontWeight: e.target.value as any })
+                              );
+                              setSaveStatus("unsaved");
+                            }}
+                            options={[
+                              { value: "normal", label: locale === "ar" ? "عادي (400)" : "Normal" },
+                              { value: "medium", label: locale === "ar" ? "متوسط (500)" : "Medium" },
+                              { value: "600", label: locale === "ar" ? "شبه عريض (600)" : "Semi-Bold" },
+                              { value: "bold", label: locale === "ar" ? "عريض (700)" : "Bold" },
+                            ]}
+                          />
+                        </div>
+
+                        {/* Text Color */}
+                        <div>
+                          <label className="text-[11px] text-[#D4D0CD] block mb-1">
+                            {locale === "ar" ? "لون النص" : "Color"}
+                          </label>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="color"
+                              value={selectedLayer.color}
+                              onChange={(e) => {
+                                setLayerDoc((prev) =>
+                                  updateTextLayer(prev, selectedLayer.id, { color: e.target.value })
+                                );
+                                setSaveStatus("unsaved");
+                              }}
+                              className="w-8 h-8 rounded border border-[#5A5759]/40 bg-transparent cursor-pointer"
+                            />
+                            <span className="text-xs font-mono text-white truncate">{selectedLayer.color}</span>
+                          </div>
+                        </div>
+
+                        {/* Text Alignment */}
+                        <div>
+                          <label className="text-[11px] text-[#D4D0CD] block mb-1">
+                            {locale === "ar" ? "المحاذاة" : "Alignment"}
+                          </label>
+                          <div className="flex items-center gap-1 bg-[#1B1B1B] p-1 rounded-lg border border-[#5A5759]/30">
+                            {[
+                              { align: "right", icon: <AlignRight className="w-3.5 h-3.5" /> },
+                              { align: "center", icon: <AlignCenter className="w-3.5 h-3.5" /> },
+                              { align: "left", icon: <AlignLeft className="w-3.5 h-3.5" /> },
+                              { align: "justify", icon: <AlignJustify className="w-3.5 h-3.5" /> },
+                            ].map((item) => (
+                              <button
+                                key={item.align}
+                                type="button"
+                                onClick={() => {
+                                  setLayerDoc((prev) =>
+                                    updateTextLayer(prev, selectedLayer.id, { textAlign: item.align as any })
+                                  );
+                                  setSaveStatus("unsaved");
+                                }}
+                                className={`flex-1 p-1 rounded text-xs flex items-center justify-center ${
+                                  selectedLayer.textAlign === item.align
+                                    ? "bg-[#BC9368] text-[#0C0A0A]"
+                                    : "text-[#D4D0CD] hover:text-white"
+                                }`}
+                              >
+                                {item.icon}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Text Direction */}
+                        <div>
+                          <label className="text-[11px] text-[#D4D0CD] block mb-1">
+                            {locale === "ar" ? "الاتجاه" : "Direction"}
+                          </label>
+                          <div className="flex items-center gap-1 bg-[#1B1B1B] p-1 rounded-lg border border-[#5A5759]/30 text-xs">
+                            {[
+                              { dir: "rtl", label: "RTL" },
+                              { dir: "ltr", label: "LTR" },
+                              { dir: "auto", label: "Auto" },
+                            ].map((item) => (
+                              <button
+                                key={item.dir}
+                                type="button"
+                                onClick={() => {
+                                  setLayerDoc((prev) =>
+                                    updateTextLayer(prev, selectedLayer.id, { direction: item.dir as any })
+                                  );
+                                  setSaveStatus("unsaved");
+                                }}
+                                className={`flex-1 py-1 px-1 rounded text-[11px] font-semibold ${
+                                  selectedLayer.direction === item.dir
+                                    ? "bg-[#BC9368] text-[#0C0A0A]"
+                                    : "text-[#D4D0CD] hover:text-white"
+                                }`}
+                              >
+                                {item.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Stacking Order Shortcuts */}
+                      <div className="flex items-center justify-between pt-2 border-t border-[#5A5759]/20 text-xs text-[#D4D0CD]">
+                        <span>{locale === "ar" ? "اختصارات ترتيب الطبقة:" : "Stacking Shortcuts:"}</span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setLayerDoc((prev) => reorderLayers(prev, selectedLayer.id, "top"));
+                              setSaveStatus("unsaved");
+                            }}
+                            className="px-2 py-1 rounded bg-[#1B1B1B] hover:bg-[#BC9368]/20 border border-[#5A5759]/40 text-xs"
+                          >
+                            {locale === "ar" ? "إلى القمة" : "To Front"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setLayerDoc((prev) => reorderLayers(prev, selectedLayer.id, "bottom"));
+                              setSaveStatus("unsaved");
+                            }}
+                            className="px-2 py-1 rounded bg-[#1B1B1B] hover:bg-[#BC9368]/20 border border-[#5A5759]/40 text-xs"
+                          >
+                            {locale === "ar" ? "إلى القاع" : "To Back"}
+                          </button>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })()}
+            </div>
+          </div>
+        </div>
+      )}
+
 
       {/* TAB 3: CONTENT & CREATIVE COPY */}
       {activeTab === "content" && (
@@ -1140,7 +2434,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                   <span className="text-[10px] text-[#5A5759]">{locale === "ar" ? "عنوان الفعالية" : "Event Title"}</span>
                 </div>
                 <p className="text-[11px] text-[#D4D0CD] mt-1">
-                  {locale === "ar" ? "اسم الفعالية المعتمد في شرفنا." : "Resolves to official event title."}
+                  {locale === "ar" ? "اسم الفعالية المعتمد في إنفايليكس." : "Resolves to official event title."}
                 </p>
               </div>
 
@@ -1220,9 +2514,10 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
         </div>
       )}
 
-      {/* TAB 6: AI COPYWRITER ASSISTANT */}
+      {/* TAB 6: AI COPYWRITER & ARTWORK ASSISTANT */}
       {activeTab === "ai" && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <Card className="bg-[#252322] border-[#5A5759]/30">
             <CardHeader>
               <div className="flex items-center justify-between">
@@ -1376,6 +2671,111 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
             </CardContent>
           </Card>
         </div>
+
+        {/* Secondary AI Section: Local Mock Artwork Generation */}
+        <Card className="bg-[#252322] border-[#BC9368]/30">
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-base text-white flex items-center gap-2">
+                <Palette className="w-4 h-4 text-[#BC9368]" />
+                {locale === "ar" ? "مساعد توليد الخلفيات الفنية (محاكاة محلية آمنة)" : "AI Artwork Studio (Local Simulation)"}
+              </CardTitle>
+              <Badge variant="gold">
+                {locale === "ar" ? "محاكاة محلية • 0 رصيد" : "Local Mock • 0 Credits"}
+              </Badge>
+            </div>
+            <CardDescription className="text-xs text-[#D4D0CD]">
+              {locale === "ar"
+                ? "قم بتوليد خلفيات فنية متجهة فاخرة للكانفاس متوافقة مع الهوية السعودية، مع إمكانية المعاينة والتطبيق المباشر للكانفاس مع الحفاظ التام على الطبقات النصية."
+                : "Generate luxury vector canvas backgrounds tailored for Saudi celebrations. Free deterministic local mock."}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-3">
+                <div>
+                  <label className="text-xs font-semibold text-[#D4D0CD] block mb-1">
+                    {locale === "ar" ? "الأسلوب الفني:" : "Aesthetic Style:"}
+                  </label>
+                  <Select
+                    value={mockArtStyle}
+                    onChange={(e) => setMockArtStyle(e.target.value as MockArtworkStyle)}
+                    options={[
+                      { value: "ARABESQUE_GOLD", label: locale === "ar" ? "الزخارف العربية والذهب الملكي" : "Arabesque Gold Geometry" },
+                      { value: "ROYAL_MINIMAL", label: locale === "ar" ? "الأسلوب الملكي المصغر" : "Royal Minimalist Crest" },
+                      { value: "DARK_MARBLE", label: locale === "ar" ? "الرخام الداكن والعروق الذهبية" : "Dark Slate & Gold Veining" },
+                      { value: "EMERALD_FLORAL", label: locale === "ar" ? "الزمرد الملكي والنقوش النباتية" : "Royal Emerald & Florals" },
+                      { value: "GEOMETRIC_LATTICE", label: locale === "ar" ? "المشربية الهندسية النحاسية" : "Mashrabiya Brass Lattice" },
+                    ]}
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-[#D4D0CD] block mb-1">
+                    {locale === "ar" ? "وصف الفكرة الفنية (Prompt):" : "Creative Prompt:"}
+                  </label>
+                  <Input
+                    value={mockArtPrompt}
+                    onChange={(e) => setMockArtPrompt(e.target.value)}
+                    placeholder={locale === "ar" ? "مثال: إطار ذهبي بنقوش إسلامية راقية" : "e.g. Royal gold ornate border"}
+                    className="text-xs"
+                  />
+                </div>
+                <Button
+                  onClick={handleGenerateMockArtwork}
+                  disabled={isGeneratingMockArt}
+                  className="w-full text-xs font-bold bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A]"
+                >
+                  {isGeneratingMockArt ? (
+                    <>
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin ltr:mr-1.5 rtl:ml-1.5 inline" />
+                      {locale === "ar" ? "جاري التوليد المحلي..." : "Generating..."}
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-3.5 h-3.5 ltr:mr-1.5 rtl:ml-1.5 inline" />
+                      {locale === "ar" ? "توليد خلفية تجريبية (0 رصيد)" : "Generate Mock Artwork (0 Credits)"}
+                    </>
+                  )}
+                </Button>
+              </div>
+              <div>
+                {generatedMockArt ? (
+                  <div className="p-3 rounded-xl bg-[#1B1B1B] border border-[#BC9368]/40 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-white">{locale === "ar" ? generatedMockArt.nameAr : generatedMockArt.nameEn}</span>
+                      <Badge variant="gold" className="text-[9px]">{locale === "ar" ? "جاهز للتطبيق" : "Ready"}</Badge>
+                    </div>
+                    <div className="relative aspect-[3/4] max-h-40 w-full rounded overflow-hidden border border-[#5A5759]/40 bg-[#0C0A0A]">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={generatedMockArt.svgDataUri} alt="Artwork" className="w-full h-full object-cover" />
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        onClick={() => {
+                          handleApplyMockArtwork();
+                          setActiveTab("layers");
+                        }}
+                        className="flex-1 text-xs bg-[#BC9368] text-[#0C0A0A] font-bold"
+                      >
+                        <Check className="w-3 h-3 ltr:mr-1 rtl:ml-1 inline" />
+                        {locale === "ar" ? "تطبيق والانتقال للطبقات" : "Apply & Open Layers"}
+                      </Button>
+                      <Button onClick={() => setGeneratedMockArt(null)} variant="ghost" className="text-xs text-[#D4D0CD]">
+                        {locale === "ar" ? "مسح" : "Clear"}
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="h-full flex flex-col items-center justify-center p-6 border border-dashed border-[#5A5759]/40 rounded-xl text-center text-xs text-[#5A5759]">
+                    <Palette className="w-6 h-6 mb-2 opacity-40 text-[#BC9368]" />
+                    <p>{locale === "ar" ? "ستظهر الخلفية المتولدة محلياً هنا للمعاينة والتطبيق المباشر." : "Generated vector mock artwork will preview here."}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
       )}
 
       {/* TAB 7: MULTI-VIEWPORT LIVE PREVIEW */}

@@ -167,6 +167,47 @@ export default function PublicTicketViewPage({ params }: { params: Promise<{ ref
               </div>
             </div>
 
+            {/* Numbered Seating Assignment Badge */}
+            {ticket.seatAssignment && (
+              <div className="p-4 rounded-2xl bg-gradient-to-br from-[#252322] to-[#1B1B1B] border-2 border-[#BC9368] shadow-lg space-y-3">
+                <div className="flex items-center justify-between border-b border-[#BC9368]/30 pb-2">
+                  <div className="flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#BC9368] animate-pulse" />
+                    <span className="text-xs font-bold text-[#FFFFFF]">
+                      {locale === "ar" ? "المقعد المخصص والمدرج" : "Reserved Seat Assignment"}
+                    </span>
+                  </div>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#BC9368]/20 text-[#BC9368] border border-[#BC9368]/40">
+                    {ticket.seatAssignment.category}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="p-2 rounded-xl bg-[#0C0A0A] border border-[#5A5759]/40">
+                    <span className="text-[10px] text-[#5A5759] block">{locale === "ar" ? "المنطقة / المدرج" : "Section"}</span>
+                    <span className="text-xs font-bold text-[#BC9368] truncate block">
+                      {locale === "ar" ? ticket.seatAssignment.sectionNameAr : (ticket.seatAssignment.sectionNameEn || ticket.seatAssignment.sectionNameAr)}
+                    </span>
+                  </div>
+                  <div className="p-2 rounded-xl bg-[#0C0A0A] border border-[#5A5759]/40">
+                    <span className="text-[10px] text-[#5A5759] block">{locale === "ar" ? "الصف" : "Row"}</span>
+                    <span className="text-sm font-extrabold text-[#FFFFFF]">{ticket.seatAssignment.rowLabel}</span>
+                  </div>
+                  <div className="p-2 rounded-xl bg-[#0C0A0A] border border-[#5A5759]/40">
+                    <span className="text-[10px] text-[#5A5759] block">{locale === "ar" ? "رقم المقعد" : "Seat"}</span>
+                    <span className="text-sm font-extrabold text-[#BC9368]">{ticket.seatAssignment.seatNumber}</span>
+                  </div>
+                </div>
+
+                {ticket.seatAssignment.assignedGateName && (
+                  <div className="flex items-center justify-between text-[11px] px-3 py-1.5 rounded-lg bg-[#0C0A0A]/60 border border-[#BC9368]/20">
+                    <span className="text-[#D4D0CD]">{locale === "ar" ? "بوابة الدخول المخصصة لهذا المقعد:" : "Designated Gate:"}</span>
+                    <span className="font-bold text-[#BC9368]">{ticket.seatAssignment.assignedGateName}</span>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Verified Digital Admission Card */}
             <div className="p-6 rounded-2xl bg-[#1B1B1B] border border-[#BC9368]/40 text-center space-y-4">
               <div className="flex items-center justify-center gap-2">

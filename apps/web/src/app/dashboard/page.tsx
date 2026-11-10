@@ -324,7 +324,7 @@ export default function DashboardPage() {
                         {evt.title}
                       </h3>
                       <p className="text-xs text-[#D4D0CD]/80 line-clamp-2">
-                        {evt.description || (locale === "ar" ? "مناسبة استثنائية مصممة عبر شَرِّفنا" : "Luxury event")}
+                        {evt.description || (locale === "ar" ? "مناسبة استثنائية مصممة عبر إنفايليكس" : "Luxury event by INVAILIX")}
                       </p>
                     </div>
 

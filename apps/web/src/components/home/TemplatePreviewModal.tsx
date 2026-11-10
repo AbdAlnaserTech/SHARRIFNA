@@ -96,7 +96,7 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
               {locale === "ar" ? template.badgeAr : template.badgeEn}
             </span>
             <span className="text-[10px] font-mono font-bold px-2.5 py-1 rounded-md bg-[#0C0A0A]/80 text-[#D5B490] border border-[#BC9368]/30">
-              SHARRIFNA
+              INVAILIX
             </span>
           </div>
 

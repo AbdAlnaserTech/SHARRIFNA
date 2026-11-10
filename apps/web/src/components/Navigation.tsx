@@ -64,11 +64,12 @@ export const Navigation: React.FC = () => {
 
   const navLinks = [
     { href: "/", labelAr: "الرئيسية", labelEn: "Home", isHome: true },
-    { href: "/#features", labelAr: "المناسبات", labelEn: "Occasions" },
-    { href: "/templates", labelAr: "التصاميم", labelEn: "Designs" },
+    { href: "/product", labelAr: "الأنظمة", labelEn: "Systems" },
+    { href: "/sectors", labelAr: "القطاعات", labelEn: "Sectors" },
+    { href: "/templates", labelAr: "التصاميم", labelEn: "Templates" },
     { href: "/pricing", labelAr: "الأسعار", labelEn: "Pricing" },
-    { href: "/#stories", labelAr: "قصص نجاح", labelEn: "Success Stories" },
-    { href: "/#help", labelAr: "المساعدة", labelEn: "Support" },
+    { href: "/faq", labelAr: "الأسئلة الشائعة", labelEn: "FAQ" },
+    { href: "/contact", labelAr: "تواصل معنا", labelEn: "Contact" },
   ];
 
   return (
@@ -80,11 +81,15 @@ export const Navigation: React.FC = () => {
             : "bg-[#0C0A0A]/40 backdrop-blur-md border-b border-[#5A5759]/25 py-3.5"
         }`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between" dir="ltr">
-          {/* 1. Official Approved SHARRIFNA Brand Logo */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between" dir={direction}>
+          {/* 1. Official Approved INVAILIX Brand Logo */}
           <div className="flex items-center gap-3">
-            <Link href="/" className="flex items-center gap-2 group transition-transform hover:scale-[1.02]">
-              <BrandLogo variant="horizontal" width={140} height={36} className="w-[125px] sm:w-[160px] h-auto" />
+            <Link
+              href="/"
+              className="flex items-center gap-2.5 group transition-transform hover:scale-[1.02] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9B779] rounded-lg p-1"
+              aria-label="INVAILIX Home"
+            >
+              <BrandLogo variant="horizontal" height={38} />
             </Link>
           </div>
 
@@ -202,7 +207,7 @@ export const Navigation: React.FC = () => {
         >
           {/* Mobile Header Bar */}
           <div className="flex items-center justify-between border-b border-[#5A5759]/30 pb-4 mb-8">
-            <BrandLogo variant="horizontal" width={140} height={38} />
+            <BrandLogo variant="horizontal" height={34} />
             <button
               type="button"
               onClick={() => setMobileMenuOpen(false)}

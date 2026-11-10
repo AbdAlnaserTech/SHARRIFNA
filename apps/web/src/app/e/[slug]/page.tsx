@@ -20,6 +20,7 @@ import {
   Shield,
 } from "lucide-react";
 import { BrandLogo } from "@/components/brand/BrandLogo";
+import { AttendeeSeatPicker } from "@/components/AttendeeSeatPicker";
 
 interface PublicEventPageProps {
   params: Promise<{ slug: string }>;
@@ -45,6 +46,8 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
   // Paid Ticket Selection & Checkout State
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
   const [selectedQuantity, setSelectedQuantity] = useState<number>(1);
+  const [heldSeats, setHeldSeats] = useState<any[]>([]);
+  const [holdToken, setHoldToken] = useState<string | null>(null);
   const [showCheckoutModal, setShowCheckoutModal] = useState(false);
   const [checkoutBuyer, setCheckoutBuyer] = useState({ name: "", email: "", mobile: "" });
   const [isCreatingOrder, setIsCreatingOrder] = useState(false);
@@ -105,6 +108,22 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
       const json = await res.json();
       if (res.ok) {
         setRegSuccess(json.data);
+        // Automatic Ticket-to-Seat Binding for Free Registration
+        if (heldSeats.length > 0 && holdToken && json.data?.id) {
+          try {
+            await fetch(`/api/v1/public/events/${slug}/seats/bind`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                seatIds: heldSeats.map((s) => s.id),
+                holdToken,
+                registrationId: json.data.id,
+              }),
+            });
+          } catch (bindErr) {
+            console.error("Seat binding error for registration:", bindErr);
+          }
+        }
       } else {
         setRegError(json.error?.message || (locale === "ar" ? "فشل التسجيل في الفعالية" : "Registration failed"));
       }
@@ -131,6 +150,8 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
           buyerEmail: checkoutBuyer.email.trim(),
           buyerMobile: checkoutBuyer.mobile?.trim() || undefined,
           items: [{ ticketTypeId: selectedTicketId, quantity: selectedQuantity }],
+          seatIds: heldSeats.length > 0 ? heldSeats.map((s) => s.id) : undefined,
+          holdToken: holdToken || undefined,
         }),
       });
 
@@ -157,11 +178,16 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
       const res = await fetch(`/api/v1/orders/${createdOrder.publicReference}/payment`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ simulateFailure }),
+        body: JSON.stringify({
+          simulateFailure,
+          seatIds: heldSeats.length > 0 ? heldSeats.map((s) => s.id) : undefined,
+          holdToken: holdToken || undefined,
+        }),
       });
 
       const json = await res.json();
       if (res.ok) {
+        // Server-authoritative: seats are already atomically bound inside payment transaction
         setPaymentSuccessOrder(json.data);
       } else {
         setPaymentError(json.error?.message || "Payment declined");
@@ -334,6 +360,25 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
           </div>
         </div>
 
+        {/* Interactive Numbered Seat Map for Theatres, Conferences, Cinemas */}
+        <AttendeeSeatPicker
+          slug={slug}
+          selectedSeatIds={heldSeats.map((s) => s.id)}
+          holdToken={holdToken}
+          locale={locale}
+          onSeatSelect={(seats, token) => {
+            setHeldSeats(seats);
+            setHoldToken(token);
+            if (seats.length > 0) {
+              setSelectedQuantity(seats.length);
+            }
+          }}
+          onSeatRelease={() => {
+            setHeldSeats([]);
+            setHoldToken(null);
+          }}
+        />
+
         {/* Event Schedule Timeline */}
         {event.schedules && event.schedules.length > 0 && (
           <Card className="text-start">
@@ -377,15 +422,24 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
                 <p className="text-[#D4D0CD]">
                   {locale === "ar" ? "أهلاً بك، تم إدراج اسمك في قائمة حضور الفعالية." : "You have been added to the attendee list."}
                 </p>
-                <Button
-                  variant="primary"
-                  onClick={() => {
-                    setShowRegModal(false);
-                    setRegSuccess(null);
-                  }}
-                >
-                  {locale === "ar" ? "تم وإغلاق" : "Done"}
-                </Button>
+                <div className="flex flex-col sm:flex-row gap-2 pt-2 justify-center">
+                  <Link href={`/tickets/${regSuccess.publicReference}`}>
+                    <Button variant="primary" className="w-full sm:w-auto text-xs font-bold">
+                      <Ticket className="w-4 h-4 me-1.5" />
+                      {locale === "ar" ? "عرض بطاقة الدخول الرقمية (QR)" : "View Digital Pass (QR)"}
+                    </Button>
+                  </Link>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setShowRegModal(false);
+                      setRegSuccess(null);
+                    }}
+                    className="w-full sm:w-auto text-xs"
+                  >
+                    {locale === "ar" ? "إغلاق" : "Close"}
+                  </Button>
+                </div>
               </div>
             ) : (
               <div>
@@ -396,6 +450,20 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
                   <Alert variant="danger" className="mb-3">
                     {regError}
                   </Alert>
+                )}
+                {heldSeats.length > 0 && (
+                  <div className="p-2.5 rounded-lg bg-[#BC9368]/15 border border-[#BC9368]/30 text-xs mb-3">
+                    <span className="text-[#BC9368] font-bold block mb-1">
+                      💺 {locale === "ar" ? "المقاعد المحجوزة في تسجيلك:" : "Reserved seats in registration:"}
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {heldSeats.map((s) => (
+                        <span key={s.id} className="px-2 py-0.5 rounded bg-[#1B1B1B] text-[#FFFFFF] text-[11px] font-mono">
+                          {s.seatNumber} ({s.sectionNameAr || s.rowLabel})
+                        </span>
+                      ))}
+                    </div>
+                  </div>
                 )}
                 <form onSubmit={handleRegisterSubmit} className="space-y-3 text-xs text-start">
                   <div>
@@ -514,7 +582,7 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
                     <span>{(createdOrder.subtotalMinor / 100).toFixed(2)} {createdOrder.currency}</span>
                   </div>
                   <div className="flex justify-between text-[#D4D0CD]">
-                    <span>{locale === "ar" ? "رسوم خدمة شَرِّفنا (5%):" : "Service Fee (5%):"}</span>
+                    <span>{locale === "ar" ? "رسوم خدمة إنفايليكس (5%):" : "Service Fee (5%):"}</span>
                     <span>{(createdOrder.platformFeeMinor / 100).toFixed(2)} {createdOrder.currency}</span>
                   </div>
                   <div className="flex justify-between text-sm font-bold text-[#BC9368] pt-2 border-t border-[#5A5759]/30">
@@ -576,6 +644,21 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
                       ))}
                     </select>
                   </div>
+
+                  {heldSeats.length > 0 && (
+                    <div className="p-2.5 rounded-lg bg-[#BC9368]/15 border border-[#BC9368]/30 text-xs">
+                      <span className="text-[#BC9368] font-bold block mb-1">
+                        💺 {locale === "ar" ? "المقاعد المحجوزة في طلبك:" : "Reserved seats in order:"}
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {heldSeats.map((s) => (
+                          <span key={s.id} className="px-2 py-0.5 rounded bg-[#1B1B1B] text-[#FFFFFF] text-[11px] font-mono">
+                            {s.seatNumber}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   <div>
                     <label className="block text-[#D4D0CD] mb-1">{locale === "ar" ? "العدد المطلوب *" : "Quantity *"}</label>

@@ -66,7 +66,7 @@ const INITIAL_PROVIDERS: ProviderCardProps[] = [
     circuitState: "CLOSED",
     failureCount: 0,
     avgLatencyMs: 120,
-    features: ["اسم مرسل معتمد (SHARRIFNA)", "دعم الترميز العربي UCS2", "تقارير التسليم DLR"],
+    features: ["اسم مرسل معتمد (INVAILIX)", "دعم الترميز العربي UCS2", "تقارير التسليم DLR"],
   },
   // Email
   {

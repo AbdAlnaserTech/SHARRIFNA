@@ -262,7 +262,7 @@ export default function EventsListPage() {
                           {eventTitle}
                         </h2>
                         <p className="text-xs text-[#D4D0CD]/80 line-clamp-2">
-                          {evt.description || evt.shortDescription || (locale === "ar" ? "مناسبة استثنائية مصممة عبر شَرِّفنا" : "Luxury event")}
+                          {evt.description || evt.shortDescription || (locale === "ar" ? "مناسبة استثنائية مصممة عبر إنفايليكس" : "Luxury event by INVAILIX")}
                         </p>
                       </div>
 

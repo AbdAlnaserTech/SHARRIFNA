@@ -12,6 +12,12 @@ import { InvitationStudio } from "@/components/InvitationStudio";
 import { CommunicationsManager } from "@/components/CommunicationsManager";
 import { EventReportsManager } from "@/components/EventReportsManager";
 import { EventCommandCenter } from "@/components/EventCommandCenter";
+import { RunOfShowManager } from "@/components/RunOfShowManager";
+import { EventTasksManager } from "@/components/EventTasksManager";
+import { EventBudgetManager } from "@/components/EventBudgetManager";
+import { EventVendorsManager } from "@/components/EventVendorsManager";
+import { EventSeatingManager } from "@/components/EventSeatingManager";
+import { EventIntelligenceHub } from "@/components/EventIntelligenceHub";
 import {
   Button,
   Card,
@@ -28,6 +34,7 @@ import {
   Calendar,
   Clock,
   Shield,
+  ShieldAlert,
   Edit3,
   Users,
   Ticket,
@@ -38,7 +45,17 @@ import {
   BarChart3,
   ExternalLink,
   AlertTriangle,
+  ClipboardList,
+  Wallet,
+  Briefcase,
+  LayoutGrid,
+  SlidersHorizontal,
 } from "lucide-react";
+import {
+  getSectorProfileByEventType,
+  getModulesForEventType,
+  WorkspaceModuleId,
+} from "@sharrifna/shared";
 
 function EventWorkspaceInner({ id }: { id: string }) {
   const router = useRouter();
@@ -48,6 +65,7 @@ function EventWorkspaceInner({ id }: { id: string }) {
   const [event, setEvent] = useState<any>(null);
   const initialTab = searchParams.get("tab") || "overview";
   const [activeTab, setActiveTab] = useState(initialTab);
+  const [showAllModules, setShowAllModules] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   // Danger dialog states
@@ -135,18 +153,35 @@ function EventWorkspaceInner({ id }: { id: string }) {
     );
   }
 
-  // Canonical Workspace Navigation Tabs (Phase 13 IA)
-  const workspaceTabs = [
+  // Sector Profile & Dynamic Module Adaptation
+  const sectorProfile = getSectorProfileByEventType(event.eventType);
+  const moduleConfig = getModulesForEventType(event.eventType);
+
+  // Canonical Workspace Navigation Tabs (Phase 13 IA + Phase C Operations)
+  const allWorkspaceTabs = [
     { id: "overview", labelAr: "نظرة عامة", labelEn: "Overview", icon: Calendar, active: true },
+    { id: "intelligence", labelAr: "العمليات والجاهزية", labelEn: "Intelligence & Ops", icon: ShieldAlert, active: true },
     { id: "guests", labelAr: "إدارة الضيوف وRSVP", labelEn: "Guests & RSVP", icon: Users, active: true },
     { id: "invitation", labelAr: "استوديو الدعوة", labelEn: "Invitations", icon: Sparkles, active: true },
     { id: "tickets", labelAr: "التسجيل والتذاكر", labelEn: "Tickets & Orders", icon: Ticket, active: true },
+    { id: "schedule", labelAr: "الجدول التشغيلي (Run of Show)", labelEn: "Run of Show", icon: Clock, active: true },
+    { id: "tasks", labelAr: "المهام والجدول", labelEn: "Tasks & Milestones", icon: ClipboardList, active: true },
+    { id: "budget", labelAr: "الميزانية والمصروفات", labelEn: "Budget & Ledger", icon: Wallet, active: true },
+    { id: "vendors", labelAr: "الموردين والخدمات", labelEn: "Vendors", icon: Briefcase, active: true },
+    { id: "seating", labelAr: "توزيع الطاولات", labelEn: "Seating Plan", icon: LayoutGrid, active: true },
     { id: "communications", labelAr: "الحملات والرسائل", labelEn: "Messaging", icon: Mail, active: true },
     { id: "checkin", labelAr: "بوابات التحضير", labelEn: "Gate Check-in", icon: QrCode, active: true },
     { id: "reports", labelAr: "التقارير والتحليلات", labelEn: "Reports", icon: BarChart3, active: true },
-    { id: "schedule", labelAr: "الجدول الزمني", labelEn: "Schedule", icon: Clock, active: true },
     { id: "settings", labelAr: "الإعدادات", labelEn: "Settings", icon: Settings, active: true },
   ];
+
+  // Dynamic filter: Show sector primary modules by default, or all if toggled or currently active
+  const workspaceTabs = allWorkspaceTabs.filter(
+    (tab) =>
+      showAllModules ||
+      moduleConfig.activeModules.includes(tab.id as WorkspaceModuleId) ||
+      activeTab === tab.id
+  );
 
   return (
     <div className="min-h-screen bg-[#1B1B1B] text-[#FFFFFF] flex flex-col">
@@ -160,6 +195,10 @@ function EventWorkspaceInner({ id }: { id: string }) {
               <StatusBadge status={event.status} locale={locale} />
               <span className="text-xs text-[#BC9368] font-mono bg-[#252322] px-2.5 py-0.5 rounded-full border border-[#BC9368]/30">
                 {event.accessModel}
+              </span>
+              <span data-testid="sector-badge" className="text-xs text-[#D4D0CD] font-medium bg-[#BC9368]/15 px-2.5 py-0.5 rounded-full border border-[#BC9368]/30 flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#BC9368]" />
+                <span>{locale === "ar" ? sectorProfile.nameAr : sectorProfile.nameEn}</span>
               </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold text-[#FFFFFF] font-arabic">{event.name}</h1>
@@ -216,6 +255,21 @@ function EventWorkspaceInner({ id }: { id: string }) {
               </button>
             );
           })}
+
+          {/* Toggle All Tools Button */}
+          <button
+            type="button"
+            onClick={() => setShowAllModules(!showAllModules)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border border-[#5A5759]/30 bg-[#252322] text-[#BC9368] hover:border-[#BC9368]/50 hover:bg-[#2F2C2B] shrink-0 cursor-pointer transition-all"
+            title={locale === "ar" ? "تخصيص الأدوات المعروضة" : "Customize Visible Tools"}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span>
+              {showAllModules
+                ? (locale === "ar" ? "عرض أدوات القطاع فقط" : "Sector View")
+                : (locale === "ar" ? `كافة الأدوات (${moduleConfig.optionalModules.length}+)` : `All Tools (${moduleConfig.optionalModules.length}+)`)}
+            </span>
+          </button>
         </div>
 
         {/* Tab 1: Overview (Event Command Center) */}
@@ -224,6 +278,14 @@ function EventWorkspaceInner({ id }: { id: string }) {
             eventId={id}
             onNavigateTab={(tabId) => setActiveTab(tabId)}
             onEventUpdated={loadEvent}
+          />
+        )}
+
+        {/* Tab Intelligence: Product Intelligence & Operations */}
+        {activeTab === "intelligence" && (
+          <EventIntelligenceHub
+            eventId={event.id}
+            onNavigateTab={(tabId) => setActiveTab(tabId)}
           />
         )}
 
@@ -257,30 +319,32 @@ function EventWorkspaceInner({ id }: { id: string }) {
           <EventReportsManager eventId={event.id} eventTitle={event.name} />
         )}
 
-        {/* Tab 8: Schedule */}
+        {/* Tab 8: Schedule / Run of Show */}
         {activeTab === "schedule" && (
-          <Card className="text-start">
-            <CardHeader>
-              <CardTitle>{locale === "ar" ? "الجدول الزمني المعتمد" : "Full Event Schedule"}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {event.schedules?.map((s: any, idx: number) => (
-                <div key={s.id || idx} className="p-4 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/30 flex items-start gap-4">
-                  <div className="w-8 h-8 rounded-full bg-[#252322] border border-[#BC9368]/30 flex items-center justify-center text-xs font-bold text-[#BC9368]">
-                    {idx + 1}
-                  </div>
-                  <div>
-                    <span className="text-xs font-mono text-[#BC9368]">{s.time}</span>
-                    <h4 className="text-sm font-semibold text-[#FFFFFF] mt-0.5">{s.title}</h4>
-                    {s.description && <p className="text-xs text-[#D4D0CD] mt-1">{s.description}</p>}
-                  </div>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
+          <RunOfShowManager eventId={event.id} />
         )}
 
-        {/* Tab 9: Settings & Danger Zone */}
+        {/* Tab 9: Tasks & Milestones */}
+        {activeTab === "tasks" && (
+          <EventTasksManager eventId={event.id} />
+        )}
+
+        {/* Tab 10: Budget & Expense Ledger */}
+        {activeTab === "budget" && (
+          <EventBudgetManager eventId={event.id} />
+        )}
+
+        {/* Tab 11: Vendors & Directory */}
+        {activeTab === "vendors" && (
+          <EventVendorsManager eventId={event.id} />
+        )}
+
+        {/* Tab 12: Seating & Table Arrangement */}
+        {activeTab === "seating" && (
+          <EventSeatingManager eventId={event.id} />
+        )}
+
+        {/* Tab 13: Settings & Danger Zone */}
         {activeTab === "settings" && (
           <div className="space-y-6 text-start">
             <Card>

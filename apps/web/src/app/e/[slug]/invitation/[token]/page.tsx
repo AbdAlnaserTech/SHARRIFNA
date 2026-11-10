@@ -15,6 +15,9 @@ import {
   AlertCircle,
   Globe,
   Share2,
+  Copy,
+  QrCode,
+  Check,
 } from "lucide-react";
 
 interface PublicInvitationPageProps {
@@ -33,15 +36,22 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
   const [statusDecision, setStatusDecision] = useState<"CONFIRMED" | "DECLINED" | null>(null);
   const [companionsCount, setCompanionsCount] = useState<number>(0);
   const [companionNames, setCompanionNames] = useState<string[]>([]);
+  const [dietaryRequirements, setDietaryRequirements] = useState("");
   const [notes, setNotes] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submittedRsvp, setSubmittedRsvp] = useState<any>(null);
+  const [rsvpError, setRsvpError] = useState<string | null>(null);
+  const [isCopied, setIsCopied] = useState(false);
 
   useEffect(() => {
     async function loadInvitation() {
       setIsLoading(true);
       try {
-        const res = await fetch(`/api/v1/public/invitations/${token}`);
+        let normalizedSlug = slug;
+        try {
+          normalizedSlug = decodeURIComponent(slug);
+        } catch {}
+        const res = await fetch(`/api/v1/public/invitations/${token}?slug=${encodeURIComponent(normalizedSlug)}`);
         if (!res.ok) {
           const errData = await res.json().catch(() => ({}));
           setError(errData.error?.message || "Invalid or revoked invitation link");
@@ -49,6 +59,10 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
         }
         const json = await res.json();
         const data = json.data;
+        if (data.event.slug !== slug && data.event.slug !== normalizedSlug) {
+          setError(locale === "ar" ? "رابط الدعوة لا يخص هذه الفعالية" : "Invitation link does not belong to this event");
+          return;
+        }
         setInvitationData(data);
 
         // Pre-fill existing RSVP if answered
@@ -59,7 +73,14 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
             setCompanionNames(data.guest.lastRsvp.companionNames);
           }
           if (data.guest.lastRsvp?.notes) {
-            setNotes(data.guest.lastRsvp.notes);
+            const rawNotes = data.guest.lastRsvp.notes;
+            const dietaryMatch = rawNotes.match(/\[Dietary:\s*([^\]]+)\]/);
+            if (dietaryMatch) {
+              setDietaryRequirements(dietaryMatch[1]);
+              setNotes(rawNotes.replace(/\[Dietary:\s*[^\]]+\]\s*/, "").trim());
+            } else {
+              setNotes(rawNotes);
+            }
           }
         }
       } catch (err: any) {
@@ -91,19 +112,35 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
     setCompanionNames(updated);
   };
 
+  const handleCopyCode = (code: string) => {
+    if (!code) return;
+    navigator.clipboard?.writeText(code).then(() => {
+      setIsCopied(true);
+      setTimeout(() => setIsCopied(false), 2500);
+    });
+  };
+
   const handleSubmitRsvp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!statusDecision) return;
 
-    setIsSubmitting(true);
+    let normalizedSlug = slug;
     try {
-      const res = await fetch(`/api/v1/public/invitations/${token}/rsvp`, {
+      normalizedSlug = decodeURIComponent(slug);
+    } catch {}
+
+    setIsSubmitting(true);
+    setRsvpError(null);
+    try {
+      const res = await fetch(`/api/v1/public/invitations/${token}/rsvp?slug=${encodeURIComponent(normalizedSlug)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          slug: normalizedSlug,
           status: statusDecision,
           companionsConfirmed: statusDecision === "CONFIRMED" ? companionsCount : 0,
           companionNames: statusDecision === "CONFIRMED" ? companionNames : [],
+          dietaryRequirements: dietaryRequirements.trim() || undefined,
           notes: notes.trim() || undefined,
         }),
       });
@@ -111,12 +148,18 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
       if (res.ok) {
         const json = await res.json();
         setSubmittedRsvp(json.data);
+        // Refresh invitation data to reflect updated guest status & credentials
+        const refreshRes = await fetch(`/api/v1/public/invitations/${token}?slug=${encodeURIComponent(normalizedSlug)}`);
+        if (refreshRes.ok) {
+          const refreshJson = await refreshRes.json();
+          setInvitationData(refreshJson.data);
+        }
       } else {
-        const err = await res.json();
-        alert(err.error?.message || "Failed to submit RSVP");
+        const err = await res.json().catch(() => ({}));
+        setRsvpError(err.error?.message || (locale === "ar" ? "فشل تأكيد الرد على الدعوة" : "Failed to submit RSVP"));
       }
     } catch (err: any) {
-      alert(err.message || "Network error");
+      setRsvpError(err.message || (locale === "ar" ? "تعذر الاتصال بالخادم، يرجى المحاولة لاحقاً" : "Network error"));
     } finally {
       setIsSubmitting(false);
     }
@@ -151,8 +194,10 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
     );
   }
 
-  const { guest, event } = invitationData;
+  const { guest, event, seating, credential, deadline } = invitationData;
   const brandColor = event.brand?.primaryColor || "#BC9368";
+  const activeDisplayCode = submittedRsvp?.displayCode || credential?.displayCode;
+  const isConfirmed = submittedRsvp ? submittedRsvp.status === "CONFIRMED" : guest.rsvpStatus === "CONFIRMED";
 
   return (
     <div className="min-h-screen bg-[#1B1B1B] text-[#FFFFFF] flex flex-col selection:bg-[#BC9368]/30">
@@ -161,7 +206,7 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
         <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: brandColor }} />
-            <span className="text-xs font-bold tracking-widest text-[#FFFFFF]">شَرِّفنا | SHARRIFNA</span>
+            <span className="text-xs font-bold tracking-widest text-[#FFFFFF]">إنفايليكس | INVAILIX</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -185,7 +230,10 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
               event={event}
               brand={event.brand}
               invitation={event.invitation}
-              guest={guest}
+              guest={{
+                ...guest,
+                seating: seating || null,
+              }}
               onRsvpClick={() => {
                 document.getElementById("rsvp-decision-section")?.scrollIntoView({ behavior: "smooth" });
               }}
@@ -244,6 +292,86 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
               </div>
             </div>
 
+            {/* Seating Arrangement Card (Phase C & D & Numbered Seating Linkage) */}
+            {seating && (
+              <div className="p-5 rounded-2xl bg-[#1B1B1B] border border-[#BC9368]/40 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-[#BC9368] flex items-center gap-1.5">
+                    <MapPin className="w-4 h-4" />
+                    <span>{locale === "ar" ? "ترتيب الجلوس المخصص" : "Your Seating Arrangement"}</span>
+                  </span>
+                  {(seating.category || seating.zoneName) && (
+                    <Badge variant="gold" className="text-[10px] border-[#BC9368]/30 text-[#BC9368] bg-[#BC9368]/10">
+                      {seating.category || seating.zoneName}
+                    </Badge>
+                  )}
+                </div>
+
+                {seating.type === "NUMBERED_SEAT" || seating.rowLabel ? (
+                  <div className="space-y-2.5 pt-1">
+                    <div className="grid grid-cols-3 gap-2.5">
+                      <div className="p-3 rounded-xl bg-[#252322] border border-[#5A5759]/30">
+                        <span className="text-[10px] text-[#5A5759] block uppercase tracking-wider">
+                          {locale === "ar" ? "المقصورة / القطاع" : "Section / Tier"}
+                        </span>
+                        <span className="text-xs font-bold text-[#FFFFFF] line-clamp-1 mt-0.5">
+                          {locale === "ar" ? (seating.sectionNameAr || seating.sectionNameEn || "—") : (seating.sectionNameEn || seating.sectionNameAr || "—")}
+                        </span>
+                      </div>
+
+                      <div className="p-3 rounded-xl bg-[#252322] border border-[#5A5759]/30">
+                        <span className="text-[10px] text-[#5A5759] block uppercase tracking-wider">
+                          {locale === "ar" ? "الصف" : "Row"}
+                        </span>
+                        <span className="text-sm font-bold text-[#FFFFFF] mt-0.5 block">
+                          {locale === "ar" ? `صف ${seating.rowLabel}` : `Row ${seating.rowLabel}`}
+                        </span>
+                      </div>
+
+                      <div className="p-3 rounded-xl bg-[#252322] border border-[#BC9368]/30">
+                        <span className="text-[10px] text-[#BC9368] block uppercase tracking-wider">
+                          {locale === "ar" ? "المقعد" : "Seat"}
+                        </span>
+                        <span className="text-sm font-bold text-[#D4AF37] mt-0.5 block">
+                          {seating.seatNumber}
+                        </span>
+                      </div>
+                    </div>
+
+                    {seating.gateName && (
+                      <div className="p-2.5 rounded-lg bg-[#BC9368]/10 border border-[#BC9368]/20 flex items-center justify-between text-xs text-[#E8C99B]">
+                        <span>{locale === "ar" ? "بوابة الدخول المخصصة:" : "Designated Admission Gate:"}</span>
+                        <span className="font-bold text-[#FFFFFF]">{seating.gateName}</span>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-3 pt-1">
+                    <div className="p-3.5 rounded-xl bg-[#252322] border border-[#5A5759]/30">
+                      <span className="text-[10px] text-[#5A5759] block uppercase tracking-wider">
+                        {locale === "ar" ? "الطاولة" : "Table"}
+                      </span>
+                      <span className="text-sm font-bold text-[#FFFFFF]">
+                        {seating.tableNumber ? `${locale === "ar" ? "طاولة رقم" : "Table"} ${seating.tableNumber}` : seating.tableName || "—"}
+                      </span>
+                      {seating.tableName && seating.tableNumber && (
+                        <span className="text-[11px] text-[#D4D0CD] block mt-0.5">{seating.tableName}</span>
+                      )}
+                    </div>
+
+                    <div className="p-3.5 rounded-xl bg-[#252322] border border-[#5A5759]/30">
+                      <span className="text-[10px] text-[#5A5759] block uppercase tracking-wider">
+                        {locale === "ar" ? "المقعد" : "Seat"}
+                      </span>
+                      <span className="text-sm font-bold text-[#FFFFFF]">
+                        {seating.seatNumber ? `${locale === "ar" ? "مقعد رقم" : "Seat"} ${seating.seatNumber}` : (locale === "ar" ? "جلوس حر" : "Open Seating")}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Event Schedule Timeline */}
             {event.schedules && event.schedules.length > 0 && (
               <div className="p-4 rounded-2xl bg-[#1B1B1B] border border-[#5A5759]/30 space-y-3">
@@ -262,6 +390,55 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
               </div>
             )}
 
+            {/* Digital Gate Admission Card (Only when CONFIRMED) */}
+            {isConfirmed && activeDisplayCode && (
+              <div className="p-6 rounded-3xl bg-gradient-to-b from-[#252322] to-[#1B1B1B] border border-[#34C759]/50 shadow-2xl text-center space-y-4">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#34C759]/15 border border-[#34C759]/40 text-[#34C759] text-[11px] font-bold">
+                  <CheckCircle className="w-3.5 h-3.5" />
+                  <span>{locale === "ar" ? "تصريح الدخول الرقمي معتمد" : "Digital Admission Pass Valid"}</span>
+                </div>
+
+                <div className="space-y-1">
+                  <h3 className="text-lg font-bold text-[#FFFFFF]">{guest.name}</h3>
+                  <p className="text-xs text-[#D4D0CD]">
+                    {locale === "ar" ? "عدد الحضور المصرح به:" : "Authorized Entry:"}{" "}
+                    <span className="font-bold text-[#BC9368]">
+                      1 {locale === "ar" ? "الضيف الرئيسي" : "Primary Guest"}
+                      {(submittedRsvp?.companionsConfirmed || guest.companionsConfirmed) > 0 && (
+                        <> + {submittedRsvp?.companionsConfirmed || guest.companionsConfirmed} {locale === "ar" ? "مرافقين" : "Companions"}</>
+                      )}
+                    </span>
+                  </p>
+                </div>
+
+                {/* Gate Display Code Box */}
+                <div className="p-4 rounded-2xl bg-[#0C0A0A] border border-[#BC9368]/40 space-y-2 max-w-sm mx-auto">
+                  <span className="text-[10px] text-[#BC9368] font-bold block uppercase tracking-wider">
+                    {locale === "ar" ? "رمز التحضير للبوابات (Gate Pass Code)" : "Gate Admission Code"}
+                  </span>
+                  <div className="flex items-center justify-center gap-3">
+                    <span className="text-2xl font-mono font-extrabold text-[#FFFFFF] tracking-widest">
+                      {activeDisplayCode}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyCode(activeDisplayCode)}
+                      className="p-1.5 rounded-lg bg-[#252322] border border-[#5A5759]/40 text-[#D4D0CD] hover:text-[#FFFFFF] transition-colors"
+                      title={locale === "ar" ? "نسخ الرمز" : "Copy Code"}
+                    >
+                      {isCopied ? <Check className="w-4 h-4 text-[#34C759]" /> : <Copy className="w-4 h-4" />}
+                    </button>
+                  </div>
+
+                  {/* Visual QR Code Gate Scanner Badge */}
+                  <div className="pt-2 flex items-center justify-center gap-2 text-[10px] text-[#5A5759]">
+                    <QrCode className="w-3.5 h-3.5 text-[#BC9368]" />
+                    <span>{locale === "ar" ? "يرجى إبراز هذا الرمز عند بوابة الدخول" : "Present this code at the gate"}</span>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* RSVP Decision Section */}
             <div id="rsvp-decision-section" className="pt-4 border-t border-[#5A5759]/30 space-y-4">
               <div className="text-center sm:text-start">
@@ -274,6 +451,26 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
                     : "Please respond to help organizers prepare arrangements."}
                 </p>
               </div>
+
+              {/* Deadline Notice if Configured */}
+              {deadline?.registrationCloseAt && (
+                <div className={`p-3 rounded-xl border text-xs flex items-center gap-2 ${
+                  deadline.isClosed
+                    ? "bg-[#FF3B30]/15 border-[#FF3B30]/40 text-[#FF3B30]"
+                    : "bg-[#BC9368]/10 border-[#BC9368]/30 text-[#D5B490]"
+                }`}>
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>
+                    {deadline.isClosed
+                      ? locale === "ar"
+                        ? "عذراً، انتهت الفترة المحددة لتأكيد أو تعديل الرد على الدعوة."
+                        : "The deadline to confirm or modify RSVP for this event has passed."
+                      : locale === "ar"
+                      ? `آخر موعد لتأكيد الحضور: ${new Date(deadline.registrationCloseAt).toLocaleDateString()}`
+                      : `RSVP Deadline: ${new Date(deadline.registrationCloseAt).toLocaleDateString()}`}
+                  </span>
+                </div>
+              )}
 
               {submittedRsvp ? (
                 <div className="p-6 rounded-2xl bg-[#1B1B1B] border border-[#34C759]/50 text-center space-y-3">
@@ -295,27 +492,37 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
                       </>
                     )}
                   </p>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setSubmittedRsvp(null)}
-                    className="text-xs mt-2"
-                  >
-                    {locale === "ar" ? "تعديل الرد" : "Update Response"}
-                  </Button>
+
+                  {!deadline?.isClosed && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setSubmittedRsvp(null)}
+                      className="text-xs mt-2"
+                    >
+                      {locale === "ar" ? "تعديل الرد" : "Update Response"}
+                    </Button>
+                  )}
                 </div>
               ) : (
                 <form onSubmit={handleSubmitRsvp} className="space-y-4 text-xs">
+                  {rsvpError && (
+                    <div className="p-3 rounded-xl bg-red-950/40 border border-red-500/40 text-xs text-red-200">
+                      {rsvpError}
+                    </div>
+                  )}
+
                   {/* Status Choice */}
                   <div className="grid grid-cols-2 gap-3">
                     <button
                       type="button"
+                      disabled={deadline?.isClosed}
                       onClick={() => setStatusDecision("CONFIRMED")}
                       className={`p-4 rounded-xl border flex flex-col items-center gap-2 transition-all ${
                         statusDecision === "CONFIRMED"
                           ? "bg-[#34C759]/15 border-[#34C759] text-[#FFFFFF]"
                           : "bg-[#1B1B1B] border-[#5A5759]/40 text-[#D4D0CD] hover:border-[#34C759]/50"
-                      }`}
+                      } ${deadline?.isClosed ? "opacity-50 cursor-not-allowed" : ""}`}
                     >
                       <CheckCircle
                         className={`w-5 h-5 ${
@@ -327,12 +534,13 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
 
                     <button
                       type="button"
+                      disabled={deadline?.isClosed}
                       onClick={() => setStatusDecision("DECLINED")}
                       className={`p-4 rounded-xl border flex flex-col items-center gap-2 transition-all ${
                         statusDecision === "DECLINED"
                           ? "bg-[#FF3B30]/15 border-[#FF3B30] text-[#FFFFFF]"
                           : "bg-[#1B1B1B] border-[#5A5759]/40 text-[#D4D0CD] hover:border-[#FF3B30]/50"
-                      }`}
+                      } ${deadline?.isClosed ? "opacity-50 cursor-not-allowed" : ""}`}
                     >
                       <XCircle
                         className={`w-5 h-5 ${
@@ -360,6 +568,7 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
 
                         <select
                           value={companionsCount}
+                          disabled={deadline?.isClosed}
                           onChange={(e) => handleCompanionCountChange(Number(e.target.value))}
                           className="bg-[#252322] border border-[#5A5759]/40 rounded-lg px-3 py-1.5 text-xs text-[#FFFFFF] focus:outline-none focus:border-[#BC9368]"
                         >
@@ -386,6 +595,7 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
                               key={idx}
                               type="text"
                               value={name}
+                              disabled={deadline?.isClosed}
                               onChange={(e) => handleCompanionNameChange(idx, e.target.value)}
                               placeholder={`${locale === "ar" ? "اسم المرافق" : "Companion name"} #${idx + 1}`}
                               className="w-full bg-[#252322] border border-[#5A5759]/40 rounded-lg p-2 text-xs text-[#FFFFFF] focus:outline-none focus:border-[#BC9368]"
@@ -393,6 +603,23 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
                           ))}
                         </div>
                       )}
+                    </div>
+                  )}
+
+                  {/* Dietary Requirements Field */}
+                  {statusDecision === "CONFIRMED" && (
+                    <div>
+                      <label className="block text-[#D4D0CD] mb-1">
+                        {locale === "ar" ? "المتطلبات الغذائية أو الحساسية (اختياري)" : "Dietary Requirements or Allergies (Optional)"}
+                      </label>
+                      <input
+                        type="text"
+                        value={dietaryRequirements}
+                        disabled={deadline?.isClosed}
+                        onChange={(e) => setDietaryRequirements(e.target.value)}
+                        placeholder={locale === "ar" ? "مثال: نباتي، خالي من الجلوتين، حساسية مكسرات..." : "e.g., Vegetarian, Gluten-free, Nut allergy..."}
+                        className="w-full bg-[#1B1B1B] border border-[#5A5759]/40 rounded-xl p-2.5 text-xs text-[#FFFFFF] focus:outline-none focus:border-[#BC9368]"
+                      />
                     </div>
                   )}
 
@@ -405,18 +632,19 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
                       <textarea
                         rows={2}
                         value={notes}
+                        disabled={deadline?.isClosed}
                         onChange={(e) => setNotes(e.target.value)}
                         placeholder={
                           locale === "ar"
-                            ? "اكتب رسالة للداعي أو أي ملاحظات غذائية..."
-                            : "Leave a note or dietary requirement..."
+                            ? "اكتب رسالة للداعي..."
+                            : "Leave a note for the host..."
                         }
                         className="w-full bg-[#1B1B1B] border border-[#5A5759]/40 rounded-xl p-2.5 text-xs text-[#FFFFFF] focus:outline-none focus:border-[#BC9368]"
                       />
                     </div>
                   )}
 
-                  {statusDecision && (
+                  {statusDecision && !deadline?.isClosed && (
                     <Button
                       type="submit"
                       variant="primary"
@@ -427,6 +655,10 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
                         ? locale === "ar"
                           ? "جارٍ إرسال الرد..."
                           : "Submitting..."
+                        : guest.rsvpStatus !== "PENDING"
+                        ? locale === "ar"
+                          ? "تحديث تأكيد الرد"
+                          : "Update RSVP Response"
                         : locale === "ar"
                         ? "إرسال تأكيد الرد"
                         : "Submit RSVP Response"}
