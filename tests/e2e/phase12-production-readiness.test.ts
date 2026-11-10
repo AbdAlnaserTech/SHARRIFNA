@@ -336,7 +336,9 @@ describe("Phase 12: Production Launch Readiness & Operational Verification Suite
 
       const validPayload = {
         id: "evt_moyasar_test_001",
-        type: "payment_created",
+        type: "payment_paid",
+        secret_token: "sec_test_moyasar_secret_12345",
+        live: false,
         data: {
           id: "pay_test_001",
           status: "paid",
@@ -347,7 +349,7 @@ describe("Phase 12: Production Launch Readiness & Operational Verification Suite
         },
       };
 
-      const validHeaders = { "x-moyasar-secret": "sec_test_moyasar_secret_12345" };
+      const validHeaders = {};
 
       // 1. First verification: valid
       const result1 = await moyasar.verifyWebhook(validHeaders, JSON.stringify(validPayload));
@@ -361,8 +363,12 @@ describe("Phase 12: Production Launch Readiness & Operational Verification Suite
       expect(result2.isDuplicate).toBe(true);
 
       // 3. Invalid secret: rejected
-      const invalidHeaders = { "x-moyasar-secret": "wrong_secret" };
-      const result3 = await moyasar.verifyWebhook(invalidHeaders, JSON.stringify(validPayload));
+      const invalidPayload = {
+        ...validPayload,
+        id: "evt_moyasar_test_002",
+        secret_token: "wrong_secret",
+      };
+      const result3 = await moyasar.verifyWebhook(validHeaders, JSON.stringify(invalidPayload));
       expect(result3.isValid).toBe(false);
     });
 

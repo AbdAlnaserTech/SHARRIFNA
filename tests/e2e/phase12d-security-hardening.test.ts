@@ -13,7 +13,7 @@ import {
   RATE_LIMIT_POLICIES,
   redactSensitiveData,
 } from "@sharrifna/shared";
-import { getAllowedOrigins, getClientIp } from "../../apps/web/src/middleware";
+import { getAllowedOrigins, getClientIp, isSameOriginRequest, isTrustedHost } from "../../apps/web/src/middleware";
 
 describe("Phase 12D: Security Hardening, Observability, and Operational Resilience", () => {
   const originalEnv = { ...process.env };
@@ -287,6 +287,96 @@ describe("Phase 12D: Security Hardening, Observability, and Operational Resilien
 
       const resolvedIp = getClientIp(reqAdapter);
       expect(resolvedIp).toBe("198.51.100.42");
+    });
+
+    it("accurately identifies trusted hosts and rejects spoofed domains", () => {
+      expect(isTrustedHost("localhost:3000")).toBe(true);
+      expect(isTrustedHost("127.0.0.1:3000")).toBe(true);
+      expect(isTrustedHost("192.168.43.16:3000")).toBe(true);
+      expect(isTrustedHost("sharrifna.vercel.app")).toBe(true);
+      expect(isTrustedHost("sharrifna-preview-xyz.vercel.app")).toBe(true);
+      expect(isTrustedHost("staging.sharrifna.com")).toBe(true);
+      expect(isTrustedHost("sharrifna.sa")).toBe(true);
+
+      // Malicious/attacker domains rejected
+      expect(isTrustedHost("evil-hacker.com")).toBe(false);
+      expect(isTrustedHost("sharrifna.vercel.app.attacker.com")).toBe(false);
+      expect(isTrustedHost("malicious.org:3000")).toBe(false);
+    });
+
+    it("validates legitimate same-origin requests across network IP, localhost, and Vercel", () => {
+      // 1. LAN Network IP (organizer on mobile / local Wi-Fi)
+      const lanReq = {
+        url: "http://192.168.43.16:3000/api/v1/auth/signup",
+        headers: new Map([
+          ["host", "192.168.43.16:3000"],
+          ["sec-fetch-site", "same-origin"],
+        ]),
+      };
+      const lanAdapter = {
+        url: lanReq.url,
+        headers: { get: (k: string) => lanReq.headers.get(k) || null },
+      };
+      expect(isSameOriginRequest(lanAdapter, "http://192.168.43.16:3000")).toBe(true);
+
+      // 2. Localhost
+      const localReq = {
+        url: "http://localhost:3000/api/v1/auth/signup",
+        headers: new Map([
+          ["host", "localhost:3000"],
+          ["sec-fetch-site", "same-origin"],
+        ]),
+      };
+      const localAdapter = {
+        url: localReq.url,
+        headers: { get: (k: string) => localReq.headers.get(k) || null },
+      };
+      expect(isSameOriginRequest(localAdapter, "http://localhost:3000")).toBe(true);
+
+      // 3. Vercel deployment with reverse-proxy forwarded host
+      const vercelReq = {
+        url: "http://localhost:3000/api/v1/auth/signup",
+        headers: new Map([
+          ["host", "localhost:3000"],
+          ["x-forwarded-host", "sharrifna.vercel.app"],
+          ["x-forwarded-proto", "https"],
+        ]),
+      };
+      const vercelAdapter = {
+        url: vercelReq.url,
+        headers: { get: (k: string) => vercelReq.headers.get(k) || null },
+      };
+      expect(isSameOriginRequest(vercelAdapter, "https://sharrifna.vercel.app")).toBe(true);
+    });
+
+    it("strictly rejects cross-origin and attacker-forged requests", () => {
+      // 1. Cross-site attacker attempting CSRF against local network IP
+      const lanReq = {
+        url: "http://192.168.43.16:3000/api/v1/auth/signup",
+        headers: new Map([
+          ["host", "192.168.43.16:3000"],
+          ["sec-fetch-site", "cross-site"],
+        ]),
+      };
+      const lanAdapter = {
+        url: lanReq.url,
+        headers: { get: (k: string) => lanReq.headers.get(k) || null },
+      };
+      expect(isSameOriginRequest(lanAdapter, "https://evil-attacker.com")).toBe(false);
+
+      // 2. Attacker attempting to inject x-forwarded-host
+      const spoofedReq = {
+        url: "http://localhost:3000/api/v1/auth/signup",
+        headers: new Map([
+          ["host", "localhost:3000"],
+          ["x-forwarded-host", "evil-attacker.com"],
+        ]),
+      };
+      const spoofedAdapter = {
+        url: spoofedReq.url,
+        headers: { get: (k: string) => spoofedReq.headers.get(k) || null },
+      };
+      expect(isSameOriginRequest(spoofedAdapter, "https://evil-attacker.com")).toBe(false);
     });
   });
 

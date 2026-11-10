@@ -23,7 +23,7 @@ describe("Phase 8: Plans Catalog & Entitlements Engine Tests", () => {
 
     const b2cLuxury = await getPlanByCode("B2C_LUXURY");
     expect(b2cLuxury).toBeDefined();
-    expect(b2cLuxury?.priceMinor).toBe(79900); // 799 SAR
+    expect(b2cLuxury?.priceMinor).toBe(89900); // 899 SAR
 
     const b2bBusiness = await getPlanByCode("B2B_BUSINESS");
     expect(b2bBusiness).toBeDefined();

@@ -42,10 +42,10 @@ describe("API Contracts & Localization Conventions", () => {
   });
 
   it("preserves brand and official hero Arabic copy exactly", () => {
-    expect(BRAND_AR).toBe("شَرِّفنا");
-    expect(BRAND_EN).toBe("SHARRIFNA");
-    expect(HERO_TITLE_AR).toBe("من أول دعوة إلى آخر ضيف");
-    expect(HERO_DESC_AR).toBe("صمّم دعوات استثنائية بالذكاء الاصطناعي، وأدر تجربة مناسبتك وضيوفك بكل سهولة.");
+    expect(BRAND_AR).toBe("إنفايليكس");
+    expect(BRAND_EN).toBe("INVAILIX");
+    expect(HERO_TITLE_AR).toBe("من أول دعوة إلى تجربة استثنائية");
+    expect(HERO_DESC_AR).toBe("صمّم دعوتك بالذكاء الاصطناعي، وأدر ضيوفك وتفاصيل مناسبتك بكل سهولة.");
     expect(HERO_CTA_PRIMARY_AR).toBe("ابدأ التصميم الآن");
     expect(HERO_CTA_SECONDARY_AR).toBe("مشاهدة العرض التوضيحي");
     expect(TEMPLATES_SECTION_TITLE_AR).toBe("دعوات استثنائية لتجارب لا تُنسى");

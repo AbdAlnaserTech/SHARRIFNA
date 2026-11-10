@@ -60,12 +60,13 @@ describe("Phase 10: Provider Adapters & Invariants", () => {
     it("3. Webhook Token Authentication & Status Normalization", async () => {
       const provider = new MoyasarPaymentProvider({ webhookSecret: "secret-token-123" });
 
-      // Valid token in x-moyasar-secret
+      // Valid official Moyasar envelope with secret_token
       const valid = await provider.verifyWebhook(
-        { "x-moyasar-secret": "secret-token-123" },
+        {},
         JSON.stringify({
           id: "evt_unique_1",
-          type: "payment_updated",
+          type: "payment_paid",
+          secret_token: "secret-token-123",
           data: { id: "pay_1", status: "paid", live: false, metadata: { orderId: "ord_1" } },
         })
       );
@@ -74,8 +75,8 @@ describe("Phase 10: Provider Adapters & Invariants", () => {
 
       // Invalid token rejected
       const invalid = await provider.verifyWebhook(
-        { "x-moyasar-secret": "wrong-token" },
-        JSON.stringify({ id: "evt_bad", data: { status: "paid" } })
+        {},
+        JSON.stringify({ id: "evt_bad", secret_token: "wrong-token", data: { status: "paid" } })
       );
       expect(invalid.isValid).toBe(false);
     });
@@ -84,17 +85,18 @@ describe("Phase 10: Provider Adapters & Invariants", () => {
       const provider = new MoyasarPaymentProvider({ webhookSecret: "token_abc" });
       const payloadStr = JSON.stringify({
         id: "evt_replay_proof_1",
-        type: "payment_updated",
+        type: "payment_paid",
+        secret_token: "token_abc",
         data: { id: "pay_dup", status: "paid", live: false, metadata: { orderId: "ord_dup" } },
       });
 
       // 1st delivery
-      const firstDelivery = await provider.verifyWebhook({ "x-moyasar-secret": "token_abc" }, payloadStr);
+      const firstDelivery = await provider.verifyWebhook({}, payloadStr);
       expect(firstDelivery.isValid).toBe(true);
       expect(firstDelivery.isDuplicate).toBeUndefined();
 
       // 2nd delivery (duplicate / network replay)
-      const secondDelivery = await provider.verifyWebhook({ "x-moyasar-secret": "token_abc" }, payloadStr);
+      const secondDelivery = await provider.verifyWebhook({}, payloadStr);
       expect(secondDelivery.isValid).toBe(true);
       expect(secondDelivery.isDuplicate).toBe(true);
     });
@@ -127,10 +129,11 @@ describe("Phase 10: Provider Adapters & Invariants", () => {
       const provider = new MoyasarPaymentProvider({ webhookSecret: "token_abc" });
 
       const unknownEvent = await provider.verifyWebhook(
-        { "x-moyasar-secret": "token_abc" },
+        {},
         JSON.stringify({
           id: "evt_unknown_99",
           type: "custom_future_moyasar_feature",
+          secret_token: "token_abc",
           data: {},
         })
       );
