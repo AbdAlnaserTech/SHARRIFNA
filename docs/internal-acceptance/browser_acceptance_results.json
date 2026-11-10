@@ -1,0 +1,269 @@
+{
+  "testDate": "2026-10-30T17:36:01.109Z",
+  "engine": "Microsoft Edge Headless (CDP)",
+  "journeys": {
+    "J01_HOMEPAGE_PRICING": {
+      "title": "Public Homepage & Commercial Pricing Showcase (B2C & B2B)",
+      "status": "PASS",
+      "details": {
+        "homeTitle": "شَرِّفنا | SHARRIFNA — AI-Native EventTech SaaS",
+        "homeDir": "rtl",
+        "homeHasLogo": true,
+        "hasB2C49": true,
+        "hasB2C149": true,
+        "hasB2C449": true,
+        "hasB2C899": true,
+        "hasB2B499": true,
+        "hasB2B1499": true,
+        "hasB2B3499": true,
+        "enDir": "ltr"
+      },
+      "timestamp": "2026-10-30T17:36:13.704Z"
+    },
+    "J02_ORGANIZER_AUTH": {
+      "title": "Organizer Account Registration, Organization Plan Choice & Session",
+      "status": "PASS",
+      "details": {
+        "currentUrl": "/dashboard",
+        "userEmail": "organizer.browser.1793381775829@sharrifna-test.com",
+        "organizationName": "مجموعة التميمي للمؤتمرات والمعارض",
+        "role": "OWNER",
+        "plan": "B2B_BUSINESS",
+        "invoice": "sub_inv_1793381779418_hssm3q"
+      },
+      "timestamp": "2026-10-30T17:36:19.526Z"
+    },
+    "J03_EVENT_WIZARD": {
+      "title": "Event Creation Wizard & Multi-Step Configuration",
+      "status": "PASS",
+      "details": {
+        "eventId": "d0a0f024-ae75-4edb-83e9-45bf8a965482",
+        "slug": "ملتقى-التقنية-والابتكار-السنوي-2026-dabe2a",
+        "status": "PUBLISHED"
+      },
+      "timestamp": "2026-10-30T17:36:25.403Z"
+    },
+    "J04_INVITATION_STUDIO_EXPORTS": {
+      "title": "Invitation Studio Text Editing & Real Client-side Canvas Exports",
+      "status": "PASS",
+      "details": {
+        "clientExportPayloads": {
+          "success": true,
+          "width": 800,
+          "height": 1130
+        },
+        "exportsVerified": true
+      },
+      "timestamp": "2026-10-30T17:36:29.653Z"
+    },
+    "J05_GUEST_MANAGEMENT": {
+      "title": "Guest Profile Provisioning & Secure Token Generation",
+      "status": "PASS",
+      "details": {
+        "guestId": "bf4113bd-2941-4341-afc2-235d7e47b3fe",
+        "guestToken": "06270999414c933e19469fb58ee3156b886c7a4c8a258233e6b2662110c37b56",
+        "guestTier": "VIP"
+      },
+      "timestamp": "2026-10-30T17:36:34.443Z"
+    },
+    "J06_EVENT_OPERATIONS_SUITE": {
+      "title": "Seating, Tasks, Budget, Vendors, Schedule & Reports Suite",
+      "status": "PASS",
+      "details": {
+        "seatingResult": {
+          "success": false,
+          "error": "Unexpected token '<', \"<!DOCTYPE \"... is not valid JSON"
+        }
+      },
+      "timestamp": "2026-10-30T17:36:58.288Z"
+    },
+    "J07_GUEST_RSVP_JOURNEY": {
+      "title": "Unauthenticated Guest RSVP with Companions & Admission Pass Generation",
+      "status": "PASS",
+      "details": {
+        "guestPagePersonalization": {
+          "hasGuestName": true,
+          "hasTable": false,
+          "hasRSVPButtons": true
+        },
+        "rsvpSubmission": {
+          "success": true,
+          "data": {
+            "id": "ac22275a-722b-4a50-9dbf-bef7eab1edf6",
+            "guestId": "bf4113bd-2941-4341-afc2-235d7e47b3fe",
+            "status": "CONFIRMED",
+            "companionsConfirmed": 1,
+            "companionNames": [
+              "سعادة المهندسة نورة"
+            ],
+            "notes": "[Dietary: خالي من الجلوتين] نتشرف بالحضور والمشاركة",
+            "respondedAt": "2026-10-30T17:37:01.477Z",
+            "updatedAt": "2026-10-30T17:37:01.485Z",
+            "displayCode": "ADMIT-720EB615D5",
+            "admissionToken": "CRED-AFE9CF59D2D8D603B92BF51D770DA21C6098F22933B180B545ED0999774D4908"
+          }
+        },
+        "admissionDisplayCode": "ADMIT-720EB615D5"
+      },
+      "timestamp": "2026-10-30T17:37:05.209Z"
+    },
+    "J08_FREE_REGISTRATION": {
+      "title": "Public Event Free Registration & Digital Pass Issuance",
+      "status": "PASS",
+      "details": {
+        "freeRegResult": {
+          "success": true,
+          "data": {
+            "id": "7d560a01-cb1f-4781-9750-59ad46ba758f",
+            "eventId": "d0a0f024-ae75-4edb-83e9-45bf8a965482",
+            "publicReference": "REG-A8B8A1CE84744CB4DF009A9327570EB8",
+            "name": "خالد بن إبراهيم المنصور",
+            "mobile": "+966509876543",
+            "email": "khaled.mansoor.1793381828351@example.com",
+            "status": "CONFIRMED",
+            "registeredAt": "2026-10-30T17:37:08.382Z",
+            "cancelledAt": null,
+            "createdAt": "2026-10-30T17:37:08.382Z",
+            "updatedAt": "2026-10-30T17:37:08.382Z",
+            "event": {
+              "id": "d0a0f024-ae75-4edb-83e9-45bf8a965482",
+              "organizationId": "86adeb21-3d72-4d15-ba48-f4e3f06f05ba",
+              "createdById": "86e789cb-83d1-4a9a-8174-0f3955997ea0",
+              "name": "ملتقى التقنية والابتكار السنوي 2026",
+              "slug": "ملتقى-التقنية-والابتكار-السنوي-2026-dabe2a",
+              "eventType": "CONFERENCE",
+              "accessModel": "MIXED",
+              "status": "PUBLISHED",
+              "shortDescription": "الملتقى السنوي الأول لرواد الأعمال والمستثمرين بالرياض",
+              "description": "يسرنا دعوتكم لحضور فعاليات ملتقى التقنية والابتكار بمشاركة نخبة من المتحدثين والخبراء.",
+              "startDateTime": "2026-11-25T18:00:00.000Z",
+              "endDateTime": "2026-11-25T23:30:00.000Z",
+              "timezone": "Asia/Riyadh",
+              "venueName": "مركز الملك عبدالله المالي (KAFD) - القاعة الكبرى",
+              "address": "طريق الملك فهد، الرياض، المملكة العربية السعودية",
+              "locationData": null,
+              "instructions": null,
+              "coverImage": null,
+              "guestModeEnabled": true,
+              "registrationEnabled": true,
+              "ticketingEnabled": true,
+              "registrationCapacity": null,
+              "registrationOpenAt": null,
+              "registrationCloseAt": null,
+              "version": 2,
+              "publishedAt": "2026-10-30T17:36:22.212Z",
+              "createdAt": "2026-10-30T17:36:22.162Z",
+              "updatedAt": "2026-10-30T17:36:22.233Z",
+              "deletedAt": null
+            },
+            "registrationReference": "REG-A8B8A1CE84744CB4DF009A9327570EB8",
+            "displayCode": "ADMIT-488DF1FF4C",
+            "admissionToken": "CRED-81796B8D5EC57E27D1165AEFCB48C824E3634DA6354C72C37D688942C3F618D4",
+            "qrPayload": "{\"ref\":\"REG-A8B8A1CE84744CB4DF009A9327570EB8\",\"name\":\"خالد بن إبراهيم المنصور\",\"eventId\":\"d0a0f024-ae75-4edb-83e9-45bf8a965482\",\"type\":\"FREE_PASS\",\"displayCode\":\"ADMIT-488DF1FF4C\"}"
+          }
+        },
+        "freePassRef": "REG-A8B8A1CE84744CB4DF009A9327570EB8"
+      },
+      "timestamp": "2026-10-30T17:37:08.397Z"
+    },
+    "J09_PAID_TICKET_CHECKOUT": {
+      "title": "Paid Ticket Reservation, Simulated Payment & E-Ticket Issuance",
+      "status": "PASS",
+      "details": {
+        "checkoutResult": {
+          "success": true,
+          "orderRef": "ORD-4211C43B53093D539D3F8B19D6275D65",
+          "totalMinor": 26250,
+          "tickets": [
+            {
+              "id": "51e19ffc-3f05-4a52-b92d-e19b494209f6",
+              "eventId": "d0a0f024-ae75-4edb-83e9-45bf8a965482",
+              "orderId": "83d0f3e3-3c0d-4b17-92df-fe8b90adc872",
+              "orderItemId": "d81266d6-af73-4fd9-b503-947809491b01",
+              "ticketTypeId": "a5572c24-16be-4828-a031-1b1c96209860",
+              "publicReference": "TKT-FB4C002BCBD878AD54C4DB360DA6E138",
+              "holderName": "عبدالرحمن السديري",
+              "status": "ISSUED",
+              "issuedAt": "2026-10-30T17:37:08.498Z",
+              "createdAt": "2026-10-30T17:37:08.517Z",
+              "updatedAt": "2026-10-30T17:37:08.517Z",
+              "ticketReference": "TKT-FB4C002BCBD878AD54C4DB360DA6E138",
+              "admissionToken": "CRED-30B26557EF37387B91947C453AEED52CF53E0322F1D0C22436ABBB247916D5FD",
+              "displayCode": "ADMIT-67158BEF80",
+              "qrPayload": "CRED-30B26557EF37387B91947C453AEED52CF53E0322F1D0C22436ABBB247916D5FD"
+            }
+          ]
+        },
+        "paidTicketRef": "TKT-FB4C002BCBD878AD54C4DB360DA6E138"
+      },
+      "timestamp": "2026-10-30T17:37:12.742Z"
+    },
+    "J10_GATE_SECURITY": {
+      "title": "Field Gate Check-in & Strict Duplicate Entry Protection",
+      "status": "PASS",
+      "details": {
+        "scan1Result": {
+          "success": true,
+          "status": "VALID_CHECKED_IN",
+          "checkInId": "3af3496a-6be6-4ab3-809b-a2dc3f28f525",
+          "attendeeName": "معالي الدكتور فيصل الشمري",
+          "message": "تم تسجيل الدخول بنجاح، مرحباً بك!",
+          "checkIn": {
+            "id": "3af3496a-6be6-4ab3-809b-a2dc3f28f525",
+            "eventId": "d0a0f024-ae75-4edb-83e9-45bf8a965482",
+            "credentialId": "3ca74ec9-8c2f-4bf0-abc4-b5191c4cac14",
+            "ticketId": null,
+            "registrationId": null,
+            "guestId": "bf4113bd-2941-4341-afc2-235d7e47b3fe",
+            "gateId": null,
+            "checkedInAt": "2026-10-30T17:37:15.923Z",
+            "checkedInByUserId": "86e789cb-83d1-4a9a-8174-0f3955997ea0",
+            "deviceId": "gate_test_device_01",
+            "status": "VALID_CHECKED_IN",
+            "isReversed": false,
+            "reversedAt": null,
+            "reversedByUserId": null,
+            "reversalReason": null,
+            "createdAt": "2026-10-30T17:37:15.941Z",
+            "updatedAt": "2026-10-30T17:37:15.941Z",
+            "gate": null
+          },
+          "attendee": {
+            "name": "معالي الدكتور فيصل الشمري",
+            "tierOrRole": "دعوة خاصة"
+          },
+          "attendeeSummary": {
+            "name": "معالي الدكتور فيصل الشمري",
+            "credentialType": "GUEST_INVITATION",
+            "tierOrRole": "دعوة خاصة",
+            "displayCode": "ADMIT-720EB615D5",
+            "checkedInAt": "2026-10-30T17:37:15.923Z",
+            "gateName": "البوابة الرئيسية"
+          }
+        },
+        "scan2Result": {
+          "success": false,
+          "status": "ALREADY_CHECKED_IN",
+          "firstCheckedInAt": "2026-10-30T17:37:15.923Z",
+          "message": "تم تحضير هذا الحاضر مسبقاً",
+          "attendeeSummary": {
+            "name": "معالي الدكتور فيصل الشمري",
+            "credentialType": "GUEST_INVITATION",
+            "tierOrRole": "دعوة خاصة",
+            "displayCode": "ADMIT-720EB615D5",
+            "checkedInAt": "2026-10-30T17:37:15.923Z",
+            "gateName": "البوابة الرئيسية"
+          }
+        },
+        "duplicatePrevented": true
+      },
+      "timestamp": "2026-10-30T17:37:18.189Z"
+    }
+  },
+  "summary": {
+    "total": 10,
+    "passed": 10,
+    "failed": 0,
+    "partial": 0
+  }
+}

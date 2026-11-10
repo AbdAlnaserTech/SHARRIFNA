@@ -1,0 +1,75 @@
+{
+  "AI_ASSISTANT_GROUNDED": {
+    "status": "PASS",
+    "details": {
+      "success": true,
+      "budgetAnswer": "لم يتم تسجيل أي بنود للميزانية أو المصروفات لهذه المناسبة حتى الآن.",
+      "scheduleAnswer": "لم تتم إضافة أي فقرات في الجدول الزمني (Run of Show) حتى الآن.",
+      "riskScore": 100,
+      "checklistCount": 0
+    }
+  },
+  "CROSS_TENANT_ISOLATION": {
+    "status": "PASS",
+    "details": {
+      "teamWorkloadSuccess": true,
+      "breachBlocked": true,
+      "breachErrorCode": "FORBIDDEN",
+      "breachStatus": 403
+    }
+  },
+  "AI_QUOTA_PROTECTION": {
+    "status": "PASS",
+    "details": {
+      "success": true,
+      "initialBalance": 0,
+      "planAllowsAI": true
+    }
+  },
+  "INVITATION_PERSISTENCE": {
+    "status": "PASS",
+    "details": {
+      "patchSuccess": true,
+      "persistedBrand": true,
+      "fontPreference": "Cairo"
+    }
+  },
+  "TICKET_REFUND_REVOCATION": {
+    "status": "PASS",
+    "details": {
+      "orderPurchased": true,
+      "ticketsIssued": true,
+      "refundProcessed": true,
+      "gateCheckInBlocked": true,
+      "gateScanStatus": "CREDENTIAL_REVOKED",
+      "gateScanMessage": "تم إلغاء صلاحية هذا الرمز مسبقاً",
+      "ticketDisplayCode": "ADMIT-90ADF71680"
+    }
+  },
+  "POST_EVENT_ALBUM_FEEDBACK": {
+    "status": "PASS",
+    "details": {
+      "photoUploaded": true,
+      "feedbackSubmitted": true,
+      "summaryLoaded": true
+    }
+  },
+  "MOBILE_GUEST_EXPERIENCE": {
+    "status": "PASS",
+    "details": {
+      "hasGuestGreeting": true,
+      "hasEventTitle": true,
+      "hasRSVPAction": true
+    }
+  },
+  "EMBEDDED_IMAGE_PDF_VERIFICATION": {
+    "status": "PASS",
+    "details": {
+      "length": 29582,
+      "hasPdfHeader": true,
+      "hasDctFilter": true,
+      "hasImageDimensions": true,
+      "mediaBoxDefined": true
+    }
+  }
+}
