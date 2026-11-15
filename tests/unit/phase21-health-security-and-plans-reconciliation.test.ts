@@ -89,7 +89,7 @@ describe("Phase 21 Blockers Remediation Suite", () => {
 
     it("allows authorized operators with Bearer token to receive detailed diagnostics on /api/health", async () => {
       const testSecret = "test_auth_secret_with_32_characters_length";
-      process.env.AUTH_SECRET = testSecret;
+      process.env.INTERNAL_HEALTH_TOKEN = testSecret;
 
       const { GET } = await import("../../apps/web/src/app/api/health/route");
 
@@ -108,6 +108,23 @@ describe("Phase 21 Blockers Remediation Suite", () => {
       expect(data).toHaveProperty("timestamp");
       expect(data).toHaveProperty("database");
       expect(data).toHaveProperty("version");
+    });
+
+    it("does not authorize diagnostics with the root AUTH_SECRET", async () => {
+      process.env.AUTH_SECRET = "root-session-signing-secret";
+      delete process.env.INTERNAL_HEALTH_TOKEN;
+
+      const { GET } = await import("../../apps/web/src/app/api/health/route");
+      const request = new Request("http://localhost:3000/api/health", {
+        headers: { Authorization: "Bearer root-session-signing-secret" },
+      });
+
+      const response = await GET(request);
+      const data = await response.json();
+
+      expect(data.timestamp).toBeUndefined();
+      expect(data.database).toBeUndefined();
+      expect(data.version).toBeUndefined();
     });
 
     it("redacts configuration errors and provider matrix for unauthenticated callers on /api/health/ready", async () => {
@@ -138,7 +155,7 @@ describe("Phase 21 Blockers Remediation Suite", () => {
 
     it("does NOT label external providers as VERIFIED merely because an API key exists", async () => {
       const testSecret = "test_auth_secret_with_32_characters_length";
-      process.env.AUTH_SECRET = testSecret;
+      process.env.INTERNAL_HEALTH_TOKEN = testSecret;
       process.env.NODE_ENV = "production";
       process.env.APP_ENV = "staging";
       process.env.MOYASAR_API_KEY = "test_moyasar_key";
