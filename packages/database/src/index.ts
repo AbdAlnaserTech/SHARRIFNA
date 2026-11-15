@@ -43,7 +43,17 @@ export function cleanDatabaseUrl(raw?: string, isDirect: boolean = false): strin
     const [, scheme, user, pass, projectRef, pathPart = "/postgres", queryPart = ""] = directMatch;
     const userSafe = user || "postgres";
     const poolerUser = userSafe.includes(".") ? userSafe : `${userSafe}.${projectRef}`;
-    const region = process.env.SUPABASE_REGION || "eu-west-1";
+    const region = process.env.SUPABASE_REGION?.trim();
+    if (!region) {
+      // Do not guess a Supabase pooler region. A wrong region causes the
+      // misleading "tenant or user not found" failure and hides the real
+      // deployment configuration issue. Keep the supplied direct endpoint.
+      if (!cleaned.includes("sslmode=")) {
+        cleaned += (cleaned.includes("?") ? "&" : "?") + "sslmode=require";
+      }
+      return cleaned;
+    }
+
     let query = queryPart;
     if (!isDirect && !query.includes("pgbouncer=")) {
       query += (query.includes("?") ? "&" : "?") + "pgbouncer=true";
