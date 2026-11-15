@@ -198,24 +198,19 @@ export function requirePlatformAdmin(
  * infrastructure diagnostics from /api/health and /api/health/ready.
  */
 export function isAuthorizedHealthOperator(req: Request): boolean {
-  // 1. Check Bearer Token (AUTH_SECRET or INTERNAL_HEALTH_TOKEN)
+  // 1. Check the dedicated operator token only.
+  // AUTH_SECRET signs user sessions and must never be accepted as a network bearer token.
   const authHeader = req.headers.get("authorization");
-  if (authHeader && authHeader.startsWith("Bearer ")) {
+  const operatorToken = process.env.INTERNAL_HEALTH_TOKEN;
+  if (operatorToken && authHeader?.startsWith("Bearer ")) {
     const token = authHeader.slice(7).trim();
-    const secrets = [
-      process.env.INTERNAL_HEALTH_TOKEN,
-      process.env.AUTH_SECRET,
-    ].filter(Boolean) as string[];
-
-    for (const secret of secrets) {
-      if (token.length === secret.length) {
-        try {
-          if (crypto.timingSafeEqual(Buffer.from(token), Buffer.from(secret))) {
-            return true;
-          }
-        } catch {
-          // Continue to next check
+    if (token.length === operatorToken.length) {
+      try {
+        if (crypto.timingSafeEqual(Buffer.from(token), Buffer.from(operatorToken))) {
+          return true;
         }
+      } catch {
+        // Fail closed.
       }
     }
   }
