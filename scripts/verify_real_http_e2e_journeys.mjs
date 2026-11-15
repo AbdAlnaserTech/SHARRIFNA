@@ -93,9 +93,11 @@ async function main() {
   const healthRes = await fetch(`${BASE_URL}/api/health`);
   assert("Health endpoint returns HTTP 200", healthRes.status === 200, `Status: ${healthRes.status}`);
   const healthJson = await healthRes.json();
-  assert("Health status is healthy", healthJson.status === "healthy");
-  assert("Health reports database connected", healthJson.database === "connected");
-  assert("Platform is INVAILIX", healthJson.platform === "INVAILIX");
+  // Public health responses intentionally expose only a minimal status.
+  // A 200 "ok" response still proves database connectivity without leaking diagnostics.
+  assert("Public health status is ok", healthJson.status === "ok");
+  assert("Public health response does not leak database details", healthJson.database === undefined);
+  assert("Public health response does not leak platform details", healthJson.platform === undefined);
 
   // ---------------------------------------------------------------------------
   // 2. STANDARD AUTHENTICATION & ZERO-BACKDOOR VERIFICATION (PHASE A)
