@@ -3,6 +3,7 @@
 import React, { useEffect, useState, use } from "react";
 import { useDirection } from "@/providers/DirectionProvider";
 import { InvitationRenderer } from "@/components/InvitationRenderer";
+import { InvitationOpeningExperience } from "@/components/invitation/InvitationOpeningExperience";
 import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent, Badge } from "@sharrifna/ui";
 import {
   Calendar,
@@ -226,18 +227,27 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
         {/* Render Interactive Invitation if Published */}
         {event.invitation && (
           <div className="rounded-3xl overflow-hidden border border-[#BC9368]/40 shadow-2xl">
-            <InvitationRenderer
-              event={event}
-              brand={event.brand}
-              invitation={event.invitation}
-              guest={{
-                ...guest,
-                seating: seating || null,
-              }}
-              onRsvpClick={() => {
-                document.getElementById("rsvp-decision-section")?.scrollIntoView({ behavior: "smooth" });
-              }}
-            />
+            <InvitationOpeningExperience
+              variant="ROYAL_ENVELOPE"
+              allowVariantSwitch={true}
+              recipientName={guest.name}
+              hostsText={event.invitation?.layoutConfig?.weddingDetails?.hostsText}
+              headline={event.invitation.headline}
+              eventDate={event.startDateTime}
+            >
+              <InvitationRenderer
+                event={event}
+                brand={event.brand}
+                invitation={event.invitation}
+                guest={{
+                  ...guest,
+                  seating: seating || null,
+                }}
+                onRsvpClick={() => {
+                  document.getElementById("rsvp-decision-section")?.scrollIntoView({ behavior: "smooth" });
+                }}
+              />
+            </InvitationOpeningExperience>
           </div>
         )}
 

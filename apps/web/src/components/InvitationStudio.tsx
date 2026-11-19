@@ -17,7 +17,9 @@ import {
   Badge,
 } from "@sharrifna/ui";
 import { InvitationRenderer } from "./InvitationRenderer";
+import { InvitationOpeningExperience } from "./invitation/InvitationOpeningExperience";
 import {
+  Heart,
   Sparkles,
   Palette,
   Layout,
@@ -103,12 +105,13 @@ const INITIAL_SECTIONS: SectionConfigItem[] = [
   { key: "countdown", visible: true, order: 2, labelAr: "العداد التنازلي للفعالية", labelEn: "Event Countdown Clock" },
   { key: "message", visible: true, order: 3, labelAr: "نص ورسالة الدعوة الترحيبية", labelEn: "Welcoming Invitation Message" },
   { key: "details", visible: true, order: 4, labelAr: "التفاصيل التشغيلية (التاريخ والوقت والمقر)", labelEn: "Operational Details (Date, Time, Venue)", required: true },
-  { key: "schedule", visible: true, order: 5, labelAr: "جدول وفقرات الحفل", labelEn: "Program Agenda & Timeline" },
-  { key: "hosts", visible: true, order: 6, labelAr: "الجهة المنظمة / الداعون الكرام", labelEn: "Host & Organizing Committee" },
-  { key: "dressCode", visible: true, order: 7, labelAr: "الزي والبروتوكول المعتمد", labelEn: "Dress Code & Attire Guidance" },
-  { key: "location", visible: true, order: 8, labelAr: "الموقع الجغرافي وخريطة الوصول", labelEn: "Venue Map & Coordinates" },
-  { key: "notes", visible: true, order: 9, labelAr: "ملاحظات إرشادية للضيوف (المواقف والخصوصية)", labelEn: "Guest Notes & Valet Parking" },
-  { key: "cta", visible: true, order: 10, labelAr: "إجراء الحضور والتأكيد (CTA)", labelEn: "Admission & Response Action (CTA)", required: true },
+  { key: "calendar", visible: true, order: 5, labelAr: "إضافة الموعد للتقويم (Google & Apple)", labelEn: "Add to Calendar (Google & Apple)" },
+  { key: "schedule", visible: true, order: 6, labelAr: "جدول وفقرات الحفل والزفة", labelEn: "Program Agenda & Timeline" },
+  { key: "hosts", visible: true, order: 7, labelAr: "الجهة المنظمة / الداعون الكرام", labelEn: "Host & Organizing Committee" },
+  { key: "dressCode", visible: true, order: 8, labelAr: "الزي والبروتوكول المعتمد", labelEn: "Dress Code & Attire Guidance" },
+  { key: "location", visible: true, order: 9, labelAr: "الموقع الجغرافي وخريطة الوصول", labelEn: "Venue Map & Coordinates" },
+  { key: "notes", visible: true, order: 10, labelAr: "ملاحظات إرشادية للضيوف (المواقف والخصوصية)", labelEn: "Guest Notes & Valet Parking" },
+  { key: "cta", visible: true, order: 11, labelAr: "إجراء الحضور والتأكيد (CTA)", labelEn: "Admission & Response Action (CTA)", required: true },
 ];
 
 /**
@@ -234,6 +237,15 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
 
   const [sections, setSections] = useState<SectionConfigItem[]>(INITIAL_SECTIONS);
 
+  // Dedicated Wedding Couple & Hosts State
+  const [groomName, setGroomName] = useState<string>("");
+  const [brideName, setBrideName] = useState<string>("");
+  const [weddingHostsText, setWeddingHostsText] = useState<string>("");
+
+  // Editable Event Details for Instant Live Preview & Update
+  const [editableEvent, setEditableEvent] = useState<any>(event);
+  const [studioOpenerActive, setStudioOpenerActive] = useState<boolean>(false);
+
   // Personalization Test Personas & Host Info
   const [samplePersona, setSamplePersona] = useState<string>("VIP");
   const [customGuestName, setCustomGuestName] = useState<string>("");
@@ -251,11 +263,11 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
 
     return {
       guestName,
-      hostName: aiHostName.trim() || (locale === "ar" ? "الداعي الكريم" : "The Host"),
-      eventName: event.name || (locale === "ar" ? "المناسبة الكبرى" : "The Event"),
-      venueName: event.venueName || (locale === "ar" ? "قاعة الاحتفال" : "Celebration Hall"),
+      hostName: weddingHostsText.trim() || aiHostName.trim() || (locale === "ar" ? "الداعي الكريم" : "The Host"),
+      eventName: editableEvent.name || event.name || (locale === "ar" ? "المناسبة الكبرى" : "The Event"),
+      venueName: editableEvent.venueName || event.venueName || (locale === "ar" ? "قاعة الاحتفال" : "Celebration Hall"),
     };
-  }, [customGuestName, samplePersona, locale, aiHostName, event]);
+  }, [customGuestName, samplePersona, locale, aiHostName, event, weddingHostsText, editableEvent]);
 
   // AI Assistant States
   const [wallet, setWallet] = useState<any>({ balance: 0 });
@@ -353,6 +365,13 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
               }).sort((a, b) => a.order - b.order);
               setSections(merged);
             }
+
+            // Restore Wedding Details if saved
+            if (invJson.data?.layoutConfig?.weddingDetails) {
+              setGroomName(invJson.data.layoutConfig.weddingDetails.groomName || "");
+              setBrideName(invJson.data.layoutConfig.weddingDetails.brideName || "");
+              setWeddingHostsText(invJson.data.layoutConfig.weddingDetails.hostsText || "");
+            }
           }
         }
 
@@ -400,14 +419,21 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
           headline: overrideData?.headline ?? invitation.headline,
           subheadline: overrideData?.subheadline ?? invitation.subheadline,
           body: overrideData?.body ?? invitation.body,
-          layoutConfig: layerDoc, // Phase B: Persist versioned layer document
+          layoutConfig: {
+            ...layerDoc,
+            weddingDetails: {
+              groomName,
+              brideName,
+              hostsText: weddingHostsText,
+            },
+          },
           sectionConfig: sections,
           styleConfig: {
             animationPreset: motionProfile,
           },
         };
 
-        const [brandRes, invRes] = await Promise.all([
+        const calls: Promise<any>[] = [
           fetch(`/api/v1/events/${eventId}/brand`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
@@ -418,7 +444,29 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload),
           }),
-        ]);
+        ];
+
+        if (
+          editableEvent &&
+          (editableEvent.venueName !== event.venueName ||
+            editableEvent.venueAddress !== event.venueAddress ||
+            editableEvent.address !== event.address ||
+            editableEvent.startDateTime !== event.startDateTime)
+        ) {
+          calls.push(
+            fetch(`/api/v1/events/${eventId}`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                venueName: editableEvent.venueName,
+                address: editableEvent.venueAddress || editableEvent.address,
+                startDateTime: editableEvent.startDateTime ? new Date(editableEvent.startDateTime) : undefined,
+              }),
+            })
+          );
+        }
+
+        const [brandRes, invRes] = await Promise.all(calls);
 
         if (invRes.ok) {
           const invJson = await invRes.json();
@@ -433,7 +481,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
         setSaveStatus("unsaved");
       }
     },
-    [brand, eventId, invitation, motionProfile, sections, selectedTemplateId, layerDoc, locale, event]
+    [brand, eventId, invitation, motionProfile, sections, selectedTemplateId, layerDoc, locale, event, groomName, brideName, weddingHostsText, editableEvent]
   );
 
   // Section Reordering Controls
@@ -2186,6 +2234,108 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
       {activeTab === "content" && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-5">
+            {/* Dedicated Wedding Details Card if wedding/engagement or toggled */}
+            {(event.eventType === "WEDDING" || selectedCategory === "WEDDING" || !!groomName || !!brideName) && (
+              <Card className="bg-[#252322] border-[#BC9368]/50 shadow-lg">
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Heart className="w-4 h-4 text-[#BC9368]" />
+                      <CardTitle className="text-base text-white">
+                        {locale === "ar" ? "بيانات العروسين وحفل الزفاف" : "Wedding Couple & Family Details"}
+                      </CardTitle>
+                    </div>
+                    <Badge variant="neutral" className="text-[10px] bg-[#BC9368]/20 text-[#BC9368] border border-[#BC9368]/40">
+                      {locale === "ar" ? "وضع الزفاف الفاخر" : "Luxury Wedding Mode"}
+                    </Badge>
+                  </div>
+                  <CardDescription className="text-xs text-[#D4D0CD]">
+                    {locale === "ar"
+                      ? "حدّد أسماء العروسين والداعين ليتم دمجها في العناوين والبطاقات تلقائياً وربطها بالاستوديو."
+                      : "Enter groom, bride, and host family names to auto-populate the headline and invitation tokens."}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="text-xs font-semibold text-[#D4D0CD] block mb-1">
+                        {locale === "ar" ? "اسم العريس الكريم *" : "Groom's Name *"}
+                      </label>
+                      <Input
+                        value={groomName}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setGroomName(val);
+                          setSaveStatus("unsaved");
+                        }}
+                        placeholder={locale === "ar" ? "عبدالرحمن" : "Groom's Name"}
+                        className="text-xs font-semibold"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-semibold text-[#D4D0CD] block mb-1">
+                        {locale === "ar" ? "اسم العروس الكريمة *" : "Bride's Name *"}
+                      </label>
+                      <Input
+                        value={brideName}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setBrideName(val);
+                          setSaveStatus("unsaved");
+                        }}
+                        placeholder={locale === "ar" ? "نورة" : "Bride's Name"}
+                        className="text-xs font-semibold"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-semibold text-[#D4D0CD] block mb-1">
+                      {locale === "ar" ? "الداعيان / عائلتا العروسين" : "Host Families / Organizers"}
+                    </label>
+                    <Input
+                      value={weddingHostsText}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setWeddingHostsText(val);
+                        setAiHostName(val);
+                        setSaveStatus("unsaved");
+                      }}
+                      placeholder={locale === "ar" ? "عائلة الحسون وعائلة آل سعود" : "e.g. The Hassoun & Al-Saud Families"}
+                      className="text-xs"
+                    />
+                  </div>
+
+                  {(groomName || brideName) && (
+                    <div className="flex items-center justify-between pt-2 border-t border-[#5A5759]/30">
+                      <span className="text-[11px] text-[#D4D0CD]">
+                        {locale === "ar"
+                          ? `العنوان المقترح: حفل زفاف ${groomName || "..."} & ${brideName || "..."}`
+                          : `Suggested: Wedding of ${groomName || "..."} & ${brideName || "..."}`}
+                      </span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          const newHeadline = locale === "ar"
+                            ? `حفل زفاف ${groomName} & ${brideName}`
+                            : `Wedding of ${groomName} & ${brideName}`;
+                          setInvitation({ ...invitation, headline: newHeadline });
+                          setSaveStatus("unsaved");
+                        }}
+                        className="text-[11px] h-7 border-[#BC9368]/40 text-[#D5B490] hover:border-[#BC9368]"
+                      >
+                        <Sparkles className="w-3 h-3 me-1 text-[#BC9368]" />
+                        {locale === "ar" ? "اعتماد كعنوان رئيسي" : "Apply to Headline"}
+                      </Button>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
             <Card className="bg-[#252322] border-[#5A5759]/30">
               <CardHeader>
                 <CardTitle className="text-base text-white">
@@ -2326,6 +2476,80 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                 <div className="p-2.5 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/30">
                   <span className="text-[10px] text-[#D4D0CD] block">{locale === "ar" ? "نموذج الدخول والتذاكر" : "Access Model"}</span>
                   <span className="font-bold text-[#BC9368] block mt-0.5 font-mono">{event.accessModel}</span>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Operational Event Venue & Schedule Editor */}
+            <Card className="bg-[#252322] border-[#5A5759]/30">
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-[#BC9368]">
+                    <Sliders className="w-4 h-4" />
+                    <CardTitle className="text-xs uppercase tracking-wider font-bold">
+                      {locale === "ar" ? "تعديل الموعد والمقر المباشر" : "Venue & Schedule Details"}
+                    </CardTitle>
+                  </div>
+                </div>
+                <CardDescription className="text-[11px] text-[#D4D0CD]">
+                  {locale === "ar"
+                    ? "عدّل اسم القاعة، العنوان، وتاريخ المناسبة لتحديث المعاينة مباشرة وحفظها."
+                    : "Update venue name, address, and date to preview immediately and persist."}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3 text-xs">
+                <div>
+                  <label className="text-[10px] text-[#D4D0CD] block mb-1">
+                    {locale === "ar" ? "اسم القاعة / الفندق" : "Venue Name"}
+                  </label>
+                  <Input
+                    value={editableEvent.venueName || ""}
+                    onChange={(e) => {
+                      setEditableEvent({ ...editableEvent, venueName: e.target.value });
+                      setSaveStatus("unsaved");
+                    }}
+                    placeholder={locale === "ar" ? "قاعة ريتز كارلتون الفاخرة" : "Venue name"}
+                    className="text-xs"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[10px] text-[#D4D0CD] block mb-1">
+                    {locale === "ar" ? "العنوان وخريطة Google" : "Venue Address"}
+                  </label>
+                  <Input
+                    value={editableEvent.venueAddress || editableEvent.address || ""}
+                    onChange={(e) => {
+                      setEditableEvent({
+                        ...editableEvent,
+                        venueAddress: e.target.value,
+                        address: e.target.value,
+                      });
+                      setSaveStatus("unsaved");
+                    }}
+                    placeholder={locale === "ar" ? "طريق مكة المكرمة، الهدا، الرياض" : "Venue Address"}
+                    className="text-xs"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[10px] text-[#D4D0CD] block mb-1">
+                    {locale === "ar" ? "تاريخ ووقت الفعالية" : "Date & Time"}
+                  </label>
+                  <Input
+                    type="datetime-local"
+                    value={
+                      editableEvent.startDateTime
+                        ? new Date(editableEvent.startDateTime).toISOString().slice(0, 16)
+                        : ""
+                    }
+                    onChange={(e) => {
+                      const val = e.target.value ? new Date(e.target.value).toISOString() : "";
+                      setEditableEvent({ ...editableEvent, startDateTime: val });
+                      setSaveStatus("unsaved");
+                    }}
+                    className="text-xs font-mono"
+                  />
                 </div>
               </CardContent>
             </Card>
@@ -2861,25 +3085,74 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
           </div>
 
           {/* Live Invitation Frame */}
-          <div className="rounded-3xl border border-[#BC9368]/30 overflow-hidden shadow-2xl bg-[#0C0A0A] p-2 sm:p-6 flex justify-center">
-            <InvitationRenderer
-              event={event}
-              brand={brand}
-              invitation={{
-                ...invitation,
-                template: selectedTemplate,
-                sectionConfig: sections,
-              }}
-              guest={{
-                id: "preview_guest",
-                name: previewTokens.guestName || "ضيفنا الكريم",
-                rsvpStatus: "PENDING",
-              }}
-              previewTokens={previewTokens}
-              viewport={previewViewport}
-              motionProfile={motionProfile}
-              previewMode={true}
-            />
+          <div className="rounded-3xl border border-[#BC9368]/30 overflow-hidden shadow-2xl bg-[#0C0A0A] p-2 sm:p-6 flex flex-col items-center">
+            <div className="w-full flex items-center justify-end pb-3">
+              <button
+                type="button"
+                onClick={() => setStudioOpenerActive(!studioOpenerActive)}
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                  studioOpenerActive
+                    ? "bg-[#BC9368] text-[#0C0A0A] border-[#BC9368]"
+                    : "bg-[#1B1B1B] text-[#D5B490] border-[#BC9368]/40 hover:border-[#BC9368]"
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>
+                  {studioOpenerActive
+                    ? (locale === "ar" ? "إغلاق وضع الافتتاحية" : "Exit Opener Mode")
+                    : (locale === "ar" ? "معاينة الافتتاحية الملكية (ظرف / بوابة)" : "Preview Luxury Opener")}
+                </span>
+              </button>
+            </div>
+
+            {studioOpenerActive ? (
+              <InvitationOpeningExperience
+                variant="ROYAL_ENVELOPE"
+                allowVariantSwitch={true}
+                recipientName={previewTokens.guestName}
+                hostsText={weddingHostsText || aiHostName}
+                headline={invitation.headline}
+                eventDate={editableEvent.startDateTime}
+              >
+                <InvitationRenderer
+                  event={editableEvent || event}
+                  brand={brand}
+                  invitation={{
+                    ...invitation,
+                    template: selectedTemplate,
+                    sectionConfig: sections,
+                  }}
+                  guest={{
+                    id: "preview_guest",
+                    name: previewTokens.guestName || "ضيفنا الكريم",
+                    rsvpStatus: "PENDING",
+                  }}
+                  previewTokens={previewTokens}
+                  viewport={previewViewport}
+                  motionProfile={motionProfile}
+                  previewMode={true}
+                />
+              </InvitationOpeningExperience>
+            ) : (
+              <InvitationRenderer
+                event={editableEvent || event}
+                brand={brand}
+                invitation={{
+                  ...invitation,
+                  template: selectedTemplate,
+                  sectionConfig: sections,
+                }}
+                guest={{
+                  id: "preview_guest",
+                  name: previewTokens.guestName || "ضيفنا الكريم",
+                  rsvpStatus: "PENDING",
+                }}
+                previewTokens={previewTokens}
+                viewport={previewViewport}
+                motionProfile={motionProfile}
+                previewMode={true}
+              />
+            )}
           </div>
         </div>
       )}

@@ -25,6 +25,7 @@ import {
 import { BrandLogo } from "./brand/BrandLogo";
 import { applyPersonalizationTokens, PersonalizationTokens, normalizeLayerDocument } from "@sharrifna/shared";
 import { InvitationCanvasCard } from "./InvitationCanvasCard";
+import { AddToCalendar } from "./invitation/AddToCalendar";
 
 export interface InvitationRendererProps {
   event: {
@@ -111,12 +112,13 @@ const DEFAULT_SECTIONS: SectionItem[] = [
   { key: "countdown", visible: true, order: 2 },
   { key: "message", visible: true, order: 3 },
   { key: "details", visible: true, order: 4 },
-  { key: "schedule", visible: true, order: 5 },
-  { key: "hosts", visible: true, order: 6 },
-  { key: "dressCode", visible: true, order: 7 },
-  { key: "location", visible: true, order: 8 },
-  { key: "notes", visible: true, order: 9 },
-  { key: "cta", visible: true, order: 10 },
+  { key: "calendar", visible: true, order: 5 },
+  { key: "schedule", visible: true, order: 6 },
+  { key: "hosts", visible: true, order: 7 },
+  { key: "dressCode", visible: true, order: 8 },
+  { key: "location", visible: true, order: 9 },
+  { key: "notes", visible: true, order: 10 },
+  { key: "cta", visible: true, order: 11 },
 ];
 
 export function InvitationRenderer({
@@ -521,6 +523,37 @@ export function InvitationRenderer({
                       </div>
                     )}
                   </div>
+                </div>
+              );
+
+            case "calendar":
+              if (!isValidDate) return null;
+              return (
+                <div
+                  key="calendar"
+                  className={`p-5 sm:p-6 border backdrop-blur-md text-center max-w-lg mx-auto space-y-3 ${radius} ${motionClass}`}
+                  style={{
+                    backgroundColor: secondary,
+                    borderColor: `${primary}45`,
+                  }}
+                >
+                  <div className="flex items-center justify-center gap-2 text-xs font-semibold text-[#D5B490]">
+                    <Calendar className="w-4 h-4" style={{ color: primary }} />
+                    <span>{locale === "ar" ? "حفظ الموعد في التقويم" : "Save Date to Calendar"}</span>
+                  </div>
+                  <p className="text-[11px] text-[#D4D0CD]">
+                    {locale === "ar"
+                      ? "أضف المناسبة مباشرة إلى تقويمك لتصلك تنبيهات الموعد"
+                      : "Add this event directly to your digital calendar"}
+                  </p>
+                  <AddToCalendar
+                    title={event.name}
+                    description={headline ? `${headline}\n${body || ""}` : event.name}
+                    location={[event.venueName, event.venueAddress].filter(Boolean).join(" - ")}
+                    startDateTime={event.startDateTime}
+                    endDateTime={event.endDateTime}
+                    primaryColor={primary}
+                  />
                 </div>
               );
 

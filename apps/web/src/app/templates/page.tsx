@@ -20,7 +20,12 @@ import {
   PartyPopper,
   AlertCircle,
   CheckCircle2,
+  Eye,
+  X,
+  Smartphone,
 } from "lucide-react";
+import { InvitationOpeningExperience } from "@/components/invitation/InvitationOpeningExperience";
+import { InvitationRenderer } from "@/components/InvitationRenderer";
 
 function TemplatesContent() {
   const { locale, direction } = useDirection();
@@ -198,6 +203,8 @@ function TemplatesContent() {
   }, [queryCategory]);
 
   const [selectedCategory, setSelectedCategory] = useState<string>(normalizedQueryCategory);
+  const [previewingTemplate, setPreviewingTemplate] = useState<any | null>(null);
+  const [rsvpToastMessage, setRsvpToastMessage] = useState<string | null>(null);
 
   useEffect(() => {
     setSelectedCategory(normalizedQueryCategory);
@@ -341,21 +348,242 @@ function TemplatesContent() {
                         </>
                       )}
                     </div>
-                    <Link
-                      href={`/events/new?templateId=${tpl.slug || tpl.id}&category=${tpl.category}&eventType=${tpl.eventType}`}
-                    >
+                    <div className="flex items-center gap-2">
                       <Button
                         size="sm"
-                        className="bg-gradient-to-r from-[#BC9368] to-[#977351] text-[#0C0A0A] font-bold text-xs hover:from-[#D5B490] hover:to-[#BC9368]"
+                        variant="outline"
+                        onClick={() => setPreviewingTemplate(tpl)}
+                        className="border-[#BC9368]/50 text-[#D5B490] hover:text-white hover:border-[#BC9368] text-xs px-2.5 sm:px-3 bg-transparent cursor-pointer"
                       >
-                        {locale === "ar" ? "استخدم هذا النموذج" : "Use Template"}
-                        <ArrowIcon className="w-3.5 h-3.5 ms-1" />
+                        <Eye className="w-3.5 h-3.5 me-1 text-[#BC9368]" />
+                        {locale === "ar" ? "معاينة الدعوة" : "Preview"}
                       </Button>
-                    </Link>
+                      <Link
+                        href={`/events/new?templateId=${tpl.slug || tpl.id}&category=${tpl.category}&eventType=${tpl.eventType}`}
+                      >
+                        <Button
+                          size="sm"
+                          className="bg-gradient-to-r from-[#BC9368] to-[#977351] text-[#0C0A0A] font-bold text-xs hover:from-[#D5B490] hover:to-[#BC9368]"
+                        >
+                          {locale === "ar" ? "استخدم هذا النموذج" : "Use Template"}
+                          <ArrowIcon className="w-3.5 h-3.5 ms-1" />
+                        </Button>
+                      </Link>
+                    </div>
                   </div>
                 </div>
               );
             })}
+          </div>
+        )}
+
+        {/* Mobile Guest Experience Preview Modal */}
+        {previewingTemplate && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-2 sm:p-4 overflow-y-auto">
+            <div className="relative w-full max-w-lg bg-[#0C0A0A] border border-[#BC9368]/50 rounded-3xl shadow-[0_20px_70px_rgba(0,0,0,0.95)] overflow-hidden flex flex-col my-auto max-h-[92vh]">
+              {/* Modal Header */}
+              <div className="flex items-center justify-between px-5 py-3.5 bg-[#1B1B1B] border-b border-[#5A5759]/30">
+                <div className="flex items-center gap-2">
+                  <Smartphone className="w-4 h-4 text-[#BC9368]" />
+                  <span className="text-xs font-bold text-white">
+                    {locale === "ar"
+                      ? `تجربة معاينة الضيف — ${previewingTemplate.titleAr}`
+                      : `Guest Experience Preview — ${previewingTemplate.titleEn}`}
+                  </span>
+                </div>
+                <button
+                  onClick={() => {
+                    setPreviewingTemplate(null);
+                    setRsvpToastMessage(null);
+                  }}
+                  className="p-1 rounded-full text-[#D4D0CD] hover:text-white hover:bg-white/10 transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Toast Message if RSVP clicked */}
+              {rsvpToastMessage && (
+                <div className="mx-4 mt-3 p-3 rounded-xl bg-emerald-950/80 border border-emerald-500/50 text-emerald-200 text-xs text-center animate-fadeIn flex items-center justify-between">
+                  <span>{rsvpToastMessage}</span>
+                  <button onClick={() => setRsvpToastMessage(null)} className="text-emerald-400 font-bold ml-2">×</button>
+                </div>
+              )}
+
+              {/* Modal Body: Scrollable Mobile Viewport */}
+              <div className="flex-1 overflow-y-auto p-3 sm:p-5 flex flex-col items-center">
+                {/* Simulated Smartphone Shell */}
+                <div className="w-full max-w-[390px] rounded-[36px] bg-[#161413] border-4 border-[#25221F] shadow-2xl overflow-hidden relative">
+                  {/* Smartphone Top Notch / Dynamic Island */}
+                  <div className="w-full bg-[#161413] pt-2 pb-1 flex justify-center items-center z-30">
+                    <div className="w-24 h-4 bg-black rounded-full border border-[#5A5759]/30 flex items-center justify-end px-2">
+                      <div className="w-1.5 h-1.5 rounded-full bg-[#BC9368]/50" />
+                    </div>
+                  </div>
+
+                  {/* Inside Screen Content: Luxury Animated Opener */}
+                  <div className="min-h-[560px] bg-[#1B1B1B]">
+                    <InvitationOpeningExperience
+                      variant="ROYAL_ENVELOPE"
+                      allowVariantSwitch={true}
+                      recipientName={locale === "ar" ? "سعادة الأستاذ سلطان التميمي" : "Mr. Sultan Al-Tamimi"}
+                      hostsText={locale === "ar" ? "عائلة الحسون وعائلة آل سعود الكرام" : "The Hassoun & Al-Saud Families"}
+                      headline={
+                        previewingTemplate.category === "WEDDING"
+                          ? locale === "ar"
+                            ? "حفل زفاف عبدالرحمن & نورة"
+                            : "Wedding of Abdulrahman & Noura"
+                          : locale === "ar"
+                          ? previewingTemplate.titleAr
+                          : previewingTemplate.titleEn
+                      }
+                      eventDate="2026-12-15T19:00:00Z"
+                    >
+                      <InvitationRenderer
+                        event={{
+                          id: "preview_event",
+                          name:
+                            previewingTemplate.category === "WEDDING"
+                              ? locale === "ar"
+                                ? "حفل زفاف عبدالرحمن & نورة"
+                                : "Wedding of Abdulrahman & Noura"
+                              : locale === "ar"
+                              ? previewingTemplate.titleAr
+                              : previewingTemplate.titleEn,
+                          slug: previewingTemplate.slug || "preview-event",
+                          eventType: previewingTemplate.eventType || "WEDDING",
+                          accessModel: "PRIVATE_INVITATION",
+                          startDateTime: "2026-12-15T19:00:00Z",
+                          endDateTime: "2026-12-15T23:30:00Z",
+                          venueName:
+                            locale === "ar"
+                              ? "قاعة ريتز كارلتون الفاخرة — الرياض"
+                              : "The Ritz-Carlton Grand Hall - Riyadh",
+                          venueAddress:
+                            locale === "ar"
+                              ? "طريق مكة المكرمة، الهدا، الرياض"
+                              : "Makkah Road, Al-Hada, Riyadh",
+                          schedules: [
+                            {
+                              title: locale === "ar" ? "استقبال الضيوف والترحيب" : "Guest Arrival & Welcome",
+                              startTime: "8:00 PM",
+                              description: locale === "ar" ? "تقديم القهوة السعودية والبخور" : "Saudi Coffee & Welcome Protocol",
+                            },
+                            {
+                              title: locale === "ar" ? "مراسم الزفة والاحتفال" : "Royal Zaffa & Entrance",
+                              startTime: "9:30 PM",
+                              description: locale === "ar" ? "دخول العروسين وبدء الاحتفال" : "Grand entrance of the couple",
+                            },
+                            {
+                              title: locale === "ar" ? "مأدبة العشاء الملكية" : "Gala Dinner Banquet",
+                              startTime: "10:30 PM",
+                              description: locale === "ar" ? "مأدبة العشاء الفاخرة لجميع الضيوف" : "Grand banquet served",
+                            },
+                          ],
+                        }}
+                        brand={{
+                          primaryColor: "#BC9368",
+                          secondaryColor: "#252322",
+                          accentColor: "#D5B490",
+                          backgroundColor: "#1B1B1B",
+                          textColor: "#FFFFFF",
+                        }}
+                        invitation={{
+                          headline:
+                            previewingTemplate.category === "WEDDING"
+                              ? locale === "ar"
+                                ? "حفل زفاف عبدالرحمن & نورة"
+                                : "Wedding of Abdulrahman & Noura"
+                              : locale === "ar"
+                              ? previewingTemplate.titleAr
+                              : previewingTemplate.titleEn,
+                          subheadline: previewingTemplate.poemAr,
+                          body:
+                            locale === "ar"
+                              ? "يتشرف الداعيان بدعوتكم الكريمة لمشاركتنا فرحة العمر والاحتفال بهذه الليلة المباركة، وبحضوركم تكتمل مسراتنا."
+                              : "We cordially invite you to join us in celebrating this joyous union. Your presence completes our delight.",
+                          template: {
+                            id: previewingTemplate.id,
+                            slug: previewingTemplate.slug,
+                            nameAr: previewingTemplate.titleAr,
+                            nameEn: previewingTemplate.titleEn,
+                            category: previewingTemplate.category,
+                          },
+                          sectionConfig: [
+                            { key: "hero", visible: true, order: 1 },
+                            { key: "countdown", visible: true, order: 2 },
+                            { key: "message", visible: true, order: 3 },
+                            { key: "details", visible: true, order: 4 },
+                            { key: "calendar", visible: true, order: 5 },
+                            { key: "schedule", visible: true, order: 6 },
+                            { key: "hosts", visible: true, order: 7 },
+                            { key: "dressCode", visible: true, order: 8 },
+                            { key: "location", visible: true, order: 9 },
+                            { key: "notes", visible: true, order: 10 },
+                            { key: "cta", visible: true, order: 11 },
+                          ],
+                        }}
+                        guest={{
+                          id: "guest_preview",
+                          name: locale === "ar" ? "سعادة الأستاذ سلطان التميمي" : "Mr. Sultan Al-Tamimi",
+                          rsvpStatus: "PENDING",
+                          companionsConfirmed: 1,
+                        }}
+                        viewport="mobile"
+                        previewMode={false}
+                        onRsvpClick={() => {
+                          setRsvpToastMessage(
+                            locale === "ar"
+                              ? "محاكاة ناجحة! عند اعتماد هذا القالب، سيتمكن ضيفك من تأكيد حضوره، وإضافة مرافقيه، واستلام تصريح الدخول الرقمي فوراً."
+                              : "Interactive Simulation: Your guest can RSVP, specify companions, and receive their digital pass instantly!"
+                          );
+                        }}
+                      />
+                    </InvitationOpeningExperience>
+                  </div>
+                </div>
+              </div>
+
+              {/* Sticky Modal Bottom CTA */}
+              <div className="p-4 bg-[#1B1B1B] border-t border-[#5A5759]/30 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div className="text-xs text-[#D4D0CD] text-center sm:text-start">
+                  <span className="font-semibold text-white block">
+                    {locale === "ar" ? "أعجبك هذا التصميم؟" : "Like this design?"}
+                  </span>
+                  <span className="text-[11px] text-[#5A5759]">
+                    {locale === "ar"
+                      ? "افتحه مباشرة في الاستوديو لتعديل الأسماء والنصوص والتفاصيل كاملة."
+                      : "Open directly in AI Studio to customize couple names, texts, and dates."}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setPreviewingTemplate(null);
+                      setRsvpToastMessage(null);
+                    }}
+                    className="flex-1 sm:flex-none border-[#5A5759] text-xs text-[#D4D0CD]"
+                  >
+                    {locale === "ar" ? "إغلاق" : "Close"}
+                  </Button>
+                  <Link
+                    href={`/events/new?templateId=${previewingTemplate.slug || previewingTemplate.id}&category=${previewingTemplate.category}&eventType=${previewingTemplate.eventType}`}
+                    className="flex-1 sm:flex-none"
+                  >
+                    <Button
+                      size="sm"
+                      className="w-full bg-gradient-to-r from-[#BC9368] to-[#977351] text-[#0C0A0A] font-bold text-xs hover:from-[#D5B490] hover:to-[#BC9368]"
+                    >
+                      {locale === "ar" ? "استخدم هذا التصميم في الاستوديو" : "Use in Studio"}
+                      <ArrowIcon className="w-3.5 h-3.5 ms-1" />
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+            </div>
           </div>
         )}
       </main>

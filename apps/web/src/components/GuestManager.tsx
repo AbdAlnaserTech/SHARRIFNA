@@ -37,6 +37,8 @@ import {
   Square,
   Layers,
   Sparkles,
+  Share2,
+  AlertCircle,
 } from "lucide-react";
 
 interface GuestManagerProps {
@@ -208,6 +210,35 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
       }
     } catch (err) {
       console.error(err);
+    }
+  };
+
+  // Handle Manual Direct WhatsApp Share
+  const handleShareWhatsApp = async (guest: any) => {
+    try {
+      let invitationUrl = "";
+      const res = await fetch(`/api/v1/events/${eventId}/guests/${guest.id}/invitation-token`, {
+        method: "POST",
+      });
+      if (res.ok) {
+        const json = await res.json();
+        invitationUrl = json.data.invitationUrl;
+      } else {
+        invitationUrl = `${typeof window !== "undefined" ? window.location.origin : ""}/e/${eventSlug}/invitation/${guest.rawInvitationToken || guest.id}`;
+      }
+
+      const msg = locale === "ar"
+        ? `السلام عليكم ورحمة الله وبركاته\nالأستاذ/ة ${guest.name} الكريم، يسعدنا ويشرفنا دعوتكم لحضور مناسبتنا:\n${invitationUrl}\n\nبانتظار تشريفكم لنا وتأكيد الحضور عبر الرابط.`
+        : `Dear ${guest.name},\nYou are cordially invited to attend our event:\n${invitationUrl}\n\nWe look forward to celebrating with you!`;
+
+      const cleanPhone = guest.mobile ? guest.mobile.replace(/[^0-9]/g, "") : "";
+      const waUrl = cleanPhone
+        ? `https://api.whatsapp.com/send?phone=${cleanPhone}&text=${encodeURIComponent(msg)}`
+        : `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;
+
+      window.open(waUrl, "_blank");
+    } catch (err) {
+      console.error("Failed to share on WhatsApp:", err);
     }
   };
 
@@ -496,6 +527,35 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
         </Card>
       </div>
 
+      {/* Messaging Mode Distinction Banner */}
+      <div className="p-4 rounded-2xl bg-[#252322] border border-[#5A5759]/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-emerald-400" />
+            <span className="font-bold text-white">
+              {locale === "ar" ? "مشاركة الروابط المخصصة عبر واتساب:" : "Direct WhatsApp Sharing:"}
+            </span>
+            <span className="text-emerald-400 font-semibold">
+              {locale === "ar" ? "جاهزة ومفعلة فوراً (مجاناً)" : "Ready & Active (Zero Setup)"}
+            </span>
+          </div>
+          <p className="text-[11px] text-[#D4D0CD]">
+            {locale === "ar"
+              ? "يمكنك نسخ الروابط أو الضغط على زر «واتساب» لمشاركة الدعوة مباشرة عبر التطبيق مع كل ضيف دون أي تكلفة."
+              : "Share custom tokens directly via WhatsApp app/web at zero cost without third-party subscriptions."}
+          </p>
+        </div>
+
+        <div className="p-2.5 rounded-xl bg-[#1B1B1B] border border-amber-500/30 text-[11px] text-amber-300/90 flex items-center gap-2 shrink-0">
+          <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
+          <span>
+            {locale === "ar"
+              ? "الإرسال الآلي الجماعي (SMS / WhatsApp Gateway) يتطلب مزوداً معتمداً مثل Unifonic أو Twilio."
+              : "Automated bulk gateway requires verified provider credentials (Unifonic / Twilio)."}
+          </span>
+        </div>
+      </div>
+
       {/* 2. Controls & Actions Bar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-[#252322] p-4 rounded-xl border border-[#5A5759]/30">
         <div className="flex items-center gap-2 flex-1">
@@ -775,21 +835,34 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
                         </Badge>
                       </td>
                       <td className="py-3 px-4 text-center">
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => handleCopyInvitationLink(guest)}
-                          className="text-[11px] py-1 px-2.5 h-auto bg-[#1B1B1B]"
-                        >
-                          <Copy className="w-3 h-3 me-1 text-[#BC9368]" />
-                          {isCopied
-                            ? locale === "ar"
-                              ? "تم النسخ!"
-                              : "Copied!"
-                            : locale === "ar"
-                            ? "نسخ الرابط"
-                            : "Copy Link"}
-                        </Button>
+                        <div className="flex items-center justify-center gap-1.5">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => handleCopyInvitationLink(guest)}
+                            className="text-[11px] py-1 px-2.5 h-auto bg-[#1B1B1B]"
+                            title={locale === "ar" ? "نسخ رابط الدعوة المخصص" : "Copy Guest Link"}
+                          >
+                            <Copy className="w-3 h-3 me-1 text-[#BC9368]" />
+                            {isCopied
+                              ? locale === "ar"
+                                ? "تم النسخ!"
+                                : "Copied!"
+                              : locale === "ar"
+                              ? "نسخ"
+                              : "Copy"}
+                          </Button>
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => handleShareWhatsApp(guest)}
+                            className="text-[11px] py-1 px-2.5 h-auto bg-[#1B1B1B] border-emerald-500/40 text-emerald-400 hover:bg-emerald-950/40"
+                            title={locale === "ar" ? "مشاركة يدوية عبر واتساب (مجاناً وفورياً)" : "Share via WhatsApp (Instant)"}
+                          >
+                            <Share2 className="w-3 h-3 me-1 text-emerald-400" />
+                            <span>{locale === "ar" ? "واتساب" : "WhatsApp"}</span>
+                          </Button>
+                        </div>
                       </td>
                       <td className="py-3 px-4 text-end">
                         <button
