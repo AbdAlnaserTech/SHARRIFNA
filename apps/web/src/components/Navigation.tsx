@@ -110,7 +110,7 @@ export const Navigation: React.FC = () => {
           </nav>
 
           {/* 3. Right Header Actions: Auth, Language Toggle & CTA */}
-          <div className="hidden sm:flex items-center gap-3.5">
+          <div className="hidden lg:flex items-center gap-3.5">
             {/* Language Switcher */}
             <button
               onClick={toggleLocale}
@@ -159,17 +159,17 @@ export const Navigation: React.FC = () => {
           </div>
 
           {/* 4. Mobile Menu Button */}
-          <div className="flex sm:hidden items-center gap-2">
+          <div className="flex lg:hidden items-center gap-2">
             <button
               onClick={toggleLocale}
               type="button"
-              className="p-2 rounded-lg bg-[#1B1917] border border-[#3E3A37] text-xs text-[#D4D0CD]"
+              className="min-w-11 min-h-11 flex items-center justify-center rounded-lg bg-[#1B1917] border border-[#3E3A37] text-xs text-[#D4D0CD]" aria-label={locale === "ar" ? "تغيير اللغة" : "Change language"}
             >
               <Globe className="w-4 h-4 text-[#C9A77E]" />
             </button>
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-lg bg-[#1B1917] border border-[#3E3A37] text-[#D4D0CD]"
+              className="min-w-11 min-h-11 flex items-center justify-center rounded-lg bg-[#1B1917] border border-[#3E3A37] text-[#D4D0CD]" aria-expanded={mobileMenuOpen}
               aria-label="Toggle navigation menu"
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -180,7 +180,7 @@ export const Navigation: React.FC = () => {
 
       {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
-        <div className="sm:hidden fixed inset-x-0 top-20 bottom-0 bg-[#0C0A09]/98 backdrop-blur-xl border-t border-[#252322] px-6 py-8 flex flex-col justify-between overflow-y-auto">
+        <div className="lg:hidden fixed inset-x-0 top-20 h-[calc(100dvh-5rem)] bg-[#0C0A09] backdrop-blur-xl border-t border-[#252322] px-5 sm:px-8 py-6 flex flex-col justify-between overflow-y-auto">
           <div className="space-y-4">
             {navLinks.map((link) => {
               const isActive = link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
