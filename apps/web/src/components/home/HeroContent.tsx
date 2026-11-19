@@ -15,12 +15,12 @@ export const HeroContent: React.FC<HeroContentProps> = ({ onOpenDemo }) => {
 
   return (
     <div
-      className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-32 pb-16 sm:pt-40 sm:pb-24 lg:pt-44 lg:pb-32 w-full flex flex-col justify-center min-h-[580px] sm:min-h-[640px] lg:min-h-[700px]"
+      className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-12 sm:pt-32 sm:pb-16 lg:pt-44 lg:pb-32 w-full flex flex-col justify-center min-h-[560px] sm:min-h-[600px] lg:min-h-[700px]"
       dir={direction}
     >
-      <div className="w-full md:w-[60%] lg:w-[52%] xl:w-[48%] max-w-2xl text-start">
+      <div className="w-full md:w-[75%] lg:w-[52%] xl:w-[48%] max-w-2xl text-start">
         {/* Luxury Serif Headline matching website_preview.jpg */}
-        <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-serif font-normal tracking-tight text-[#FFFFFF] leading-[1.12] sm:leading-[1.08] mb-6 select-none drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)]">
+        <h1 className="text-[clamp(2rem,8vw,2.5rem)] sm:text-5xl md:text-6xl lg:text-7xl font-serif font-normal tracking-tight text-[#FFFFFF] leading-[1.3] sm:leading-[1.2] lg:leading-[1.12] mb-6 select-none drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)]">
           {locale === "ar" ? (
             <>
               <span className="block font-arabic font-bold text-white mb-1">
@@ -43,14 +43,14 @@ export const HeroContent: React.FC<HeroContentProps> = ({ onOpenDemo }) => {
         </h1>
 
         {/* Supporting Subtitle */}
-        <p className="text-base sm:text-lg lg:text-xl text-[#D4D0CD] leading-relaxed mb-8 sm:mb-10 max-w-xl font-normal drop-shadow-md">
+        <p className="text-base sm:text-lg lg:text-xl text-[#F2EEE9] leading-relaxed mb-6 sm:mb-8 lg:mb-10 max-w-xl font-normal drop-shadow-md">
           {locale === "ar"
             ? "المنصة الرائدة في المملكة لإدارة الفعاليات الفاخرة، الدعوات الذكية، وتجارب الضيوف الاستثنائية."
             : "The premier platform for luxury event management, smart invitations, and unforgettable guest experiences."}
         </p>
 
         {/* Primary CTA Button matching website_preview.jpg */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 sm:gap-5 w-full sm:w-auto">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 w-full sm:w-auto">
           {/* Plan Your Event → */}
           <Link href="/signup" className="inline-block w-full sm:w-auto">
             <button
