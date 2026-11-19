@@ -15,17 +15,43 @@ import {
   LayoutGrid,
   Bot,
   BarChart3,
-  Check,
+  CheckCircle2,
+  Clock,
+  Key,
+  ShieldCheck,
+  Database,
   ArrowRight,
   ArrowLeft,
+  ExternalLink,
 } from "lucide-react";
+
+interface CoreSystem {
+  num: number;
+  titleAr: string;
+  titleEn: string;
+  icon: React.ComponentType<{ className?: string }>;
+  descAr: string;
+  descEn: string;
+  statusAr: string;
+  statusEn: string;
+  statusVariant: "success" | "warning" | "gold";
+  externalReqAr: string;
+  externalReqEn: string;
+  packagesAr: string;
+  packagesEn: string;
+  storageAr: string;
+  storageEn: string;
+  actionUrl: string;
+  actionTextAr: string;
+  actionTextEn: string;
+}
 
 export default function ProductOverviewPage() {
   const { locale, direction } = useDirection();
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
   const BackArrow = direction === "rtl" ? ArrowRight : ArrowLeft;
 
-  const systems = [
+  const systems: CoreSystem[] = [
     {
       num: 1,
       titleAr: "استوديو الدعوات الرقمية الفاخرة",
@@ -33,6 +59,18 @@ export default function ProductOverviewPage() {
       icon: Sparkles,
       descAr: "محرر بصري متكامل لتصميم الدعوات الرقمية بجماليات الذهب الداكن (#BC9368)، تخصيص الخطوط والألوان، المعاينة المتجاوبة للهواتف، وتصدير الدعوات.",
       descEn: "WYSIWYG dark luxury invitation studio with gold accents, typographic styling, responsive mobile preview, and multi-format exports.",
+      statusAr: "يعمل ومختبر بالكامل",
+      statusEn: "Operational & Tested",
+      statusVariant: "success",
+      externalReqAr: "جاهز داخلياً (تخزين الصور المتقدم يتطلب S3/R2)",
+      externalReqEn: "Fully local; Cloud assets require Cloudflare R2 / S3",
+      packagesAr: "جميع الباقات (القوالب المميزة: الأساسية فما فوق)",
+      packagesEn: "All plans (Premium templates in Basic+)",
+      storageAr: "جداول EventInvitation + Dynamic Layers في PostgreSQL",
+      storageEn: "EventInvitation & Dynamic Layers in PostgreSQL",
+      actionUrl: "/templates",
+      actionTextAr: "استعراض الاستوديو والقوالب",
+      actionTextEn: "Explore Studio & Templates",
     },
     {
       num: 2,
@@ -41,6 +79,18 @@ export default function ProductOverviewPage() {
       icon: Users,
       descAr: "روابط دعوة مشفرة ومستقلة 256-bit CSPRNG لكل ضيف، تتبع عدد المرافقين، تسجيل الحضور أو الاعتذار الفوري، وقوائم تصنيف كبار الشخصيات.",
       descEn: "Cryptographically unique 256-bit CSPRNG guest invitation links, companion limits, real-time accept/decline tracking, and VIP tagging.",
+      statusAr: "يعمل ومختبر بالكامل",
+      statusEn: "Operational & Tested",
+      statusVariant: "success",
+      externalReqAr: "الإرسال التلقائي عبر الرسائل يتطلب حساب مزود (Unifonic / Twilio)",
+      externalReqEn: "Auto-dispatch requires provider account (Unifonic / Twilio)",
+      packagesAr: "جميع الباقات (سعة الضيوف تتدرج من 50 حتى 1,500+)",
+      packagesEn: "All plans (Capacity scales 50 to 1,500+)",
+      storageAr: "جداول Guest + GuestRsvp مع فهرسة مشفرة للرموز",
+      storageEn: "Guest & GuestRsvp tables with encrypted token index",
+      actionUrl: "/dashboard",
+      actionTextAr: "إدارة المدعوين والـ RSVP",
+      actionTextEn: "Manage Guests & RSVP",
     },
     {
       num: 3,
@@ -49,14 +99,38 @@ export default function ProductOverviewPage() {
       icon: ClipboardList,
       descAr: "بناء نماذج تسجيل عامة مع حقول مخصصة وإلزامية، ضبط سقف السعة الاستيعابية، منع التسجيل المكرر، وحفظ مباشر في قاعدة بيانات PostgreSQL.",
       descEn: "Dynamic registration form builder with validation rules, capacity enforcement, duplicate protection, and direct PostgreSQL persistence.",
+      statusAr: "يعمل ومختبر بالكامل",
+      statusEn: "Operational & Tested",
+      statusVariant: "success",
+      externalReqAr: "مكتفٍ ذاتياً داخل البنية التحتية",
+      externalReqEn: "Self-contained within platform infrastructure",
+      packagesAr: "الأساسية والمتقدمة والنخبة وباقات الأعمال",
+      packagesEn: "Basic, Pro, Luxury & B2B Tiers",
+      storageAr: "جداول RegistrationField + RegistrationResponse",
+      storageEn: "RegistrationField & RegistrationResponse tables",
+      actionUrl: "/events/new",
+      actionTextAr: "إنشاء نموذج تسجيل فعاليات",
+      actionTextEn: "Create Registration Form",
     },
     {
       num: 4,
       titleAr: "منظومة التذاكر المجانية والمدفوعة",
       titleEn: "Free & Paid Ticketing Commerce",
       icon: Ticket,
-      descAr: "فئات تذاكر متعددة مع قفل سعة لمدة 15 دقيقة، تكامل آمن مع بوابة ميسر وشهادات مدى، وإصدار فوري لبطاقة الدخول الرقمية بعد تسوية الدفع.",
-      descEn: "Tiered ticketing engine with 15-minute inventory locks, verified Moyasar mada payments, and instant digital pass issuance.",
+      descAr: "فئات تذاكر متعددة مع قفل سعة لمدة 15 دقيقة، حساب خادمي دقيق للضريبة (15%)، محاكاة ساندبوكس مدمجة، وجاهزية للربط الحي مع ميسر وشهادات مدى.",
+      descEn: "Tiered ticketing engine with 15-minute locks, 15% server-calculated VAT, sandbox simulation, and production Moyasar gateway readiness.",
+      statusAr: "جاهز تجريبياً — يتطلب حساب تاجر للإنتاج",
+      statusEn: "Sandbox Ready — Merchant Account for Live",
+      statusVariant: "warning",
+      externalReqAr: "مفاتيح بوابة Moyasar الرسمية (Publishable + Secret Keys)",
+      externalReqEn: "Official Moyasar API Keys (Publishable + Secret Keys)",
+      packagesAr: "المتقدمة (Pro)، النخبة (Luxury)، وباقات الأعمال (B2B)",
+      packagesEn: "Pro, Luxury, and B2B Plans",
+      storageAr: "جداول TicketTier + Order + OrderItem + PaymentAudit",
+      storageEn: "TicketTier, Order, OrderItem & PaymentAudit tables",
+      actionUrl: "/pricing",
+      actionTextAr: "استعراض الباقات والاشتراكات",
+      actionTextEn: "Explore Pricing & Plans",
     },
     {
       num: 5,
@@ -65,6 +139,18 @@ export default function ProductOverviewPage() {
       icon: QrCode,
       descAr: "نظام تحضير يعمل من متصفح أي هاتف ذكي، تجزئة خادمية SHA-256، كشف فوري لبطاقات الفعاليات الأخرى، ومنع تكرار الدخول (Anti-Passback).",
       descEn: "Web-based gate terminal operating on any mobile camera, server-side SHA-256 token hashing, cross-event rejection, and sub-second anti-passback.",
+      statusAr: "يعمل ومختبر بالكامل",
+      statusEn: "Operational & Tested",
+      statusVariant: "success",
+      externalReqAr: "كاميرا هاتف أو قارئ باركود هاردوير USB/BT",
+      externalReqEn: "Mobile browser camera or hardware USB/BT scanner",
+      packagesAr: "جميع الباقات (بوابات متعددة متزامنة في الباقات المتقدمة)",
+      packagesEn: "All plans (Multi-gate concurrent in Pro+)",
+      storageAr: "جداول AdmissionPass + GateCheckInAudit مع قفل ذري",
+      storageEn: "AdmissionPass & GateCheckInAudit tables with atomic locks",
+      actionUrl: "/events/new",
+      actionTextAr: "تجربة بوابات التحضير والمسح",
+      actionTextEn: "Try Gate QR Terminal",
     },
     {
       num: 6,
@@ -73,14 +159,38 @@ export default function ProductOverviewPage() {
       icon: LayoutGrid,
       descAr: "مخططات SVG تفاعلية لطاولات الولائم والمسارح والمدرجات، حجز ذري يمنع بيع المقعد مرتين، وتثبيت التذكرة على المقعد بعد الدفع.",
       descEn: "Interactive SVG floor plans for banquet halls and auditoriums with atomic seat locks that guarantee zero double-bookings.",
+      statusAr: "يعمل ومختبر بالكامل",
+      statusEn: "Operational & Tested",
+      statusVariant: "success",
+      externalReqAr: "مكتفٍ ذاتياً — لا يحتاج خدمات خارجية",
+      externalReqEn: "Self-contained — No external vendor needed",
+      packagesAr: "المتقدمة والنخبة وباقات الأعمال",
+      packagesEn: "Pro, Luxury & B2B Tiers",
+      storageAr: "جداول VenueMap + VenueTable + VenueSeat",
+      storageEn: "VenueMap, VenueTable & VenueSeat tables",
+      actionUrl: "/events/new",
+      actionTextAr: "تخطيط الطاولات والمقاعد",
+      actionTextEn: "Plan Tables & Seating",
     },
     {
       num: 7,
       titleAr: "مساعد الذكاء الاصطناعي التشغيلي",
       titleEn: "Operational AI Intelligence",
       icon: Bot,
-      descAr: "مساعد ذكي معزول لصياغة نصوص الدعوات، اقتراح الهويات البصرية، تلخيص استفسارات الحضور، وإدارة مخاطر الفعالية مع حماية تامة لبيانات المنظمات.",
-      descEn: "Scoped AI assistants for invitation copywriting, visual styling, attendee Q&A, and operational risk mitigation with multi-tenant data boundaries.",
+      descAr: "مساعد ذكي معزول لصياغة نصوص الدعوات، اقتراح الهويات البصرية، إدارة مسارات الجداول الزمنية، مع وضع محلي حتمي (Deterministic Fallback) في حال غياب المفتاح.",
+      descEn: "Scoped AI assistants for invitation copywriting, visual styling, schedule planning, featuring a local deterministic fallback when keys are absent.",
+      statusAr: "توليد مفعّل — يتطلب مفتاح API للذكاء الحي",
+      statusEn: "Active — Live API Key for Dynamic LLM",
+      statusVariant: "gold",
+      externalReqAr: "مفتاح Google Gemini API للإنتاج (يتوفر خيار حتمي داخلياً)",
+      externalReqEn: "Google Gemini API Key for live LLM (local fallback active)",
+      packagesAr: "جميع الباقات (رصيد الذكاء الاصطناعي يتدرج من 5 إلى 150+)",
+      packagesEn: "All plans (AI credits 5 to 150+)",
+      storageAr: "جدول AiCreditAudit + حصة المنظمة المستقلة",
+      storageEn: "AiCreditAudit table & isolated organization quota",
+      actionUrl: "/templates",
+      actionTextAr: "تجربة مساعد الذكاء الاصطناعي",
+      actionTextEn: "Try AI Copywriting Assistant",
     },
     {
       num: 8,
@@ -89,6 +199,18 @@ export default function ProductOverviewPage() {
       icon: BarChart3,
       descAr: "لوحة مؤشرات لحظية لمعدلات الحضور وبيع التذاكر، فصل إيرادات المحاكاة عن الإيرادات الحقيقية، وتصدير كامل للبيانات بصيغة CSV تدعم العربية UTF-8.",
       descEn: "Real-time attendance and revenue analytics, strict separation of simulated vs settled revenue, immutable audit trails, and UTF-8 CSV exports.",
+      statusAr: "يعمل ومختبر بالكامل",
+      statusEn: "Operational & Tested",
+      statusVariant: "success",
+      externalReqAr: "مكتفٍ ذاتياً داخل منصة إنفايليكس",
+      externalReqEn: "Self-contained within the INVAILIX platform",
+      packagesAr: "الأساسية والمتقدمة والنخبة وباقات الأعمال",
+      packagesEn: "Basic, Pro, Luxury & B2B Tiers",
+      storageAr: "سجلات AuditLog غير قابلة للتعديل + مؤشرات مجمعة",
+      storageEn: "Immutable AuditLog entries & aggregated metrics",
+      actionUrl: "/dashboard",
+      actionTextAr: "استعراض لوحة التقارير والتدقيق",
+      actionTextEn: "View Analytics & Audit Ledger",
     },
   ];
 
@@ -112,7 +234,7 @@ export default function ProductOverviewPage() {
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#252322] border border-[#BC9368]/30">
             <Sparkles className="w-3.5 h-3.5 text-[#BC9368]" />
             <span className="text-xs font-semibold text-[#D5B490]">
-              {locale === "ar" ? "الأنظمة الثمانية الأساسية" : "Eight Core Systems"}
+              {locale === "ar" ? "الأنظمة الثمانية الأساسية للمنصة" : "Eight Core Platform Systems"}
             </span>
           </div>
 
@@ -122,8 +244,8 @@ export default function ProductOverviewPage() {
 
           <p className="text-xs sm:text-sm text-[#D4D0CD] leading-relaxed">
             {locale === "ar"
-              ? "بنية تحتية متكاملة تضم 8 أنظمة مترابطة تغطي دورة حياة الفعالية بالكامل: من تصميم بطاقة الدعوة وحتى مسح بطاقة الدخول عند البوابات وتحليل تقارير الحضور."
-              : "An integrated event operations suite comprising eight robust systems covering the complete event lifecycle: from bespoke invitation design to high-throughput gate scanning and financial reporting."}
+              ? "بنية تشغيلية متكاملة تضم 8 أنظمة مترابطة تدير رحلة الفعالية كاملة: من استوديو الدعوات الرقمية وحتى بوابات المسح الفوري وتحصيل الإيرادات وسجلات التدقيق."
+              : "An enterprise-grade operational architecture comprising eight interconnected engines covering the entire event journey: from bespoke digital invitation styling to high-throughput QR check-in gates, payment settlement, and tamper-resistant audit logs."}
           </p>
         </div>
 
@@ -135,24 +257,80 @@ export default function ProductOverviewPage() {
               <Card
                 key={sys.num}
                 variant="elevated"
-                className="border-[#5A5759]/30 bg-[#252322] hover:border-[#BC9368]/60 transition-all p-2"
+                className="border-[#5A5759]/30 bg-[#252322] hover:border-[#BC9368]/60 transition-all p-4 flex flex-col justify-between"
               >
-                <CardHeader>
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="w-10 h-10 rounded-xl bg-[#1B1B1B] border border-[#BC9368]/40 flex items-center justify-center text-[#BC9368]">
-                      <Icon className="w-5 h-5" />
+                <div>
+                  <CardHeader className="p-0 mb-3">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="w-10 h-10 rounded-xl bg-[#1B1B1B] border border-[#BC9368]/40 flex items-center justify-center text-[#BC9368]">
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge
+                          variant={sys.statusVariant}
+                          className="text-[10px] font-medium"
+                        >
+                          {locale === "ar" ? sys.statusAr : sys.statusEn}
+                        </Badge>
+                        <Badge variant="neutral" className="text-[10px] border border-[#BC9368]/40 text-[#D5B490]">
+                          {locale === "ar" ? `النظام #${sys.num}` : `System #${sys.num}`}
+                        </Badge>
+                      </div>
                     </div>
-                    <Badge variant="gold" className="text-[10px]">
-                      {locale === "ar" ? `النظام #${sys.num}` : `System #${sys.num}`}
-                    </Badge>
-                  </div>
-                  <CardTitle className="text-base text-[#FFFFFF] font-arabic">
-                    {locale === "ar" ? sys.titleAr : sys.titleEn}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="text-xs text-[#D4D0CD] leading-relaxed">
-                  {locale === "ar" ? sys.descAr : sys.descEn}
-                </CardContent>
+                    <CardTitle className="text-base text-[#FFFFFF] font-arabic">
+                      {locale === "ar" ? sys.titleAr : sys.titleEn}
+                    </CardTitle>
+                  </CardHeader>
+
+                  <CardContent className="p-0 text-xs text-[#D4D0CD] leading-relaxed space-y-3">
+                    <p>{locale === "ar" ? sys.descAr : sys.descEn}</p>
+
+                    <div className="pt-2 border-t border-[#5A5759]/20 space-y-1.5 text-[11px]">
+                      <div className="flex items-start gap-2">
+                        <ShieldCheck className="w-3.5 h-3.5 text-[#BC9368] shrink-0 mt-0.5" />
+                        <div>
+                          <span className="text-[#D5B490] font-medium">
+                            {locale === "ar" ? "شمول الباقات: " : "Plan Inclusion: "}
+                          </span>
+                          <span className="text-[#FFFFFF]">{locale === "ar" ? sys.packagesAr : sys.packagesEn}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-start gap-2">
+                        <Key className="w-3.5 h-3.5 text-[#BC9368] shrink-0 mt-0.5" />
+                        <div>
+                          <span className="text-[#D5B490] font-medium">
+                            {locale === "ar" ? "متطلبات الربط: " : "External Setup: "}
+                          </span>
+                          <span className="text-[#FFFFFF]">{locale === "ar" ? sys.externalReqAr : sys.externalReqEn}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-start gap-2">
+                        <Database className="w-3.5 h-3.5 text-[#BC9368] shrink-0 mt-0.5" />
+                        <div>
+                          <span className="text-[#D5B490] font-medium">
+                            {locale === "ar" ? "حفظ البيانات: " : "Data Storage: "}
+                          </span>
+                          <span className="text-[#D4D0CD]">{locale === "ar" ? sys.storageAr : sys.storageEn}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </div>
+
+                <div className="pt-4 mt-4 border-t border-[#5A5759]/20 flex items-center justify-between">
+                  <Link href={sys.actionUrl} className="w-full">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full justify-between border-[#BC9368]/40 hover:border-[#BC9368] text-[#D5B490] hover:text-[#FFFFFF] text-xs h-9"
+                    >
+                      <span>{locale === "ar" ? sys.actionTextAr : sys.actionTextEn}</span>
+                      <ArrowIcon className="w-3.5 h-3.5 ms-2 text-[#BC9368]" />
+                    </Button>
+                  </Link>
+                </div>
               </Card>
             );
           })}
@@ -170,7 +348,7 @@ export default function ProductOverviewPage() {
                 : "Select the appropriate package and launch your event in minutes."}
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 shrink-0">
             <Link href="/pricing">
               <Button variant="outline" size="sm" className="border-[#BC9368]/50 text-xs text-[#D5B490]">
                 {locale === "ar" ? "استعراض الباقات" : "View Packages"}

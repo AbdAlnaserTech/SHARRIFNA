@@ -297,7 +297,34 @@ function WizardContent() {
         if (!meRes.ok) {
           setAuthRequired(true);
           setSaveStatus("idle");
+
+          // If unauthenticated, restore cached draft from localStorage if present
+          if (typeof window !== "undefined") {
+            const cached = localStorage.getItem("invailix_pending_event_draft");
+            if (cached) {
+              try {
+                const parsed = JSON.parse(cached);
+                setFormData((prev) => ({ ...prev, ...parsed }));
+              } catch (e) {
+                console.error("Failed to parse cached draft", e);
+              }
+            }
+          }
           return;
+        }
+
+        // Restore any pending draft from previous unauthenticated session
+        let pendingData: any = null;
+        if (typeof window !== "undefined") {
+          const cached = localStorage.getItem("invailix_pending_event_draft");
+          if (cached) {
+            try {
+              pendingData = JSON.parse(cached);
+              localStorage.removeItem("invailix_pending_event_draft");
+            } catch (e) {
+              console.error("Failed to parse pending draft", e);
+            }
+          }
         }
 
         // 2. Load existing draft if ID in URL
@@ -333,15 +360,22 @@ function WizardContent() {
         // 3. Auto-create initial draft if none specified
         const initialEventType = resolveEventTypeFromParams(eventTypeParam, categoryParam);
         const meta = getInitialEventMetadata(initialEventType, templateIdParam, locale);
-        const startDateTime = new Date(`${formData.startDate}T${formData.startTime || "00:00"}:00Z`);
+        const draftName = pendingData?.name || formData.name || meta.name;
+        const draftEventType = pendingData?.eventType || initialEventType;
+        const draftAccessModel = pendingData?.accessModel || formData.accessModel;
+        const startDateTime = new Date(`${pendingData?.startDate || formData.startDate}T${pendingData?.startTime || formData.startTime || "00:00"}:00Z`);
+
+        if (pendingData) {
+          setFormData((prev) => ({ ...prev, ...pendingData }));
+        }
 
         const createRes = await fetch("/api/v1/events", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            name: formData.name || meta.name,
-            eventType: initialEventType,
-            accessModel: formData.accessModel,
+            name: draftName,
+            eventType: draftEventType,
+            accessModel: draftAccessModel,
             startDateTime,
           }),
         });
@@ -359,7 +393,7 @@ function WizardContent() {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                   templateId: templateIdParam,
-                  headline: formData.name || meta.name,
+                  headline: draftName,
                 }),
               });
             } catch (invErr) {
@@ -384,6 +418,17 @@ function WizardContent() {
     }
     initDraft();
   }, [existingEventId, categoryParam, eventTypeParam, templateIdParam, locale]);
+
+  // Persist draft to localStorage while visitor is unauthenticated so no work is lost
+  useEffect(() => {
+    if (authRequired && typeof window !== "undefined") {
+      try {
+        localStorage.setItem("invailix_pending_event_draft", JSON.stringify(formData));
+      } catch (e) {
+        console.error("Failed to cache event draft locally", e);
+      }
+    }
+  }, [formData, authRequired]);
 
   // Persist draft to backend
   const saveDraft = useCallback(
@@ -720,16 +765,31 @@ function WizardContent() {
               </span>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <Link href={`/login?redirect=/events/new${eventId ? `?id=${eventId}` : ""}`}>
-                <Button size="sm" className="bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A] font-bold text-xs h-8">
-                  {locale === "ar" ? "تسجيل الدخول" : "Sign In"}
-                </Button>
-              </Link>
-              <Link href={`/signup?redirect=/events/new`}>
-                <Button size="sm" variant="outline" className="border-[#5A5759] text-xs h-8">
-                  {locale === "ar" ? "حساب جديد" : "Sign Up"}
-                </Button>
-              </Link>
+              {(() => {
+                const queryParts: string[] = [];
+                if (eventId) queryParts.push(`id=${encodeURIComponent(eventId)}`);
+                if (templateIdParam) queryParts.push(`templateId=${encodeURIComponent(templateIdParam)}`);
+                if (categoryParam) queryParts.push(`category=${encodeURIComponent(categoryParam)}`);
+                if (eventTypeParam) queryParts.push(`eventType=${encodeURIComponent(eventTypeParam)}`);
+                const returnPath = `/events/new${queryParts.length > 0 ? `?${queryParts.join("&")}` : ""}`;
+                const loginHref = `/login?redirect=${encodeURIComponent(returnPath)}`;
+                const signupHref = `/signup?redirect=${encodeURIComponent(returnPath)}`;
+
+                return (
+                  <>
+                    <Link href={loginHref}>
+                      <Button size="sm" className="bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A] font-bold text-xs h-8">
+                        {locale === "ar" ? "تسجيل الدخول" : "Sign In"}
+                      </Button>
+                    </Link>
+                    <Link href={signupHref}>
+                      <Button size="sm" variant="outline" className="border-[#5A5759] text-xs h-8">
+                        {locale === "ar" ? "حساب جديد" : "Sign Up"}
+                      </Button>
+                    </Link>
+                  </>
+                );
+              })()}
             </div>
           </div>
         )}

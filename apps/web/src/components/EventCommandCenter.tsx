@@ -38,6 +38,7 @@ import {
   Activity,
   Layers,
 } from "lucide-react";
+import { PlanCheckoutModal } from "@/components/PlanCheckoutModal";
 
 interface EventCommandCenterProps {
   eventId: string;
@@ -53,6 +54,20 @@ export function EventCommandCenter({ eventId, onNavigateTab, onEventUpdated }: E
   const [showDuplicateDialog, setShowDuplicateDialog] = useState(false);
   const [isDuplicating, setIsDuplicating] = useState(false);
   const [duplicateSuccessMessage, setDuplicateSuccessMessage] = useState<string | null>(null);
+  const [billing, setBilling] = useState<any>(null);
+  const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
+
+  const loadBilling = async (orgId: string) => {
+    try {
+      const res = await fetch(`/api/v1/organizations/${orgId}/billing`);
+      if (res.ok) {
+        const json = await res.json();
+        setBilling(json.data);
+      }
+    } catch (err) {
+      console.error("Failed to load organization billing summary", err);
+    }
+  };
 
   const loadData = async (silent = false) => {
     if (!silent) setIsLoading(true);
@@ -62,6 +77,9 @@ export function EventCommandCenter({ eventId, onNavigateTab, onEventUpdated }: E
       if (res.ok) {
         const json = await res.json();
         setData(json.data);
+        if (json.data?.event?.organizationId) {
+          loadBilling(json.data.event.organizationId);
+        }
       }
     } catch (err) {
       console.error("Failed to load command center data", err);
@@ -176,6 +194,60 @@ export function EventCommandCenter({ eventId, onNavigateTab, onEventUpdated }: E
           {duplicateSuccessMessage}
         </Alert>
       )}
+
+      {/* Active Plan & Entitlements Card */}
+      <div className="bg-[#252322] p-4 rounded-2xl border border-[#5A5759]/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-[#BC9368]/15 border border-[#BC9368]/40 flex items-center justify-center text-[#BC9368] shrink-0">
+            <Sparkles className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-[#D4D0CD] font-medium">
+                {locale === "ar" ? "باقة الفعالية والاشتراك الحالي:" : "Current Active Plan:"}
+              </span>
+              <Badge variant="gold" className="text-xs">
+                {billing?.subscription?.plan?.name || "Economy (49 ر.س)"}
+              </Badge>
+            </div>
+            <div className="flex items-center gap-3 mt-1.5 text-[11px] text-[#A9A4A6] flex-wrap">
+              <span>
+                {locale === "ar" ? "سعة الضيوف: " : "Guests Quota: "}
+                <strong className="text-white">{data.kpis?.invitedGuests || 0} / {billing?.usage?.guests?.max || 50}</strong>
+              </span>
+              <span>•</span>
+              <span>
+                {locale === "ar" ? "رصيد الذكاء الاصطناعي: " : "AI Credits: "}
+                <strong className="text-white">{billing?.usage?.aiCredits?.balance ?? 5}</strong>
+              </span>
+              <span>•</span>
+              <span>
+                {locale === "ar" ? "قوالب مميزة: " : "Premium Templates: "}
+                <strong className={billing?.features?.premiumTemplates ? "text-emerald-400" : "text-[#5A5759]"}>
+                  {billing?.features?.premiumTemplates ? (locale === "ar" ? "مفعلة" : "Active") : (locale === "ar" ? "غير مشمولة" : "Inactive")}
+                </strong>
+              </span>
+              <span>•</span>
+              <span>
+                {locale === "ar" ? "بيع التذاكر: " : "Paid Ticketing: "}
+                <strong className={billing?.features?.paidTickets ? "text-emerald-400" : "text-[#5A5759]"}>
+                  {billing?.features?.paidTickets ? (locale === "ar" ? "مفعلة" : "Active") : (locale === "ar" ? "غير مشمولة" : "Inactive")}
+                </strong>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setIsPlanModalOpen(true)}
+          className="border-[#BC9368]/50 text-[#D5B490] hover:text-[#FFFFFF] hover:border-[#BC9368] text-xs shrink-0"
+        >
+          <Sparkles className="w-3.5 h-3.5 me-1.5 text-[#BC9368]" />
+          <span>{locale === "ar" ? "ترقية الباقة والاشتراك" : "Upgrade Plan"}</span>
+        </Button>
+      </div>
 
       {/* 2. Deterministic Operational Alerts */}
       {alerts && alerts.length > 0 && (
@@ -588,6 +660,20 @@ export function EventCommandCenter({ eventId, onNavigateTab, onEventUpdated }: E
         onConfirm={handleDuplicateEvent}
         onClose={() => setShowDuplicateDialog(false)}
       />
+
+      {/* Plan Checkout Modal */}
+      {data?.event?.organizationId && (
+        <PlanCheckoutModal
+          isOpen={isPlanModalOpen}
+          onClose={() => setIsPlanModalOpen(false)}
+          organizationId={data.event.organizationId}
+          currentPlanCode={billing?.subscription?.plan?.code || "B2C_ECONOMY"}
+          onSuccess={() => {
+            loadData(true);
+            if (onEventUpdated) onEventUpdated();
+          }}
+        />
+      )}
     </div>
   );
 }

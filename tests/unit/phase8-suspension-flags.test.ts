@@ -66,26 +66,26 @@ describe("Phase 8: Organization Suspension Lifecycle & Non-destructive Downgrade
       userId: "usr_downgrade",
     });
 
-    const proPlan = await getPlanByCode("B2C_PRO"); // allows 3 events
+    const enterprisePlan = await getPlanByCode("B2B_ENTERPRISE"); // allows multiple events
     const economyPlan = await getPlanByCode("B2C_ECONOMY"); // allows 1 event
 
-    // 1. Assign Pro plan
+    // 1. Assign Enterprise plan
     await assignOrganizationPlan({
       organizationId: org.id,
-      planId: proPlan!.id,
+      planId: enterprisePlan!.id,
       adminUserId: "usr_admin",
     });
 
-    // 2. Create 2 events under Pro plan (allowed)
+    // 2. Create 2 events under Enterprise plan (allowed)
     const e1 = await createEventDraft({
       organizationId: org.id,
       createdById: "usr_downgrade",
-      name: "Pro Event 1",
+      name: "Enterprise Event 1",
     });
     const e2 = await createEventDraft({
       organizationId: org.id,
       createdById: "usr_downgrade",
-      name: "Pro Event 2",
+      name: "Enterprise Event 2",
     });
     expect(e1).toBeDefined();
     expect(e2).toBeDefined();

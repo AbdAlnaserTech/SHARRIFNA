@@ -535,7 +535,7 @@ describe("Phase 16: Commerce, Subscriptions & Monetization Engine", () => {
 
       expect(summary.organization.name).toBe("Billing Summary Org");
       expect(summary.subscription?.plan.code).toBe("B2C_PRO");
-      expect(summary.usage.events.max).toBe(3); // Pro allows 3 events
+      expect(summary.usage.events.max).toBe(1); // B2C_PRO is per-event (max 1 active event)
       expect(summary.usage.teamMembers.max).toBe(5); // Pro allows 5 team members
       expect(summary.features.paidTickets).toBe(true);
       expect(summary.features.premiumTemplates).toBe(true);

@@ -10536,6 +10536,7 @@ export async function getAdminEventsReport() {
 export interface EventCommandCenterData {
   event: {
     id: string;
+    organizationId?: string;
     name: string;
     slug: string;
     status: EventStatus;
@@ -11001,6 +11002,7 @@ export async function getEventCommandCenterData(eventId: string): Promise<EventC
     return {
       event: {
         id: event.id,
+        organizationId: event.organizationId,
         name: event.name,
         slug: event.slug,
         status: event.status,
@@ -11386,6 +11388,7 @@ export async function getEventCommandCenterData(eventId: string): Promise<EventC
   return {
     event: {
       id: event.id,
+      organizationId: event.organizationId,
       name: event.name,
       slug: event.slug,
       status: event.status,

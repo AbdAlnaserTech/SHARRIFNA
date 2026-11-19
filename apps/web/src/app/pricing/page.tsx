@@ -173,7 +173,7 @@ export default function PricingPage() {
                 </div>
 
                 <div className="pt-6">
-                  <Link href={plan.priceMinor === null ? "/contact" : "/events/new"}>
+                  <Link href={plan.priceMinor === null ? "/contact" : `/events/new?plan=${plan.code}`}>
                     <Button
                       variant={isFeatured ? "primary" : "outline"}
                       className={`w-full text-xs font-bold py-2.5 rounded-xl ${
