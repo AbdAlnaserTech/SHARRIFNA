@@ -71,7 +71,7 @@ export const FeaturedEventCards: React.FC<FeaturedEventCardsProps> = ({ onSelect
         </div>
 
         {/* 3 Featured Cards Grid matching website_preview.jpg */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-8">
           {categories.map((cat) => {
             const title = locale === "ar" ? cat.titleAr : cat.titleEn;
             return (
@@ -79,14 +79,14 @@ export const FeaturedEventCards: React.FC<FeaturedEventCardsProps> = ({ onSelect
                 key={cat.id}
                 href={cat.href}
                 onClick={() => onSelectCategory && onSelectCategory(cat.id as any)}
-                className="group relative block aspect-[16/10] sm:aspect-[4/3] md:aspect-[16/11] rounded-2xl sm:rounded-3xl overflow-hidden shadow-[0_8px_30px_rgba(0,0,0,0.12)] hover:shadow-[0_16px_40px_rgba(0,0,0,0.22)] transition-all duration-300 hover:-translate-y-1 bg-[#171513]"
+                className="group relative block aspect-[16/10] sm:aspect-[4/3] lg:aspect-[16/11] rounded-2xl sm:rounded-3xl overflow-hidden shadow-[0_8px_30px_rgba(0,0,0,0.12)] hover:shadow-[0_16px_40px_rgba(0,0,0,0.22)] transition-all duration-300 hover:-translate-y-1 bg-[#171513]"
               >
                 {/* Background Photography with Zoom on Hover */}
                 <Image
                   src={cat.image}
                   alt={title}
                   fill
-                  sizes="(max-width: 768px) 100vw, (max-width: 1200px) 33vw, 400px"
+                  sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 400px"
                   quality={95}
                   className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
                 />
@@ -97,7 +97,7 @@ export const FeaturedEventCards: React.FC<FeaturedEventCardsProps> = ({ onSelect
                 {/* Bottom Overlay Content */}
                 <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6 lg:p-7 flex items-end justify-between z-10">
                   <div className="space-y-1">
-                    <h3 className="font-serif text-2xl sm:text-3xl font-medium text-white tracking-wide group-hover:text-[#EAE3D9] transition-colors">
+                    <h3 className="font-serif text-xl sm:text-2xl lg:text-3xl font-medium text-white tracking-wide group-hover:text-[#EAE3D9] transition-colors">
                       {title}
                     </h3>
                   </div>
