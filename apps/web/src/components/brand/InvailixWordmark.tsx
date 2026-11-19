@@ -11,8 +11,9 @@ export interface InvailixWordmarkProps {
 }
 
 /**
- * INVAILIX Official Real-Typography Wordmark
- * Renders crisp, scalable HTML/CSS luxury typography with zero raster artifacts.
+ * INVAILIX Official Wordmark
+ * Clean, luxury typography matching the approved brand identity (logo_horizontal.svg).
+ * Renders crisply across all resolutions with zero raster artifacts.
  */
 export const InvailixWordmark: React.FC<InvailixWordmarkProps> = ({
   size = "md",
@@ -26,37 +27,37 @@ export const InvailixWordmark: React.FC<InvailixWordmarkProps> = ({
   const isMono = theme === "monochrome";
 
   const sizeClasses = {
-    sm: "text-[13px] sm:text-sm tracking-[0.22em]",
-    md: "text-base sm:text-[17px] tracking-[0.24em]",
-    lg: "text-xl sm:text-2xl tracking-[0.26em]",
-    xl: "text-2xl sm:text-3xl tracking-[0.28em]",
+    sm: "text-[13px] sm:text-sm tracking-[0.24em]",
+    md: "text-base sm:text-[18px] tracking-[0.26em]",
+    lg: "text-xl sm:text-2xl tracking-[0.28em]",
+    xl: "text-2xl sm:text-3xl tracking-[0.30em]",
   };
 
-  const textGradClass = isWhite
-    ? "text-[#F7F3ED]"
+  const textClass = isWhite
+    ? "text-white"
     : isDark
-    ? "text-[#0B0B0F]"
+    ? "text-[#1B1917]"
     : isMono
     ? "text-[#D4D0CD]"
-    : "bg-gradient-to-r from-[#FFF7ED] via-[#E8C996] to-[#C7A06B] bg-clip-text text-transparent";
+    : "text-[#FFFFFF]"; // High-contrast clean white as shown in website_preview.jpg
 
-  const subtitleGradClass = isWhite
-    ? "text-[#F7F3ED]/80"
+  const subtitleClass = isWhite
+    ? "text-white/80"
     : isDark
-    ? "text-[#0B0B0F]/80"
+    ? "text-[#5A5759]"
     : isMono
     ? "text-[#D4D0CD]/75"
-    : "text-[#D9B779]/90";
+    : "text-[#C9A77E]"; // Approved Champagne Gold
 
   return (
     <div className={`inline-flex flex-col select-none leading-none ${className}`}>
-      <span className={`font-sans font-bold uppercase transition-colors ${sizeClasses[size]} ${textGradClass}`}>
+      <span className={`font-sans font-bold uppercase transition-colors ${sizeClasses[size]} ${textClass}`}>
         INVAILIX
       </span>
 
       {showSubtitle && subtitleType === "ar" && (
         <span
-          className={`font-arabic font-medium text-[9px] sm:text-[10px] tracking-[0.18em] mt-0.5 sm:mt-1 ${subtitleGradClass}`}
+          className={`font-arabic font-medium text-[10px] sm:text-[11px] tracking-[0.16em] mt-1 ${subtitleClass}`}
         >
           إنفايليكس
         </span>
@@ -64,19 +65,19 @@ export const InvailixWordmark: React.FC<InvailixWordmarkProps> = ({
 
       {showSubtitle && subtitleType === "en" && (
         <span
-          className={`font-sans font-medium text-[7px] sm:text-[8px] tracking-[0.26em] uppercase mt-0.5 sm:mt-1 ${subtitleGradClass}`}
+          className={`font-sans font-medium text-[8px] sm:text-[9px] tracking-[0.24em] uppercase mt-1 ${subtitleClass}`}
         >
-          Smart Invitations & Event Management
+          EventTech Platform
         </span>
       )}
 
       {showSubtitle && subtitleType === "both" && (
-        <div className="flex items-center gap-1.5 mt-0.5 sm:mt-1">
-          <span className={`font-arabic font-medium text-[9px] tracking-[0.16em] ${subtitleGradClass}`}>
+        <div className="flex items-center gap-1.5 mt-1">
+          <span className={`font-arabic font-medium text-[10px] tracking-[0.16em] ${subtitleClass}`}>
             إنفايليكس
           </span>
-          <span className="text-[#D9B779]/40 text-[9px]">•</span>
-          <span className={`font-sans text-[7px] tracking-[0.2em] uppercase ${subtitleGradClass}`}>
+          <span className="text-[#C9A77E]/50 text-[9px]">•</span>
+          <span className={`font-sans text-[8px] tracking-[0.2em] uppercase ${subtitleClass}`}>
             EventTech
           </span>
         </div>

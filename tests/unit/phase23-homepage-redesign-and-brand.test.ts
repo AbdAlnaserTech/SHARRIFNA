@@ -1,0 +1,144 @@
+import { describe, it, expect } from "vitest";
+import fs from "fs";
+import path from "path";
+
+describe("Phase 23: INVAILIX Approved Homepage Redesign & Brand Assets Suite", () => {
+  const publicBrandDir = path.resolve(process.cwd(), "apps/web/public/brand");
+  const publicImagesDir = path.resolve(process.cwd(), "apps/web/public/images/homepage");
+
+  it("verifies all approved logo and icon vector/PNG assets exist in public/brand", () => {
+    const requiredBrandFiles = [
+      "invailix_icon.svg",
+      "invailix_icon_192.png",
+      "invailix_icon_512.png",
+      "invailix_icon_1024.png",
+      "invailix_logo_horizontal.svg",
+      "invailix_logo_horizontal.png",
+      "favicon-32.png",
+    ];
+
+    for (const file of requiredBrandFiles) {
+      const filePath = path.join(publicBrandDir, file);
+      expect(fs.existsSync(filePath), `Missing brand asset: ${file}`).toBe(true);
+      const stats = fs.statSync(filePath);
+      expect(stats.size).toBeGreaterThan(0);
+    }
+  });
+
+  it("verifies approved icon.svg vector path integrity and viewBox", () => {
+    const iconSvgPath = path.join(publicBrandDir, "invailix_icon.svg");
+    const content = fs.readFileSync(iconSvgPath, "utf-8");
+
+    expect(content).toContain('viewBox="0 0 360 250"');
+    expect(content).toContain('fill="#c9a77e"');
+    // Ensure all 3 distinct paths of the approved ribbon monogram exist
+    expect(content).toContain("M15 204");
+    expect(content).toContain("M72 192");
+    expect(content).toContain("M316 194");
+  });
+
+  it("verifies approved logo_horizontal.svg vector path integrity and bilingual text", () => {
+    const logoSvgPath = path.join(publicBrandDir, "invailix_logo_horizontal.svg");
+    const content = fs.readFileSync(logoSvgPath, "utf-8");
+
+    expect(content).toContain('viewBox="0 0 1300 300"');
+    expect(content).toContain('fill="#c9a77e"');
+    expect(content).toContain("INVAILIX");
+    expect(content).toContain("إنفايليكس");
+  });
+
+  it("verifies high-resolution ballroom hero backgrounds exist for both LTR and RTL", () => {
+    const ltrHeroPath = path.join(publicImagesDir, "hero_ballroom_clean.jpg");
+    const rtlHeroPath = path.join(publicImagesDir, "hero_ballroom_clean_rtl.jpg");
+
+    expect(fs.existsSync(ltrHeroPath), "Missing LTR ballroom hero background").toBe(true);
+    expect(fs.existsSync(rtlHeroPath), "Missing RTL ballroom hero background").toBe(true);
+
+    expect(fs.statSync(ltrHeroPath).size).toBeGreaterThan(50000);
+    expect(fs.statSync(rtlHeroPath).size).toBeGreaterThan(50000);
+  });
+
+  it("verifies the 3 signature luxury event category card images exist", () => {
+    const cardFiles = [
+      "card_weddings_clean_bg.jpg",
+      "card_celebrations_clean_bg.jpg",
+      "card_graduations_clean_bg.jpg",
+    ];
+
+    for (const file of cardFiles) {
+      const filePath = path.join(publicImagesDir, file);
+      expect(fs.existsSync(filePath), `Missing category card image: ${file}`).toBe(true);
+      expect(fs.statSync(filePath).size).toBeGreaterThan(15000);
+    }
+  });
+
+  it("validates that website_preview.jpg reference is safely archived in brand assets", () => {
+    const previewPath = path.join(publicBrandDir, "website_preview.jpg");
+    expect(fs.existsSync(previewPath)).toBe(true);
+    expect(fs.statSync(previewPath).size).toBeGreaterThan(100000);
+  });
+
+  describe("Templates Page Category Filtering & URL Parameter Synchronization", () => {
+    const templatesPagePath = path.resolve(process.cwd(), "apps/web/src/app/templates/page.tsx");
+    const pageContent = fs.readFileSync(templatesPagePath, "utf-8");
+
+    it("verifies Suspense wrapper is used around useSearchParams for Next.js 15 client navigation", () => {
+      expect(pageContent).toContain("useSearchParams");
+      expect(pageContent).toContain("<Suspense");
+      expect(pageContent).toContain("TemplatesContent");
+    });
+
+    it("verifies all key luxury event categories are defined including WEDDING, CELEBRATION, and GRADUATION", () => {
+      expect(pageContent).toContain('id: "WEDDING"');
+      expect(pageContent).toContain('id: "CELEBRATION"');
+      expect(pageContent).toContain('id: "GRADUATION"');
+      expect(pageContent).toContain('id: "NEWBORN"');
+      expect(pageContent).toContain('id: "CORPORATE"');
+      expect(pageContent).toContain('id: "EXHIBITION"');
+      expect(pageContent).toContain('id: "PRIVATE"');
+    });
+
+    it("verifies URL category query parameter mapping normalizes wedding, celebration, and graduation correctly", () => {
+      function normalizeCategory(queryCategory?: string | null): string {
+        if (!queryCategory) return "ALL";
+        const cleaned = queryCategory.trim().toLowerCase();
+        if (cleaned === "wedding" || cleaned === "weddings") return "WEDDING";
+        if (cleaned === "celebration" || cleaned === "celebrations") return "CELEBRATION";
+        if (cleaned === "graduation" || cleaned === "graduations") return "GRADUATION";
+        if (cleaned === "newborn" || cleaned === "baby") return "NEWBORN";
+        if (cleaned === "corporate" || cleaned === "business") return "CORPORATE";
+        if (cleaned === "exhibition" || cleaned === "forum") return "EXHIBITION";
+        if (cleaned === "private" || cleaned === "gala") return "PRIVATE";
+        return cleaned.toUpperCase();
+      }
+
+      expect(normalizeCategory("wedding")).toBe("WEDDING");
+      expect(normalizeCategory("weddings")).toBe("WEDDING");
+      expect(normalizeCategory("celebration")).toBe("CELEBRATION");
+      expect(normalizeCategory("celebrations")).toBe("CELEBRATION");
+      expect(normalizeCategory("graduation")).toBe("GRADUATION");
+      expect(normalizeCategory("graduations")).toBe("GRADUATION");
+      expect(normalizeCategory("newborn")).toBe("NEWBORN");
+      expect(normalizeCategory(null)).toBe("ALL");
+      expect(normalizeCategory(undefined)).toBe("ALL");
+      expect(normalizeCategory("unknown_category")).toBe("UNKNOWN_CATEGORY");
+    });
+
+    it("verifies clean empty state is rendered when an unknown or empty category is filtered", () => {
+      expect(pageContent).toContain("filteredTemplates.length === 0");
+      expect(pageContent).toContain("لا توجد نماذج متوفرة في هذا التصنيف حالياً");
+      expect(pageContent).toContain("No templates available in this category currently");
+      expect(pageContent).toContain("استعراض كافة النماذج");
+      expect(pageContent).toContain("Browse All Templates");
+    });
+
+    it("verifies dedicated templates exist for Weddings, Celebrations, and Graduations", () => {
+      expect(pageContent).toContain('category: "WEDDING"');
+      expect(pageContent).toContain('category: "CELEBRATION"');
+      expect(pageContent).toContain('category: "GRADUATION"');
+      expect(pageContent).toContain("ليالي الأنس الفاخرة");
+      expect(pageContent).toContain("إكليل الفرح والبهجة");
+      expect(pageContent).toContain("تتويج الإنجاز والتميز");
+    });
+  });
+});

@@ -17,6 +17,7 @@ import {
 } from "@sharrifna/shared";
 import { HeroBackgroundLayers } from "@/components/home/HeroBackgroundLayers";
 import { HeroContent } from "@/components/home/HeroContent";
+import { FeaturedEventCards } from "@/components/home/FeaturedEventCards";
 import { FeatureStrip } from "@/components/home/FeatureStrip";
 import { InteractiveDemoModal } from "@/components/home/InteractiveDemoModal";
 import { TemplatePreviewModal, type TemplateItem } from "@/components/home/TemplatePreviewModal";
@@ -105,11 +106,20 @@ export default function HomePage() {
       {/* 1. Header Navigation */}
       <Navigation />
 
-      {/* 2. Full-Width Cinematic Hero Section (Luxury Venue, Floral Centerpieces, Independent Candle Flames, Bokeh & Gold Sweeps) */}
-      <section className="relative overflow-hidden min-h-[640px] sm:min-h-[680px] lg:min-h-[720px] flex flex-col justify-between">
+      {/* 2. Full-Width Cinematic Hero Section matching website_preview.jpg */}
+      <section className="relative overflow-hidden min-h-[580px] sm:min-h-[640px] lg:min-h-[700px] flex flex-col justify-center">
         <HeroBackgroundLayers />
         <HeroContent onOpenDemo={() => setDemoModalOpen(true)} />
       </section>
+
+      {/* 3. Three Signature Luxury Event Categories matching website_preview.jpg */}
+      <FeaturedEventCards
+        onSelectCategory={(cat) => {
+          setActiveTab(cat as any);
+          const el = document.getElementById("templates-showcase");
+          if (el) el.scrollIntoView({ behavior: "smooth" });
+        }}
+      />
 
       {/* 3. Luxury 4-Item Operational Feature Strip (Matching Reference Visual Architecture) */}
       <FeatureStrip />

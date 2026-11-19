@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useDirection } from "@/providers/DirectionProvider";
-import { Globe, Search, Menu, X, ArrowLeft, ArrowRight, User, LogOut, LayoutDashboard } from "lucide-react";
+import { Globe, Menu, X, ArrowLeft, ArrowRight, User, LogOut, LayoutDashboard } from "lucide-react";
 import { BrandLogo } from "./brand/BrandLogo";
 
 export const Navigation: React.FC = () => {
@@ -13,7 +13,6 @@ export const Navigation: React.FC = () => {
   const router = useRouter();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [searchModalOpen, setSearchModalOpen] = useState(false);
   const [authUser, setAuthUser] = useState<any>(null);
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
 
@@ -53,7 +52,6 @@ export const Navigation: React.FC = () => {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Prevent background scroll when mobile menu is open
   useEffect(() => {
     if (mobileMenuOpen) {
       document.body.style.overflow = "hidden";
@@ -62,268 +60,188 @@ export const Navigation: React.FC = () => {
     }
   }, [mobileMenuOpen]);
 
+  // Aligned with the approved website_preview.jpg navigation structure:
+  // Home | Services | Our Work | Contact + Pricing
   const navLinks = [
-    { href: "/", labelAr: "الرئيسية", labelEn: "Home", isHome: true },
-    { href: "/product", labelAr: "الأنظمة", labelEn: "Systems" },
-    { href: "/sectors", labelAr: "القطاعات", labelEn: "Sectors" },
-    { href: "/templates", labelAr: "التصاميم", labelEn: "Templates" },
-    { href: "/pricing", labelAr: "الأسعار", labelEn: "Pricing" },
-    { href: "/faq", labelAr: "الأسئلة الشائعة", labelEn: "FAQ" },
+    { href: "/", labelAr: "الرئيسية", labelEn: "Home" },
+    { href: "/product", labelAr: "الخدمات والأنظمة", labelEn: "Services" },
+    { href: "/templates", labelAr: "أعمالنا وتصاميمنا", labelEn: "Our Work" },
+    { href: "/pricing", labelAr: "الباقات", labelEn: "Pricing" },
     { href: "/contact", labelAr: "تواصل معنا", labelEn: "Contact" },
   ];
 
   return (
-    <>
-      <header
-        className={`sticky top-0 z-40 w-full transition-all duration-300 nav-fade-down ${
-          scrolled
-            ? "bg-[#0C0A0A]/95 backdrop-blur-xl border-b border-[#BC9368]/20 shadow-[0_6px_30px_rgba(0,0,0,0.85)] py-2.5"
-            : "bg-[#0C0A0A]/40 backdrop-blur-md border-b border-[#5A5759]/25 py-3.5"
-        }`}
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between" dir={direction}>
+    <header
+      className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${
+        scrolled
+          ? "bg-[#0C0A09]/95 backdrop-blur-md border-b border-[#2A2725] shadow-[0_4px_30px_rgba(0,0,0,0.7)]"
+          : "bg-[#0C0A09]/75 backdrop-blur-sm border-b border-[#252322]/40"
+      }`}
+      dir={direction}
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-20 sm:h-22">
           {/* 1. Official Approved INVAILIX Brand Logo */}
-          <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="flex items-center gap-2.5 group transition-transform hover:scale-[1.02] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9B779] rounded-lg p-1"
-              aria-label="INVAILIX Home"
-            >
-              <BrandLogo variant="horizontal" height={38} />
-            </Link>
+          <div className="flex items-center">
+            <BrandLogo variant="horizontal" asLink priority />
           </div>
 
-          {/* 2. Desktop Navigation Links (Skiper UI inspired animated gold indicator) */}
-          <nav className="hidden lg:flex items-center gap-7 text-sm font-medium text-[#D4D0CD]">
+          {/* 2. Desktop Navigation Links (with elegant active bottom underline matching preview) */}
+          <nav className="hidden lg:flex items-center gap-8 xl:gap-10">
             {navLinks.map((link) => {
-              const isActive = link.isHome ? pathname === "/" : pathname.startsWith(link.href);
+              const isActive = link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
               return (
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`relative py-1 font-arabic text-sm transition-all duration-300 group ${
-                    isActive ? "text-[#FFFFFF] font-bold" : "text-[#D4D0CD] hover:text-[#FFFFFF]"
+                  className={`relative py-2 text-sm sm:text-base font-medium transition-colors ${
+                    isActive
+                      ? "text-[#FFFFFF] font-semibold"
+                      : "text-[#D4D0CD] hover:text-[#FFFFFF]"
                   }`}
                 >
                   <span>{locale === "ar" ? link.labelAr : link.labelEn}</span>
-                  <span
-                    className={`absolute bottom-[-4px] inset-x-0 h-[2px] rounded-full transition-all duration-300 ${
-                      isActive
-                        ? "bg-gradient-to-r from-[#BC9368] via-[#D5B490] to-[#BC9368] shadow-[0_0_10px_rgba(188,147,104,0.85)] scale-x-100"
-                        : "bg-gradient-to-r from-[#BC9368]/70 to-[#D5B490]/70 scale-x-0 group-hover:scale-x-100 opacity-0 group-hover:opacity-100"
-                    }`}
-                  />
+                  {isActive && (
+                    <span className="absolute bottom-0 inset-x-0 h-0.5 bg-[#C9A77E] rounded-full shadow-[0_0_8px_rgba(201,167,126,0.8)]" />
+                  )}
                 </Link>
               );
             })}
           </nav>
 
-          {/* 3. Right/Left Utility Controls (Language, Search, Login, Primary CTA) */}
-          <div className="hidden md:flex items-center gap-3.5">
-            {/* Language Selector: AR / EN with Globe */}
+          {/* 3. Right Header Actions: Auth, Language Toggle & CTA */}
+          <div className="hidden sm:flex items-center gap-3.5">
+            {/* Language Switcher */}
             <button
-              type="button"
               onClick={toggleLocale}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#5A5759]/40 bg-[#1B1B1B]/60 text-xs font-semibold text-[#D4D0CD] hover:text-[#FFFFFF] hover:border-[#BC9368] transition-all cursor-pointer"
-              aria-label="Switch Language"
+              type="button"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#1B1917]/80 hover:bg-[#252322] border border-[#3E3A37] text-xs font-semibold text-[#D4D0CD] hover:text-[#FFFFFF] transition-all"
+              aria-label="Toggle language"
             >
-              <Globe className="w-3.5 h-3.5 text-[#BC9368]" />
+              <Globe className="w-3.5 h-3.5 text-[#C9A77E]" />
               <span>{locale === "ar" ? "English" : "العربية"}</span>
             </button>
 
-            {/* Quick Search Trigger */}
-            <button
-              type="button"
-              onClick={() => setSearchModalOpen(true)}
-              className="w-8 h-8 rounded-lg border border-[#5A5759]/40 bg-[#1B1B1B]/60 flex items-center justify-center text-[#D4D0CD] hover:text-[#FFFFFF] hover:border-[#BC9368] transition-all cursor-pointer"
-              aria-label="Search"
-            >
-              <Search className="w-3.5 h-3.5 text-[#BC9368]" />
-            </button>
-
-            {/* Subtle Divider */}
-            <div className="h-4 w-[1px] bg-[#5A5759]/40 mx-0.5" />
-
-            {/* Auth Dependent Controls */}
             {authUser ? (
               <div className="flex items-center gap-2">
                 <Link
                   href="/dashboard"
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#252322] border border-[#BC9368]/40 text-xs font-semibold text-[#D5B490] hover:text-[#FFFFFF] hover:border-[#BC9368] transition-all"
+                  className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#1B1917] hover:bg-[#252322] border border-[#C9A77E]/40 text-xs font-bold text-[#FFFFFF] hover:text-[#C9A77E] transition-all"
                 >
-                  <LayoutDashboard className="w-3.5 h-3.5 text-[#BC9368]" />
+                  <LayoutDashboard className="w-3.5 h-3.5 text-[#C9A77E]" />
                   <span>{locale === "ar" ? "لوحة التحكم" : "Dashboard"}</span>
                 </Link>
                 <button
-                  type="button"
                   onClick={handleLogout}
-                  title={locale === "ar" ? "تسجيل خروج" : "Sign Out"}
-                  className="p-1.5 rounded-lg border border-[#5A5759]/40 bg-[#1B1B1B] text-[#D4D0CD] hover:text-red-400 hover:border-red-500/40 transition-colors"
+                  className="p-2 rounded-full bg-[#1B1917] hover:bg-red-950/40 border border-[#3E3A37] text-[#D4D0CD] hover:text-red-400 transition-all"
+                  title={locale === "ar" ? "تسجيل الخروج" : "Logout"}
                 >
                   <LogOut className="w-3.5 h-3.5" />
                 </button>
               </div>
             ) : (
-              <Link
-                href="/login"
-                className="text-xs font-medium text-[#D4D0CD] hover:text-[#FFFFFF] transition-colors px-2 py-1"
-              >
-                {locale === "ar" ? "تسجيل دخول" : "Sign In"}
-              </Link>
-            )}
+              <div className="flex items-center gap-2.5">
+                <Link
+                  href="/login"
+                  className="px-4 py-2 text-xs sm:text-sm font-semibold text-[#D4D0CD] hover:text-[#FFFFFF] transition-colors"
+                >
+                  {locale === "ar" ? "تسجيل الدخول" : "Sign In"}
+                </Link>
 
-            {/* Primary Header CTA Pill */}
-            <Link href="/events/new">
-              <button
-                type="button"
-                className="px-5 py-2 rounded-full bg-gradient-to-r from-[#BC9368] via-[#D5B490] to-[#BC9368] text-[#0C0A0A] font-bold text-xs shadow-[0_2px_15px_rgba(188,147,104,0.35)] hover:shadow-[0_4px_22px_rgba(213,180,144,0.6)] hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer flex items-center gap-2 group"
-              >
-                <span>{locale === "ar" ? "ابدأ الآن" : "Get Started"}</span>
-                <ArrowIcon className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5 rtl:group-hover:-translate-x-0.5 ltr:group-hover:translate-x-0.5 text-[#0C0A0A]" />
-              </button>
-            </Link>
+                <Link
+                  href="/signup"
+                  className="px-5 py-2.5 rounded-full bg-[#EAE3D9] hover:bg-white text-[#1B1917] text-xs sm:text-sm font-bold shadow-[0_2px_15px_rgba(234,227,217,0.25)] hover:shadow-[0_4px_25px_rgba(234,227,217,0.4)] transition-all transform hover:-translate-y-0.5 active:translate-y-0"
+                >
+                  {locale === "ar" ? "ابدأ الآن" : "Get Started"}
+                </Link>
+              </div>
+            )}
           </div>
 
           {/* 4. Mobile Menu Button */}
-          <div className="flex lg:hidden items-center gap-2">
+          <div className="flex sm:hidden items-center gap-2">
             <button
+              onClick={toggleLocale}
               type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              className="p-2 rounded-xl border border-[#5A5759]/40 bg-[#1B1B1B]/80 text-[#FFFFFF] hover:border-[#BC9368] transition-all cursor-pointer"
-              aria-label="Open Navigation Menu"
+              className="p-2 rounded-lg bg-[#1B1917] border border-[#3E3A37] text-xs text-[#D4D0CD]"
             >
-              <Menu className="w-5 h-5 text-[#BC9368]" />
+              <Globe className="w-4 h-4 text-[#C9A77E]" />
+            </button>
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="p-2 rounded-lg bg-[#1B1917] border border-[#3E3A37] text-[#D4D0CD]"
+              aria-label="Toggle navigation menu"
+            >
+              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
           </div>
         </div>
-      </header>
+      </div>
 
-      {/* 5. Mobile Navigation Panel (Full screen drawer with blur, accessible) */}
+      {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex flex-col bg-[#0C0A0A]/95 backdrop-blur-2xl p-6 animate-fadeIn"
-        >
-          {/* Mobile Header Bar */}
-          <div className="flex items-center justify-between border-b border-[#5A5759]/30 pb-4 mb-8">
-            <BrandLogo variant="horizontal" height={34} />
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(false)}
-              className="w-10 h-10 rounded-full border border-[#5A5759]/40 flex items-center justify-center text-[#FFFFFF] hover:border-[#BC9368] transition-all cursor-pointer"
-              aria-label="Close Menu"
-            >
-              <X className="w-5 h-5 text-[#D4D0CD]" />
-            </button>
+        <div className="sm:hidden fixed inset-x-0 top-20 bottom-0 bg-[#0C0A09]/98 backdrop-blur-xl border-t border-[#252322] px-6 py-8 flex flex-col justify-between overflow-y-auto">
+          <div className="space-y-4">
+            {navLinks.map((link) => {
+              const isActive = link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`block py-3 px-4 rounded-xl text-lg font-semibold transition-all ${
+                    isActive
+                      ? "bg-[#1B1917] text-[#C9A77E] border border-[#C9A77E]/30"
+                      : "text-[#D4D0CD] hover:bg-[#1B1917]/50"
+                  }`}
+                >
+                  {locale === "ar" ? link.labelAr : link.labelEn}
+                </Link>
+              );
+            })}
           </div>
 
-          {/* Staggered Mobile Navigation Links */}
-          <nav className="flex-1 flex flex-col space-y-4">
-            {navLinks.map((link, idx) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={() => setMobileMenuOpen(false)}
-                style={{ animationDelay: `${idx * 45}ms` }}
-                className="text-xl font-bold text-[#FFFFFF] hover:text-[#D5B490] py-2 border-b border-[#5A5759]/20 font-arabic flex items-center justify-between transition-all duration-200"
-              >
-                <span>{locale === "ar" ? link.labelAr : link.labelEn}</span>
-                <ArrowIcon className="w-4 h-4 text-[#BC9368]" />
-              </Link>
-            ))}
-          </nav>
-
-          {/* Mobile Bottom Actions */}
-          <div className="space-y-4 pt-6 border-t border-[#5A5759]/30">
-            <div className="flex items-center justify-between">
-              <button
-                type="button"
-                onClick={toggleLocale}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl border border-[#5A5759]/40 bg-[#1B1B1B] text-xs font-semibold text-[#D4D0CD]"
-              >
-                <Globe className="w-4 h-4 text-[#BC9368]" />
-                <span>{locale === "ar" ? "English" : "العربية"}</span>
-              </button>
-
-              {authUser ? (
-                <div className="flex items-center gap-2">
-                  <Link
-                    href="/dashboard"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="text-xs font-semibold text-[#BC9368] hover:text-[#FFFFFF] bg-[#252322] px-3 py-1.5 rounded-lg border border-[#BC9368]/40"
-                  >
-                    {locale === "ar" ? "لوحة التحكم" : "Dashboard"}
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMobileMenuOpen(false);
-                      handleLogout();
-                    }}
-                    className="text-xs text-red-400 hover:text-red-300 px-2 py-1"
-                  >
-                    {locale === "ar" ? "خروج" : "Sign Out"}
-                  </button>
-                </div>
-              ) : (
+          <div className="pt-6 border-t border-[#252322] space-y-3">
+            {authUser ? (
+              <>
+                <Link
+                  href="/dashboard"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full py-3.5 rounded-xl bg-[#C9A77E] text-[#1B1917] font-bold text-center block text-base"
+                >
+                  {locale === "ar" ? "لوحة التحكم" : "Dashboard"}
+                </Link>
+                <button
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    handleLogout();
+                  }}
+                  className="w-full py-3 rounded-xl bg-[#1B1917] border border-red-500/30 text-red-400 font-semibold text-center block text-sm"
+                >
+                  {locale === "ar" ? "تسجيل الخروج" : "Logout"}
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/signup"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full py-3.5 rounded-xl bg-[#EAE3D9] text-[#1B1917] font-bold text-center block text-base"
+                >
+                  {locale === "ar" ? "خطط لمناسبتك الآن" : "Plan Your Event"}
+                </Link>
                 <Link
                   href="/login"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="text-sm font-semibold text-[#D5B490] hover:text-[#FFFFFF]"
+                  className="w-full py-3 rounded-xl bg-[#1B1917] border border-[#3E3A37] text-white font-semibold text-center block text-sm"
                 >
-                  {locale === "ar" ? "تسجيل دخول" : "Sign In"}
+                  {locale === "ar" ? "تسجيل الدخول" : "Sign In"}
                 </Link>
-              )}
-            </div>
-
-            <Link href="/events/new" onClick={() => setMobileMenuOpen(false)} className="block w-full">
-              <button
-                type="button"
-                className="w-full py-3.5 rounded-full bg-gradient-to-r from-[#BC9368] to-[#977351] text-[#0C0A0A] font-bold text-sm shadow-[0_2px_15px_rgba(188,147,104,0.4)] flex items-center justify-center gap-2"
-              >
-                <span>{locale === "ar" ? "ابدأ التصميم الآن" : "Start Designing Now"}</span>
-                <ArrowIcon className="w-4 h-4" />
-              </button>
-            </Link>
+              </>
+            )}
           </div>
         </div>
       )}
-
-      {/* 6. Quick Search Modal */}
-      {searchModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-start justify-center pt-24 p-4 bg-[#0C0A0A]/80 backdrop-blur-md animate-fadeIn"
-          onClick={() => setSearchModalOpen(false)}
-        >
-          <div
-            className="w-full max-w-lg rounded-2xl bg-[#1B1B1B] border border-[#BC9368]/40 p-4 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center gap-3 border-b border-[#5A5759]/30 pb-3">
-              <Search className="w-5 h-5 text-[#BC9368]" />
-              <input
-                type="text"
-                autoFocus
-                placeholder={locale === "ar" ? "ابحث في التصاميم، الباقات، أو المناسبات..." : "Search templates, plans, or events..."}
-                className="flex-1 bg-transparent text-sm text-[#FFFFFF] placeholder-[#5A5759] focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => setSearchModalOpen(false)}
-                className="text-xs text-[#D4D0CD] hover:text-[#FFFFFF]"
-              >
-                ESC
-              </button>
-            </div>
-            <div className="py-4 text-xs text-[#D4D0CD]/70 text-start">
-              {locale === "ar" ? "اقتراحات سريعة: دعوات زفاف، قوالب كبار الشخصيات، أسعار الشركات" : "Popular: Luxury Wedding, VIP Pass, B2B Plans"}
-            </div>
-          </div>
-        </div>
-      )}
-    </>
+    </header>
   );
 };

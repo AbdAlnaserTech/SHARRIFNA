@@ -35,6 +35,7 @@ module.exports = {
       },
       fontFamily: {
         sans: ["'Tajawal'", "'Inter'", "system-ui", "sans-serif"],
+        serif: ["'Playfair Display'", "'Cormorant Garamond'", "'Amiri'", "Georgia", "serif"],
         arabic: ["'Tajawal'", "system-ui", "sans-serif"],
         latin: ["'Inter'", "system-ui", "sans-serif"],
       },

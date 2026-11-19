@@ -15,74 +15,66 @@ export const HeroContent: React.FC<HeroContentProps> = ({ onOpenDemo }) => {
 
   return (
     <div
-      className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-12 sm:pt-16 sm:pb-16 lg:pt-16 lg:pb-24 w-full flex flex-col justify-end md:justify-center min-h-[640px] sm:min-h-[680px] lg:min-h-[720px]"
+      className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-32 pb-16 sm:pt-40 sm:pb-24 lg:pt-44 lg:pb-32 w-full flex flex-col justify-center min-h-[580px] sm:min-h-[640px] lg:min-h-[700px]"
       dir={direction}
     >
-      <div
-        className="w-full md:w-[50%] lg:w-[46%] xl:w-[44%] max-w-full md:max-w-xl text-start"
-      >
-        {/* Official Hero Headline (Exact Phrasing: Line 1 White, Line 2 Champagne Gold) */}
-        <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-extrabold tracking-tight text-[#FFFFFF] leading-[1.24] sm:leading-[1.18] mb-4 sm:mb-6 font-arabic select-none drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)]">
+      <div className="w-full md:w-[60%] lg:w-[52%] xl:w-[48%] max-w-2xl text-start">
+        {/* Luxury Serif Headline matching website_preview.jpg */}
+        <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-serif font-normal tracking-tight text-[#FFFFFF] leading-[1.12] sm:leading-[1.08] mb-6 select-none drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)]">
           {locale === "ar" ? (
             <>
-              <span className="block py-1">
-                <span className="block text-[#FFFFFF] drop-shadow-sm hero-line-reveal-1">
-                  من أول دعوة
-                </span>
+              <span className="block font-arabic font-bold text-white mb-1">
+                لحظات تُخلّد،
               </span>
-              <span className="block pt-1.5 pb-1 sm:pt-2 sm:pb-1 mt-0.5 sm:mt-1">
-                <span className="block headline-gold-shimmer hero-line-reveal-2 leading-[1.28]">
-                  إلى تجربة استثنائية
-                </span>
+              <span className="block font-arabic font-normal text-[#EAE3D9] italic">
+                ومناسبات لا تُنسى
               </span>
             </>
           ) : (
             <>
-              <span className="block py-1">
-                <span className="block text-[#FFFFFF] hero-line-reveal-1">
-                  From the First Invite
-                </span>
+              <span className="block text-white">
+                Moments Made
               </span>
-              <span className="block py-1 mt-0.5 sm:mt-1.5">
-                <span className="block headline-gold-shimmer hero-line-reveal-2">
-                  To an Exceptional Experience
-                </span>
+              <span className="block text-[#EAE3D9] italic">
+                Unforgettable
               </span>
             </>
           )}
         </h1>
 
-        {/* 3. Official Hero Description */}
-        <p className="text-sm sm:text-base md:text-sm lg:text-base xl:text-lg text-[#D4D0CD] leading-relaxed mb-6 sm:mb-8 lg:mb-10 max-w-lg font-normal font-sans drop-shadow-md hero-fade-desc">
+        {/* Supporting Subtitle */}
+        <p className="text-base sm:text-lg lg:text-xl text-[#D4D0CD] leading-relaxed mb-8 sm:mb-10 max-w-xl font-normal drop-shadow-md">
           {locale === "ar"
-            ? "صمّم دعوتك بالذكاء الاصطناعي، وأدر ضيوفك وتفاصيل مناسبتك بكل سهولة."
-            : "Design your invitation with AI, and manage your guests and event details effortlessly."}
+            ? "المنصة الرائدة في المملكة لإدارة الفعاليات الفاخرة، الدعوات الذكية، وتجارب الضيوف الاستثنائية."
+            : "The premier platform for luxury event management, smart invitations, and unforgettable guest experiences."}
         </p>
 
-        {/* 4. Dual Hero Action Buttons (Primary Gold Pill + Secondary Glass Play Pill) */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 sm:gap-4 lg:gap-5 w-full sm:w-auto">
-          {/* Primary CTA: ابدأ التصميم الآن */}
-          <Link href="/events/new" className="inline-block w-full sm:w-auto hero-cta-primary-reveal">
+        {/* Primary CTA Button matching website_preview.jpg */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 sm:gap-5 w-full sm:w-auto">
+          {/* Plan Your Event → */}
+          <Link href="/signup" className="inline-block w-full sm:w-auto">
             <button
               type="button"
-              className="w-full sm:w-auto px-7 sm:px-8 py-3.5 sm:py-4 rounded-full bg-gradient-to-r from-[#BC9368] via-[#D5B490] to-[#BC9368] text-[#0C0A0A] font-bold text-sm sm:text-base lg:text-lg shadow-[0_4px_25px_rgba(188,147,104,0.4)] hover:shadow-[0_6px_35px_rgba(213,180,144,0.65)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] transition-all duration-200 cursor-pointer flex items-center justify-center gap-2.5 sm:gap-3 group border border-[#E4D3C4]/40"
+              className="w-full sm:w-auto px-8 sm:px-10 py-4 rounded-xl bg-[#EAE3D9] hover:bg-white text-[#1B1917] font-semibold text-base sm:text-lg shadow-[0_4px_30px_rgba(234,227,217,0.35)] hover:shadow-[0_6px_40px_rgba(255,255,255,0.5)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] transition-all duration-200 cursor-pointer flex items-center justify-center gap-3 group border border-white/60"
             >
-              <span>{locale === "ar" ? "ابدأ التصميم الآن" : "Start Designing Now"}</span>
-              <ArrowIcon className="w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-200 group-hover:-translate-x-1 rtl:group-hover:-translate-x-1 ltr:group-hover:translate-x-1 text-[#0C0A0A]" />
+              <span>{locale === "ar" ? "خطط لمناسبتك الآن" : "Plan Your Event"}</span>
+              <ArrowIcon className="w-5 h-5 transition-transform duration-200 group-hover:-translate-x-1.5 rtl:group-hover:-translate-x-1.5 ltr:group-hover:translate-x-1.5 text-[#1B1917]" />
             </button>
           </Link>
 
-          {/* Secondary CTA: مشاهدة العرض التوضيحي */}
-          <button
-            type="button"
-            onClick={onOpenDemo}
-            className="w-full sm:w-auto px-6 sm:px-7 py-3.5 sm:py-4 rounded-full bg-[#0C0A0A]/60 hover:bg-[#252322]/90 backdrop-blur-md border border-[#BC9368]/40 hover:border-[#D5B490] text-[#FFFFFF] hover:text-[#D5B490] font-semibold text-sm sm:text-base lg:text-lg shadow-[0_4px_20px_rgba(0,0,0,0.6)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] transition-all duration-200 cursor-pointer flex items-center justify-center gap-2.5 sm:gap-3 group hero-cta-secondary-reveal"
-          >
-            <span>{locale === "ar" ? "مشاهدة العرض التوضيحي" : "Watch Live Demo"}</span>
-            <div className="w-6 h-6 rounded-full border border-[#BC9368]/70 flex items-center justify-center group-hover:border-[#D5B490] group-hover:scale-110 transition-all bg-[#BC9368]/15">
-              <Play className="w-3 h-3 text-[#D5B490] fill-[#D5B490] ms-0.5" />
-            </div>
-          </button>
+          {/* Secondary CTA: Live Interactive Demo */}
+          {onOpenDemo && (
+            <button
+              type="button"
+              onClick={onOpenDemo}
+              className="w-full sm:w-auto px-6 py-4 rounded-xl bg-[#0C0A09]/70 hover:bg-[#1B1917] backdrop-blur-md border border-[#C9A77E]/40 hover:border-[#EAE3D9] text-[#FFFFFF] hover:text-[#EAE3D9] font-medium text-base shadow-[0_4px_20px_rgba(0,0,0,0.5)] transition-all flex items-center justify-center gap-2.5 cursor-pointer"
+            >
+              <div className="w-6 h-6 rounded-full border border-[#C9A77E] flex items-center justify-center bg-[#C9A77E]/20">
+                <Play className="w-3 h-3 text-[#EAE3D9] fill-[#EAE3D9] ms-0.5" />
+              </div>
+              <span>{locale === "ar" ? "تجربة تفاعلية حية" : "Interactive Demo"}</span>
+            </button>
+          )}
         </div>
       </div>
     </div>
