@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useDirection } from "@/providers/DirectionProvider";
 import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
-import { Button, Badge } from "@sharrifna/ui";
+import { Button } from "@sharrifna/ui";
 import {
   Sparkles,
   Heart,
@@ -15,11 +15,11 @@ import {
   Flame,
   ArrowLeft,
   ArrowRight,
-  Eye,
-  Check,
   Baby,
   GraduationCap,
   PartyPopper,
+  AlertCircle,
+  CheckCircle2,
 } from "lucide-react";
 
 function TemplatesContent() {
@@ -41,111 +41,144 @@ function TemplatesContent() {
   const templates = [
     {
       id: "tpl-1",
+      slug: "signature-elegance",
       titleAr: "ليالي الأنس الفاخرة",
       titleEn: "Layali Al-Uns Luxury Wedding",
       category: "WEDDING",
+      eventType: "WEDDING",
       badgeAr: "الأكثر تميزاً",
       badgeEn: "Signature Luxury",
       poemAr: "«شَرِّفونا بحضوركم يكتمل سرورنا، وفي ليلة البهجة نلتقي بكم»",
       descAr: "دعوة زفاف فاخرة مع أبيات شعرية مؤتمتة، ختم شمعي رقمي، وإدارة دقيقة للمرافقين والطاولات.",
       descEn: "Bespoke wedding card with luxury Arabic calligraphy, wax seal animations, and companion reservations.",
       icon: Heart,
+      isFullySupported: true,
     },
     {
       id: "tpl-5",
+      slug: "engagement-serenade",
       titleAr: "فرحة العمر — زفاف كلاسيكي",
       titleEn: "Classic Elegance Wedding",
       category: "WEDDING",
+      eventType: "WEDDING",
       badgeAr: "تراثي فاخر",
       badgeEn: "Classic Gold",
       poemAr: "«بارك الله لهما وبارك عليهما وجمع بينهما في خير»",
       descAr: "طابع تراثي مع نقوش نجدية وحجازية أصيلة وتذهيب رقمي عالي الجودة.",
       descEn: "Authentic Saudi heritage geometric motifs and gold foil rendering.",
       icon: Heart,
+      isFullySupported: true,
     },
     {
       id: "tpl-celebration",
+      slug: "celebration-joy",
       titleAr: "إكليل الفرح والبهجة — احتفالات ومناسبات خاصة",
       titleEn: "Celebration Joy & Family Banquets",
       category: "CELEBRATION",
+      eventType: "PRIVATE",
       badgeAr: "احتفالات مميزة",
       badgeEn: "Celebration",
       poemAr: "«أهلاً بكم في ليلة الفرح والمسرات، تزدان بكم محافلنا وتكتمل أوقاتنا»",
       descAr: "تصميم احتفالي مفعم بالحياة والبهجة للمناسبات العائلية والأعياد واللقاءات الخاصة.",
       descEn: "Vibrant and celebratory design for family anniversaries, milestones, and private parties.",
       icon: PartyPopper,
+      isFullySupported: true,
     },
     {
       id: "tpl-graduation",
+      slug: "graduation-honors",
       titleAr: "تتويج الإنجاز والتميز — حفل تخرج وتفوق",
       titleEn: "Graduation Honors & Academic Excellence",
       category: "GRADUATION",
+      eventType: "GRADUATION",
       badgeAr: "حفل تخرج",
       badgeEn: "Academic Honors",
       poemAr: "«حصاد السنين وفرحة الإنجاز تكتمل بوجودكم معنا في يوم التتويج»",
       descAr: "قالب مخصص لاحتفالات التخرج والتفوق الأكاديمي مع بطاقات تقدير وشعارات التميز.",
       descEn: "Specialized design for graduation ceremonies and academic honors with prestigious emblems.",
       icon: GraduationCap,
+      isFullySupported: true,
     },
     {
       id: "tpl-newborn",
+      slug: "newborn-blessing",
       titleAr: "بشارة قدوم المولود — غيث وريما",
       titleEn: "Newborn Arrival & Baby Reception",
       category: "NEWBORN",
+      eventType: "NEWBORN",
       badgeAr: "بشارة مولود",
       badgeEn: "Newborn Arrival",
       poemAr: "«بورك لكم في الموهوب وشكرتم الواهب وبلغ أشده ورزقتم بره»",
       descAr: "دعوة وبشارة قدوم مولود بطابع فلكي مذهب فاخر مع بطاقة تهنئة وتأكيد حضور الأهل والأحباب.",
       descEn: "Bespoke newborn celebration announcement with golden celestial motifs and guest reception RSVP.",
       icon: Baby,
+      isFullySupported: true,
     },
     {
       id: "tpl-2",
+      slug: "tech-summit",
       titleAr: "قمة الابتكار والريادة السنوية",
       titleEn: "Annual Tech Innovation Summit",
       category: "CORPORATE",
+      eventType: "CONFERENCE",
       badgeAr: "مؤتمرات",
       badgeEn: "Summit Pass",
       poemAr: "«ملتقى قادة المستقبل لصياغة الغد الرقمي برؤية طموحة»",
       descAr: "تذاكر رقمية متعددة الفئات، جدول تفاعلي للجلسات، وفوترة إلكترونية متوافقة مع الأنظمة.",
       descEn: "Executive ticket pass with agenda milestones, speaker badges, and QR gate verification.",
       icon: Award,
+      isFullySupported: false,
+      betaNoticeAr: "معاينة تجريبية — يتطلب تخصيص شارات وجداول المؤتمر يدوياً في الاستوديو.",
+      betaNoticeEn: "Preview Beta — requires manual badge and agenda customization in studio.",
     },
     {
       id: "tpl-6",
+      slug: "b2b-networking",
       titleAr: "ملتقى الأعمال والشراكات",
       titleEn: "B2B Executive Networking Gala",
       category: "CORPORATE",
+      eventType: "CORPORATE",
       badgeAr: "شبكات أعمال",
       badgeEn: "Networking",
       poemAr: "«جسور التعاون وآفاق الفرص الاستثمارية الواعدة»",
       descAr: "بطاقات تعريفية للمشاركين مع رمز QR لتبادل جهات الاتصال ودخول القاعات الخاصة.",
       descEn: "Smart networking badges with fast gate clearance and VIP lounge access.",
       icon: Sparkles,
+      isFullySupported: false,
+      betaNoticeAr: "معاينة تجريبية — بوابات الأعمال وقاعات الشركاء تخضع للتخصيص اليدوي.",
+      betaNoticeEn: "Preview Beta — B2B lounges and partnership gates require manual setup.",
     },
     {
       id: "tpl-3",
+      slug: "heritage-art-forum",
       titleAr: "معرض الفنون والتراث الثقافي",
       titleEn: "Heritage & Cultural Art Forum",
       category: "EXHIBITION",
+      eventType: "EXHIBITION",
       badgeAr: "معارض",
       badgeEn: "Exhibition",
       poemAr: "«أصالة الماضي تلتقي بآفاق المستقبل في أمسية فنية مبهرة»",
       descAr: "تسجيل فوري مجاني مع تنظيم تفويج الحضور ومسح فوري عند البوابات.",
       descEn: "High-capacity registration with smart crowd ingress scheduling.",
       icon: Layers,
+      isFullySupported: false,
+      betaNoticeAr: "معاينة تجريبية — إدارة أجنحة المعارض وتفويج الزوار متاحة كنموذج مخصص.",
+      betaNoticeEn: "Preview Beta — booth mapping and crowd scheduling available as custom layout.",
     },
     {
       id: "tpl-4",
+      slug: "diplomatic-banquet",
       titleAr: "حفل العشاء والتكريم الدبلوماسي",
       titleEn: "Diplomatic Honorary Banquet",
       category: "PRIVATE",
+      eventType: "PRIVATE",
       badgeAr: "كبار الشخصيات",
       badgeEn: "VIP Protocol",
       poemAr: "«تقديراً لمسيرتكم العطاء وتكريماً لجهودكم الاستثنائية»",
       descAr: "دعوة مقيدة بروابط شخصية مشفرة، تتطلب تأكيد الحضور المسبق ومقاعد محددة.",
       descEn: "Strict tokenized access with custom protocol seating assignments.",
       icon: Flame,
+      isFullySupported: true,
     },
   ];
 
@@ -179,9 +212,9 @@ function TemplatesContent() {
     <div className="min-h-screen bg-[#1B1B1B] text-[#FFFFFF] flex flex-col selection:bg-[#BC9368]/30">
       <Navigation />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-10 sm:space-y-12">
         {/* Page Header */}
-        <div className="text-center max-w-3xl mx-auto space-y-4">
+        <div className="text-center max-w-3xl mx-auto space-y-4 pt-4 sm:pt-6">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#252322] border border-[#BC9368]/30">
             <Sparkles className="w-3.5 h-3.5 text-[#BC9368]" />
             <span className="text-xs font-semibold text-[#D5B490]">
@@ -206,7 +239,7 @@ function TemplatesContent() {
             <button
               key={cat.id}
               onClick={() => setSelectedCategory(cat.id)}
-              className={`px-5 py-2.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
+              className={`px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
                 selectedCategory === cat.id
                   ? "bg-[#BC9368] text-[#0C0A0A] font-bold shadow-[0_2px_15px_rgba(188,147,104,0.35)]"
                   : "bg-[#252322] text-[#D4D0CD] hover:text-[#FFFFFF] border border-[#5A5759]/30 hover:border-[#BC9368]/50"
@@ -255,7 +288,7 @@ function TemplatesContent() {
           </div>
         ) : (
           /* Templates Grid */
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
             {filteredTemplates.map((tpl) => {
               const Icon = tpl.icon;
               return (
@@ -263,7 +296,7 @@ function TemplatesContent() {
                   key={tpl.id}
                   className="group rounded-2xl bg-[#252322] border border-[#5A5759]/30 hover:border-[#BC9368] overflow-hidden transition-all flex flex-col justify-between shadow-xl"
                 >
-                  <div className="p-6 space-y-4">
+                  <div className="p-5 sm:p-6 space-y-4">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-semibold px-2.5 py-1 rounded bg-[#1B1B1B] text-[#BC9368] border border-[#BC9368]/30">
                         {locale === "ar" ? tpl.badgeAr : tpl.badgeEn}
@@ -282,16 +315,38 @@ function TemplatesContent() {
                     <p className="text-xs text-[#D4D0CD] leading-relaxed">
                       {locale === "ar" ? tpl.descAr : tpl.descEn}
                     </p>
+
+                    {/* Transparency Notice for Beta / Limited Support Templates */}
+                    {!tpl.isFullySupported && tpl.betaNoticeAr && (
+                      <div className="p-2.5 rounded-lg bg-amber-950/30 border border-amber-500/30 text-[11px] text-amber-300/90 flex items-start gap-1.5 leading-snug">
+                        <AlertCircle className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                        <span>{locale === "ar" ? tpl.betaNoticeAr : tpl.betaNoticeEn}</span>
+                      </div>
+                    )}
                   </div>
 
-                  <div className="p-4 bg-[#1B1B1B]/70 border-t border-[#5A5759]/30 flex items-center justify-between">
-                    <span className="text-xs text-[#D4D0CD]/70">
-                      {locale === "ar" ? "جاهز للتخصيص الفوري" : "Ready for AI Studio"}
-                    </span>
-                    <Link href={`/events/new?category=${tpl.category}`}>
+                  <div className="p-4 bg-[#1B1B1B]/70 border-t border-[#5A5759]/30 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-xs text-[#D4D0CD]/75">
+                      {tpl.isFullySupported ? (
+                        <>
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                          <span>{locale === "ar" ? "جاهز للاستوديو" : "Ready for AI Studio"}</span>
+                        </>
+                      ) : (
+                        <>
+                          <AlertCircle className="w-3.5 h-3.5 text-amber-400" />
+                          <span className="text-amber-300/80">
+                            {locale === "ar" ? "معاينة تجريبية" : "Preview Beta"}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                    <Link
+                      href={`/events/new?templateId=${tpl.slug || tpl.id}&category=${tpl.category}&eventType=${tpl.eventType}`}
+                    >
                       <Button
                         size="sm"
-                        className="bg-gradient-to-r from-[#BC9368] to-[#977351] text-[#0C0A0A] font-bold text-xs"
+                        className="bg-gradient-to-r from-[#BC9368] to-[#977351] text-[#0C0A0A] font-bold text-xs hover:from-[#D5B490] hover:to-[#BC9368]"
                       >
                         {locale === "ar" ? "استخدم هذا النموذج" : "Use Template"}
                         <ArrowIcon className="w-3.5 h-3.5 ms-1" />

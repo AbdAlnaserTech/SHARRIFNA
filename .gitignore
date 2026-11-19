@@ -39,6 +39,7 @@ coverage/
 playwright-report/
 test-results/
 .edge-profile-*/
+tmp/
 
 # Scratch, Debug & Ephemeral Tooling
 .agents/

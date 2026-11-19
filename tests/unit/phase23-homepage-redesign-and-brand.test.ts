@@ -141,4 +141,51 @@ describe("Phase 23: INVAILIX Approved Homepage Redesign & Brand Assets Suite", (
       expect(pageContent).toContain("تتويج الإنجاز والتميز");
     });
   });
+
+  describe("Homepage Exact Approved Copy & Responsive Navigation Fixes", () => {
+    const heroContentPath = path.resolve(process.cwd(), "apps/web/src/components/home/HeroContent.tsx");
+    const heroContent = fs.readFileSync(heroContentPath, "utf-8");
+
+    const navigationPath = path.resolve(process.cwd(), "apps/web/src/components/Navigation.tsx");
+    const navigationContent = fs.readFileSync(navigationPath, "utf-8");
+
+    it("verifies exact approved Arabic headline and subtitle in HeroContent", () => {
+      expect(heroContent).toContain("من أول دعوة");
+      expect(heroContent).toContain("إلى تجربة استثنائية");
+      expect(heroContent).toContain("صمّم دعوتك بالذكاء الاصطناعي، وأدر ضيوفك وتفاصيل مناسبتك بكل سهولة.");
+      // Ensure English version is preserved
+      expect(heroContent).toContain("Moments Made");
+      expect(heroContent).toContain("Unforgettable");
+    });
+
+    it("verifies tablet and mobile navigation drawer responsiveness in Navigation.tsx", () => {
+      // Menu toggle button is visible on both mobile and tablet (lg:hidden instead of sm:hidden)
+      expect(navigationContent).toContain("lg:hidden");
+      // Mobile & tablet navigation drawer container
+      expect(navigationContent).toContain("lg:hidden");
+      expect(navigationContent).toContain("top-16 sm:top-18");
+    });
+  });
+
+  describe("Event Creation & Studio Template Selection Journey", () => {
+    const eventsNewPath = path.resolve(process.cwd(), "apps/web/src/app/events/new/page.tsx");
+    const eventsNewContent = fs.readFileSync(eventsNewPath, "utf-8");
+
+    const studioPath = path.resolve(process.cwd(), "apps/web/src/components/InvitationStudio.tsx");
+    const studioContent = fs.readFileSync(studioPath, "utf-8");
+
+    it("verifies events/new does not convert celebrations or graduations to weddings", () => {
+      expect(eventsNewContent).toContain("resolveEventTypeFromParams");
+      expect(eventsNewContent).toContain("getInitialEventMetadata");
+      expect(eventsNewContent).toContain('if (raw === "CELEBRATION" || raw === "CELEBRATIONS") return "PRIVATE";');
+      expect(eventsNewContent).toContain('if (raw === "GRADUATION" || raw === "GRADUATIONS") return "GRADUATION";');
+      expect(eventsNewContent).toContain("templateIdParam");
+    });
+
+    it("verifies studio synchronizes with templateId from searchParams", () => {
+      expect(studioContent).toContain("useSearchParams");
+      expect(studioContent).toContain("urlTemplateParam");
+      expect(studioContent).toContain("setSelectedTemplateId");
+    });
+  });
 });

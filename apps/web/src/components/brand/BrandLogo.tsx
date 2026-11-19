@@ -44,7 +44,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 
   if (renderMode === "svg-file") {
     const src = "/brand/invailix_logo_horizontal.svg";
-    const imgWidth = width || 180;
+    const imgWidth = width || 170;
     const imgHeight = height || Math.round((imgWidth * 300) / 1300);
 
     const content = (
@@ -80,7 +80,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
     case "emblem":
       content = (
         <InvailixEmblem
-          size={width || height || 36}
+          size={width || height || 32}
           theme={theme}
           className={className}
         />
@@ -102,7 +102,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
     case "compact":
       content = (
         <div className={`inline-flex items-center gap-2 select-none ${className}`}>
-          <InvailixEmblem size={26} theme={theme} />
+          <InvailixEmblem size={24} theme={theme} />
           <InvailixWordmark size="sm" showSubtitle={false} theme={theme} />
         </div>
       );
@@ -111,7 +111,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
     case "stacked":
       content = (
         <div className={`inline-flex flex-col items-center justify-center text-center select-none ${className}`}>
-          <InvailixEmblem size={width ? Math.min(width, 60) : 50} theme={theme} className="mb-2" />
+          <InvailixEmblem size={width ? Math.min(width, 50) : 42} theme={theme} className="mb-1.5" />
           <InvailixWordmark
             size="lg"
             theme={theme}
@@ -126,8 +126,8 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
     case "horizontal":
     default:
       content = (
-        <div className={`inline-flex items-center gap-3 select-none ${className}`}>
-          <InvailixEmblem size={height ? Math.max(32, height - 4) : 38} theme={theme} />
+        <div className={`inline-flex items-center gap-2 sm:gap-3 select-none ${className}`}>
+          <InvailixEmblem size={height ? Math.max(28, height - 4) : 32} theme={theme} />
           <InvailixWordmark
             size="md"
             theme={theme}

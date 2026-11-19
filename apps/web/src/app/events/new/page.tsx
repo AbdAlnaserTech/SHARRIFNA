@@ -34,6 +34,7 @@ import {
   Layers,
   Flame,
   AlertTriangle,
+  AlertCircle,
   CheckCircle2,
   LogIn,
   Baby,
@@ -62,11 +63,111 @@ interface ValidationErrorItem {
   messageEn: string;
 }
 
+function resolveEventTypeFromParams(eventTypeParam?: string | null, categoryParam?: string | null): string {
+  const raw = (eventTypeParam || categoryParam || "").toUpperCase().trim();
+  if (!raw) return "WEDDING";
+
+  const validEventTypes = [
+    "WEDDING", "ENGAGEMENT", "BIRTHDAY", "GRADUATION", "PRIVATE", "NEWBORN",
+    "CORPORATE", "PRODUCT_LAUNCH", "WORKSHOP", "CONFERENCE", "EXHIBITION",
+    "TOURISM", "HOSPITALITY", "FESTIVAL", "ENTERTAINMENT", "CINEMA", "THEATRE",
+    "PERFORMING_ARTS", "OTHER"
+  ];
+  if (validEventTypes.includes(raw)) {
+    return raw;
+  }
+
+  if (raw === "CELEBRATION" || raw === "CELEBRATIONS") return "PRIVATE";
+  if (raw === "GRADUATION" || raw === "GRADUATIONS") return "GRADUATION";
+  if (raw === "WEDDING" || raw === "WEDDINGS") return "WEDDING";
+  if (raw === "NEWBORN" || raw === "NEWBORNS" || raw === "BABY") return "NEWBORN";
+  if (raw === "CORPORATE" || raw === "BUSINESS" || raw === "SUMMIT") return "CORPORATE";
+  if (raw === "CONFERENCE" || raw === "CONFERENCES") return "CONFERENCE";
+  if (raw === "EXHIBITION" || raw === "EXHIBITIONS") return "EXHIBITION";
+
+  return "PRIVATE";
+}
+
+function getInitialEventMetadata(eventType: string, templateId?: string | null, locale: "ar" | "en" = "ar") {
+  switch (eventType) {
+    case "GRADUATION":
+      return {
+        name: locale === "ar" ? "حفل تخرج وتتويج مسيرة النجاح" : "Class Graduation Ceremony",
+        shortDescription: locale === "ar" ? "نتشرف بدعوتكم لحضور حفل التخرج ومشاركتنا فرحة النجاح" : "Cordially inviting you to celebrate the graduation ceremony",
+        description: locale === "ar" ? "يسرنا دعوتكم لمشاركتنا فرحة التخرج وتتويج مسيرة الجهد والاجتهاد في قاعة الاحتفالات الكبرى" : "Join us in celebrating this milestone academic achievement with honor.",
+        venueName: locale === "ar" ? "مركز الملك فهد للمؤتمرات والاحتفالات" : "King Fahd Conference Center",
+        instructions: locale === "ar" ? "يرجى إبراز بطاقة الدخول الرقمية عند بوابات القاعة" : "Please show your digital entry pass at the main gate",
+        schedules: [
+          { id: "1", title: locale === "ar" ? "استقبال الخريجين والضيوف" : "Guest & Graduate Reception", time: "06:00 م", description: locale === "ar" ? "الترحيب وتسليم مسارات التتويج" : "Welcome refreshments" },
+          { id: "2", title: locale === "ar" ? "مسيرة الخريجين الرسمية" : "Graduation Procession", time: "07:30 م", description: locale === "ar" ? "بدء المراسم وتكريم المتفوقين" : "Ceremonial march" },
+          { id: "3", title: locale === "ar" ? "التقاط الصور التذكارية ومأدبة العشاء" : "Commemorative Photos & Dinner", time: "09:00 م", description: locale === "ar" ? "بوفيه العشاء المفتوح" : "Dinner buffet" },
+        ],
+      };
+    case "PRIVATE":
+      return {
+        name: locale === "ar" ? "حفل واحتفاء خاص" : "Private Celebration Gathering",
+        shortDescription: locale === "ar" ? "يسرنا دعوتكم لحضور أمسيتنا الاحتفالية ومشاركتنا أبهى اللحظات" : "Delighted to invite you to our private celebratory evening",
+        description: locale === "ar" ? "أهلاً وسهلاً بكم في ليلة تجمع الأهل والأصدقاء للاحتفاء بلحظات استثنائية وأجواء راقية" : "An exclusive gathering honoring joyous milestones in luxury.",
+        venueName: locale === "ar" ? "قاعة المراسيم الخاصة" : "Private Ceremonial Hall",
+        instructions: locale === "ar" ? "الدعوة خاصة ومخصصة لحامل البطاقة" : "Invitation is personal and non-transferable",
+        schedules: [
+          { id: "1", title: locale === "ar" ? "استقبال الضيوف والقهوة الترحيبية" : "Welcome & Coffee", time: "07:00 م", description: locale === "ar" ? "تقديم القهوة السعودية والبخور" : "Saudi coffee and oud" },
+          { id: "2", title: locale === "ar" ? "فقرات الأمسية الاحتفالية" : "Celebration Highlights", time: "08:30 م", description: locale === "ar" ? "عروض حية وأجواء احتفالية" : "Live soothing music" },
+          { id: "3", title: locale === "ar" ? "مأدبة العشاء" : "Gourmet Dinner", time: "10:00 م", description: locale === "ar" ? "عشاء فاخر في أجواء متميزة" : "Fine dining banquet" },
+        ],
+      };
+    case "NEWBORN":
+      return {
+        name: locale === "ar" ? "استقبال وبشارة مولود" : "Newborn Welcome Reception",
+        shortDescription: locale === "ar" ? "نتشرف بدعوتكم لمشاركتنا بهجة قدوم مولودنا الغالي" : "Celebrating the blessed arrival of our newborn",
+        description: locale === "ar" ? "بارك الله لنا في الموهوب ورزقنا بره، يسرنا دعوتكم لمشاركتنا استقبال المولود ومشاركتنا فرحة العائلة" : "With joyous hearts, we invite you to welcome our newest blessing.",
+        venueName: locale === "ar" ? "صالة الضيافة الفاخرة" : "Luxury Hospitality Lounge",
+        instructions: locale === "ar" ? "الدعوة خاصة بالعائلات والمدعوين الكرام" : "Private family invitation",
+        schedules: [
+          { id: "1", title: locale === "ar" ? "استقبال المهنئين والضيافة" : "Guest Reception", time: "05:00 م", description: locale === "ar" ? "تقديم الحلويات والمشروبات الترحيبية" : "Welcome delicacies" },
+          { id: "2", title: locale === "ar" ? "مباركة المولود ومشاركة الفرحة" : "Celebration & Blessings", time: "06:30 م", description: locale === "ar" ? "لحظات العائلة والتقاط الصور" : "Family moments" },
+        ],
+      };
+    case "CORPORATE":
+    case "CONFERENCE":
+    case "EXHIBITION":
+      return {
+        name: locale === "ar" ? "القمة السنوية للتميز المؤسسي والابتكار" : "Annual Corporate Excellence Summit",
+        shortDescription: locale === "ar" ? "دعوة رسمية لحضور أعمال القمة ولقاء رواد الأعمال" : "Official invitation to the leadership summit and networking session",
+        description: locale === "ar" ? "تجمع نخبوي لكبرى الشركات وصناع القرار لمناقشة أحدث الابتكارات وفرص الشراكة الاستراتيجية" : "An elite convergence of industry leaders and innovators shaping the future.",
+        venueName: locale === "ar" ? "مركز الملك عبدالله المالي (KAFD)" : "KAFD Conference Auditorium",
+        instructions: locale === "ar" ? "يرجى إبراز الشارة الرقمية أو رمز QR عند كاونتر الاستقبال" : "Please present your badge or QR pass at the registration desk",
+        schedules: [
+          { id: "1", title: locale === "ar" ? "التسجيل واستلام الشارات" : "Registration & Badging", time: "09:00 ص", description: locale === "ar" ? "القهوة الصباحية واستكمال الحضور" : "Morning coffee & networking" },
+          { id: "2", title: locale === "ar" ? "الجلسة الافتتاحية وكلمات الرؤساء" : "Keynote Address", time: "10:00 ص", description: locale === "ar" ? "استعراض الإستراتيجيات والرؤية المستقبلية" : "Strategic foresight sessions" },
+          { id: "3", title: locale === "ar" ? "غداء العمل والتواصل المهني" : "Executive Networking Lunch", time: "01:00 م", description: locale === "ar" ? "لقاءات ثنائية وشراكات أعمال" : "B2B networking" },
+        ],
+      };
+    case "WEDDING":
+    case "ENGAGEMENT":
+    default:
+      return {
+        name: locale === "ar" ? "حفل زفاف فاخر" : "Luxury Wedding Celebration",
+        shortDescription: locale === "ar" ? "نتشرف بدعوتكم لحضور حفل الزفاف ومشاركتنا فرحتنا" : "Honored to invite you to celebrate our wedding day",
+        description: locale === "ar" ? "يسرنا دعوتكم لمشاركتنا فرحة العمر في قاعة الخزامى الفاخرة بالرياض" : "Join us in celebrating an unforgettable evening of love and unity.",
+        venueName: locale === "ar" ? "قاعة الخزامى الكبرى" : "Al-Khozama Grand Ballroom",
+        instructions: locale === "ar" ? "يرجى إبراز بطاقة الدخول عند البوابة الرئيسية" : "Please present your digital invitation at the main gate",
+        schedules: [
+          { id: "1", title: locale === "ar" ? "استقبال الضيوف والترحيب" : "Guest Reception", time: "08:00 م", description: locale === "ar" ? "تقديم القهوة السعودية والبخور" : "Saudi coffee and oud" },
+          { id: "2", title: locale === "ar" ? "مراسم الزفة والاحتفال" : "Wedding Procession", time: "10:30 م", description: locale === "ar" ? "دخول العروسين والعرضة" : "Grand entrance" },
+          { id: "3", title: locale === "ar" ? "مأدبة العشاء الفاخرة" : "Gourmet Banquet", time: "11:30 م", description: locale === "ar" ? "بوفيه العشاء المفتوح" : "Dinner buffet" },
+        ],
+      };
+  }
+}
+
 function WizardContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const existingEventId = searchParams.get("id");
   const categoryParam = searchParams.get("category");
+  const templateIdParam = searchParams.get("templateId") || searchParams.get("template");
+  const eventTypeParam = searchParams.get("eventType");
 
   const { locale, direction } = useDirection();
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
@@ -82,33 +183,32 @@ function WizardContent() {
   const [publishError, setPublishError] = useState<string | null>(null);
   const [validationIssues, setValidationIssues] = useState<ValidationErrorItem[]>([]);
 
+  // Resolve initial event type & metadata
+  const resolvedInitialType = resolveEventTypeFromParams(eventTypeParam, categoryParam);
+  const initialMeta = getInitialEventMetadata(resolvedInitialType, templateIdParam, locale);
+
   // Form State
-  const isNewbornParam = categoryParam?.toUpperCase() === "NEWBORN";
   const [formData, setFormData] = useState({
-    name: isNewbornParam ? "استقبال وبشارة مولود" : "زفاف أحمد وسارة",
-    eventType: categoryParam && ["WEDDING", "ENGAGEMENT", "BIRTHDAY", "GRADUATION", "PRIVATE", "NEWBORN", "CORPORATE", "PRODUCT_LAUNCH", "WORKSHOP", "CONFERENCE", "EXHIBITION", "TOURISM", "HOSPITALITY", "FESTIVAL", "ENTERTAINMENT", "CINEMA", "THEATRE", "PERFORMING_ARTS", "OTHER"].includes(categoryParam.toUpperCase()) ? categoryParam.toUpperCase() : "WEDDING",
+    name: initialMeta.name,
+    eventType: resolvedInitialType,
     accessModel: "PRIVATE_INVITATION",
-    shortDescription: isNewbornParam ? "نتشرف بدعوتكم لمشاركتنا بهجة قدوم مولودنا الغالي" : "نتشرف بدعوتكم لحضور حفل الزفاف ومشاركتنا فرحتنا",
-    description: isNewbornParam ? "بارك الله لنا في الموهوب ورزقنا بره، يسرنا دعوتكم لمشاركتنا استقبال المولود ومشاركتنا فرحة العائلة" : "يسرنا دعوتكم لمشاركتنا فرحة العمر في قاعة الخزامى الفاخرة بالرياض",
+    shortDescription: initialMeta.shortDescription,
+    description: initialMeta.description,
     startDate: "2026-11-20",
     startTime: "20:00",
     endDate: "2026-11-21",
     endTime: "02:00",
     timezone: "Asia/Riyadh",
-    venueName: "قاعة الخزامى الكبرى",
+    venueName: initialMeta.venueName,
     address: "طريق الملك فهد، الرياض، المملكة العربية السعودية",
-    instructions: "يرجى إبراز بطاقة الدخول عند البوابة الرئيسية",
+    instructions: initialMeta.instructions,
     primaryColor: "#BC9368",
     secondaryColor: "#252322",
     fontPreference: "Tajawal",
     guestModeEnabled: true,
     registrationEnabled: false,
     ticketingEnabled: false,
-    schedules: [
-      { id: "1", title: "استقبال الضيوف والترحيب", time: "08:00 م", description: "تقديم القهوة السعودية والبخور" },
-      { id: "2", title: "مراسم الزفة والاحتفال", time: "10:30 م", description: "دخول العروسين والعرضة" },
-      { id: "3", title: "مأدبة العشاء الفاخرة", time: "11:30 م", description: "بوفيه العشاء المفتوح" },
-    ],
+    schedules: initialMeta.schedules,
     version: 1,
   });
 
@@ -231,17 +331,15 @@ function WizardContent() {
         }
 
         // 3. Auto-create initial draft if none specified
-        const initialEventType = categoryParam && ["WEDDING", "ENGAGEMENT", "BIRTHDAY", "GRADUATION", "PRIVATE", "NEWBORN", "CORPORATE", "PRODUCT_LAUNCH", "WORKSHOP", "CONFERENCE", "EXHIBITION", "TOURISM", "HOSPITALITY", "FESTIVAL", "ENTERTAINMENT", "CINEMA", "THEATRE", "PERFORMING_ARTS", "OTHER"].includes(categoryParam.toUpperCase())
-          ? categoryParam.toUpperCase()
-          : "WEDDING";
-
+        const initialEventType = resolveEventTypeFromParams(eventTypeParam, categoryParam);
+        const meta = getInitialEventMetadata(initialEventType, templateIdParam, locale);
         const startDateTime = new Date(`${formData.startDate}T${formData.startTime || "00:00"}:00Z`);
 
         const createRes = await fetch("/api/v1/events", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            name: formData.name,
+            name: formData.name || meta.name,
             eventType: initialEventType,
             accessModel: formData.accessModel,
             startDateTime,
@@ -252,10 +350,28 @@ function WizardContent() {
           const createJson = await createRes.json();
           const newId = createJson.data.id;
           setEventId(newId);
-          // Persist draft ID into URL so refresh (F5) retains state
+
+          // If a template was selected from the gallery, link it to the invitation draft
+          if (templateIdParam) {
+            try {
+              await fetch(`/api/v1/events/${newId}/invitation`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  templateId: templateIdParam,
+                  headline: formData.name || meta.name,
+                }),
+              });
+            } catch (invErr) {
+              console.error("Failed to link template to invitation draft:", invErr);
+            }
+          }
+
+          // Persist draft ID and template into URL so refresh (F5) retains state
           if (typeof window !== "undefined") {
             const url = new URL(window.location.href);
             url.searchParams.set("id", newId);
+            if (templateIdParam) url.searchParams.set("templateId", templateIdParam);
             window.history.replaceState(null, "", url.toString());
           }
         } else if (createRes.status === 401) {
@@ -267,7 +383,7 @@ function WizardContent() {
       }
     }
     initDraft();
-  }, [existingEventId, categoryParam]);
+  }, [existingEventId, categoryParam, eventTypeParam, templateIdParam, locale]);
 
   // Persist draft to backend
   const saveDraft = useCallback(
@@ -378,14 +494,36 @@ function WizardContent() {
   const handleEventTypeSelect = (typeId: string) => {
     const profile = getSectorProfileByEventType(typeId);
     const defaultModel = profile.defaultAccessModel;
-    setFormData((prev) => ({
-      ...prev,
-      eventType: typeId,
-      accessModel: defaultModel,
-      guestModeEnabled: profile.features.supportsVipGuests,
-      registrationEnabled: defaultModel === "FREE_REGISTRATION" || defaultModel === "MIXED",
-      ticketingEnabled: defaultModel === "PAID_TICKETS" || defaultModel === "MIXED",
-    }));
+    const meta = getInitialEventMetadata(typeId, templateIdParam, locale);
+    setFormData((prev) => {
+      const isDefaultCopy =
+        !prev.name ||
+        prev.name === "زفاف أحمد وسارة" ||
+        prev.name === "استقبال وبشارة مولود" ||
+        prev.name === "حفل زفاف فاخر" ||
+        prev.name === "حفل تخرج وتتويج مسيرة النجاح" ||
+        prev.name === "حفل واحتفاء خاص" ||
+        prev.name === "القمة السنوية للتميز المؤسسي والابتكار" ||
+        prev.name.includes("زفاف") ||
+        prev.name.includes("حفل") ||
+        prev.name.includes("استقبال") ||
+        prev.name.includes("القمة");
+
+      return {
+        ...prev,
+        eventType: typeId,
+        accessModel: defaultModel,
+        name: isDefaultCopy ? meta.name : prev.name,
+        shortDescription: isDefaultCopy ? meta.shortDescription : prev.shortDescription,
+        description: isDefaultCopy ? meta.description : prev.description,
+        venueName: isDefaultCopy ? meta.venueName : prev.venueName,
+        instructions: isDefaultCopy ? meta.instructions : prev.instructions,
+        schedules: isDefaultCopy ? meta.schedules : prev.schedules,
+        guestModeEnabled: profile.features.supportsVipGuests,
+        registrationEnabled: defaultModel === "FREE_REGISTRATION" || defaultModel === "MIXED",
+        ticketingEnabled: defaultModel === "PAID_TICKETS" || defaultModel === "MIXED",
+      };
+    });
     setSaveStatus("saving");
 
     if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
@@ -478,7 +616,7 @@ function WizardContent() {
 
       setPublishSuccess(true);
       setTimeout(() => {
-        router.push(`/events/${eventId}`);
+        router.push(`/events/${eventId}${templateIdParam ? `?tab=invitation&templateId=${templateIdParam}` : ""}`);
       }, 1200);
     } catch (err: any) {
       setPublishError(err.message || "حدث خطأ غير متوقع أثناء نشر المناسبة");
@@ -520,7 +658,7 @@ function WizardContent() {
             </Badge>
 
             {eventId && (
-              <Link href={`/events/${eventId}`}>
+              <Link href={`/events/${eventId}${templateIdParam ? `?tab=invitation&templateId=${templateIdParam}` : ""}`}>
                 <Button variant="outline" size="sm">
                   <Eye className="w-3.5 h-3.5 me-1.5" />
                   {locale === "ar" ? "معاينة مساحة العمل" : "Workspace"}
@@ -635,6 +773,45 @@ function WizardContent() {
             {/* Step 1: Sector Profile & Event Type Selection */}
             {currentStep === 1 && (
               <div className="space-y-6">
+                {/* Selected Template Badge Banner from Gallery Journey */}
+                {templateIdParam && (
+                  <div className="p-4 rounded-2xl bg-[#252322] border border-[#BC9368]/40 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-[#BC9368]/20 border border-[#BC9368]/40 flex items-center justify-center shrink-0">
+                        <Sparkles className="w-5 h-5 text-[#BC9368]" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-semibold text-[#D4D0CD]">
+                            {locale === "ar" ? "القالب المختار من المعرض:" : "Selected Template:"}
+                          </span>
+                          <span className="text-xs font-bold text-[#EAE3D9] px-2 py-0.5 rounded-md bg-[#1B1B1B] border border-[#5A5759]/40 font-mono">
+                            {templateIdParam}
+                          </span>
+                        </div>
+                        <div className="text-xs text-[#D4D0CD]/80 mt-0.5">
+                          {locale === "ar"
+                            ? `تم ربط القالب تلقائياً وتحديد نوع المناسبة (${formData.eventType}) ومحركاتها.`
+                            : `Template linked automatically; event type configured as ${formData.eventType}.`}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="shrink-0 flex items-center">
+                      {["tech-summit", "b2b-networking", "heritage-art-forum"].includes(templateIdParam) ? (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D5B490]/15 text-[#D5B490] border border-[#D5B490]/30 text-[11px] font-medium">
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                          <span>{locale === "ar" ? "معاينة تجريبية — تخصيص مرن" : "Preview Beta"}</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[11px] font-medium">
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                          <span>{locale === "ar" ? "قالب معتمد ومتكامل 100%" : "Fully Supported"}</span>
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 {/* Sector Filter Bar */}
                 <div className="flex items-center gap-1.5 overflow-x-auto pb-2 border-b border-[#5A5759]/20 scrollbar-none">
                   {[
@@ -673,7 +850,7 @@ function WizardContent() {
                     { id: "WEDDING", ar: "حفل زفاف (أعراس)", en: "Wedding", sectorId: "PRIVATE_SOCIAL", icon: Heart, descAr: "دعوات مذهبة وتأكيد مرافقين وطاولات VIP" },
                     { id: "NEWBORN", ar: "إعلان مولود / استقبال", en: "Newborn Arrival", sectorId: "PRIVATE_SOCIAL", icon: Baby, descAr: "بشارات قدوم واستقبال عائلي راقٍ" },
                     { id: "PRIVATE", ar: "مناسبة خاصة / عشاء", en: "Private Event", sectorId: "PRIVATE_SOCIAL", icon: Flame, descAr: "دعوة مقيدة وسرية تامة للأفراد" },
-                    { id: "GRADUATION", ar: "حفل تخرج وتكريم", en: "Celebration", sectorId: "PRIVATE_SOCIAL", icon: Sparkles, descAr: "احتفاء بالخريجين وإبراز الإنجازات" },
+                    { id: "GRADUATION", ar: "حفل تخرج وتكريم", en: "Graduation", sectorId: "PRIVATE_SOCIAL", icon: Sparkles, descAr: "احتفاء بالخريجين وإبراز الإنجازات" },
                     { id: "ENGAGEMENT", ar: "خطوبة وعقد قران", en: "Engagement", sectorId: "PRIVATE_SOCIAL", icon: Heart, descAr: "أمسيات عائلية راقية ومحدودة" },
                     { id: "BIRTHDAY", ar: "ذكرى سنوية / ميلاد", en: "Anniversary", sectorId: "PRIVATE_SOCIAL", icon: Calendar, descAr: "حفلات عائلية ومحطات خاصة" },
 

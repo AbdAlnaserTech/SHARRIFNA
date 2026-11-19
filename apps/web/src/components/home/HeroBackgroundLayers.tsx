@@ -96,7 +96,7 @@ export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
       className="absolute inset-0 overflow-hidden pointer-events-none select-none z-0 bg-[#0C0A09]"
       aria-hidden="true"
     >
-      {/* 1. Ultra-Luxury Grand Ballroom with Arched Backlighting & Chandeliers */}
+      {/* 1. Ultra-Luxury Grand Ballroom Background Layer */}
       <div
         className="absolute inset-0 w-full h-full transition-transform duration-700 ease-out will-change-transform pointer-events-none overflow-hidden"
         style={{ transform: bgTransform }}
@@ -108,23 +108,26 @@ export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
           priority
           sizes="100vw"
           quality={95}
-          className="object-cover object-center"
+          className="object-cover object-top md:object-center"
         />
 
-        {/* Soft Vignette and Edge Gradients to ensure text readability */}
+        {/* Ambient Top Radial Golden Glow */}
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(201,167,126,0.18)_0%,_transparent_65%)]" />
+
+        {/* Directional and Mobile Contrast Vignette */}
         <div
           className={`absolute inset-0 ${
             isRtl
-              ? "bg-gradient-to-l from-[#0C0A09]/95 via-[#0C0A09]/60 to-transparent"
-              : "bg-gradient-to-r from-[#0C0A09]/95 via-[#0C0A09]/60 to-transparent"
+              ? "bg-gradient-to-l from-[#0C0A09]/95 via-[#0C0A09]/70 to-[#0C0A09]/30 sm:via-[#0C0A09]/60 sm:to-transparent"
+              : "bg-gradient-to-r from-[#0C0A09]/95 via-[#0C0A09]/70 to-[#0C0A09]/30 sm:via-[#0C0A09]/60 sm:to-transparent"
           }`}
         />
 
         {/* Top Header Shade */}
-        <div className="absolute top-0 inset-x-0 h-36 bg-gradient-to-b from-[#0C0A09]/90 to-transparent" />
+        <div className="absolute top-0 inset-x-0 h-28 sm:h-36 bg-gradient-to-b from-[#0C0A09]/90 to-transparent" />
 
         {/* Bottom Shade into the Warm Ivory / Cream Section */}
-        <div className="absolute bottom-0 inset-x-0 h-32 bg-gradient-to-t from-[#0C0A09] to-transparent" />
+        <div className="absolute bottom-0 inset-x-0 h-28 sm:h-36 bg-gradient-to-t from-[#0C0A09] via-[#0C0A09]/80 to-transparent" />
       </div>
     </div>
   );

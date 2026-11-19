@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useSearchParams } from "next/navigation";
 import { useDirection } from "@/providers/DirectionProvider";
 import {
   Button,
@@ -169,6 +170,8 @@ function renderSvgToCanvas(
 
 export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
   const { locale, direction } = useDirection();
+  const searchParams = useSearchParams();
+  const urlTemplateParam = searchParams?.get("templateId") || searchParams?.get("template");
 
   // Navigation State - 8 Core Tabs
   const [activeTab, setActiveTab] = useState<
@@ -285,11 +288,28 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
           fetch("/api/v1/ai/credits"),
         ]);
 
+        let activeSelectedId = selectedTemplateId;
         if (tplRes.ok) {
           const tplJson = await tplRes.json();
           const list = tplJson.data || [];
           setTemplates(list);
-          if (list.length > 0 && !selectedTemplateId) {
+          if (urlTemplateParam) {
+            const matched = list.find(
+              (t: any) =>
+                t.id === urlTemplateParam ||
+                t.slug === urlTemplateParam ||
+                t.slug?.toLowerCase() === urlTemplateParam.toLowerCase() ||
+                (typeof t.name === "string" && t.name.toLowerCase().includes(urlTemplateParam.toLowerCase()))
+            );
+            if (matched) {
+              activeSelectedId = matched.id;
+              setSelectedTemplateId(matched.id);
+              if (matched.category) {
+                setSelectedCategory(matched.category);
+              }
+            }
+          } else if (list.length > 0 && !activeSelectedId) {
+            activeSelectedId = list[0].id;
             setSelectedTemplateId(list[0].id);
           }
         }
@@ -307,7 +327,11 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
           const invJson = await invRes.json();
           if (invJson.data) {
             setInvitation(invJson.data);
-            if (invJson.data.templateId) setSelectedTemplateId(invJson.data.templateId);
+            if (urlTemplateParam && activeSelectedId) {
+              setSelectedTemplateId(activeSelectedId);
+            } else if (invJson.data.templateId) {
+              setSelectedTemplateId(invJson.data.templateId);
+            }
 
             // Phase B: Reconstruct and normalize persistent layer document
             const normalizedLayers = normalizeLayerDocument(invJson.data.layoutConfig, {
