@@ -78,6 +78,7 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
   const [copiedGuestId, setCopiedGuestId] = useState<string | null>(null);
   const [guestToDelete, setGuestToDelete] = useState<{ id: string; name: string } | null>(null);
   const [isDeletingGuest, setIsDeletingGuest] = useState(false);
+  const [shareError, setShareError] = useState<string | null>(null);
 
   // New Guest Form State
   const [guestForm, setGuestForm] = useState({
@@ -197,34 +198,45 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
 
   // Handle Generate / Copy Token Link
   const handleCopyInvitationLink = async (guest: any) => {
+    setShareError(null);
     try {
       const res = await fetch(`/api/v1/events/${eventId}/guests/${guest.id}/invitation-token`, {
         method: "POST",
       });
       if (res.ok) {
         const json = await res.json();
-        const url = json.data.invitationUrl;
-        await navigator.clipboard.writeText(url);
-        setCopiedGuestId(guest.id);
-        setTimeout(() => setCopiedGuestId(null), 3000);
+        const url = json.data?.invitationUrl;
+        if (url) {
+          await navigator.clipboard.writeText(url);
+          setCopiedGuestId(guest.id);
+          setTimeout(() => setCopiedGuestId(null), 3000);
+          return;
+        }
       }
-    } catch (err) {
-      console.error(err);
+      const err = await res.json().catch(() => ({}));
+      setShareError(err.error?.message || (locale === "ar" ? "تعذر إصدار رابط الدعوة الموثوق لهذا الضيف." : "Failed to issue trusted invitation link."));
+    } catch (err: any) {
+      setShareError(err.message || (locale === "ar" ? "تعذر الاتصال بالخادم لإصدار الرابط." : "Network error generating link."));
     }
   };
 
   // Handle Manual Direct WhatsApp Share
   const handleShareWhatsApp = async (guest: any) => {
+    setShareError(null);
     try {
-      let invitationUrl = "";
       const res = await fetch(`/api/v1/events/${eventId}/guests/${guest.id}/invitation-token`, {
         method: "POST",
       });
-      if (res.ok) {
-        const json = await res.json();
-        invitationUrl = json.data.invitationUrl;
-      } else {
-        invitationUrl = `${typeof window !== "undefined" ? window.location.origin : ""}/e/${eventSlug}/invitation/${guest.rawInvitationToken || guest.id}`;
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        setShareError(err.error?.message || (locale === "ar" ? "تعذر إصدار رابط الدعوة الموثوق لهذا الضيف." : "Failed to issue trusted invitation link."));
+        return;
+      }
+      const json = await res.json();
+      const invitationUrl = json.data?.invitationUrl;
+      if (!invitationUrl) {
+        setShareError(locale === "ar" ? "رابط الدعوة المستخرج غير صالح." : "Extracted invitation link is invalid.");
+        return;
       }
 
       const msg = locale === "ar"
@@ -237,8 +249,8 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
         : `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;
 
       window.open(waUrl, "_blank");
-    } catch (err) {
-      console.error("Failed to share on WhatsApp:", err);
+    } catch (err: any) {
+      setShareError(err.message || (locale === "ar" ? "فشلت مشاركة الرابط عبر واتساب." : "Failed to share on WhatsApp."));
     }
   };
 
@@ -528,6 +540,22 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
       </div>
 
       {/* Messaging Mode Distinction Banner */}
+      {shareError && (
+        <div className="p-3.5 rounded-2xl bg-red-950/40 border border-red-500/50 flex items-center justify-between gap-3 text-xs text-red-200">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+            <span>{shareError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShareError(null)}
+            className="text-red-400 hover:text-red-200 text-xs underline"
+          >
+            {locale === "ar" ? "إغلاق" : "Dismiss"}
+          </button>
+        </div>
+      )}
+
       <div className="p-4 rounded-2xl bg-[#252322] border border-[#5A5759]/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
         <div className="space-y-1">
           <div className="flex items-center gap-2">

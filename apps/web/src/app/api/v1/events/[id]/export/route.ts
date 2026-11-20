@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { getEventExportData, getSession } from "@sharrifna/database";
+import { getEventExportData, getSession, getEventById } from "@sharrifna/database";
+import { requireEventAccess } from "@sharrifna/auth";
 import { createErrorResponse } from "@sharrifna/shared";
 
 interface RouteParams {
@@ -22,7 +23,7 @@ export async function GET(request: Request, { params }: RouteParams) {
       return NextResponse.json(createErrorResponse("VALIDATION_ERROR", "Invalid export type"), { status: 400 });
     }
 
-    // RBAC: STAFF role is restricted from exporting attendee lists, orders, and financial datasets
+    // 1. Mandatory Session Authentication
     const cookieStore = await cookies();
     let token = cookieStore.get("sharrifna_session")?.value;
     if (!token) {
@@ -32,14 +33,37 @@ export async function GET(request: Request, { params }: RouteParams) {
       }
     }
 
-    if (token) {
-      const session = getSession(token);
-      if (session && session.role === "STAFF") {
-        return NextResponse.json(
-          createErrorResponse("FORBIDDEN", "Staff role is not authorized to export event datasets."),
-          { status: 403 }
-        );
-      }
+    if (!token) {
+      return NextResponse.json(createErrorResponse("UNAUTHORIZED", "Not authenticated"), { status: 401 });
+    }
+
+    const session = getSession(token);
+    if (!session) {
+      return NextResponse.json(createErrorResponse("UNAUTHORIZED", "Invalid session"), { status: 401 });
+    }
+
+    // 2. Validate Event
+    const event = await getEventById(id);
+    if (!event) {
+      return NextResponse.json(createErrorResponse("NOT_FOUND", "Event not found"), { status: 404 });
+    }
+
+    // 3. RBAC: Must have ORGANIZER or higher; STAFF cannot export sensitive data
+    try {
+      requireEventAccess(
+        {
+          user: { id: session.userId, email: "", fullName: "", isVerified: true },
+          organizationId: session.organizationId,
+          role: session.role as any,
+        },
+        event.organizationId,
+        "ORGANIZER"
+      );
+    } catch (err: any) {
+      return NextResponse.json(
+        createErrorResponse("FORBIDDEN", "You are not authorized to export event datasets."),
+        { status: 403 }
+      );
     }
 
     const { filename, csvContent } = await getEventExportData(id, type);
@@ -49,13 +73,14 @@ export async function GET(request: Request, { params }: RouteParams) {
       headers: {
         "Content-Type": "text/csv; charset=utf-8",
         "Content-Disposition": `attachment; filename="${filename}"`,
+        "Cache-Control": "no-store, no-cache, must-revalidate",
       },
     });
   } catch (err: any) {
-    if (err.message && err.message.startsWith("EXPORT_TOO_LARGE")) {
-      return NextResponse.json(createErrorResponse("EXPORT_TOO_LARGE", err.message), { status: 413 });
-    }
     console.error("Export generation failed", err);
-    return NextResponse.json(createErrorResponse("INTERNAL_ERROR", "Failed to generate CSV export"), { status: 500 });
+    return NextResponse.json(
+      createErrorResponse("INTERNAL_ERROR", "Failed to generate export file"),
+      { status: 500 }
+    );
   }
 }

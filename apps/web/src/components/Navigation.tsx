@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useDirection } from "@/providers/DirectionProvider";
-import { Globe, Menu, X, ArrowLeft, ArrowRight, User, LogOut, LayoutDashboard, Sparkles } from "lucide-react";
+import { Globe, Menu, X, ArrowLeft, ArrowRight, User, LogOut, LayoutDashboard, Sparkles, ShieldAlert } from "lucide-react";
 import { BrandLogo } from "./brand/BrandLogo";
 
 export const Navigation: React.FC = () => {
@@ -124,6 +124,16 @@ export const Navigation: React.FC = () => {
 
             {authUser ? (
               <div className="flex items-center gap-2">
+                {(authUser.platformRole === "SUPER_ADMIN" || authUser.platformRole === "ADMIN") && (
+                  <Link
+                    href="/admin"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-950/40 hover:bg-amber-900/50 border border-amber-500/50 text-xs font-bold text-amber-300 transition-all"
+                    title={locale === "ar" ? "لوحة الإدارة المركزية" : "Admin Console"}
+                  >
+                    <ShieldAlert className="w-3.5 h-3.5 text-amber-400" />
+                    <span className="hidden sm:inline">{locale === "ar" ? "الإدارة" : "Admin"}</span>
+                  </Link>
+                )}
                 <Link
                   href="/dashboard"
                   className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#1B1917] hover:bg-[#252322] border border-[#C9A77E]/40 text-xs font-bold text-[#FFFFFF] hover:text-[#C9A77E] transition-all"

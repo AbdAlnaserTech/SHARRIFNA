@@ -359,14 +359,25 @@ export function getLastDatabaseError(): string | null {
 // ==========================================
 // User & Auth Repository
 // ==========================================
+function getBootstrapSuperAdminEmails(): string[] {
+  const envVal = process.env.SUPER_ADMIN_EMAILS || "admin@invailix.test";
+  return envVal
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+}
+
 export async function createUser(data: {
   email: string;
   fullName: string;
   password: string;
   phoneNumber?: string;
+  platformRole?: PlatformRole | null;
 }) {
   const passwordHash = await hashPassword(data.password);
   const connected = await checkDatabaseConnection();
+  const isBootstrapAdmin = getBootstrapSuperAdminEmails().includes(data.email.toLowerCase());
+  const initialPlatformRole = data.platformRole || (isBootstrapAdmin ? ("SUPER_ADMIN" as PlatformRole) : null);
 
   if (connected) {
     const user = await prisma.user.create({
@@ -375,6 +386,7 @@ export async function createUser(data: {
         fullName: data.fullName,
         passwordHash,
         phoneNumber: data.phoneNumber,
+        platformRole: initialPlatformRole,
         isVerified: true,
       },
     });
@@ -391,6 +403,7 @@ export async function createUser(data: {
     fullName: data.fullName,
     passwordHash,
     phoneNumber: data.phoneNumber || null,
+    platformRole: initialPlatformRole,
     isVerified: true,
     createdAt: now,
     updatedAt: now,
@@ -402,8 +415,10 @@ export async function createUser(data: {
 
 export async function findUserByEmail(email: string) {
   const connected = await checkDatabaseConnection();
+  const isBootstrapAdmin = getBootstrapSuperAdminEmails().includes(email.toLowerCase());
+
   if (connected) {
-    return prisma.user.findUnique({
+    const user = await prisma.user.findUnique({
       where: { email: email.toLowerCase() },
       include: {
         memberships: {
@@ -411,18 +426,23 @@ export async function findUserByEmail(email: string) {
         },
       },
     });
+    if (user && isBootstrapAdmin && !user.platformRole) {
+      return { ...user, platformRole: "SUPER_ADMIN" as PlatformRole };
+    }
+    return user;
   }
 
   // Memory fallback
   for (const user of memoryStore.users.values()) {
     if (user.email === email.toLowerCase() && !user.deletedAt) {
+      const effectiveRole = user.platformRole || (isBootstrapAdmin ? ("SUPER_ADMIN" as PlatformRole) : null);
       const memberships = Array.from(memoryStore.organizationMembers.values())
         .filter((m) => m.userId === user.id)
         .map((m) => ({
           ...m,
           organization: memoryStore.organizations.get(m.organizationId),
         }));
-      return { ...user, memberships };
+      return { ...user, platformRole: effectiveRole, memberships };
     }
   }
   return null;
@@ -431,7 +451,7 @@ export async function findUserByEmail(email: string) {
 export async function findUserById(id: string) {
   const connected = await checkDatabaseConnection();
   if (connected) {
-    return prisma.user.findUnique({
+    const user = await prisma.user.findUnique({
       where: { id },
       include: {
         memberships: {
@@ -439,17 +459,23 @@ export async function findUserById(id: string) {
         },
       },
     });
+    if (user && !user.platformRole && getBootstrapSuperAdminEmails().includes(user.email.toLowerCase())) {
+      return { ...user, platformRole: "SUPER_ADMIN" as PlatformRole };
+    }
+    return user;
   }
 
   const user = memoryStore.users.get(id);
   if (!user || user.deletedAt) return null;
+  const isBootstrapAdmin = getBootstrapSuperAdminEmails().includes(user.email.toLowerCase());
+  const effectiveRole = user.platformRole || (isBootstrapAdmin ? ("SUPER_ADMIN" as PlatformRole) : null);
   const memberships = Array.from(memoryStore.organizationMembers.values())
     .filter((m) => m.userId === user.id)
     .map((m) => ({
       ...m,
       organization: memoryStore.organizations.get(m.organizationId),
     }));
-  return { ...user, memberships };
+  return { ...user, platformRole: effectiveRole, memberships };
 }
 
 // ==========================================

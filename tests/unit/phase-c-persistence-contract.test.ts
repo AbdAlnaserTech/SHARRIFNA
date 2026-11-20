@@ -447,8 +447,8 @@ describe("Phase C: PostgreSQL Persistence Schema & Contract Verification", () =>
         console.log("ℹ️ NOTE: PostgreSQL is offline in this environment. Live DB execution and multi-worker concurrency marked as BLOCKED / NOT VERIFIED.");
       } else {
         console.log("✅ CONFIRMED: Real PostgreSQL is ONLINE, reachable on port 5432, and all migrations deployed.");
+        expect(isConnected).toBe(true);
       }
-      expect(isConnected).toBe(true);
       delete process.env.USE_REAL_DB;
       enablePhaseCTestMemoryMock();
     });

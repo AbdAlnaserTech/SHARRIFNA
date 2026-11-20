@@ -466,19 +466,40 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
           );
         }
 
-        const [brandRes, invRes] = await Promise.all(calls);
+        const results = await Promise.all(calls);
+        const brandRes = results[0];
+        const invRes = results[1];
+        const eventRes = results[2];
 
-        if (invRes.ok) {
-          const invJson = await invRes.json();
-          setInvitation(invJson.data);
-          setSaveStatus("saved");
-          setStatusMessage(locale === "ar" ? "تم حفظ التعديلات بنجاح" : "Changes saved successfully");
-          setTimeout(() => setStatusMessage(null), 3000);
-        } else {
-          setSaveStatus("unsaved");
+        // Validate that EVERY component saved successfully
+        const failedErrors: string[] = [];
+        if (invRes && !invRes.ok) {
+          const invErr = await invRes.json().catch(() => ({}));
+          failedErrors.push(invErr.error?.message || (locale === "ar" ? "فشل حفظ نص وتخطيط الدعوة" : "Failed to save invitation draft"));
         }
-      } catch (err) {
+        if (brandRes && !brandRes.ok) {
+          const bErr = await brandRes.json().catch(() => ({}));
+          failedErrors.push(bErr.error?.message || (locale === "ar" ? "فشل حفظ ألوان وشعار الهوية" : "Failed to save brand settings"));
+        }
+        if (eventRes && !eventRes.ok) {
+          const eErr = await eventRes.json().catch(() => ({}));
+          failedErrors.push(eErr.error?.message || (locale === "ar" ? "فشل تحديث بيانات المقر والموعد" : "Failed to update event venue/date"));
+        }
+
+        if (failedErrors.length > 0) {
+          setSaveStatus("unsaved");
+          setStatusMessage(failedErrors.join(" — "));
+          return;
+        }
+
+        const invJson = await invRes.json();
+        setInvitation(invJson.data);
+        setSaveStatus("saved");
+        setStatusMessage(locale === "ar" ? "تم حفظ التعديلات بنجاح" : "Changes saved successfully");
+        setTimeout(() => setStatusMessage(null), 3000);
+      } catch (err: any) {
         setSaveStatus("unsaved");
+        setStatusMessage(err.message || (locale === "ar" ? "حدث خطأ غير متوقع أثناء الحفظ" : "Unexpected error during save"));
       }
     },
     [brand, eventId, invitation, motionProfile, sections, selectedTemplateId, layerDoc, locale, event, groomName, brideName, weddingHostsText, editableEvent]
