@@ -169,6 +169,7 @@ function WizardContent() {
   const templateIdParam = searchParams.get("templateId") || searchParams.get("template");
   const eventTypeParam = searchParams.get("eventType");
   const planParam = searchParams.get("plan");
+  const purchasedParam = searchParams.get("purchased");
 
   const { locale, direction } = useDirection();
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
@@ -402,49 +403,8 @@ function WizardContent() {
             }
           }
 
-          // If a plan was selected (e.g. B2C_PRO), activate it via subscription checkout simulation
-          if (planParam) {
-            try {
-              const meInfoRes = await fetch("/api/v1/auth/me");
-              if (meInfoRes.ok) {
-                const meInfoJson = await meInfoRes.json();
-                const orgId = meInfoJson.data?.organization?.id;
-                if (orgId) {
-                  const plansRes = await fetch("/api/v1/plans?audienceType=B2C");
-                  if (plansRes.ok) {
-                    const plansData = await plansRes.json();
-                    const matchedPlan = (plansData.data || []).find((p: any) => p.code === planParam);
-                    if (matchedPlan) {
-                      const chkRes = await fetch(`/api/v1/organizations/${orgId}/subscription/checkout`, {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({
-                          planId: matchedPlan.id,
-                          billingCycle: "PER_EVENT",
-                        }),
-                      });
-                      if (chkRes.ok) {
-                        const chkJson = await chkRes.json();
-                        const invoiceRef = chkJson.data?.invoice?.reference;
-                        if (invoiceRef) {
-                          await fetch("/api/v1/billing/simulate-checkout", {
-                            method: "POST",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({
-                              invoiceReference: invoiceRef,
-                              outcome: "SUCCEEDED",
-                            }),
-                          });
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            } catch (planErr) {
-              console.error("Failed to activate plan for organization:", planErr);
-            }
-          }
+          // Safe verification: Automatic simulated checkout is strictly disabled here.
+          // Plans and templates require explicit payment confirmation via /checkout.
 
           // Persist draft ID and template into URL so refresh (F5) retains state
           if (typeof window !== "undefined") {
@@ -932,6 +892,15 @@ function WizardContent() {
                           <span className="text-xs font-bold text-[#BC9368] px-2 py-0.5 rounded-md bg-[#1B1B1B] border border-[#BC9368]/40 font-mono">
                             {planParam === "B2C_PRO" ? (locale === "ar" ? "باقة الزفاف الفاخرة (برو — 449 ر.س)" : "Wedding Pro (449 SAR)") : planParam}
                           </span>
+                          {purchasedParam === "true" ? (
+                            <span className="text-[11px] font-bold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-full">
+                              {locale === "ar" ? "مفعلة مدفوعة" : "Paid & Active"}
+                            </span>
+                          ) : (
+                            <span className="text-[11px] font-medium text-amber-400 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-full">
+                              {locale === "ar" ? "في انتظار الدفع" : "Payment Pending"}
+                            </span>
+                          )}
                         </div>
                         <div className="text-xs text-[#D4D0CD]/80 mt-0.5">
                           {locale === "ar"
@@ -940,10 +909,18 @@ function WizardContent() {
                         </div>
                       </div>
                     </div>
-                    <div className="shrink-0 flex items-center">
+                    <div className="shrink-0 flex items-center gap-2">
+                      {purchasedParam !== "true" && (
+                        <Link
+                          href={`/checkout?plan=${planParam}${templateIdParam ? `&templateId=${templateIdParam}` : ""}`}
+                          className="px-3 py-1.5 rounded-xl bg-[#BC9368] hover:bg-[#A37B52] text-[#1B1B1B] font-semibold text-xs transition flex items-center gap-1.5"
+                        >
+                          <span>{locale === "ar" ? "إتمام الشراء والدفع" : "Complete Purchase"}</span>
+                        </Link>
+                      )}
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[11px] font-medium">
                         <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                        <span>{locale === "ar" ? "شامل ضريبة القيمة المضافة 15%" : "15% VAT Included"}</span>
+                        <span>{locale === "ar" ? "شامل ضريبة 15%" : "15% VAT Incl."}</span>
                       </span>
                     </div>
                   </div>

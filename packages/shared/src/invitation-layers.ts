@@ -66,12 +66,23 @@ export const InvitationTextLayerSchema = z.object({
 });
 export type InvitationTextLayer = z.infer<typeof InvitationTextLayerSchema>;
 
-export const InvitationLayerDocumentSchema = z.object({
-  version: z.literal("1.0").default("1.0"),
-  canvas: CanvasConfigSchema,
-  layers: z.array(InvitationTextLayerSchema),
-  updatedAt: z.string().datetime().optional(),
-});
+export const InvitationLayerDocumentSchema = z
+  .object({
+    version: z.literal("1.0").default("1.0"),
+    canvas: CanvasConfigSchema,
+    layers: z.array(InvitationTextLayerSchema),
+    updatedAt: z.string().datetime().optional(),
+    weddingDetails: z
+      .object({
+        groomName: z.string().optional(),
+        brideName: z.string().optional(),
+        hostsText: z.string().optional(),
+      })
+      .optional(),
+    coupleNames: z.string().optional(),
+    meta: z.record(z.any()).optional(),
+  })
+  .passthrough();
 export type InvitationLayerDocument = z.infer<typeof InvitationLayerDocumentSchema>;
 
 /**
@@ -328,6 +339,9 @@ export function normalizeLayerDocument(
       canvas: sanitizeCanvas(raw.canvas),
       layers: defaults.layers,
       updatedAt: new Date().toISOString(),
+      ...(raw.weddingDetails ? { weddingDetails: raw.weddingDetails } : {}),
+      ...(raw.coupleNames ? { coupleNames: raw.coupleNames } : {}),
+      ...(raw.meta ? { meta: raw.meta } : {}),
     };
   }
 
@@ -393,6 +407,9 @@ export function normalizeLayerDocument(
     canvas,
     layers: normalizedLayers,
     updatedAt: typeof raw.updatedAt === "string" ? raw.updatedAt : new Date().toISOString(),
+    ...(raw.weddingDetails ? { weddingDetails: raw.weddingDetails } : {}),
+    ...(raw.coupleNames ? { coupleNames: raw.coupleNames } : {}),
+    ...(raw.meta ? { meta: raw.meta } : {}),
   };
 }
 

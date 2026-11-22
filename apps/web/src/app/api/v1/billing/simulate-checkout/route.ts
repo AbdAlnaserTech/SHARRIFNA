@@ -16,6 +16,28 @@ export async function POST(request: Request) {
     return NextResponse.json(createErrorResponse("UNAUTHORIZED", "Invalid session"), { status: 401 });
   }
 
+  const isProduction =
+    (process.env.NODE_ENV === "production" && process.env.APP_ENV === "production") ||
+    process.env.VERCEL_ENV === "production";
+  const isMockAllowed =
+    process.env.ENABLE_PHASE_C_TEST_MOCK === "true" ||
+    process.env.APP_ENV === "development" ||
+    process.env.APP_ENV === "staging" ||
+    process.env.APP_ENV === "local_demo" ||
+    process.env.ALLOW_LOCAL_DEMO_SANDBOX_CHECKOUT === "true" ||
+    process.env.ALLOW_SANDBOX_CHECKOUT === "true" ||
+    process.env.NODE_ENV === "test";
+
+  if (isProduction && !isMockAllowed) {
+    return NextResponse.json(
+      createErrorResponse(
+        "FORBIDDEN",
+        "SIMULATION_PROHIBITED: Payment simulation is permanently disabled in production environments. Authoritative payment verification required."
+      ),
+      { status: 403 }
+    );
+  }
+
   const body = await request.json();
   if (!body.invoiceReference) {
     return NextResponse.json(createErrorResponse("VALIDATION_ERROR", "invoiceReference is required"), { status: 400 });

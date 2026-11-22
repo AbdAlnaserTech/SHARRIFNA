@@ -171,6 +171,19 @@ function renderSvgToCanvas(
   });
 }
 
+const DEFAULT_STUDIO_BRAND = {
+  primaryColor: "#BC9368",
+  secondaryColor: "#252322",
+  accentColor: "#D5B490",
+  backgroundColor: "#1B1B1B",
+  textColor: "#FFFFFF",
+  headingFont: "Tajawal",
+  bodyFont: "IBM Plex Sans Arabic",
+  borderRadiusPreset: "rounded-2xl",
+  visualStyle: "LUXURY_MINIMAL",
+  logoUrl: null,
+};
+
 export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
   const { locale, direction } = useDirection();
   const searchParams = useSearchParams();
@@ -181,9 +194,12 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
     "templates" | "brand" | "layers" | "content" | "sections" | "personalization" | "ai" | "preview" | "publish"
   >("templates");
 
+  // Brand State (defined before layerDoc to avoid temporal dead zone)
+  const [brand, setBrand] = useState<any>(DEFAULT_STUDIO_BRAND);
+
   // Phase B: Layer Document State & Inspector
   const [layerDoc, setLayerDoc] = useState<InvitationLayerDocument>(() =>
-    createDefaultLayerDocument({ event, brand })
+    createDefaultLayerDocument({ event, brand: DEFAULT_STUDIO_BRAND })
   );
   const [selectedLayerId, setSelectedLayerId] = useState<string | null>("layer_headline");
   const [isExportingSvg, setIsExportingSvg] = useState<boolean>(false);
@@ -210,19 +226,6 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
   const [templates, setTemplates] = useState<any[]>([]);
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>("");
   const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
-
-  const [brand, setBrand] = useState<any>({
-    primaryColor: "#BC9368",
-    secondaryColor: "#252322",
-    accentColor: "#D5B490",
-    backgroundColor: "#1B1B1B",
-    textColor: "#FFFFFF",
-    headingFont: "Tajawal",
-    bodyFont: "IBM Plex Sans Arabic",
-    borderRadiusPreset: "rounded-2xl",
-    visualStyle: "LUXURY_MINIMAL",
-    logoUrl: null,
-  });
 
   const [invitation, setInvitation] = useState<any>({
     headline: "",
