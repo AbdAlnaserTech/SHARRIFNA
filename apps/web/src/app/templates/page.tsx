@@ -348,7 +348,7 @@ function TemplatesContent() {
                         </>
                       )}
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Button
                         size="sm"
                         variant="outline"
@@ -359,13 +359,15 @@ function TemplatesContent() {
                         {locale === "ar" ? "معاينة الدعوة" : "Preview"}
                       </Button>
                       <Link
-                        href={`/events/new?templateId=${tpl.slug || tpl.id}&category=${tpl.category}&eventType=${tpl.eventType}`}
+                        href={`/events/new?templateId=${tpl.slug || tpl.id}&category=${tpl.category}&eventType=${tpl.eventType}${tpl.category === "WEDDING" ? "&plan=B2C_PRO" : ""}`}
                       >
                         <Button
                           size="sm"
                           className="bg-gradient-to-r from-[#BC9368] to-[#977351] text-[#0C0A0A] font-bold text-xs hover:from-[#D5B490] hover:to-[#BC9368]"
                         >
-                          {locale === "ar" ? "استخدم هذا النموذج" : "Use Template"}
+                          {tpl.category === "WEDDING"
+                            ? (locale === "ar" ? "حجز مع باقة الزفاف (449 ر.س)" : "Use with Wedding Pro (449 SAR)")
+                            : (locale === "ar" ? "استخدم هذا النموذج" : "Use Template")}
                           <ArrowIcon className="w-3.5 h-3.5 ms-1" />
                         </Button>
                       </Link>
@@ -557,7 +559,7 @@ function TemplatesContent() {
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2 w-full sm:w-auto">
+                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                   <Button
                     size="sm"
                     variant="outline"
@@ -575,12 +577,26 @@ function TemplatesContent() {
                   >
                     <Button
                       size="sm"
-                      className="w-full bg-gradient-to-r from-[#BC9368] to-[#977351] text-[#0C0A0A] font-bold text-xs hover:from-[#D5B490] hover:to-[#BC9368]"
+                      variant="outline"
+                      className="w-full border-[#BC9368]/60 text-[#D5B490] hover:text-white text-xs"
                     >
-                      {locale === "ar" ? "استخدم هذا التصميم في الاستوديو" : "Use in Studio"}
-                      <ArrowIcon className="w-3.5 h-3.5 ms-1" />
+                      {locale === "ar" ? "استخدم في الاستوديو" : "Use in Studio"}
                     </Button>
                   </Link>
+                  {previewingTemplate.category === "WEDDING" && (
+                    <Link
+                      href={`/events/new?templateId=${previewingTemplate.slug || previewingTemplate.id}&category=${previewingTemplate.category}&eventType=${previewingTemplate.eventType}&plan=B2C_PRO`}
+                      className="flex-1 sm:flex-none"
+                    >
+                      <Button
+                        size="sm"
+                        className="w-full bg-gradient-to-r from-[#BC9368] to-[#977351] text-[#0C0A0A] font-bold text-xs hover:from-[#D5B490] hover:to-[#BC9368]"
+                      >
+                        {locale === "ar" ? "شراء مع باقة الزفاف (449 ر.س)" : "Buy with Wedding Pro (449 SAR)"}
+                        <ArrowIcon className="w-3.5 h-3.5 ms-1" />
+                      </Button>
+                    </Link>
+                  )}
                 </div>
               </div>
             </div>

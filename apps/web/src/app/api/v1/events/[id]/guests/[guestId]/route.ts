@@ -82,6 +82,11 @@ export async function PATCH(request: Request, { params }: RouteParams) {
   }
 
   try {
+    const existingGuest = await getGuestById(guestId);
+    if (!existingGuest || existingGuest.eventId !== id) {
+      return NextResponse.json(createErrorResponse("NOT_FOUND", "Guest not found"), { status: 404 });
+    }
+
     const body = await request.json();
     const updated = await updateGuest(guestId, body);
     return NextResponse.json(
@@ -132,6 +137,11 @@ export async function DELETE(request: Request, { params }: RouteParams) {
   }
 
   try {
+    const existingGuest = await getGuestById(guestId);
+    if (!existingGuest || existingGuest.eventId !== id) {
+      return NextResponse.json(createErrorResponse("NOT_FOUND", "Guest not found"), { status: 404 });
+    }
+
     await deleteGuest(guestId);
     return NextResponse.json(createSuccessResponse({ deleted: true, guestId }));
   } catch (err: any) {

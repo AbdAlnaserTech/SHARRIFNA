@@ -168,6 +168,7 @@ function WizardContent() {
   const categoryParam = searchParams.get("category");
   const templateIdParam = searchParams.get("templateId") || searchParams.get("template");
   const eventTypeParam = searchParams.get("eventType");
+  const planParam = searchParams.get("plan");
 
   const { locale, direction } = useDirection();
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
@@ -398,6 +399,50 @@ function WizardContent() {
               });
             } catch (invErr) {
               console.error("Failed to link template to invitation draft:", invErr);
+            }
+          }
+
+          // If a plan was selected (e.g. B2C_PRO), activate it via subscription checkout simulation
+          if (planParam) {
+            try {
+              const meInfoRes = await fetch("/api/v1/auth/me");
+              if (meInfoRes.ok) {
+                const meInfoJson = await meInfoRes.json();
+                const orgId = meInfoJson.data?.organization?.id;
+                if (orgId) {
+                  const plansRes = await fetch("/api/v1/plans?audienceType=B2C");
+                  if (plansRes.ok) {
+                    const plansData = await plansRes.json();
+                    const matchedPlan = (plansData.data || []).find((p: any) => p.code === planParam);
+                    if (matchedPlan) {
+                      const chkRes = await fetch(`/api/v1/organizations/${orgId}/subscription/checkout`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                          planId: matchedPlan.id,
+                          billingCycle: "PER_EVENT",
+                        }),
+                      });
+                      if (chkRes.ok) {
+                        const chkJson = await chkRes.json();
+                        const invoiceRef = chkJson.data?.invoice?.reference;
+                        if (invoiceRef) {
+                          await fetch("/api/v1/billing/simulate-checkout", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                              invoiceReference: invoiceRef,
+                              outcome: "SUCCEEDED",
+                            }),
+                          });
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            } catch (planErr) {
+              console.error("Failed to activate plan for organization:", planErr);
             }
           }
 
@@ -868,6 +913,38 @@ function WizardContent() {
                           <span>{locale === "ar" ? "قالب معتمد ومتكامل 100%" : "Fully Supported"}</span>
                         </span>
                       )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Selected Plan Badge Banner if routed with plan */}
+                {planParam && (
+                  <div className="p-4 rounded-2xl bg-[#252322] border border-[#BC9368]/40 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-[#BC9368]/20 border border-[#BC9368]/40 flex items-center justify-center shrink-0">
+                        <Award className="w-5 h-5 text-[#BC9368]" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-semibold text-[#D4D0CD]">
+                            {locale === "ar" ? "الباقة المختارة:" : "Selected Plan:"}
+                          </span>
+                          <span className="text-xs font-bold text-[#BC9368] px-2 py-0.5 rounded-md bg-[#1B1B1B] border border-[#BC9368]/40 font-mono">
+                            {planParam === "B2C_PRO" ? (locale === "ar" ? "باقة الزفاف الفاخرة (برو — 449 ر.س)" : "Wedding Pro (449 SAR)") : planParam}
+                          </span>
+                        </div>
+                        <div className="text-xs text-[#D4D0CD]/80 mt-0.5">
+                          {locale === "ar"
+                            ? "تتضمن الباقة: القوالب الفاخرة، رصيد الذكاء الاصطناعي، مراسلات واتساب، وإدارة الضيوف الشاملة."
+                            : "Included: Premium templates, AI credits, WhatsApp messaging, and full guest management."}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="shrink-0 flex items-center">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[11px] font-medium">
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                        <span>{locale === "ar" ? "شامل ضريبة القيمة المضافة 15%" : "15% VAT Included"}</span>
+                      </span>
                     </div>
                   </div>
                 )}
