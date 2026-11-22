@@ -11,7 +11,7 @@ import { BrandLogo } from "@/components/brand/BrandLogo";
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const rawRedirect = searchParams.get("redirect") || "/dashboard";
+  const rawRedirect = searchParams.get("returnUrl") || searchParams.get("redirect") || "/dashboard";
   const safeRedirect = rawRedirect.startsWith("/") && !rawRedirect.startsWith("//") ? rawRedirect : "/dashboard";
 
   const { locale, direction } = useDirection();

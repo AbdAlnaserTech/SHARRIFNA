@@ -359,7 +359,18 @@ function TemplatesContent() {
                         {locale === "ar" ? "معاينة الدعوة" : "Preview"}
                       </Button>
                       <Link
-                        href={`/events/new?templateId=${tpl.slug || tpl.id}&category=${tpl.category}&eventType=${tpl.eventType}${tpl.category === "WEDDING" ? "&plan=B2C_PRO" : ""}`}
+                        href={`/checkout?templateId=${tpl.slug || tpl.id}&category=${tpl.category}&eventType=${tpl.eventType}`}
+                      >
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="border-[#5A5759] text-white hover:border-[#BC9368] text-xs font-medium"
+                        >
+                          {locale === "ar" ? "شراء القالب" : "Buy Template"}
+                        </Button>
+                      </Link>
+                      <Link
+                        href={`/checkout?templateId=${tpl.slug || tpl.id}&category=${tpl.category}&eventType=${tpl.eventType}${tpl.category === "WEDDING" ? "&plan=B2C_PRO" : ""}`}
                       >
                         <Button
                           size="sm"
@@ -367,7 +378,7 @@ function TemplatesContent() {
                         >
                           {tpl.category === "WEDDING"
                             ? (locale === "ar" ? "حجز مع باقة الزفاف (449 ر.س)" : "Use with Wedding Pro (449 SAR)")
-                            : (locale === "ar" ? "استخدم هذا النموذج" : "Use Template")}
+                            : (locale === "ar" ? "شراء مع الباقة" : "Buy with Plan")}
                           <ArrowIcon className="w-3.5 h-3.5 ms-1" />
                         </Button>
                       </Link>
@@ -572,7 +583,7 @@ function TemplatesContent() {
                     {locale === "ar" ? "إغلاق" : "Close"}
                   </Button>
                   <Link
-                    href={`/events/new?templateId=${previewingTemplate.slug || previewingTemplate.id}&category=${previewingTemplate.category}&eventType=${previewingTemplate.eventType}`}
+                    href={`/checkout?templateId=${previewingTemplate.slug || previewingTemplate.id}&category=${previewingTemplate.category}&eventType=${previewingTemplate.eventType}`}
                     className="flex-1 sm:flex-none"
                   >
                     <Button
@@ -580,12 +591,12 @@ function TemplatesContent() {
                       variant="outline"
                       className="w-full border-[#BC9368]/60 text-[#D5B490] hover:text-white text-xs"
                     >
-                      {locale === "ar" ? "استخدم في الاستوديو" : "Use in Studio"}
+                      {locale === "ar" ? "شراء القالب مباشرة" : "Buy Template"}
                     </Button>
                   </Link>
                   {previewingTemplate.category === "WEDDING" && (
                     <Link
-                      href={`/events/new?templateId=${previewingTemplate.slug || previewingTemplate.id}&category=${previewingTemplate.category}&eventType=${previewingTemplate.eventType}&plan=B2C_PRO`}
+                      href={`/checkout?templateId=${previewingTemplate.slug || previewingTemplate.id}&category=${previewingTemplate.category}&eventType=${previewingTemplate.eventType}&plan=B2C_PRO`}
                       className="flex-1 sm:flex-none"
                     >
                       <Button

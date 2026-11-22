@@ -173,7 +173,7 @@ export default function PricingPage() {
                 </div>
 
                 <div className="pt-6">
-                  <Link href={plan.priceMinor === null ? "/contact" : `/events/new?plan=${plan.code}`}>
+                  <Link href={plan.priceMinor === null ? "/contact" : `/checkout?plan=${plan.code}`}>
                     <Button
                       variant={isFeatured ? "primary" : "outline"}
                       className={`w-full text-xs font-bold py-2.5 rounded-xl ${
@@ -184,7 +184,7 @@ export default function PricingPage() {
                     >
                       {plan.priceMinor === null
                         ? locale === "ar" ? "طلب عرض سعر خاص" : "Contact Sales"
-                        : locale === "ar" ? "ابدأ بهذه الباقة" : "Select Plan"}
+                        : locale === "ar" ? "شراء واختيار الباقة" : "Checkout Plan"}
                       <ArrowIcon className="w-3.5 h-3.5 ms-1" />
                     </Button>
                   </Link>
