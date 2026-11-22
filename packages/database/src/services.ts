@@ -360,7 +360,16 @@ export function getLastDatabaseError(): string | null {
 // User & Auth Repository
 // ==========================================
 function getBootstrapSuperAdminEmails(): string[] {
-  const envVal = process.env.SUPER_ADMIN_EMAILS || "admin@invailix.test";
+  const isProduction =
+    process.env.NODE_ENV === "production" ||
+    process.env.VERCEL_ENV === "production" ||
+    process.env.APP_ENV === "production";
+
+  // In production environments, never fall back to demo admin accounts.
+  // Explicit administrator configuration via SUPER_ADMIN_EMAILS is strictly required.
+  const envVal = process.env.SUPER_ADMIN_EMAILS || (isProduction ? "" : "admin@invailix.test");
+  if (!envVal) return [];
+
   return envVal
     .split(",")
     .map((e) => e.trim().toLowerCase())
