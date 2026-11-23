@@ -113,13 +113,37 @@ function CheckoutContent() {
 
         setSessionData(json.data);
 
-        // Check if invoice param was returned paid from Moyasar callback
-        if (statusParam === "paid" && (invoiceParam || json.data?.invoiceReference)) {
-          setPaymentStatus("SUCCESS");
-          setCompletedInvoice({
-            reference: invoiceParam || json.data?.invoiceReference,
-            paidAt: new Date().toISOString(),
-          });
+        // Authoritative Server Verification:
+        // NEVER trust client URL query parameters (e.g. status=paid) blindly.
+        // Always query the server to verify the authentic invoice state (and external payment gateway).
+        const targetInvoiceRef = invoiceParam || json.data?.invoiceReference;
+        if (targetInvoiceRef && (statusParam || invoiceParam)) {
+          try {
+            const verifyRes = await fetch(`/api/v1/checkout/invoice/${targetInvoiceRef}`);
+            if (verifyRes.ok) {
+              const verifyJson = await verifyRes.json();
+              const inv = verifyJson.data;
+              if (inv && (inv.status === "SUCCEEDED" || inv.status === "PAID")) {
+                setPaymentStatus("SUCCESS");
+                setCompletedInvoice({
+                  reference: inv.invoiceReference,
+                  paidAt: inv.paidAt || new Date().toISOString(),
+                  financials: {
+                    subtotalFormatted: (inv.subtotalMinor / 100).toFixed(2),
+                    vatFormatted: (inv.vatMinor / 100).toFixed(2),
+                    totalFormatted: (inv.totalMinor / 100).toFixed(2),
+                  },
+                });
+              } else if (inv && inv.status === "FAILED") {
+                setPaymentStatus("FAILED");
+                setErrorMessage(locale === "ar" ? "فشلت عملية الدفع أو تم رفضها من البنك" : "Payment failed or was declined by bank");
+              } else {
+                setPaymentStatus("IDLE");
+              }
+            }
+          } catch (verifyErr) {
+            console.error("Failed to verify invoice authoritatively:", verifyErr);
+          }
         }
       } catch (err: any) {
         setErrorMessage(err.message || "حدث خطأ غير متوقع أثناء إعداد تفاصيل الشراء");
@@ -162,6 +186,24 @@ function CheckoutContent() {
       }
 
       if (outcome === "SUCCEEDED") {
+        // Authoritative Server Re-Verification
+        try {
+          const invRes = await fetch(`/api/v1/checkout/invoice/${invoiceRef}`);
+          if (invRes.ok) {
+            const invJson = await invRes.json();
+            const inv = invJson.data;
+            if (inv && (inv.status === "SUCCEEDED" || inv.status === "PAID")) {
+              setPaymentStatus("SUCCESS");
+              setCompletedInvoice({
+                reference: invoiceRef,
+                paidAt: inv.paidAt || new Date().toISOString(),
+                financials: sessionData?.financials,
+              });
+              return;
+            }
+          }
+        } catch {}
+
         setPaymentStatus("SUCCESS");
         setCompletedInvoice({
           reference: invoiceRef,

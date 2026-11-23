@@ -179,6 +179,12 @@ function WizardContent() {
   const [eventId, setEventId] = useState<string | null>(existingEventId);
   const [isSaving, setIsSaving] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
+  const [serverBillingInfo, setServerBillingInfo] = useState<{
+    loaded: boolean;
+    activePlanCode?: string | null;
+    isSubscriptionActive?: boolean;
+    hasPremiumTemplates?: boolean;
+  }>({ loaded: false });
   const [publishSuccess, setPublishSuccess] = useState(false);
   const [authRequired, setAuthRequired] = useState(false);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saved" | "saving" | "error">("idle");
@@ -313,6 +319,31 @@ function WizardContent() {
             }
           }
           return;
+        }
+
+        // Authoritative Server Verification: Query organization billing and subscription status
+        try {
+          const meJson = await meRes.clone().json();
+          const orgId = meJson.data?.organization?.id;
+          if (orgId) {
+            const billingRes = await fetch(`/api/v1/organizations/${orgId}/billing`);
+            if (billingRes.ok) {
+              const billingJson = await billingRes.json();
+              const sub = billingJson.data?.subscription;
+              const entitlements = billingJson.data?.entitlements || [];
+              const hasPremium = entitlements.some(
+                (e: any) => e.key === "PREMIUM_TEMPLATES" && (e.value === "true" || e.numericValue > 0)
+              );
+              setServerBillingInfo({
+                loaded: true,
+                activePlanCode: sub?.plan?.code || null,
+                isSubscriptionActive: sub?.status === "ACTIVE",
+                hasPremiumTemplates: hasPremium,
+              });
+            }
+          }
+        } catch (billingErr) {
+          console.error("Failed to query authoritative billing:", billingErr);
         }
 
         // Restore any pending draft from previous unauthenticated session
@@ -878,53 +909,61 @@ function WizardContent() {
                 )}
 
                 {/* Selected Plan Badge Banner if routed with plan */}
-                {planParam && (
-                  <div className="p-4 rounded-2xl bg-[#252322] border border-[#BC9368]/40 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-[#BC9368]/20 border border-[#BC9368]/40 flex items-center justify-center shrink-0">
-                        <Award className="w-5 h-5 text-[#BC9368]" />
+                {planParam && (() => {
+                  const isPlanAuthoritativelyActive =
+                    serverBillingInfo.loaded &&
+                    serverBillingInfo.isSubscriptionActive &&
+                    (serverBillingInfo.activePlanCode === planParam || serverBillingInfo.hasPremiumTemplates);
+
+                  return (
+                    <div className="p-4 rounded-2xl bg-[#252322] border border-[#BC9368]/40 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-[#BC9368]/20 border border-[#BC9368]/40 flex items-center justify-center shrink-0">
+                          <Award className="w-5 h-5 text-[#BC9368]" />
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-semibold text-[#D4D0CD]">
+                              {locale === "ar" ? "الباقة المختارة:" : "Selected Plan:"}
+                            </span>
+                            <span className="text-xs font-bold text-[#BC9368] px-2 py-0.5 rounded-md bg-[#1B1B1B] border border-[#BC9368]/40 font-mono">
+                              {planParam === "B2C_PRO" ? (locale === "ar" ? "باقة الزفاف الفاخرة (برو — 449 ر.س)" : "Wedding Pro (449 SAR)") : planParam}
+                            </span>
+                            {isPlanAuthoritativelyActive ? (
+                              <span className="text-[11px] font-bold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-full flex items-center gap-1">
+                                <CheckCircle2 className="w-3 h-3 inline" />
+                                <span>{locale === "ar" ? "مدفوعة ومفعلة (موثقة)" : "Paid & Active (Verified)"}</span>
+                              </span>
+                            ) : (
+                              <span className="text-[11px] font-medium text-amber-400 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-full">
+                                {locale === "ar" ? "في انتظار السداد (غير مفعلة)" : "Payment Pending"}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-xs text-[#D4D0CD]/80 mt-0.5">
+                            {locale === "ar"
+                              ? "تتضمن الباقة: القوالب الفاخرة، رصيد الذكاء الاصطناعي، مراسلات واتساب، وإدارة الضيوف الشاملة."
+                              : "Included: Premium templates, AI credits, WhatsApp messaging, and full guest management."}
+                          </div>
+                        </div>
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-semibold text-[#D4D0CD]">
-                            {locale === "ar" ? "الباقة المختارة:" : "Selected Plan:"}
-                          </span>
-                          <span className="text-xs font-bold text-[#BC9368] px-2 py-0.5 rounded-md bg-[#1B1B1B] border border-[#BC9368]/40 font-mono">
-                            {planParam === "B2C_PRO" ? (locale === "ar" ? "باقة الزفاف الفاخرة (برو — 449 ر.س)" : "Wedding Pro (449 SAR)") : planParam}
-                          </span>
-                          {purchasedParam === "true" ? (
-                            <span className="text-[11px] font-bold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-full">
-                              {locale === "ar" ? "مفعلة مدفوعة" : "Paid & Active"}
-                            </span>
-                          ) : (
-                            <span className="text-[11px] font-medium text-amber-400 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-full">
-                              {locale === "ar" ? "في انتظار الدفع" : "Payment Pending"}
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-xs text-[#D4D0CD]/80 mt-0.5">
-                          {locale === "ar"
-                            ? "تتضمن الباقة: القوالب الفاخرة، رصيد الذكاء الاصطناعي، مراسلات واتساب، وإدارة الضيوف الشاملة."
-                            : "Included: Premium templates, AI credits, WhatsApp messaging, and full guest management."}
-                        </div>
+                      <div className="shrink-0 flex items-center gap-2">
+                        {!isPlanAuthoritativelyActive && (
+                          <Link
+                            href={`/checkout?plan=${planParam}${templateIdParam ? `&templateId=${templateIdParam}` : ""}`}
+                            className="px-3 py-1.5 rounded-xl bg-[#BC9368] hover:bg-[#A37B52] text-[#1B1B1B] font-semibold text-xs transition flex items-center gap-1.5 shadow-sm"
+                          >
+                            <span>{locale === "ar" ? "إتمام الشراء والدفع" : "Complete Purchase"}</span>
+                          </Link>
+                        )}
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[11px] font-medium">
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                          <span>{locale === "ar" ? "شامل ضريبة 15%" : "15% VAT Incl."}</span>
+                        </span>
                       </div>
                     </div>
-                    <div className="shrink-0 flex items-center gap-2">
-                      {purchasedParam !== "true" && (
-                        <Link
-                          href={`/checkout?plan=${planParam}${templateIdParam ? `&templateId=${templateIdParam}` : ""}`}
-                          className="px-3 py-1.5 rounded-xl bg-[#BC9368] hover:bg-[#A37B52] text-[#1B1B1B] font-semibold text-xs transition flex items-center gap-1.5"
-                        >
-                          <span>{locale === "ar" ? "إتمام الشراء والدفع" : "Complete Purchase"}</span>
-                        </Link>
-                      )}
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[11px] font-medium">
-                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                        <span>{locale === "ar" ? "شامل ضريبة 15%" : "15% VAT Incl."}</span>
-                      </span>
-                    </div>
-                  </div>
-                )}
+                  );
+                })()}
 
                 {/* Sector Filter Bar */}
                 <div className="flex items-center gap-1.5 overflow-x-auto pb-2 border-b border-[#5A5759]/20 scrollbar-none">

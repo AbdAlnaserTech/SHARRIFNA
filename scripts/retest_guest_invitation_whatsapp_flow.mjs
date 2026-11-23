@@ -131,7 +131,9 @@ async function retestFlow() {
       organizationName: "منظمة دخيلة",
     }),
   });
-  const rogueCookie = rogueOrg.headers.get("set-cookie");
+  assert(rogueOrg.status === 200 || rogueOrg.status === 201, `Rogue user signup failed: ${rogueOrg.status}`);
+  const rawRogueCookie = rogueOrg.headers.get("set-cookie")?.match(/sharrifna_session=([^;]+)/)?.[1];
+  const rogueCookie = rawRogueCookie ? `sharrifna_session=${rawRogueCookie}` : rogueOrg.headers.get("set-cookie");
   const rogueAttack = await fetch(`${BASE}/api/v1/events/${eventId}/guests/${guestId}/invitation-token`, {
     method: "POST",
     headers: { Cookie: rogueCookie },

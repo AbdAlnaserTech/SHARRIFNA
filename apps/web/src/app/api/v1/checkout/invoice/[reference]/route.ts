@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { getSession, prisma, checkDatabaseConnection, memoryStore, getPlanById, getPlanByCode } from "@sharrifna/database";
+import {
+  getSession,
+  getSubscriptionInvoiceByReference,
+  processSubscriptionPaymentSuccess,
+  processSubscriptionPaymentFailure,
+} from "@sharrifna/database";
 import { createSuccessResponse, createErrorResponse } from "@sharrifna/shared";
 
 interface RouteParams {
@@ -22,30 +27,52 @@ export async function GET(request: Request, { params }: RouteParams) {
   }
 
   try {
-    const connected = await checkDatabaseConnection();
-    let invoice: any = null;
-
-    if (connected) {
-      invoice = await (prisma as any).subscriptionInvoice.findUnique({
-        where: { invoiceReference: reference },
-        include: { plan: { include: { entitlements: true } } },
-      });
-    } else {
-      invoice = Array.from(memoryStore.subscriptionInvoices.values()).find(
-        (inv) => inv.invoiceReference === reference || inv.id === reference
-      );
-      if (invoice && !invoice.plan) {
-        invoice.plan = (await getPlanById(invoice.planId)) || (await getPlanByCode(invoice.planId));
-      }
-    }
+    let invoice = await getSubscriptionInvoiceByReference(reference);
 
     if (!invoice) {
       return NextResponse.json(createErrorResponse("NOT_FOUND", "Invoice not found"), { status: 404 });
     }
 
-    // Tenant authorization check
+    // Tenant authorization check: strictly verify the invoice belongs to the caller's organization
     if (invoice.organizationId !== session.organizationId && (session as any).platformRole !== "SUPER_ADMIN") {
-      return NextResponse.json(createErrorResponse("FORBIDDEN", "Access denied"), { status: 403 });
+      return NextResponse.json(createErrorResponse("FORBIDDEN", "Access denied: Invoice does not belong to your organization"), { status: 403 });
+    }
+
+    // If invoice is still PENDING and external payment verification is requested (e.g. from Moyasar redirect callback)
+    const { searchParams } = new URL(request.url);
+    const paymentId = searchParams.get("payment_id") || searchParams.get("id");
+
+    if (invoice.status === "PENDING" && paymentId) {
+      const apiKey = process.env.MOYASAR_SECRET_KEY || process.env.MOYASAR_API_KEY;
+      if (apiKey) {
+        try {
+          const basicAuth = Buffer.from(`${apiKey}:`).toString("base64");
+          const moyasarBase = process.env.MOYASAR_BASE_URL || "https://api.moyasar.com/v1";
+          const moyasarRes = await fetch(`${moyasarBase}/payments/${paymentId}`, {
+            headers: { Authorization: `Basic ${basicAuth}` },
+          });
+          if (moyasarRes.ok) {
+            const payData = await moyasarRes.json();
+            const moyasarStatus = (payData?.status || "").toLowerCase();
+            if (moyasarStatus === "paid" && payData.amount === invoice.totalMinor) {
+              const successResult = await processSubscriptionPaymentSuccess({
+                invoiceReference: reference,
+                provider: "MOYASAR",
+                providerPaymentId: paymentId,
+                adminUserId: session.userId,
+              });
+              invoice = successResult.invoice;
+            } else if (moyasarStatus === "failed") {
+              invoice = await processSubscriptionPaymentFailure({
+                invoiceReference: reference,
+                reason: payData.source?.message || "Payment declined by Moyasar",
+              });
+            }
+          }
+        } catch (mErr) {
+          console.error("Failed to verify authoritative payment with Moyasar gateway:", mErr);
+        }
+      }
     }
 
     return NextResponse.json(

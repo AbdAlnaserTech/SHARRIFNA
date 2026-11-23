@@ -375,6 +375,27 @@ export async function createSubscriptionCheckoutSession(data: {
   };
 }
 
+export async function getSubscriptionInvoiceByReference(reference: string) {
+  const connected = await checkDatabaseConnection();
+  let invoice: any = null;
+
+  if (connected) {
+    invoice = await (prisma as any).subscriptionInvoice.findUnique({
+      where: { invoiceReference: reference },
+      include: { plan: { include: { entitlements: true } } },
+    });
+  } else {
+    invoice = Array.from(memoryStore.subscriptionInvoices.values()).find(
+      (inv) => inv.invoiceReference === reference || inv.id === reference
+    );
+    if (invoice && !invoice.plan) {
+      invoice.plan = (await getPlanById(invoice.planId)) || (await getPlanByCode(invoice.planId));
+    }
+  }
+
+  return invoice;
+}
+
 export async function processSubscriptionPaymentSuccess(data: {
   invoiceReference: string;
   provider?: string;

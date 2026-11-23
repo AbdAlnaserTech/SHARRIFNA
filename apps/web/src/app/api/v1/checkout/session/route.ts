@@ -182,6 +182,8 @@ export async function POST(request: Request) {
               isPremium: true,
             },
         priceStatus: "PENDING_COMMERCIAL_APPROVAL",
+        pricingStatus: "PENDING_COMMERCIAL_APPROVAL",
+        pricingNotice: "سعر الشراء المستقل للقالب معلّق حالياً بانتظار الاعتماد التجاري والمالي.",
         notice: {
           ar: "سعر الشراء المستقل للقالب بانتظار الاعتماد المالي والتجاري. يوصى باختيار باقة الزفاف الاحترافية B2C Pro (449 ر.س شامل الضريبة) لتفعيل القالب فوراً مع كامل الميزات.",
           en: "Standalone template price is pending commercial approval. Recommended: Upgrade to B2C Pro (449 SAR VAT incl.) to unlock full platform features.",
