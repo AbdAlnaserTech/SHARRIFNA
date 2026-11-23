@@ -11,7 +11,11 @@ import { BrandLogo } from "@/components/brand/BrandLogo";
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const rawRedirect = searchParams.get("returnUrl") || searchParams.get("redirect") || "/dashboard";
+  const templateIdParam = searchParams.get("templateId");
+  const rawRedirect =
+    searchParams.get("returnUrl") ||
+    searchParams.get("redirect") ||
+    (templateIdParam ? `/events/new?templateId=${encodeURIComponent(templateIdParam)}` : "/dashboard");
   const safeRedirect = rawRedirect.startsWith("/") && !rawRedirect.startsWith("//") ? rawRedirect : "/dashboard";
 
   const { locale, direction } = useDirection();

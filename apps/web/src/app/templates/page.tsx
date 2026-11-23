@@ -47,15 +47,54 @@ function TemplatesContent() {
     {
       id: "tpl-1",
       slug: "signature-elegance",
-      titleAr: "ليالي الأنس الفاخرة",
-      titleEn: "Layali Al-Uns Luxury Wedding",
+      titleAr: "ليوان الأنس الفاخر — زفاف ملكي",
+      titleEn: "Layali Al-Uns Royal Luxury Wedding",
       category: "WEDDING",
       eventType: "WEDDING",
-      badgeAr: "الأكثر تميزاً",
+      subCategoryAr: "مختومة بالحب • أختام ملكية",
+      subCategoryEn: "Sealed with Love • Royal Wax",
+      badgeAr: "الأكثر طلباً وتميزاً",
       badgeEn: "Signature Luxury",
       poemAr: "«شَرِّفونا بحضوركم يكتمل سرورنا، وفي ليلة البهجة نلتقي بكم»",
-      descAr: "دعوة زفاف فاخرة مع أبيات شعرية مؤتمتة، ختم شمعي رقمي، وإدارة دقيقة للمرافقين والطاولات.",
-      descEn: "Bespoke wedding card with luxury Arabic calligraphy, wax seal animations, and companion reservations.",
+      descAr: "دعوة زفاف فاخرة مع غلاف ملكي بختم شمعي أحمر مذهب ينكسر تفاعلياً، وأبيات شعرية مؤتمتة وعداد تنازلي وتأكيد حضور ذكي.",
+      descEn: "Bespoke royal wedding invitation with animated 3D wax seal, luxury Arabic typography, live countdown, and RSVP gate pass.",
+      suitePreviewImg: "/branding/wedding_templates/template_1_envelope_suite.png",
+      icon: Heart,
+      isFullySupported: true,
+    },
+    {
+      id: "tpl-2-gates",
+      slug: "palace-gates",
+      titleAr: "محراب القصر الملكي — بوابات أندلسية",
+      titleEn: "Mihrab Palace Royal Wedding Gates",
+      category: "WEDDING",
+      eventType: "WEDDING",
+      subCategoryAr: "تصاميم إسلامية وقصور",
+      subCategoryEn: "Islamic Palaces & Heritage Gates",
+      badgeAr: "طابع تراثي مهيب",
+      badgeEn: "Palatial Heritage",
+      poemAr: "«بارك الله لهما وبارك عليهما وجمع بينهما في خير ومسرة»",
+      descAr: "بوابات قصر ذهبية مطروقة تنفتح سينمائياً كاشفة عن بهو القصر ونافورة المياه مع تفاصيل الزفاف والجدول المنظم.",
+      descEn: "Gilded ornamental palace gates swinging open with cinematic 3D motion revealing the courtyard and itinerary.",
+      suitePreviewImg: "/branding/wedding_templates/template_2_gate_suite.png",
+      icon: Heart,
+      isFullySupported: true,
+    },
+    {
+      id: "tpl-3-classic",
+      slug: "classic-luxe",
+      titleAr: "الكلاسيك الهادئ وشريط الحرير",
+      titleEn: "Calm Classic Luxe & Silk Ribbon",
+      category: "WEDDING",
+      eventType: "WEDDING",
+      subCategoryAr: "عوالم كلاسيكية راقية",
+      subCategoryEn: "Classic Luxe & Silk Ribbon",
+      badgeAr: "مينيمال راقٍ",
+      badgeEn: "Minimalist Luxe",
+      poemAr: "«فرحتنا تكتمل بلقياكم، شرفونا بحضوركم الغالي»",
+      descAr: "تصميم مينيمالي هادئ بشريط حريري ذهبي ينحل بسلاسة، وتايبوجرافي ملكي متقن بمحاذاة خلفيات عاجية متدرجة.",
+      descEn: "Clean, modern minimalism focused on exquisite calligraphy and animated silk ribbon reveal.",
+      suitePreviewImg: "/branding/wedding_templates/template_3_classic_suite.png",
       icon: Heart,
       isFullySupported: true,
     },
@@ -66,6 +105,8 @@ function TemplatesContent() {
       titleEn: "Classic Elegance Wedding",
       category: "WEDDING",
       eventType: "WEDDING",
+      subCategoryAr: "نقوش تراثية وتذهيب",
+      subCategoryEn: "Authentic Heritage Gold",
       badgeAr: "تراثي فاخر",
       badgeEn: "Classic Gold",
       poemAr: "«بارك الله لهما وبارك عليهما وجمع بينهما في خير»",
@@ -81,11 +122,14 @@ function TemplatesContent() {
       titleEn: "Celebration Joy & Family Banquets",
       category: "CELEBRATION",
       eventType: "PRIVATE",
+      subCategoryAr: "عوالم مرسومة واحتفالات",
+      subCategoryEn: "Celebrations & Banquets",
       badgeAr: "احتفالات مميزة",
       badgeEn: "Celebration",
       poemAr: "«أهلاً بكم في ليلة الفرح والمسرات، تزدان بكم محافلنا وتكتمل أوقاتنا»",
       descAr: "تصميم احتفالي مفعم بالحياة والبهجة للمناسبات العائلية والأعياد واللقاءات الخاصة.",
       descEn: "Vibrant and celebratory design for family anniversaries, milestones, and private parties.",
+      suitePreviewImg: "/branding/wedding_templates/template_4_celebration_suite.png",
       icon: PartyPopper,
       isFullySupported: true,
     },
@@ -96,11 +140,14 @@ function TemplatesContent() {
       titleEn: "Graduation Honors & Academic Excellence",
       category: "GRADUATION",
       eventType: "GRADUATION",
-      badgeAr: "حفل تخرج",
+      subCategoryAr: "التخرج والتميز الأكاديمي",
+      subCategoryEn: "Academic Honors",
+      badgeAr: "حفل تخرج رسمي",
       badgeEn: "Academic Honors",
       poemAr: "«حصاد السنين وفرحة الإنجاز تكتمل بوجودكم معنا في يوم التتويج»",
-      descAr: "قالب مخصص لاحتفالات التخرج والتفوق الأكاديمي مع بطاقات تقدير وشعارات التميز.",
+      descAr: "قالب مخصص لاحتفالات التخرج والتفوق الأكاديمي مع بطاقات تقدير وشعارات التميز وتذاكر رسمية.",
       descEn: "Specialized design for graduation ceremonies and academic honors with prestigious emblems.",
+      suitePreviewImg: "/branding/wedding_templates/template_5_graduation_suite.png",
       icon: GraduationCap,
       isFullySupported: true,
     },
@@ -111,6 +158,8 @@ function TemplatesContent() {
       titleEn: "Newborn Arrival & Baby Reception",
       category: "NEWBORN",
       eventType: "NEWBORN",
+      subCategoryAr: "استقبال وبشارة مولود",
+      subCategoryEn: "Newborn Arrival",
       badgeAr: "بشارة مولود",
       badgeEn: "Newborn Arrival",
       poemAr: "«بورك لكم في الموهوب وشكرتم الواهب وبلغ أشده ورزقتم بره»",
@@ -296,24 +345,59 @@ function TemplatesContent() {
         ) : (
           /* Templates Grid */
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-            {filteredTemplates.map((tpl) => {
+            {filteredTemplates.map((tpl: any) => {
               const Icon = tpl.icon;
               return (
                 <div
                   key={tpl.id}
-                  className="group rounded-2xl bg-[#252322] border border-[#5A5759]/30 hover:border-[#BC9368] overflow-hidden transition-all flex flex-col justify-between shadow-xl"
+                  className="group rounded-3xl bg-[#252322] border border-[#5A5759]/30 hover:border-[#BC9368] overflow-hidden transition-all duration-300 flex flex-col justify-between shadow-2xl hover:shadow-[0_15px_40px_rgba(188,147,104,0.15)]"
                 >
+                  {/* Dual-Phone Mockup Visual Showcase (Cover + Open State) */}
+                  {tpl.suitePreviewImg ? (
+                    <Link
+                      href={`/templates/${tpl.slug}`}
+                      className="block relative aspect-[16/10] overflow-hidden bg-[#0F1017] border-b border-[#5A5759]/25 group-hover:border-[#BC9368]/50 transition-colors"
+                    >
+                      <img
+                        src={tpl.suitePreviewImg}
+                        alt={locale === "ar" ? tpl.titleAr : tpl.titleEn}
+                        className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                        loading="lazy"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#252322] via-transparent to-transparent opacity-90" />
+                      <div className="absolute bottom-2.5 inset-x-3.5 flex items-center justify-between text-[11px]">
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#0C0A0A]/85 border border-[#BC9368]/40 text-[#D5B490] font-semibold flex items-center gap-1.5 shadow-sm">
+                          <Smartphone className="w-3 h-3 text-[#BC9368]" />
+                          <span>{locale === "ar" ? "معاينة الغلاف والدعوة المفتوحة" : "Cover & Inside Preview"}</span>
+                        </span>
+                        <span className="text-[#D5B490] group-hover:text-white font-bold flex items-center gap-1 transition-colors">
+                          <span>{locale === "ar" ? "شاهدوا هذا التصميم" : "View"}</span>
+                          <ArrowIcon className="w-3 h-3 text-[#BC9368]" />
+                        </span>
+                      </div>
+                    </Link>
+                  ) : null}
+
                   <div className="p-5 sm:p-6 space-y-4">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold px-2.5 py-1 rounded bg-[#1B1B1B] text-[#BC9368] border border-[#BC9368]/30">
-                        {locale === "ar" ? tpl.badgeAr : tpl.badgeEn}
-                      </span>
-                      <Icon className="w-4 h-4 text-[#BC9368]" />
+                      <div className="flex flex-col gap-0.5">
+                        {tpl.subCategoryAr && (
+                          <span className="text-[11px] font-bold text-[#BC9368] tracking-wide">
+                            {locale === "ar" ? tpl.subCategoryAr : tpl.subCategoryEn}
+                          </span>
+                        )}
+                        <span className="text-xs font-semibold px-2.5 py-0.5 rounded bg-[#1B1B1B] text-[#D5B490] border border-[#BC9368]/30 w-fit">
+                          {locale === "ar" ? tpl.badgeAr : tpl.badgeEn}
+                        </span>
+                      </div>
+                      <Icon className="w-4 h-4 text-[#BC9368] shrink-0" />
                     </div>
 
-                    <h3 className="text-xl font-bold text-[#FFFFFF] font-arabic group-hover:text-[#D5B490] transition-colors">
-                      {locale === "ar" ? tpl.titleAr : tpl.titleEn}
-                    </h3>
+                    <Link href={`/templates/${tpl.slug}`}>
+                      <h3 className="text-xl font-bold text-[#FFFFFF] font-arabic group-hover:text-[#D5B490] transition-colors cursor-pointer">
+                        {locale === "ar" ? tpl.titleAr : tpl.titleEn}
+                      </h3>
+                    </Link>
 
                     <div className="p-3.5 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/20 text-xs text-[#D5B490] font-arabic leading-relaxed">
                       {tpl.poemAr}
@@ -332,56 +416,64 @@ function TemplatesContent() {
                     )}
                   </div>
 
-                  <div className="p-4 bg-[#1B1B1B]/70 border-t border-[#5A5759]/30 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 text-xs text-[#D4D0CD]/75">
-                      {tpl.isFullySupported ? (
-                        <>
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                          <span>{locale === "ar" ? "جاهز للاستوديو" : "Ready for AI Studio"}</span>
-                        </>
-                      ) : (
-                        <>
-                          <AlertCircle className="w-3.5 h-3.5 text-amber-400" />
-                          <span className="text-amber-300/80">
-                            {locale === "ar" ? "معاينة تجريبية" : "Preview Beta"}
+                  <div className="p-4 bg-[#1B1B1B]/80 border-t border-[#5A5759]/30 space-y-3">
+                    {/* Status & Pricing Indicator */}
+                    <div className="flex items-center justify-between text-xs">
+                      <div className="flex items-center gap-1.5 text-[#D4D0CD]/80">
+                        {tpl.isFullySupported ? (
+                          <>
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                            <span>{locale === "ar" ? "جاهز للاستوديو والتخصيص" : "Ready for AI Studio"}</span>
+                          </>
+                        ) : (
+                          <>
+                            <AlertCircle className="w-3.5 h-3.5 text-amber-400" />
+                            <span className="text-amber-300/80">
+                              {locale === "ar" ? "معاينة تجريبية" : "Preview Beta"}
+                            </span>
+                          </>
+                        )}
+                      </div>
+
+                      <div className="text-end">
+                        {tpl.category === "WEDDING" ? (
+                          <span className="text-[11px] text-[#D5B490] font-medium">
+                            {locale === "ar" ? "باقة الزفاف: 449 ر.س" : "Bundle: 449 SAR"}
                           </span>
-                        </>
-                      )}
+                        ) : (
+                          <span className="text-[11px] text-[#D4D0CD]">
+                            {locale === "ar" ? "شامل كل شيء" : "All-Inclusive"}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setPreviewingTemplate(tpl)}
-                        className="border-[#BC9368]/50 text-[#D5B490] hover:text-white hover:border-[#BC9368] text-xs px-2.5 sm:px-3 bg-transparent cursor-pointer"
-                      >
-                        <Eye className="w-3.5 h-3.5 me-1 text-[#BC9368]" />
-                        {locale === "ar" ? "معاينة الدعوة" : "Preview"}
-                      </Button>
+
+                    {/* Action Buttons */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#252322]">
                       <Link
-                        href={`/checkout?templateId=${tpl.slug || tpl.id}&category=${tpl.category}&eventType=${tpl.eventType}`}
+                        href={`/templates/${tpl.slug || tpl.id}`}
+                        className="px-3 py-1.5 rounded-xl border border-[#BC9368]/50 text-[#D5B490] hover:text-white hover:border-[#BC9368] text-xs font-semibold flex items-center gap-1 transition-colors bg-transparent"
                       >
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="border-[#5A5759] text-white hover:border-[#BC9368] text-xs font-medium"
-                        >
-                          {locale === "ar" ? "شراء القالب" : "Buy Template"}
-                        </Button>
+                        <Eye className="w-3.5 h-3.5 text-[#BC9368]" />
+                        <span>{locale === "ar" ? "معاينة تفاعلية" : "Interactive Preview"}</span>
                       </Link>
-                      <Link
-                        href={`/checkout?templateId=${tpl.slug || tpl.id}&category=${tpl.category}&eventType=${tpl.eventType}${tpl.category === "WEDDING" ? "&plan=B2C_PRO" : ""}`}
-                      >
-                        <Button
-                          size="sm"
-                          className="bg-gradient-to-r from-[#BC9368] to-[#977351] text-[#0C0A0A] font-bold text-xs hover:from-[#D5B490] hover:to-[#BC9368]"
+
+                      <div className="flex items-center gap-2">
+                        <Link
+                          href={`/events/new?templateId=${tpl.slug || tpl.id}&eventType=${tpl.eventType}`}
+                          onClick={() => {
+                            if (typeof window !== "undefined") {
+                              try {
+                                localStorage.setItem("invailix_selected_template", tpl.slug || tpl.id);
+                              } catch {}
+                            }
+                          }}
+                          className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#BC9368] to-[#977351] hover:from-[#D5B490] hover:to-[#BC9368] text-[#0C0A0A] font-extrabold text-xs transition-all shadow-md flex items-center gap-1"
                         >
-                          {tpl.category === "WEDDING"
-                            ? (locale === "ar" ? "حجز مع باقة الزفاف (449 ر.س)" : "Use with Wedding Pro (449 SAR)")
-                            : (locale === "ar" ? "شراء مع الباقة" : "Buy with Plan")}
-                          <ArrowIcon className="w-3.5 h-3.5 ms-1" />
-                        </Button>
-                      </Link>
+                          <span>{locale === "ar" ? "استخدم هذا التصميم" : "Use Template"}</span>
+                          <ArrowIcon className="w-3.5 h-3.5" />
+                        </Link>
+                      </div>
                     </div>
                   </div>
                 </div>

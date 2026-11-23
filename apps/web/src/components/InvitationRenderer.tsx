@@ -359,6 +359,21 @@ export function InvitationRenderer({
 
                   {/* Headline and Subheadline */}
                   <div className="space-y-3 px-2">
+                    {/* Dedicated Couple Names Calligraphy Crest for Weddings */}
+                    {((invitation?.layoutConfig?.weddingDetails?.groomName &&
+                      invitation?.layoutConfig?.weddingDetails?.brideName) ||
+                      (effectiveTokens?.groomName && effectiveTokens?.brideName)) && (
+                      <div className="py-2 space-y-1.5">
+                        <span className="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-[#D5B490] px-3 py-0.5 rounded-full bg-[#1B1B1B] border border-[#BC9368]/30 inline-block">
+                          {locale === "ar" ? "العروسان" : "The Couple"}
+                        </span>
+                        <div className="text-2xl sm:text-3xl md:text-4xl font-extrabold font-arabic text-transparent bg-clip-text bg-gradient-to-r from-white via-[#F4E8DB] to-[#D5B490] pt-1 drop-shadow-sm">
+                          {invitation?.layoutConfig?.weddingDetails?.groomName || effectiveTokens.groomName} &{" "}
+                          {invitation?.layoutConfig?.weddingDetails?.brideName || effectiveTokens.brideName}
+                        </div>
+                      </div>
+                    )}
+
                     <h1
                       className="text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight leading-snug drop-shadow-sm"
                       style={{ color: text }}

@@ -853,9 +853,11 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
 
     return {
       guestName,
-      hostName: aiHostName || (locale === "ar" ? "الداعي الكريم" : "The Host"),
-      eventName: event.name,
-      venueName: event.venueName || (locale === "ar" ? "قاعة الاحتفال" : "Celebration Hall"),
+      hostName: weddingHostsText || aiHostName || (locale === "ar" ? "الداعي الكريم" : "The Host"),
+      eventName: editableEvent.name || event.name,
+      venueName: editableEvent.venueName || event.venueName || (locale === "ar" ? "قاعة الاحتفال" : "Celebration Hall"),
+      groomName: groomName || undefined,
+      brideName: brideName || undefined,
     };
   }, [samplePersona, customGuestName, aiHostName, event, locale]);
 
