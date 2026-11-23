@@ -224,32 +224,59 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
 
       {/* Main Luxury Invitation Card */}
       <main className="flex-1 max-w-3xl w-full mx-auto px-4 py-8 space-y-8">
-        {/* Render Interactive Invitation if Published */}
-        {event.invitation && (
-          <div className="rounded-3xl overflow-hidden border border-[#BC9368]/40 shadow-2xl">
-            <InvitationOpeningExperience
-              variant="ROYAL_ENVELOPE"
-              allowVariantSwitch={true}
-              recipientName={guest.name}
-              hostsText={event.invitation?.layoutConfig?.weddingDetails?.hostsText}
-              headline={event.invitation.headline}
-              eventDate={event.startDateTime}
-            >
-              <InvitationRenderer
-                event={event}
-                brand={event.brand}
-                invitation={event.invitation}
-                guest={{
-                  ...guest,
-                  seating: seating || null,
-                }}
-                onRsvpClick={() => {
-                  document.getElementById("rsvp-decision-section")?.scrollIntoView({ behavior: "smooth" });
-                }}
-              />
-            </InvitationOpeningExperience>
-          </div>
-        )}
+        {/* Render Interactive Invitation with Opener & Scroll Animations */}
+        {(() => {
+          const effectiveInvitation = event.invitation || {
+            headline: locale === "ar" ? `حفل زفاف ${event.name}` : `Wedding Celebration of ${event.name}`,
+            subheadline: locale === "ar" ? "يسعدنا ويشرفنا تواجدكم معنا في ليلة الفرح والمسرات" : "We are honored by your presence",
+            body:
+              locale === "ar"
+                ? "يتشرف الداعي بدعوة سعادتكم الكريمة لمشاركتنا فرحة العمر والاحتفال بهذه الليلة المباركة، وبحضوركم تكتمل مسراتنا."
+                : "We cordially invite you to celebrate this joyous occasion with us. Your presence completes our delight.",
+            layoutConfig: {
+              weddingDetails: {
+                groomName: (event as any).groomName || "عبد الله",
+                brideName: (event as any).brideName || "نورة",
+                hostsText: (event as any).hostsText || (locale === "ar" ? "عائلة آل فهد وآل عبدالعزيز الكرام" : "The Hosts"),
+              },
+            },
+          };
+          const weddingGroom = effectiveInvitation?.layoutConfig?.weddingDetails?.groomName;
+          const weddingBride = effectiveInvitation?.layoutConfig?.weddingDetails?.brideName;
+          const weddingCouple = weddingGroom && weddingBride ? `${weddingGroom} & ${weddingBride}` : undefined;
+
+          return (
+            <div className="rounded-3xl overflow-hidden border border-[#BC9368]/40 shadow-2xl">
+              <InvitationOpeningExperience
+                variant={effectiveInvitation?.layoutConfig?.openerVariant || "SILK_RIBBON"}
+                allowVariantSwitch={true}
+                recipientName={guest.name}
+                hostsText={effectiveInvitation?.layoutConfig?.weddingDetails?.hostsText}
+                coupleNames={weddingCouple}
+                headline={effectiveInvitation.headline}
+                eventDate={event.startDateTime}
+              >
+                <InvitationRenderer
+                  event={event}
+                  brand={event.brand}
+                  invitation={effectiveInvitation}
+                  guest={{
+                    ...guest,
+                    seating: seating || null,
+                  }}
+                  onRsvpClick={() => {
+                    setStatusDecision("CONFIRMED");
+                    document.getElementById("rsvp-decision-section")?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                  onDeclineClick={() => {
+                    setStatusDecision("DECLINED");
+                    document.getElementById("rsvp-decision-section")?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                />
+              </InvitationOpeningExperience>
+            </div>
+          );
+        })()}
 
         {/* Personalized Welcome Card */}
         <div className="rounded-3xl bg-[#252322] border border-[#BC9368]/50 shadow-[0_0_30px_rgba(188,147,104,0.1)] overflow-hidden">

@@ -2,15 +2,21 @@
 
 import React, { useState, useEffect } from "react";
 import { useDirection } from "@/providers/DirectionProvider";
-import { Sparkles, ArrowRight, ArrowLeft, RotateCcw, Volume2, VolumeX } from "lucide-react";
+import { Sparkles, ArrowRight, ArrowLeft, RotateCcw, Heart, Eye } from "lucide-react";
 import { BrandLogo } from "../brand/BrandLogo";
 
-export type OpenerVariant = "ROYAL_ENVELOPE" | "PALACE_DOORS";
+export type OpenerVariant =
+  | "SILK_RIBBON"
+  | "FLORAL_ENVELOPE"
+  | "PALACE_DOORS"
+  | "ROYAL_ENVELOPE"
+  | "VELVET_POCKET";
 
 export interface InvitationOpeningExperienceProps {
   variant?: OpenerVariant;
   recipientName?: string;
   hostsText?: string;
+  coupleNames?: string;
   headline?: string;
   eventDate?: string;
   children: React.ReactNode;
@@ -21,9 +27,10 @@ export interface InvitationOpeningExperienceProps {
 }
 
 export function InvitationOpeningExperience({
-  variant: initialVariant = "ROYAL_ENVELOPE",
+  variant: initialVariant = "SILK_RIBBON",
   recipientName,
   hostsText,
+  coupleNames,
   headline,
   eventDate,
   children,
@@ -37,6 +44,11 @@ export function InvitationOpeningExperience({
   const [isOpening, setIsOpening] = useState(false);
   const [isOpened, setIsOpened] = useState(defaultOpened);
   const [reducedMotion, setReducedMotion] = useState(false);
+
+  // Sync with prop change if initialVariant changes
+  useEffect(() => {
+    setVariant(initialVariant);
+  }, [initialVariant]);
 
   // Check for prefers-reduced-motion
   useEffect(() => {
@@ -58,6 +70,16 @@ export function InvitationOpeningExperience({
 
   const handleOpen = () => {
     if (isOpened || isOpening) return;
+
+    // Trigger subtle haptic feedback on mobile if supported
+    if (typeof window !== "undefined" && "vibrate" in navigator) {
+      try {
+        navigator.vibrate?.([30, 50, 30]);
+      } catch (e) {
+        // Safe ignore
+      }
+    }
+
     if (reducedMotion) {
       setIsOpened(true);
       onOpen?.();
@@ -65,12 +87,12 @@ export function InvitationOpeningExperience({
     }
 
     setIsOpening(true);
-    // Smooth transition: allow envelope/doors animation to complete
+    // Smooth transition matching choreographic animation timing (1050ms)
     setTimeout(() => {
       setIsOpened(true);
       setIsOpening(false);
       onOpen?.();
-    }, 1100);
+    }, 1050);
   };
 
   const handleSkip = () => {
@@ -89,16 +111,17 @@ export function InvitationOpeningExperience({
     return (
       <div className="relative w-full transition-opacity duration-700 animate-fadeIn">
         {/* Replay Opener Bar */}
-        <div className="w-full flex items-center justify-between px-4 py-2 bg-[#1B1B1B]/80 border-b border-[#BC9368]/20 backdrop-blur-sm text-xs">
+        <div className="w-full flex items-center justify-between px-4 py-2.5 bg-[#1B1B1B]/90 border-b border-[#BC9368]/25 backdrop-blur-md text-xs select-none">
           <div className="flex items-center gap-2 text-[#D5B490]">
             <Sparkles className="w-3.5 h-3.5 text-[#BC9368]" />
             <span className="text-[11px] font-semibold">
-              {locale === "ar" ? "دعوة إنفايليكس الملكية المعتمدة" : "INVAILIX Royal Invitation"}
+              {locale === "ar" ? "دعوة إنفايليكس التفاعلية المعتمدة" : "INVAILIX Interactive Invitation"}
             </span>
           </div>
           <button
             onClick={handleReplay}
-            className="flex items-center gap-1 text-[11px] text-[#D4D0CD] hover:text-[#BC9368] transition-colors px-2 py-0.5 rounded-lg border border-[#5A5759]/40 hover:border-[#BC9368]/50"
+            className="flex items-center gap-1.5 text-[11px] text-[#D4D0CD] hover:text-[#BC9368] transition-colors px-2.5 py-1 rounded-lg border border-[#5A5759]/40 hover:border-[#BC9368]/60 bg-[#121110] cursor-pointer"
+            title={locale === "ar" ? "إعادة مشاهدة حركة فتح الدعوة" : "Replay opening animation"}
           >
             <RotateCcw className="w-3 h-3" />
             <span>{locale === "ar" ? "إعادة فتح الدعوة" : "Replay Opener"}</span>
@@ -112,36 +135,66 @@ export function InvitationOpeningExperience({
 
   return (
     <div
-      className="relative min-h-[580px] w-full max-w-xl mx-auto rounded-3xl overflow-hidden bg-[#0C0A0A] border border-[#BC9368]/40 shadow-[0_15px_50px_rgba(0,0,0,0.85)] flex flex-col items-center justify-between p-6 select-none"
+      className="relative min-h-[580px] w-full max-w-xl mx-auto rounded-3xl overflow-hidden bg-[#0C0A0A] border border-[#BC9368]/40 shadow-[0_20px_60px_rgba(0,0,0,0.85)] flex flex-col items-center justify-between p-4 sm:p-6 select-none"
       style={{ perspective: "1200px" }}
       dir={direction}
     >
       {/* Background Ambient Glow */}
-      <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#BC9368]/15 via-transparent to-black" />
+      <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#BC9368]/20 via-[#0C0A0A]/80 to-black" />
 
       {/* Top Floating Controls Bar */}
-      <div className="w-full z-20 flex items-center justify-between">
+      <div className="w-full z-20 flex flex-wrap items-center justify-between gap-2 pb-2">
         {allowVariantSwitch ? (
-          <div className="flex items-center bg-[#1B1B1B]/90 border border-[#5A5759]/40 rounded-full p-1 text-[10px]">
+          <div className="flex items-center flex-wrap bg-[#1B1B1B]/95 border border-[#5A5759]/50 rounded-full p-1 text-[10px] gap-1 shadow-md">
             <button
-              onClick={() => setVariant("ROYAL_ENVELOPE")}
-              className={`px-3 py-1 rounded-full font-semibold transition-all ${
-                variant === "ROYAL_ENVELOPE"
-                  ? "bg-[#BC9368] text-[#0C0A0A] shadow-md"
+              onClick={() => setVariant("SILK_RIBBON")}
+              className={`px-2.5 py-1 rounded-full font-semibold transition-all ${
+                variant === "SILK_RIBBON"
+                  ? "bg-[#BC9368] text-[#0C0A0A] shadow"
                   : "text-[#D4D0CD] hover:text-white"
               }`}
             >
-              {locale === "ar" ? "الظرف المذهب" : "Royal Envelope"}
+              {locale === "ar" ? "شريط الحرير" : "Silk Ribbon"}
+            </button>
+            <button
+              onClick={() => setVariant("FLORAL_ENVELOPE")}
+              className={`px-2.5 py-1 rounded-full font-semibold transition-all ${
+                variant === "FLORAL_ENVELOPE"
+                  ? "bg-[#BC9368] text-[#0C0A0A] shadow"
+                  : "text-[#D4D0CD] hover:text-white"
+              }`}
+            >
+              {locale === "ar" ? "بستان الورد" : "Botanical"}
             </button>
             <button
               onClick={() => setVariant("PALACE_DOORS")}
-              className={`px-3 py-1 rounded-full font-semibold transition-all ${
+              className={`px-2.5 py-1 rounded-full font-semibold transition-all ${
                 variant === "PALACE_DOORS"
-                  ? "bg-[#BC9368] text-[#0C0A0A] shadow-md"
+                  ? "bg-[#BC9368] text-[#0C0A0A] shadow"
                   : "text-[#D4D0CD] hover:text-white"
               }`}
             >
-              {locale === "ar" ? "بوابة القصر" : "Palace Doors"}
+              {locale === "ar" ? "بوابة محراب" : "Palace Doors"}
+            </button>
+            <button
+              onClick={() => setVariant("VELVET_POCKET")}
+              className={`px-2.5 py-1 rounded-full font-semibold transition-all ${
+                variant === "VELVET_POCKET"
+                  ? "bg-[#BC9368] text-[#0C0A0A] shadow"
+                  : "text-[#D4D0CD] hover:text-white"
+              }`}
+            >
+              {locale === "ar" ? "مخمل أتيلييه" : "Velvet Pocket"}
+            </button>
+            <button
+              onClick={() => setVariant("ROYAL_ENVELOPE")}
+              className={`px-2.5 py-1 rounded-full font-semibold transition-all ${
+                variant === "ROYAL_ENVELOPE"
+                  ? "bg-[#BC9368] text-[#0C0A0A] shadow"
+                  : "text-[#D4D0CD] hover:text-white"
+              }`}
+            >
+              {locale === "ar" ? "الظرف المذهب" : "Gold Envelope"}
             </button>
           </div>
         ) : (
@@ -152,25 +205,274 @@ export function InvitationOpeningExperience({
 
         <button
           onClick={handleSkip}
-          className="text-xs px-3.5 py-1.5 rounded-full bg-[#1B1B1B]/90 border border-[#BC9368]/40 text-[#D5B490] hover:text-white hover:border-[#BC9368] transition-all cursor-pointer font-medium shadow-sm"
+          className="text-[11px] px-3 py-1.5 rounded-full bg-[#1B1B1B]/90 border border-[#BC9368]/40 text-[#D5B490] hover:text-white hover:border-[#BC9368] transition-all cursor-pointer font-medium shadow-sm"
         >
           {locale === "ar" ? "تخطي الافتتاحية" : "Skip Opener"}
         </button>
       </div>
 
       {/* Central Visual Stage */}
-      <div className="w-full flex-1 flex flex-col items-center justify-center my-6 z-10">
-        {variant === "ROYAL_ENVELOPE" ? (
-          /* ========================================================
-             VARIANT A: ROYAL GOLD ENVELOPE (الظرف الملكي المذهب)
-             ======================================================== */
+      <div className="w-full flex-1 flex flex-col items-center justify-center my-4 z-10">
+        
+        {/* ========================================================
+           VARIANT 1: SILK RIBBON & BOW WITH WAX SEAL (شريط الحرير)
+           ======================================================== */}
+        {variant === "SILK_RIBBON" && (
+          <div
+            onClick={handleOpen}
+            className={`relative w-full max-w-[340px] aspect-[4/3] rounded-2xl bg-[#FDFBF7] border-2 border-[#E5DEC9] shadow-[0_20px_50px_rgba(0,0,0,0.7)] cursor-pointer group transition-all duration-500 hover:scale-[1.02] overflow-hidden ${
+              isOpening ? "scale-[0.98]" : ""
+            }`}
+          >
+            {/* Fine Linen Texture / Subtle Embossed Border */}
+            <div className="absolute inset-2 rounded-xl border border-[#D5CBB5]/60 pointer-events-none" />
+
+            {/* Inner Card Preview (peeking under the flap) */}
+            <div
+              className={`absolute inset-x-4 top-4 bottom-4 rounded-xl bg-white border border-[#E5DEC9] p-4 flex flex-col items-center justify-center text-center transition-all duration-700 ${
+                isOpening ? "-translate-y-8 shadow-xl" : "translate-y-0"
+              }`}
+            >
+              <span className="text-[10px] tracking-widest text-[#92400E] uppercase font-bold font-arabic mb-1">
+                {locale === "ar" ? "دعوة زفاف مبارك" : "Royal Wedding Invitation"}
+              </span>
+              <div className="text-sm font-bold text-[#1F2937] font-arabic line-clamp-1">
+                {coupleNames || headline || (locale === "ar" ? "ليلى & عمر" : "Layla & Omar")}
+              </div>
+              {recipientName && (
+                <div className="text-[10px] text-[#4B5563] mt-1 line-clamp-1">
+                  {locale === "ar" ? `مرحباً بك: ${recipientName}` : `Guest: ${recipientName}`}
+                </div>
+              )}
+            </div>
+
+            {/* Envelope Flap (Top Triangular Fold) */}
+            <div
+              className={`absolute top-0 left-0 right-0 h-1/2 origin-top transition-transform duration-700 ease-in-out z-10 ${
+                isOpening ? "-rotate-x-180" : "rotate-x-0"
+              }`}
+              style={{
+                transformStyle: "preserve-3d",
+                clipPath: "polygon(0 0, 100% 0, 50% 100%)",
+                background: "linear-gradient(180deg, #F9F6F0 0%, #EDE6D8 100%)",
+                boxShadow: "0 6px 12px rgba(0,0,0,0.08)",
+                borderBottom: "1px solid #D8AE7F",
+              }}
+            />
+
+            {/* Silk Ribbon - Horizontal Satin Band across middle */}
+            <div className="absolute inset-y-0 inset-x-0 flex items-center justify-between z-20 pointer-events-none">
+              {/* Left Ribbon Piece */}
+              <div
+                className={`w-1/2 h-8 bg-gradient-to-r from-[#F5EFE6] via-[#E8DEC8] to-[#DFCBB2] shadow-md border-y border-[#D5CBB5] transition-all duration-700 ease-out origin-left ${
+                  isOpening ? "-translate-x-full -rotate-12 opacity-0" : "translate-x-0"
+                }`}
+              />
+              {/* Right Ribbon Piece */}
+              <div
+                className={`w-1/2 h-8 bg-gradient-to-l from-[#F5EFE6] via-[#E8DEC8] to-[#DFCBB2] shadow-md border-y border-[#D5CBB5] transition-all duration-700 ease-out origin-right ${
+                  isOpening ? "translate-x-full rotate-12 opacity-0" : "translate-x-0"
+                }`}
+              />
+            </div>
+
+            {/* Silk Bow & Ivory Wax Seal Medallion in Center */}
+            <div className="absolute inset-0 flex items-center justify-center z-30 pointer-events-none">
+              <div
+                className={`relative w-20 h-20 rounded-full transition-all duration-500 flex items-center justify-center ${
+                  isOpening ? "scale-0 opacity-0 rotate-45" : "scale-100 group-hover:scale-105"
+                }`}
+              >
+                {/* Simulated Silk Ribbon Knot tails */}
+                <div className="absolute -inset-2 bg-gradient-to-b from-[#F5EFE6] to-[#E3D3BA] rounded-full blur-[1px] opacity-70" />
+
+                {/* Wax Seal Body */}
+                <div className="relative w-16 h-16 rounded-full bg-gradient-to-br from-[#FAF7F2] via-[#E8DEC8] to-[#D5CBB5] p-1 shadow-[0_8px_20px_rgba(188,147,104,0.45)] border border-[#CDBE9F] flex items-center justify-center">
+                  <div className="w-full h-full rounded-full border-2 border-dashed border-[#B8A484]/70 flex flex-col items-center justify-center p-1 text-center bg-[#FDFBF7]">
+                    <BrandLogo variant="icon" width={18} height={22} />
+                    <span className="text-[7px] font-black text-[#92400E] mt-0.5 tracking-tight font-arabic">
+                      {locale === "ar" ? "إنفايليكس" : "INVAILIX"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ========================================================
+           VARIANT 2: FLORAL EMBOSSED ENVELOPE (بستان الورد)
+           ======================================================== */}
+        {variant === "FLORAL_ENVELOPE" && (
+          <div
+            onClick={handleOpen}
+            className={`relative w-full max-w-[340px] aspect-[4/3] rounded-2xl bg-[#F8F5EE] border-2 border-[#D8C7A5] shadow-[0_20px_50px_rgba(0,0,0,0.7)] cursor-pointer group transition-all duration-500 hover:scale-[1.02] overflow-hidden ${
+              isOpening ? "scale-[0.98]" : ""
+            }`}
+          >
+            {/* Floral Pattern Watermark */}
+            <div className="absolute inset-2 rounded-xl border border-[#C5B390]/50 pointer-events-none flex items-center justify-center">
+              <span className="text-[9px] text-[#A69372]/60 font-serif tracking-widest uppercase">
+                BOTANICAL EMBOSSED EDITION
+              </span>
+            </div>
+
+            {/* Inner Card Preview */}
+            <div
+              className={`absolute inset-x-4 top-4 bottom-4 rounded-xl bg-white border border-[#E5DEC9] p-4 flex flex-col items-center justify-center text-center transition-all duration-700 ${
+                isOpening ? "-translate-y-8 shadow-xl" : "translate-y-0"
+              }`}
+            >
+              <span className="text-[10px] text-[#065F46] font-bold uppercase font-arabic">
+                {locale === "ar" ? "بستان الورد والياسمين" : "Botanical Romance"}
+              </span>
+              <div className="text-sm font-bold text-[#1F2937] font-arabic mt-1">
+                {coupleNames || headline || (locale === "ar" ? "ليلى & عمر" : "Layla & Omar")}
+              </div>
+            </div>
+
+            {/* Envelope Flap with Floral Edge */}
+            <div
+              className={`absolute top-0 left-0 right-0 h-1/2 origin-top transition-transform duration-700 ease-in-out z-10 ${
+                isOpening ? "-rotate-x-180" : "rotate-x-0"
+              }`}
+              style={{
+                transformStyle: "preserve-3d",
+                clipPath: "polygon(0 0, 100% 0, 50% 100%)",
+                background: "linear-gradient(180deg, #F3ECE0 0%, #E2D3BE 100%)",
+                borderBottom: "1.5px solid #BC9368",
+              }}
+            />
+
+            {/* Crimson Wax Seal Medallion */}
+            <div className="absolute inset-0 flex items-center justify-center z-30 pointer-events-none">
+              <div
+                className={`w-16 h-16 rounded-full bg-gradient-to-br from-[#A82B3E] via-[#851E2E] to-[#59101C] p-1 shadow-[0_8px_25px_rgba(133,30,46,0.55)] flex items-center justify-center transition-all duration-500 ${
+                  isOpening ? "scale-0 opacity-0 rotate-90" : "scale-100 group-hover:scale-105"
+                }`}
+              >
+                <div className="w-full h-full rounded-full border border-[#D97706]/60 flex flex-col items-center justify-center p-1 text-center bg-[#721523]">
+                  <Heart className="w-4 h-4 text-[#FDE68A] fill-[#FDE68A]" />
+                  <span className="text-[7px] font-bold text-[#FDE68A] mt-0.5 font-arabic">
+                    {locale === "ar" ? "مختومة بالحب" : "WITH LOVE"}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ========================================================
+           VARIANT 3: ISLAMIC PALACE DOORS (بوابة محراب الأندلسية)
+           ======================================================== */}
+        {variant === "PALACE_DOORS" && (
+          <div
+            onClick={handleOpen}
+            className="relative w-full max-w-[340px] aspect-[4/5] rounded-3xl overflow-hidden bg-[#161413] border-2 border-[#BC9368]/60 shadow-[0_20px_50px_rgba(0,0,0,0.9)] cursor-pointer group transition-transform duration-500 hover:scale-[1.02]"
+            style={{ perspective: "1000px" }}
+          >
+            {/* Background Inner Room preview */}
+            <div className="absolute inset-0 bg-gradient-to-b from-[#1E1B18] to-[#0A0A0A] flex flex-col items-center justify-center p-6 text-center">
+              <div className="w-12 h-12 rounded-full border border-[#BC9368] flex items-center justify-center mb-3 bg-[#0C0A0A]/80 shadow-lg">
+                <BrandLogo variant="icon" width={26} height={32} />
+              </div>
+              <h3 className="text-base font-bold text-white font-arabic">
+                {coupleNames || headline || (locale === "ar" ? "أهلاً ومرحباً بكم" : "Welcome to the Celebration")}
+              </h3>
+              <p className="text-xs text-[#D5B490] mt-1 font-arabic">
+                {locale === "ar" ? "شرفتمونا بحضوركم الكريم" : "Honored by your gracious presence"}
+              </p>
+            </div>
+
+            {/* Left Door Leaf */}
+            <div
+              className={`absolute top-0 bottom-0 left-0 w-1/2 origin-left bg-gradient-to-r from-[#2A2622] via-[#221F1C] to-[#1B1917] border-r border-[#BC9368]/60 z-10 transition-transform duration-900 ease-out p-3 flex flex-col justify-between ${
+                isOpening ? "-rotate-y-85 opacity-30" : "rotate-y-0"
+              }`}
+              style={{ transformStyle: "preserve-3d" }}
+            >
+              <div className="w-full h-full rounded-tl-2xl border border-[#BC9368]/30 p-2 flex flex-col justify-center items-end relative overflow-hidden">
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_right,_var(--tw-gradient-stops))] from-[#BC9368]/15 via-transparent to-transparent pointer-events-none" />
+                {/* Left Door Ring Handle */}
+                <div className="w-6 h-10 rounded-full border-2 border-[#BC9368] shadow-md my-auto mr-0.5 bg-[#0C0A0A] flex items-center justify-center">
+                  <div className="w-2 h-4 rounded-full bg-[#BC9368]/60" />
+                </div>
+              </div>
+            </div>
+
+            {/* Right Door Leaf */}
+            <div
+              className={`absolute top-0 bottom-0 right-0 w-1/2 origin-right bg-gradient-to-l from-[#2A2622] via-[#221F1C] to-[#1B1917] border-l border-[#BC9368]/60 z-10 transition-transform duration-900 ease-out p-3 flex flex-col justify-between ${
+                isOpening ? "rotate-y-85 opacity-30" : "rotate-y-0"
+              }`}
+              style={{ transformStyle: "preserve-3d" }}
+            >
+              <div className="w-full h-full rounded-tr-2xl border border-[#BC9368]/30 p-2 flex flex-col justify-center items-start relative overflow-hidden">
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_left,_var(--tw-gradient-stops))] from-[#BC9368]/15 via-transparent to-transparent pointer-events-none" />
+                {/* Right Door Ring Handle */}
+                <div className="w-6 h-10 rounded-full border-2 border-[#BC9368] shadow-md my-auto ml-0.5 bg-[#0C0A0A] flex items-center justify-center">
+                  <div className="w-2 h-4 rounded-full bg-[#BC9368]/60" />
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ========================================================
+           VARIANT 4: VELVET POCKET & POLAROID PHOTO (مخمل أتيلييه)
+           ======================================================== */}
+        {variant === "VELVET_POCKET" && (
+          <div
+            onClick={handleOpen}
+            className={`relative w-full max-w-[340px] aspect-[4/5] rounded-3xl bg-[#2D0B12] border-2 border-[#D8AE7F]/70 shadow-[0_20px_50px_rgba(0,0,0,0.85)] cursor-pointer group transition-all duration-500 hover:scale-[1.02] overflow-hidden ${
+              isOpening ? "scale-[0.98]" : ""
+            }`}
+          >
+            {/* Velvet Texture Glow */}
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-[#4E1420]/80 via-[#2D0B12] to-[#160508] pointer-events-none" />
+
+            {/* Couple Polaroid Photo Tucked Inside */}
+            <div
+              className={`absolute inset-x-8 top-8 h-56 rounded-xl bg-white p-3 shadow-2xl flex flex-col items-center justify-between transition-all duration-700 ${
+                isOpening ? "-translate-y-16 scale-105" : "translate-y-0"
+              }`}
+            >
+              <div className="w-full flex-1 rounded-lg bg-gradient-to-b from-[#FAF7F2] to-[#EBE4D5] border border-[#DDD5C5] flex flex-col items-center justify-center p-2 text-center">
+                <Heart className="w-8 h-8 text-[#92400E]/70 mb-1" />
+                <span className="text-xs font-bold text-[#111827] font-arabic">
+                  {coupleNames || headline || (locale === "ar" ? "ليلى & عمر" : "Layla & Omar")}
+                </span>
+                <span className="text-[9px] text-[#6B7280] mt-0.5">
+                  {eventDate ? new Date(eventDate).toLocaleDateString() : "May 18, 2027"}
+                </span>
+              </div>
+              <div className="text-[10px] font-handwriting text-[#374151] pt-1 font-arabic">
+                {locale === "ar" ? "معاً نحو بداية رحلتنا الأبدية" : "Save The Date"}
+              </div>
+            </div>
+
+            {/* Velvet Pocket Hem (Bottom half that holds the photo) */}
+            <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#1F070C] via-[#2D0B12] to-[#3B0E17] border-t-2 border-[#D8AE7F] shadow-[0_-8px_20px_rgba(0,0,0,0.6)] flex flex-col items-center justify-end p-4 z-10">
+              <span className="text-[11px] font-bold text-[#D8AE7F] font-arabic tracking-wider uppercase">
+                {locale === "ar" ? "مخمل أتيلييه الفاخر" : "Velvet Atelier Edition"}
+              </span>
+              <span className="text-[9px] text-[#F4E8DB]/60 mt-0.5">
+                {locale === "ar" ? "اضغط لسحب صورة الدعوة والفتح" : "Tap to reveal invitation"}
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* ========================================================
+           VARIANT 5: ROYAL GOLD ENVELOPE (الظرف الملكي المذهب)
+           ======================================================== */}
+        {variant === "ROYAL_ENVELOPE" && (
           <div
             onClick={handleOpen}
             className={`relative w-full max-w-[340px] aspect-[4/3] rounded-2xl bg-[#161413] border-2 border-[#BC9368]/60 shadow-[0_20px_50px_rgba(0,0,0,0.9)] cursor-pointer group transition-transform duration-500 hover:scale-[1.02] ${
-              isOpening ? "animate-envelope-open" : ""
+              isOpening ? "scale-[0.98]" : ""
             }`}
           >
-            {/* Geometric Gold Trim Borders */}
             <div className="absolute inset-2 rounded-xl border border-[#BC9368]/20 pointer-events-none" />
 
             {/* Envelope Flap (Top triangular fold) */}
@@ -198,7 +500,7 @@ export function InvitationOpeningExperience({
               )}
             </div>
 
-            {/* Inner Card Preview peeking out */}
+            {/* Inner Card Preview */}
             <div
               className={`absolute inset-x-4 bottom-4 top-14 rounded-xl bg-gradient-to-b from-[#211E1B] to-[#121110] border border-[#BC9368]/40 p-4 flex flex-col items-center justify-center text-center transition-all duration-700 ${
                 isOpening ? "-translate-y-10 shadow-2xl" : "translate-y-0"
@@ -209,11 +511,11 @@ export function InvitationOpeningExperience({
               </div>
 
               <div className="text-[11px] text-[#D5B490] font-arabic line-clamp-1">
-                {headline || (locale === "ar" ? "حفل زفاف مبارك وميمون" : "Bespoke Celebration")}
+                {coupleNames || headline || (locale === "ar" ? "حفل زفاف مبارك وميمون" : "Bespoke Celebration")}
               </div>
 
               {hostsText && (
-                <div className="text-[9px] text-[#D4D0CD]/75 mt-1 line-clamp-1">
+                <div className="text-[9px] text-[#D4D0CD]/75 mt-1 line-clamp-1 font-arabic">
                   {hostsText}
                 </div>
               )}
@@ -223,72 +525,14 @@ export function InvitationOpeningExperience({
             <div className="absolute inset-0 flex items-center justify-center z-20 pointer-events-none">
               <div
                 className={`w-18 h-18 sm:w-20 sm:h-20 rounded-full bg-gradient-to-tr from-[#977351] via-[#BC9368] to-[#E4D3C4] p-1 shadow-[0_6px_25px_rgba(188,147,104,0.6)] flex items-center justify-center transition-all duration-500 ${
-                  isOpening ? "scale-0 opacity-0" : "scale-100 group-hover:scale-110 animate-pulse"
+                  isOpening ? "scale-0 opacity-0" : "scale-100 group-hover:scale-110"
                 }`}
               >
                 <div className="w-full h-full rounded-full bg-[#161413] border border-[#BC9368] flex flex-col items-center justify-center p-2 text-center shadow-inner">
-                  <div className="w-5 h-5 rounded-full border border-[#BC9368]/60 flex items-center justify-center">
-                    <Sparkles className="w-3 h-3 text-[#BC9368]" />
-                  </div>
+                  <Sparkles className="w-3.5 h-3.5 text-[#BC9368]" />
                   <span className="text-[8px] font-bold text-[#D5B490] mt-1 font-arabic">
-                    {locale === "ar" ? "ختم شَرِّفْنا" : "SEAL"}
+                    {locale === "ar" ? "ختم إنفايليكس" : "SEAL"}
                   </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        ) : (
-          /* ========================================================
-             VARIANT B: ANDALUSIAN PALACE DOORS (بوابة القصر الأندلسية)
-             ======================================================== */
-          <div
-            onClick={handleOpen}
-            className={`relative w-full max-w-[340px] aspect-[4/5] rounded-3xl overflow-hidden bg-[#161413] border-2 border-[#BC9368]/60 shadow-[0_20px_50px_rgba(0,0,0,0.9)] cursor-pointer group transition-transform duration-500 hover:scale-[1.02]`}
-            style={{ perspective: "1000px" }}
-          >
-            {/* Background Inner Room preview */}
-            <div className="absolute inset-0 bg-gradient-to-b from-[#1E1B18] to-[#0A0A0A] flex flex-col items-center justify-center p-6 text-center">
-              <div className="w-12 h-12 rounded-full border border-[#BC9368] flex items-center justify-center mb-3 bg-[#0C0A0A]/80 shadow-lg">
-                <BrandLogo variant="icon" width={26} height={32} />
-              </div>
-              <h3 className="text-base font-bold text-white font-arabic">
-                {headline || (locale === "ar" ? "أهلاً ومرحباً بكم" : "Welcome to the Celebration")}
-              </h3>
-              <p className="text-xs text-[#D5B490] mt-1">
-                {locale === "ar" ? "شرفتمونا بحضوركم الكريم" : "Honored by your gracious presence"}
-              </p>
-            </div>
-
-            {/* Left Door Leaf */}
-            <div
-              className={`absolute top-0 bottom-0 left-0 w-1/2 origin-left bg-gradient-to-r from-[#2A2622] to-[#1B1917] border-r border-[#BC9368]/60 z-10 transition-transform duration-900 ease-out p-3 flex flex-col justify-between ${
-                isOpening ? "-rotate-y-85 opacity-30" : "rotate-y-0"
-              }`}
-              style={{ transformStyle: "preserve-3d" }}
-            >
-              {/* Islamic Arched Filigree Graphic */}
-              <div className="w-full h-full rounded-tl-2xl border border-[#BC9368]/30 p-2 flex flex-col justify-center items-end relative overflow-hidden">
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_right,_var(--tw-gradient-stops))] from-[#BC9368]/15 via-transparent to-transparent pointer-events-none" />
-                {/* Left Door Ring Handle */}
-                <div className="w-6 h-10 rounded-full border-2 border-[#BC9368] shadow-md my-auto mr-0.5 bg-[#0C0A0A] flex items-center justify-center">
-                  <div className="w-2 h-4 rounded-full bg-[#BC9368]/60" />
-                </div>
-              </div>
-            </div>
-
-            {/* Right Door Leaf */}
-            <div
-              className={`absolute top-0 bottom-0 right-0 w-1/2 origin-right bg-gradient-to-l from-[#2A2622] to-[#1B1917] border-l border-[#BC9368]/60 z-10 transition-transform duration-900 ease-out p-3 flex flex-col justify-between ${
-                isOpening ? "rotate-y-85 opacity-30" : "rotate-y-0"
-              }`}
-              style={{ transformStyle: "preserve-3d" }}
-            >
-              {/* Islamic Arched Filigree Graphic */}
-              <div className="w-full h-full rounded-tr-2xl border border-[#BC9368]/30 p-2 flex flex-col justify-center items-start relative overflow-hidden">
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_left,_var(--tw-gradient-stops))] from-[#BC9368]/15 via-transparent to-transparent pointer-events-none" />
-                {/* Right Door Ring Handle */}
-                <div className="w-6 h-10 rounded-full border-2 border-[#BC9368] shadow-md my-auto ml-0.5 bg-[#0C0A0A] flex items-center justify-center">
-                  <div className="w-2 h-4 rounded-full bg-[#BC9368]/60" />
                 </div>
               </div>
             </div>
@@ -306,31 +550,43 @@ export function InvitationOpeningExperience({
             <span>
               {isOpening
                 ? locale === "ar"
-                  ? "جارٍ فتح الدعوة..."
+                  ? "جارٍ فتح الدعوة بسلاسة..."
                   : "Opening invitation..."
-                : variant === "ROYAL_ENVELOPE"
+                : variant === "SILK_RIBBON"
                 ? locale === "ar"
-                  ? "اضغط لفض الختم وفتح الدعوة"
-                  : "Tap to unseal invitation"
+                  ? "اضغط لفض شريط الحرير والختم الملكي"
+                  : "Tap to untie ribbon & open"
+                : variant === "FLORAL_ENVELOPE"
+                ? locale === "ar"
+                  ? "اضغط لفض الختم القرمزي وفتح الدعوة"
+                  : "Tap to break seal & open"
+                : variant === "PALACE_DOORS"
+                ? locale === "ar"
+                  ? "اضغط لفتح بوابة القصر الملكية"
+                  : "Tap to open palace doors"
+                : variant === "VELVET_POCKET"
+                ? locale === "ar"
+                  ? "اضغط لسحب صورة الدعوة والمخمل"
+                  : "Tap to reveal velvet invitation"
                 : locale === "ar"
-                ? "اضغط لفتح البوابة الملكية"
-                : "Tap to open palace doors"}
+                ? "اضغط لفض الختم وفتح الدعوة"
+                : "Tap to unseal invitation"}
             </span>
           </button>
 
-          <p className="text-[11px] text-[#D4D0CD]/60 font-arabic">
+          <p className="text-[11px] text-[#D4D0CD]/70 font-arabic">
             {locale === "ar"
-              ? "تجربة تفاعلية مصممة لإبهار ضيوفك من اللحظة الأولى"
-              : "An immersive opening crafted to enchant your guests"}
+              ? "تجربة حركية سلسة مصممة لإبهار ضيوفك من اللحظة الأولى"
+              : "Smooth motion crafted to enchant your guests from the very first tap"}
           </p>
         </div>
       </div>
 
       {/* Footer Branding */}
       <div className="w-full flex items-center justify-center gap-2 z-10 pt-2 border-t border-[#5A5759]/20 text-[10px] text-[#5A5759]">
-        <span>INVAILIX LUXURY INVITATION SYSTEM</span>
+        <span>INVAILIX BESPOKE INVITATION SYSTEM</span>
         <span>•</span>
-        <span>{locale === "ar" ? "مدعوم بالذكاء الاصطناعي" : "AI Powered"}</span>
+        <span>{locale === "ar" ? "تجربة دعوات زفاف رقمية متكاملة" : "Digital Wedding Experience"}</span>
       </div>
     </div>
   );

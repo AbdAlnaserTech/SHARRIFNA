@@ -244,6 +244,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
   const [groomName, setGroomName] = useState<string>("");
   const [brideName, setBrideName] = useState<string>("");
   const [weddingHostsText, setWeddingHostsText] = useState<string>("");
+  const [openerVariant, setOpenerVariant] = useState<any>("SILK_RIBBON");
 
   // Editable Event Details for Instant Live Preview & Update
   const [editableEvent, setEditableEvent] = useState<any>(event);
@@ -369,7 +370,10 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
               setSections(merged);
             }
 
-            // Restore Wedding Details if saved
+            // Restore Wedding Details & Opener Variant if saved
+            if (invJson.data?.layoutConfig?.openerVariant) {
+              setOpenerVariant(invJson.data.layoutConfig.openerVariant);
+            }
             if (invJson.data?.layoutConfig?.weddingDetails) {
               setGroomName(invJson.data.layoutConfig.weddingDetails.groomName || "");
               setBrideName(invJson.data.layoutConfig.weddingDetails.brideName || "");
@@ -424,6 +428,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
           body: overrideData?.body ?? invitation.body,
           layoutConfig: {
             ...layerDoc,
+            openerVariant,
             weddingDetails: {
               groomName,
               brideName,
@@ -2333,6 +2338,53 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                     />
                   </div>
 
+                  {/* Opener Variant Selector */}
+                  <div className="pt-2 border-t border-[#5A5759]/30">
+                    <label className="text-xs font-semibold text-[#D4D0CD] block mb-2">
+                      {locale === "ar" ? "نمط غلاف وافتتاحية الدعوة التفاعلية (Opener Style)" : "Interactive Opener Experience"}
+                    </label>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {[
+                        { id: "SILK_RIBBON", ar: "شريط الحرير العاجي", en: "Royal Silk Ribbon", tag: "المستحسن" },
+                        { id: "FLORAL_ENVELOPE", ar: "بستان الورد المنقوش", en: "Botanical Envelope", tag: "ورود" },
+                        { id: "PALACE_DOORS", ar: "بوابة محراب الملكية", en: "Islamic Palace Doors", tag: "تراثي" },
+                        { id: "VELVET_POCKET", ar: "مخمل أتيلييه مع صورة", en: "Velvet Pocket", tag: "صورة" },
+                        { id: "ROYAL_ENVELOPE", ar: "الظرف الملكي المذهب", en: "Gold Foil Envelope", tag: "كلاسيك" },
+                      ].map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setOpenerVariant(item.id);
+                            setStudioOpenerActive(true);
+                            setSaveStatus("unsaved");
+                          }}
+                          className={`p-2.5 rounded-xl border text-start transition-all cursor-pointer ${
+                            openerVariant === item.id
+                              ? "bg-[#BC9368]/15 border-[#BC9368] text-white shadow-md ring-1 ring-[#BC9368]"
+                              : "bg-[#1B1B1B] border-[#5A5759]/30 text-[#D4D0CD] hover:border-[#BC9368]/50"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between text-[10px] mb-1">
+                            <span className="font-semibold text-white">
+                              {locale === "ar" ? item.ar : item.en}
+                            </span>
+                            <span className="text-[9px] px-1.5 py-0.2 rounded bg-[#0C0A0A] text-[#D5B490] border border-[#BC9368]/30">
+                              {item.tag}
+                            </span>
+                          </div>
+                          <div className="text-[9px] text-[#A8A4A0] truncate">
+                            {item.id === "SILK_RIBBON" && (locale === "ar" ? "عقدة حريرية تفك بلمسة الختم" : "Unties silk bow & seal")}
+                            {item.id === "FLORAL_ENVELOPE" && (locale === "ar" ? "ظرف منقوش يفض بختم أحمر" : "Embossed with wax seal")}
+                            {item.id === "PALACE_DOORS" && (locale === "ar" ? "بوابات أندلسية تفتح للخارج" : "Swinging 3D doors")}
+                            {item.id === "VELVET_POCKET" && (locale === "ar" ? "جيب مخملي يسحب صورة العروسين" : "Velvet pull-out card")}
+                            {item.id === "ROYAL_ENVELOPE" && (locale === "ar" ? "ظرف أسود مذهب ملكي" : "Luxury dark gold flap")}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
                   {(groomName || brideName) && (
                     <div className="flex items-center justify-between pt-2 border-t border-[#5A5759]/30">
                       <span className="text-[11px] text-[#D4D0CD]">
@@ -3133,10 +3185,11 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
 
             {studioOpenerActive ? (
               <InvitationOpeningExperience
-                variant="ROYAL_ENVELOPE"
+                variant={openerVariant}
                 allowVariantSwitch={true}
                 recipientName={previewTokens.guestName}
                 hostsText={weddingHostsText || aiHostName}
+                coupleNames={groomName && brideName ? `${groomName} & ${brideName}` : undefined}
                 headline={invitation.headline}
                 eventDate={editableEvent.startDateTime}
               >
@@ -3147,6 +3200,15 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                     ...invitation,
                     template: selectedTemplate,
                     sectionConfig: sections,
+                    layoutConfig: {
+                      ...layerDoc,
+                      openerVariant,
+                      weddingDetails: {
+                        groomName,
+                        brideName,
+                        hostsText: weddingHostsText,
+                      },
+                    },
                   }}
                   guest={{
                     id: "preview_guest",
@@ -3167,6 +3229,14 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                   ...invitation,
                   template: selectedTemplate,
                   sectionConfig: sections,
+                  layoutConfig: {
+                    ...layerDoc,
+                    weddingDetails: {
+                      groomName,
+                      brideName,
+                      hostsText: weddingHostsText,
+                    },
+                  },
                 }}
                 guest={{
                   id: "preview_guest",

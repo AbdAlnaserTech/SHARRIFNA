@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 import { AddToCalendar } from "@/components/invitation/AddToCalendar";
 import { BrandLogo } from "@/components/brand/BrandLogo";
+import { ScrollRevealSection } from "@/components/invitation/ScrollRevealSection";
 
 // Curated Template Catalog Metadata
 const TEMPLATE_CATALOG: Record<
@@ -554,181 +555,195 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                     <div className="p-5 sm:p-6 space-y-6 animate-fadeIn transition-opacity duration-700">
                       
                       {/* Top Islamic Blessing */}
-                      <div className="text-center pt-2 space-y-2">
-                        <p className="text-xs text-[#D5B490] font-arabic font-semibold">
-                          بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
-                        </p>
-                        <div className="text-xs text-[#D4D0CD] font-arabic leading-relaxed italic px-2">
-                          «وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً»
+                      <ScrollRevealSection animation="fade-up" delayMs={50}>
+                        <div className="text-center pt-2 space-y-2">
+                          <p className="text-xs text-[#D5B490] font-arabic font-semibold">
+                            بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+                          </p>
+                          <div className="text-xs text-[#D4D0CD] font-arabic leading-relaxed italic px-2">
+                            «وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً»
+                          </div>
+                          <div className="w-20 h-px bg-[#BC9368]/40 mx-auto mt-2" />
                         </div>
-                        <div className="w-20 h-px bg-[#BC9368]/40 mx-auto mt-2" />
-                      </div>
+                      </ScrollRevealSection>
 
                       {/* Couple Names Hero */}
-                      <div className="text-center space-y-3 py-2">
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-[#BC9368] px-3 py-1 rounded-full bg-[#BC9368]/10 border border-[#BC9368]/30 inline-block">
-                          {locale === "ar" ? "دعوة حفل زفاف" : "Wedding Invitation"}
-                        </span>
-                        
-                        <div className="space-y-1">
-                          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#FFFFFF] font-arabic leading-relaxed text-transparent bg-clip-text bg-gradient-to-r from-[#FFFFFF] via-[#F4E8DB] to-[#D5B490]">
-                            {locale === "ar" ? `${template.groomNameAr} & ${template.brideNameAr}` : `${template.groomNameEn} & ${template.brideNameEn}`}
-                          </h1>
-                        </div>
-
-                        <p className="text-xs text-[#D4D0CD] font-arabic max-w-sm mx-auto leading-relaxed">
-                          {locale === "ar" ? template.poemAr : template.poemEn}
-                        </p>
-                      </div>
-
-                      {/* Live Ticking Countdown Box */}
-                      <div className="p-4 rounded-2xl bg-[#141520] border border-[#BC9368]/40 text-center space-y-2.5 shadow-md">
-                        <div className="flex items-center justify-center gap-1.5 text-xs text-[#D5B490] font-semibold">
-                          <Clock className="w-3.5 h-3.5 text-[#BC9368]" />
-                          <span>{locale === "ar" ? "المتبقي على انطلاق ليلة العمر" : "Countdown to Wedding Night"}</span>
-                        </div>
-
-                        <div className="grid grid-cols-4 gap-2">
-                          <div className="p-2 rounded-xl bg-[#0B0B0F] border border-[#232638] text-center">
-                            <span className="block text-lg font-mono font-black text-[#D5B490]">{countdown.days}</span>
-                            <span className="text-[10px] text-[#D4D0CD]">{locale === "ar" ? "يوم" : "Days"}</span>
-                          </div>
-                          <div className="p-2 rounded-xl bg-[#0B0B0F] border border-[#232638] text-center">
-                            <span className="block text-lg font-mono font-black text-[#D5B490]">{countdown.hours}</span>
-                            <span className="text-[10px] text-[#D4D0CD]">{locale === "ar" ? "ساعة" : "Hours"}</span>
-                          </div>
-                          <div className="p-2 rounded-xl bg-[#0B0B0F] border border-[#232638] text-center">
-                            <span className="block text-lg font-mono font-black text-[#D5B490]">{countdown.minutes}</span>
-                            <span className="text-[10px] text-[#D4D0CD]">{locale === "ar" ? "دقيقة" : "Mins"}</span>
-                          </div>
-                          <div className="p-2 rounded-xl bg-[#0B0B0F] border border-[#232638] text-center">
-                            <span className="block text-lg font-mono font-black text-[#D5B490]">{countdown.seconds}</span>
-                            <span className="text-[10px] text-[#D4D0CD]">{locale === "ar" ? "ثانية" : "Secs"}</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Date, Time & Venue Card */}
-                      <div className="p-4 rounded-2xl bg-[#141520] border border-[#5A5759]/30 space-y-3.5 text-xs">
-                        <div className="flex items-start gap-3">
-                          <Calendar className="w-4 h-4 text-[#BC9368] shrink-0 mt-0.5" />
-                          <div>
-                            <span className="text-[#5A5759] block">{locale === "ar" ? "الموعد والتاريخ" : "Date & Day"}</span>
-                            <span className="font-bold text-white block mt-0.5">{template.hijriDateAr}</span>
-                            <span className="text-[11px] text-[#D4D0CD] block">الموافق 28 نوفمبر 2026 م • الساعة 07:30 مساءً</span>
-                          </div>
-                        </div>
-
-                        <div className="flex items-start gap-3 border-t border-[#232638] pt-3">
-                          <MapPin className="w-4 h-4 text-[#BC9368] shrink-0 mt-0.5" />
-                          <div className="flex-1">
-                            <span className="text-[#5A5759] block">{locale === "ar" ? "المقر والقاعة" : "Venue Location"}</span>
-                            <span className="font-bold text-white block mt-0.5">{locale === "ar" ? template.venueAr : template.venueEn}</span>
-                            <span className="text-[11px] text-[#D4D0CD] block">{locale === "ar" ? template.cityAr : template.cityEn}</span>
-                          </div>
-                          <a
-                            href={`https://maps.google.com/?q=${encodeURIComponent(template.venueAr)}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="px-2.5 py-1 rounded-lg bg-[#BC9368]/15 border border-[#BC9368]/30 text-[#D5B490] text-[11px] font-bold hover:bg-[#BC9368]/25 transition-colors shrink-0 flex items-center gap-1"
-                          >
-                            <span>{locale === "ar" ? "الخريطة" : "Map"}</span>
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
-                        </div>
-                      </div>
-
-                      {/* Add to Calendar Section */}
-                      <div className="p-4 rounded-2xl bg-[#141520] border border-[#BC9368]/30 text-center space-y-2">
-                        <span className="text-xs font-semibold text-[#D5B490] block">
-                          {locale === "ar" ? "حفظ الموعد في تقويم هاتفك" : "Save Date to Calendar"}
-                        </span>
-                        <AddToCalendar
-                          title={`حفل زفاف ${template.groomNameAr} & ${template.brideNameAr}`}
-                          description={template.poemAr}
-                          location={template.venueAr}
-                          startDateTime={template.eventDate}
-                          primaryColor="#BC9368"
-                        />
-                      </div>
-
-                      {/* Wedding Timeline & Schedule */}
-                      <div className="p-4 rounded-2xl bg-[#141520] border border-[#5A5759]/30 space-y-3">
-                        <span className="text-xs font-bold text-[#BC9368] block">
-                          {locale === "ar" ? "برنامج ليلة العمر" : "Wedding Program Agenda"}
-                        </span>
-                        <div className="space-y-2 text-xs">
-                          <div className="flex justify-between items-center p-2 rounded-lg bg-[#0B0B0F] border border-[#232638]">
-                            <span className="text-white">{locale === "ar" ? "استقبال الضيوف والترحيب" : "Guest Reception & Welcome"}</span>
-                            <span className="font-mono text-[#D5B490] font-bold">07:30 م</span>
-                          </div>
-                          <div className="flex justify-between items-center p-2 rounded-lg bg-[#0B0B0F] border border-[#232638]">
-                            <span className="text-white">{locale === "ar" ? "مراسم الزفة والاحتفال" : "Royal Wedding March"}</span>
-                            <span className="font-mono text-[#D5B490] font-bold">09:30 م</span>
-                          </div>
-                          <div className="flex justify-between items-center p-2 rounded-lg bg-[#0B0B0F] border border-[#232638]">
-                            <span className="text-white">{locale === "ar" ? "مأدبة العشاء الفاخرة" : "Gourmet Dinner Buffet"}</span>
-                            <span className="font-mono text-[#D5B490] font-bold">11:00 م</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Dedicated RSVP Interactive Action */}
-                      <div className="p-4 rounded-2xl bg-gradient-to-b from-[#1C1E2E] to-[#141520] border border-[#BC9368]/50 space-y-3 text-center">
-                        <div>
-                          <span className="text-xs font-bold text-white block">
-                            {locale === "ar" ? "تأكيد حضور الضيف (RSVP)" : "Guest RSVP Response"}
+                      <ScrollRevealSection animation="scale-up" delayMs={100}>
+                        <div className="text-center space-y-3 py-2">
+                          <span className="text-[10px] font-bold uppercase tracking-widest text-[#BC9368] px-3 py-1 rounded-full bg-[#BC9368]/10 border border-[#BC9368]/30 inline-block">
+                            {locale === "ar" ? "دعوة حفل زفاف" : "Wedding Invitation"}
                           </span>
-                          <p className="text-[11px] text-[#D4D0CD] mt-0.5">
-                            {locale === "ar"
-                              ? "يسعدنا تأكيد حضوركم لمساعدتنا في ترتيب مقاعدكم والضيافة"
-                              : "Please confirm your attendance to secure your assigned seating"}
+                          
+                          <div className="space-y-1">
+                            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#FFFFFF] font-arabic leading-relaxed text-transparent bg-clip-text bg-gradient-to-r from-[#FFFFFF] via-[#F4E8DB] to-[#D5B490]">
+                              {locale === "ar" ? `${template.groomNameAr} & ${template.brideNameAr}` : `${template.groomNameEn} & ${template.brideNameEn}`}
+                            </h1>
+                          </div>
+
+                          <p className="text-xs text-[#D4D0CD] font-arabic max-w-sm mx-auto leading-relaxed">
+                            {locale === "ar" ? template.poemAr : template.poemEn}
                           </p>
                         </div>
+                      </ScrollRevealSection>
 
-                        {rsvpStatus === "CONFIRMED" ? (
-                          <div className="p-3 rounded-xl bg-emerald-950/60 border border-emerald-500/40 space-y-1.5">
-                            <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-emerald-400">
-                              <CheckCircle2 className="w-4 h-4" />
-                              <span>{locale === "ar" ? "شَرَّفْتَنا! تم تأكيد حضورك بنجاح" : "RSVP Confirmed! Welcome"}</span>
+                      {/* Live Ticking Countdown Box */}
+                      <ScrollRevealSection animation="fade-up" delayMs={120}>
+                        <div className="p-4 rounded-2xl bg-[#141520] border border-[#BC9368]/40 text-center space-y-2.5 shadow-md">
+                          <div className="flex items-center justify-center gap-1.5 text-xs text-[#D5B490] font-semibold">
+                            <Clock className="w-3.5 h-3.5 text-[#BC9368]" />
+                            <span>{locale === "ar" ? "المتبقي على انطلاق ليلة العمر" : "Countdown to Wedding Night"}</span>
+                          </div>
+
+                          <div className="grid grid-cols-4 gap-2">
+                            <div className="p-2 rounded-xl bg-[#0B0B0F] border border-[#232638] text-center">
+                              <span className="block text-lg font-mono font-black text-[#D5B490]">{countdown.days}</span>
+                              <span className="text-[10px] text-[#D4D0CD]">{locale === "ar" ? "يوم" : "Days"}</span>
                             </div>
-                            <span className="text-[11px] text-[#D4D0CD] block">
-                              {locale === "ar" ? `عدد المقاعد المحجوزة: ${companionCount + 1}` : `Reserved Seats: ${companionCount + 1}`}
+                            <div className="p-2 rounded-xl bg-[#0B0B0F] border border-[#232638] text-center">
+                              <span className="block text-lg font-mono font-black text-[#D5B490]">{countdown.hours}</span>
+                              <span className="text-[10px] text-[#D4D0CD]">{locale === "ar" ? "ساعة" : "Hours"}</span>
+                            </div>
+                            <div className="p-2 rounded-xl bg-[#0B0B0F] border border-[#232638] text-center">
+                              <span className="block text-lg font-mono font-black text-[#D5B490]">{countdown.minutes}</span>
+                              <span className="text-[10px] text-[#D4D0CD]">{locale === "ar" ? "دقيقة" : "Mins"}</span>
+                            </div>
+                            <div className="p-2 rounded-xl bg-[#0B0B0F] border border-[#232638] text-center">
+                              <span className="block text-lg font-mono font-black text-[#D5B490]">{countdown.seconds}</span>
+                              <span className="text-[10px] text-[#D4D0CD]">{locale === "ar" ? "ثانية" : "Secs"}</span>
+                            </div>
+                          </div>
+                        </div>
+                      </ScrollRevealSection>
+
+                      {/* Date, Time & Venue Card */}
+                      <ScrollRevealSection animation="slide-left" delayMs={140}>
+                        <div className="p-4 rounded-2xl bg-[#141520] border border-[#5A5759]/30 space-y-3.5 text-xs">
+                          <div className="flex items-start gap-3">
+                            <Calendar className="w-4 h-4 text-[#BC9368] shrink-0 mt-0.5" />
+                            <div>
+                              <span className="text-[#5A5759] block">{locale === "ar" ? "الموعد والتاريخ" : "Date & Day"}</span>
+                              <span className="font-bold text-white block mt-0.5">{template.hijriDateAr}</span>
+                              <span className="text-[11px] text-[#D4D0CD] block">الموافق 28 نوفمبر 2026 م • الساعة 07:30 مساءً</span>
+                            </div>
+                          </div>
+
+                          <div className="flex items-start gap-3 border-t border-[#232638] pt-3">
+                            <MapPin className="w-4 h-4 text-[#BC9368] shrink-0 mt-0.5" />
+                            <div className="flex-1">
+                              <span className="text-[#5A5759] block">{locale === "ar" ? "المقر والقاعة" : "Venue Location"}</span>
+                              <span className="font-bold text-white block mt-0.5">{locale === "ar" ? template.venueAr : template.venueEn}</span>
+                              <span className="text-[11px] text-[#D4D0CD] block">{locale === "ar" ? template.cityAr : template.cityEn}</span>
+                            </div>
+                            <a
+                              href={`https://maps.google.com/?q=${encodeURIComponent(template.venueAr)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-2.5 py-1 rounded-lg bg-[#BC9368]/15 border border-[#BC9368]/30 text-[#D5B490] text-[11px] font-bold hover:bg-[#BC9368]/25 transition-colors shrink-0 flex items-center gap-1"
+                            >
+                              <span>{locale === "ar" ? "الخريطة" : "Map"}</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          </div>
+                        </div>
+                      </ScrollRevealSection>
+
+                      {/* Add to Calendar Section */}
+                      <ScrollRevealSection animation="fade-up" delayMs={150}>
+                        <div className="p-4 rounded-2xl bg-[#141520] border border-[#BC9368]/30 text-center space-y-2">
+                          <span className="text-xs font-semibold text-[#D5B490] block">
+                            {locale === "ar" ? "حفظ الموعد في تقويم هاتفك" : "Save Date to Calendar"}
+                          </span>
+                          <AddToCalendar
+                            title={`حفل زفاف ${template.groomNameAr} & ${template.brideNameAr}`}
+                            description={template.poemAr}
+                            location={template.venueAr}
+                            startDateTime={template.eventDate}
+                            primaryColor="#BC9368"
+                          />
+                        </div>
+                      </ScrollRevealSection>
+
+                      {/* Wedding Timeline & Schedule */}
+                      <ScrollRevealSection animation="slide-right" delayMs={160}>
+                        <div className="p-4 rounded-2xl bg-[#141520] border border-[#5A5759]/30 space-y-3">
+                          <span className="text-xs font-bold text-[#BC9368] block">
+                            {locale === "ar" ? "برنامج ليلة العمر" : "Wedding Program Agenda"}
+                          </span>
+                          <div className="space-y-2 text-xs">
+                            <div className="flex justify-between items-center p-2 rounded-lg bg-[#0B0B0F] border border-[#232638]">
+                              <span className="text-white">{locale === "ar" ? "استقبال الضيوف والترحيب" : "Guest Reception & Welcome"}</span>
+                              <span className="font-mono text-[#D5B490] font-bold">07:30 م</span>
+                            </div>
+                            <div className="flex justify-between items-center p-2 rounded-lg bg-[#0B0B0F] border border-[#232638]">
+                              <span className="text-white">{locale === "ar" ? "مراسم الزفة والاحتفال" : "Royal Wedding March"}</span>
+                              <span className="font-mono text-[#D5B490] font-bold">09:30 م</span>
+                            </div>
+                            <div className="flex justify-between items-center p-2 rounded-lg bg-[#0B0B0F] border border-[#232638]">
+                              <span className="text-white">{locale === "ar" ? "مأدبة العشاء الفاخرة" : "Gourmet Dinner Buffet"}</span>
+                              <span className="font-mono text-[#D5B490] font-bold">11:00 م</span>
+                            </div>
+                          </div>
+                        </div>
+                      </ScrollRevealSection>
+
+                      {/* Dedicated RSVP Interactive Action */}
+                      <ScrollRevealSection animation="scale-up" delayMs={180}>
+                        <div className="p-4 rounded-2xl bg-gradient-to-b from-[#1C1E2E] to-[#141520] border border-[#BC9368]/50 space-y-3 text-center">
+                          <div>
+                            <span className="text-xs font-bold text-white block">
+                              {locale === "ar" ? "تأكيد حضور الضيف (RSVP)" : "Guest RSVP Response"}
                             </span>
-                            {/* Gate Pass Badge */}
-                            <div className="mt-2 p-2 rounded-lg bg-[#0C0A0A] border border-[#BC9368]/40 flex items-center justify-between text-[11px]">
-                              <span className="font-mono text-[#D5B490]">GATE-PASS: CRED-9CD842</span>
-                              <QrCode className="w-4 h-4 text-[#BC9368]" />
+                            <p className="text-[11px] text-[#D4D0CD] mt-0.5">
+                              {locale === "ar"
+                                ? "يسعدنا تأكيد حضوركم لمساعدتنا في ترتيب مقاعدكم والضيافة"
+                                : "Please confirm your attendance to secure your assigned seating"}
+                            </p>
+                          </div>
+
+                          {rsvpStatus === "CONFIRMED" ? (
+                            <div className="p-3 rounded-xl bg-emerald-950/60 border border-emerald-500/40 space-y-1.5">
+                              <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-emerald-400">
+                                <CheckCircle2 className="w-4 h-4" />
+                                <span>{locale === "ar" ? "شَرَّفْتَنا! تم تأكيد حضورك بنجاح" : "RSVP Confirmed! Welcome"}</span>
+                              </div>
+                              <span className="text-[11px] text-[#D4D0CD] block">
+                                {locale === "ar" ? `عدد المقاعد المحجوزة: ${companionCount + 1}` : `Reserved Seats: ${companionCount + 1}`}
+                              </span>
+                              {/* Gate Pass Badge */}
+                              <div className="mt-2 p-2 rounded-lg bg-[#0C0A0A] border border-[#BC9368]/40 flex items-center justify-between text-[11px]">
+                                <span className="font-mono text-[#D5B490]">GATE-PASS: CRED-9CD842</span>
+                                <QrCode className="w-4 h-4 text-[#BC9368]" />
+                              </div>
                             </div>
-                          </div>
-                        ) : rsvpStatus === "DECLINED" ? (
-                          <div className="p-3 rounded-xl bg-red-950/40 border border-red-500/30 text-xs text-red-300">
-                            {locale === "ar" ? "شكراً لتواصلك، نأسف لعدم تمكنك من الحضور." : "Thank you for letting us know."}
-                          </div>
-                        ) : (
-                          <div className="grid grid-cols-2 gap-2 pt-1">
-                            <Button
-                              onClick={() => {
-                                setRsvpStatus("CONFIRMED");
-                                setRsvpToast(locale === "ar" ? "تمت محاكاة تأكيد الحضور وإصدار تصريح الدخول بنجاح!" : "Simulated RSVP confirmation!");
-                              }}
-                              className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2"
-                            >
-                              {locale === "ar" ? "أؤكد الحضور" : "Confirm Attendance"}
-                            </Button>
-                            <Button
-                              onClick={() => {
-                                setRsvpStatus("DECLINED");
-                                setRsvpToast(locale === "ar" ? "تم تسجيل اعتذارك بلطف." : "RSVP declined.");
-                              }}
-                              variant="outline"
-                              className="border-[#5A5759] text-[#D4D0CD] hover:text-white text-xs py-2"
-                            >
-                              {locale === "ar" ? "أعتذر عن الحضور" : "Decline"}
-                            </Button>
-                          </div>
-                        )}
-                      </div>
+                          ) : rsvpStatus === "DECLINED" ? (
+                            <div className="p-3 rounded-xl bg-red-950/40 border border-red-500/30 text-xs text-red-300">
+                              {locale === "ar" ? "شكراً لتواصلك، نأسف لعدم تمكنك من الحضور." : "Thank you for letting us know."}
+                            </div>
+                          ) : (
+                            <div className="grid grid-cols-2 gap-2 pt-1">
+                              <Button
+                                onClick={() => {
+                                  setRsvpStatus("CONFIRMED");
+                                  setRsvpToast(locale === "ar" ? "تمت محاكاة تأكيد الحضور وإصدار تصريح الدخول بنجاح!" : "Simulated RSVP confirmation!");
+                                }}
+                                className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2"
+                              >
+                                {locale === "ar" ? "أؤكد الحضور" : "Confirm Attendance"}
+                              </Button>
+                              <Button
+                                onClick={() => {
+                                  setRsvpStatus("DECLINED");
+                                  setRsvpToast(locale === "ar" ? "تم تسجيل اعتذارك بلطف." : "RSVP declined.");
+                                }}
+                                variant="outline"
+                                className="border-[#5A5759] text-[#D4D0CD] hover:text-white text-xs py-2"
+                              >
+                                {locale === "ar" ? "أعتذر عن الحضور" : "Decline"}
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      </ScrollRevealSection>
 
                     </div>
                   )}
