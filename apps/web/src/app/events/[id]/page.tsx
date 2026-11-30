@@ -67,6 +67,31 @@ function EventWorkspaceInner({ id }: { id: string }) {
   const [activeTab, setActiveTab] = useState(initialTab);
   const [showAllModules, setShowAllModules] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [activeRole, setActiveRole] = useState<"OWNER" | "ORGANIZER" | "STAFF" | null>(null);
+  const isGateStaffOnly = activeRole === "STAFF";
+
+  useEffect(() => {
+    let mounted = true;
+    fetch("/api/v1/auth/me")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!mounted || !json?.success) return;
+        const orgRole = json.data?.organization?.role as "OWNER" | "ORGANIZER" | "STAFF" | undefined;
+        if (orgRole) {
+          setActiveRole(orgRole);
+          if (orgRole === "STAFF") {
+            const requestedTab = searchParams.get("tab");
+            if (!requestedTab || (requestedTab !== "overview" && requestedTab !== "checkin")) {
+              setActiveTab("checkin");
+            }
+          }
+        }
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, [searchParams]);
 
   // Danger dialog states
   const [showUnpublishDialog, setShowUnpublishDialog] = useState(false);
@@ -176,12 +201,16 @@ function EventWorkspaceInner({ id }: { id: string }) {
   ];
 
   // Dynamic filter: Show sector primary modules by default, or all if toggled or currently active
-  const workspaceTabs = allWorkspaceTabs.filter(
-    (tab) =>
+  const workspaceTabs = allWorkspaceTabs.filter((tab) => {
+    if (isGateStaffOnly) {
+      return tab.id === "overview" || tab.id === "checkin";
+    }
+    return (
       showAllModules ||
       moduleConfig.activeModules.includes(tab.id as WorkspaceModuleId) ||
       activeTab === tab.id
-  );
+    );
+  });
 
   return (
     <div className="min-h-screen bg-[#1B1B1B] text-[#FFFFFF] flex flex-col">
@@ -203,9 +232,25 @@ function EventWorkspaceInner({ id }: { id: string }) {
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold text-[#FFFFFF] font-arabic">{event.name}</h1>
             <p className="text-xs text-[#D4D0CD] mt-1">{event.shortDescription || event.slug}</p>
+            {isGateStaffOnly && (
+              <div className="mt-2 inline-flex items-center gap-2 rounded-full border border-[#BC9368]/40 bg-[#BC9368]/10 px-3 py-1 text-[11px] font-semibold text-[#D5B490]">
+                <Shield className="w-3.5 h-3.5 text-[#BC9368]" />
+                <span>
+                  {locale === "ar"
+                    ? "صلاحية مشرف بوابة (STAFF) — مخصص لاستقبال الضيوف والتحقق عند البوابات فقط"
+                    : "Gate Staff Role (STAFF) — Scoped to Overview & Gate Check-In"}
+                </span>
+              </div>
+            )}
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
+          <div
+            className={
+              isGateStaffOnly
+                ? "flex items-center gap-2 flex-wrap [&>a[href*='/events/new']]:hidden"
+                : "flex items-center gap-2 flex-wrap"
+            }
+          >
             {event.status === "PUBLISHED" && (
               <Link href={`/e/${event.slug}`} target="_blank">
                 <Button variant="outline" size="sm" className="border-[#BC9368]/50 text-xs">

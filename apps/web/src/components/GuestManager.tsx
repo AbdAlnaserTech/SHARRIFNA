@@ -39,6 +39,7 @@ import {
   Sparkles,
   Share2,
   AlertCircle,
+  Download,
 } from "lucide-react";
 
 interface GuestManagerProps {
@@ -79,6 +80,7 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
   const [guestToDelete, setGuestToDelete] = useState<{ id: string; name: string } | null>(null);
   const [isDeletingGuest, setIsDeletingGuest] = useState(false);
   const [shareError, setShareError] = useState<string | null>(null);
+  const [isExportingCsv, setIsExportingCsv] = useState(false);
 
   // New Guest Form State
   const [guestForm, setGuestForm] = useState({
@@ -270,6 +272,48 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
       console.error("Failed to delete guest:", err);
     } finally {
       setIsDeletingGuest(false);
+    }
+  };
+
+  // CSV Export
+  const handleExportCsv = async () => {
+    setShareError(null);
+    setIsExportingCsv(true);
+    try {
+      const res = await fetch(`/api/v1/events/${eventId}/export?type=GUESTS_RSVP`);
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => null);
+        setShareError(
+          res.status === 403
+            ? locale === "ar"
+              ? "تصدير قائمة الضيوف متاح لمنظمي المناسبة ومالكها فقط (غير متاح لمشرفي البوابة)."
+              : "Guest CSV export requires Organizer or Owner permissions."
+            : errJson?.error?.message ||
+                (locale === "ar" ? "تعذر تصدير ملف الضيوف حالياً." : "Failed to export guest CSV.")
+        );
+        return;
+      }
+
+      const blob = await res.blob();
+      const disposition = res.headers.get("content-disposition") || "";
+      const match = disposition.match(/filename="?([^"]+)"?/i);
+      const fileName = match?.[1] || `guests-rsvp-${eventId}.csv`;
+
+      const objectUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = objectUrl;
+      anchor.download = fileName;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(objectUrl);
+    } catch (err) {
+      console.error("CSV export failed", err);
+      setShareError(
+        locale === "ar" ? "حدث خطأ أثناء تحميل ملف الضيوف." : "An error occurred while exporting CSV."
+      );
+    } finally {
+      setIsExportingCsv(false);
     }
   };
 
@@ -660,6 +704,24 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
           <Button variant="secondary" size="sm" onClick={() => setShowImportModal(true)} className="text-xs">
             <Upload className="w-3.5 h-3.5 me-1 text-[#BC9368]" />
             {locale === "ar" ? "استيراد CSV" : "Import CSV"}
+          </Button>
+
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={handleExportCsv}
+            disabled={isExportingCsv}
+            className="text-xs"
+            title={locale === "ar" ? "تصدير قائمة الضيوف وحالات الحضور CSV" : "Export guests and RSVP status CSV"}
+          >
+            <Download className="w-3.5 h-3.5 me-1 text-[#BC9368]" />
+            {isExportingCsv
+              ? locale === "ar"
+                ? "جاري التصدير..."
+                : "Exporting..."
+              : locale === "ar"
+              ? "تصدير CSV"
+              : "Export CSV"}
           </Button>
 
           <Button variant="primary" size="sm" onClick={() => setShowAddGuestModal(true)} className="text-xs">

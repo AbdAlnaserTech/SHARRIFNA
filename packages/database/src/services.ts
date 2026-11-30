@@ -1072,7 +1072,11 @@ export async function getEventsByOrganization(organizationId: string) {
     return prisma.event.findMany({
       where: organizationId === "any" ? { deletedAt: null } : { organizationId, deletedAt: null },
       orderBy: { createdAt: "desc" },
-      include: { brand: true, schedules: true },
+      include: {
+        brand: true,
+        schedules: true,
+        _count: { select: { guests: true } },
+      },
     });
   }
 
@@ -1083,6 +1087,9 @@ export async function getEventsByOrganization(organizationId: string) {
       ...e,
       brand: Array.from(memoryStore.eventBrands.values()).find((b) => b.eventId === e.id) || null,
       schedules: Array.from(memoryStore.eventSchedules.values()).filter((s) => s.eventId === e.id),
+      _count: {
+        guests: Array.from(memoryStore.guests.values()).filter((g) => g.eventId === e.id).length,
+      },
     }));
 }
 

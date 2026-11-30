@@ -33,6 +33,13 @@ export async function POST(request: Request) {
     return NextResponse.json(createErrorResponse("UNAUTHORIZED", "Invalid session"), { status: 401 });
   }
 
+  if (session.role === "STAFF") {
+    return NextResponse.json(
+      createErrorResponse("FORBIDDEN", "Gate staff role (STAFF) cannot create events."),
+      { status: 403 }
+    );
+  }
+
   try {
     const body = await request.json().catch(() => ({}));
     const event = await createEventDraft({
@@ -50,8 +57,12 @@ export async function POST(request: Request) {
 
     return NextResponse.json(createSuccessResponse(event), { status: 201 });
   } catch (err: any) {
+    const msg = err?.message || "";
+    if (msg.includes("ENTITLEMENT_LIMIT_REACHED") || msg.includes("SUSPENDED") || msg.includes("FORBIDDEN")) {
+      return NextResponse.json(createErrorResponse("FORBIDDEN", msg), { status: 403 });
+    }
     return NextResponse.json(
-      createErrorResponse("INTERNAL_SERVER_ERROR", err.message || "Failed to create event draft"),
+      createErrorResponse("INTERNAL_SERVER_ERROR", msg || "Failed to create event draft"),
       { status: 500 }
     );
   }

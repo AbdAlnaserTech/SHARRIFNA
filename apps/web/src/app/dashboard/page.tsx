@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useDirection } from "@/providers/DirectionProvider";
 import { Navigation } from "@/components/Navigation";
 import { BrandLogo } from "@/components/brand/BrandLogo";
+import { TeamMembersTriggerAndModal } from "@/components/TeamMembersPanel";
 import {
   Button,
   Card,
@@ -51,6 +52,22 @@ export default function DashboardPage() {
   const [organization, setOrganization] = useState<any>(null);
   const [events, setEvents] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  const isPlatformAdmin = ["SUPER_ADMIN", "ADMIN", "SUPPORT", "ANALYST"].includes(
+    user?.platformRole || ""
+  );
+  const activeOrgRole = organization?.role as "OWNER" | "ORGANIZER" | "STAFF" | undefined;
+
+  const formatEventDate = (evt: any, withTime = false) => {
+    const raw = evt?.startDateTime || evt?.startDate;
+    if (!raw) return "—";
+    const parsed = new Date(raw);
+    if (Number.isNaN(parsed.getTime())) return "—";
+    return parsed.toLocaleDateString(
+      locale === "ar" ? "ar-SA" : "en-US",
+      withTime ? { month: "short", day: "numeric", year: "numeric" } : undefined
+    );
+  };
 
   useEffect(() => {
     async function loadDashboard() {
@@ -101,6 +118,35 @@ export default function DashboardPage() {
                 <Badge variant="gold">
                   {organization?.name || (locale === "ar" ? "المساحة الفاخرة" : "VIP Workspace")}
                 </Badge>
+                {activeOrgRole && (
+                  <Badge variant="neutral">
+                    {activeOrgRole === "OWNER"
+                      ? locale === "ar"
+                        ? "مالك الحساب"
+                        : "OWNER"
+                      : activeOrgRole === "ORGANIZER"
+                      ? locale === "ar"
+                        ? "منظم مناسبات"
+                        : "ORGANIZER"
+                      : locale === "ar"
+                      ? "مشرف بوابة"
+                      : "STAFF"}
+                  </Badge>
+                )}
+                <TeamMembersTriggerAndModal
+                  organizationId={organization?.id}
+                  currentRole={activeOrgRole}
+                  isPlatformAdmin={isPlatformAdmin}
+                  locale={locale}
+                />
+                {isPlatformAdmin && (
+                  <Link
+                    href="/admin"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25 transition-colors"
+                  >
+                    {locale === "ar" ? "لوحة مدير المنصة" : "Platform Admin Console"}
+                  </Link>
+                )}
               </div>
               <p className="text-xs sm:text-sm text-[#D4D0CD]">
                 {user
@@ -311,17 +357,13 @@ export default function DashboardPage() {
                     <div className="flex items-center justify-between">
                       <StatusBadge status="PUBLISHED" locale={locale} />
                       <span className="text-[11px] text-[#5A5759]">
-                        {new Date(evt.startDate).toLocaleDateString(locale === "ar" ? "ar-SA" : "en-US", {
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                        })}
+                        {formatEventDate(evt, true)}
                       </span>
                     </div>
 
                     <div>
                       <h3 className="text-base font-bold text-[#FFFFFF] mb-1 font-arabic group-hover:text-[#D5B490] transition-colors">
-                        {evt.title}
+                        {evt.name || evt.title}
                       </h3>
                       <p className="text-xs text-[#D4D0CD]/80 line-clamp-2">
                         {evt.description || (locale === "ar" ? "مناسبة استثنائية مصممة عبر إنفايليكس" : "Luxury event by INVAILIX")}
@@ -389,13 +431,13 @@ export default function DashboardPage() {
                     <div className="flex items-center justify-between">
                       <StatusBadge status="DRAFT" locale={locale} />
                       <span className="text-[11px] text-[#5A5759]">
-                        {new Date(evt.startDate).toLocaleDateString(locale === "ar" ? "ar-SA" : "en-US")}
+                        {formatEventDate(evt)}
                       </span>
                     </div>
 
                     <div>
                       <h3 className="text-base font-bold text-[#FFFFFF] mb-1 font-arabic">
-                        {evt.title}
+                        {evt.name || evt.title}
                       </h3>
                       <p className="text-xs text-[#D4D0CD]/70 line-clamp-2">
                         {evt.description || (locale === "ar" ? "مسودة غير منشورة بعد" : "Draft event")}
@@ -444,7 +486,7 @@ export default function DashboardPage() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <Badge variant="success">PRODUCTION READY</Badge>
+            <Badge variant="neutral">PostgreSQL Live · Sandbox Mode</Badge>
             <Badge variant="gold">SHA-256</Badge>
           </div>
         </div>
