@@ -74,8 +74,8 @@ export const Navigation: React.FC = () => {
     <header
       className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${
         scrolled
-          ? "bg-[#0C0A09]/95 backdrop-blur-md border-b border-[#2A2725] shadow-[0_4px_30px_rgba(0,0,0,0.7)]"
-          : "bg-[#0C0A09]/80 backdrop-blur-sm border-b border-[#252322]/40"
+          ? "bg-[#FFFFFF]/95 backdrop-blur-md border-b border-[#E5E7EB] shadow-[0_4px_20px_rgba(0,0,0,0.03)]"
+          : "bg-[#FFFFFF]/85 backdrop-blur-sm border-b border-[#EBDBC8]/40"
       }`}
       dir={direction}
     >
@@ -96,13 +96,13 @@ export const Navigation: React.FC = () => {
                   href={link.href}
                   className={`relative py-2 text-sm xl:text-base font-medium transition-colors ${
                     isActive
-                      ? "text-[#FFFFFF] font-semibold"
-                      : "text-[#D4D0CD] hover:text-[#FFFFFF]"
+                      ? "text-[#065F46] font-bold"
+                      : "text-[#4B5563] hover:text-[#065F46]"
                   }`}
                 >
                   <span>{locale === "ar" ? link.labelAr : link.labelEn}</span>
                   {isActive && (
-                    <span className="absolute bottom-0 inset-x-0 h-0.5 bg-[#C9A77E] rounded-full shadow-[0_0_8px_rgba(201,167,126,0.8)]" />
+                    <span className="absolute bottom-0 inset-x-0 h-0.5 bg-[#065F46] rounded-full shadow-[0_0_8px_rgba(6,95,70,0.4)]" />
                   )}
                 </Link>
               );
@@ -115,7 +115,7 @@ export const Navigation: React.FC = () => {
             <button
               onClick={toggleLocale}
               type="button"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#1B1917]/90 hover:bg-[#252322] border border-[#C9A77E]/40 text-xs font-semibold text-[#D4D0CD] hover:text-[#FFFFFF] transition-all cursor-pointer shadow-sm"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FAF8F5] hover:bg-[#F4E8DB] border border-[#EBDBC8] text-xs font-semibold text-[#111827] transition-all cursor-pointer shadow-sm"
               aria-label="Toggle language"
             >
               <Globe className="w-3.5 h-3.5 text-[#C9A77E]" />
@@ -127,23 +127,23 @@ export const Navigation: React.FC = () => {
                 {(authUser.platformRole === "SUPER_ADMIN" || authUser.platformRole === "ADMIN") && (
                   <Link
                     href="/admin"
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-950/40 hover:bg-amber-900/50 border border-amber-500/50 text-xs font-bold text-amber-300 transition-all"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-xs font-bold text-emerald-800 transition-all"
                     title={locale === "ar" ? "لوحة الإدارة المركزية" : "Admin Console"}
                   >
-                    <ShieldAlert className="w-3.5 h-3.5 text-amber-400" />
+                    <ShieldAlert className="w-3.5 h-3.5 text-emerald-700" />
                     <span className="hidden sm:inline">{locale === "ar" ? "الإدارة" : "Admin"}</span>
                   </Link>
                 )}
                 <Link
                   href="/dashboard"
-                  className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#1B1917] hover:bg-[#252322] border border-[#C9A77E]/40 text-xs font-bold text-[#FFFFFF] hover:text-[#C9A77E] transition-all"
+                  className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FAF8F5] hover:bg-[#F4E8DB] border border-[#EBDBC8] text-xs font-bold text-[#111827] hover:text-[#065F46] transition-all"
                 >
-                  <LayoutDashboard className="w-3.5 h-3.5 text-[#C9A77E]" />
+                  <LayoutDashboard className="w-3.5 h-3.5 text-[#065F46]" />
                   <span>{locale === "ar" ? "لوحة التحكم" : "Dashboard"}</span>
                 </Link>
                 <button
                   onClick={handleLogout}
-                  className="p-1.5 rounded-full bg-[#1B1917] hover:bg-red-950/40 border border-[#3E3A37] text-[#D4D0CD] hover:text-red-400 transition-all cursor-pointer"
+                  className="p-1.5 rounded-full bg-[#FAF8F5] hover:bg-red-50 border border-red-200 text-[#4B5563] hover:text-red-600 transition-all cursor-pointer"
                   title={locale === "ar" ? "تسجيل الخروج" : "Logout"}
                 >
                   <LogOut className="w-3.5 h-3.5" />
@@ -153,14 +153,14 @@ export const Navigation: React.FC = () => {
               <div className="flex items-center gap-2">
                 <Link
                   href="/login"
-                  className="px-3 py-1.5 text-xs sm:text-sm font-semibold text-[#D4D0CD] hover:text-[#FFFFFF] transition-colors"
+                  className="px-3 py-1.5 text-xs sm:text-sm font-semibold text-[#4B5563] hover:text-[#065F46] transition-colors"
                 >
                   {locale === "ar" ? "تسجيل الدخول" : "Sign In"}
                 </Link>
 
                 <Link
                   href="/signup"
-                  className="px-4 py-2 rounded-full bg-[#EAE3D9] hover:bg-white text-[#1B1917] text-xs sm:text-sm font-bold shadow-[0_2px_15px_rgba(234,227,217,0.25)] hover:shadow-[0_4px_25px_rgba(234,227,217,0.4)] transition-all transform hover:-translate-y-0.5 active:translate-y-0"
+                  className="px-4 py-2 rounded-full bg-[#065F46] hover:bg-[#064E3B] text-[#FFFFFF] text-xs sm:text-sm font-bold shadow-[0_2px_10px_rgba(6,95,70,0.2)] hover:shadow-[0_4px_16px_rgba(6,95,70,0.3)] transition-all transform hover:-translate-y-0.5 active:translate-y-0"
                 >
                   {locale === "ar" ? "ابدأ الآن" : "Get Started"}
                 </Link>
@@ -170,7 +170,7 @@ export const Navigation: React.FC = () => {
             {/* Tablet Menu Trigger (Visible on screens < lg) */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2 rounded-full bg-[#1B1917]/90 border border-[#C9A77E]/40 text-[#D4D0CD] hover:text-white transition-all cursor-pointer ms-1"
+              className="lg:hidden p-2 rounded-full bg-[#FAF8F5] border border-[#EBDBC8] text-[#111827] hover:text-[#065F46] transition-all cursor-pointer ms-1"
               aria-label="Toggle navigation menu"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -182,17 +182,17 @@ export const Navigation: React.FC = () => {
             <button
               onClick={toggleLocale}
               type="button"
-              className="w-9 h-9 rounded-full bg-[#1B1917]/90 border border-[#C9A77E]/40 text-[#D4D0CD] hover:text-white flex items-center justify-center transition-all cursor-pointer"
+              className="w-9 h-9 rounded-full bg-[#FAF8F5] border border-[#EBDBC8] text-[#111827] hover:text-[#065F46] flex items-center justify-center transition-all cursor-pointer"
               aria-label="Toggle language"
             >
               <Globe className="w-4 h-4 text-[#C9A77E]" />
             </button>
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="w-9 h-9 rounded-full bg-[#1B1917]/90 border border-[#C9A77E]/40 text-[#D4D0CD] hover:text-white flex items-center justify-center transition-all cursor-pointer"
+              className="w-9 h-9 rounded-full bg-[#FAF8F5] border border-[#EBDBC8] text-[#111827] hover:text-[#065F46] flex items-center justify-center transition-all cursor-pointer"
               aria-label="Toggle navigation menu"
             >
-              {mobileMenuOpen ? <X className="w-5 h-5 text-[#C9A77E]" /> : <Menu className="w-5 h-5" />}
+              {mobileMenuOpen ? <X className="w-5 h-5 text-[#065F46]" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
@@ -200,11 +200,11 @@ export const Navigation: React.FC = () => {
 
       {/* Mobile & Tablet Luxury Navigation Drawer (< lg) */}
       {mobileMenuOpen && (
-        <div className="lg:hidden fixed inset-x-0 top-16 sm:top-18 bottom-0 bg-[#0C0A09]/96 backdrop-blur-2xl border-t border-[#C9A77E]/25 px-5 sm:px-8 py-6 flex flex-col justify-between overflow-y-auto z-50">
+        <div className="lg:hidden fixed inset-x-0 top-16 sm:top-18 bottom-0 bg-[#FAF8F5]/98 backdrop-blur-2xl border-t border-[#EBDBC8] px-5 sm:px-8 py-6 flex flex-col justify-between overflow-y-auto z-50">
           <div className="space-y-4">
             {/* Header Monogram Badge */}
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1B1917] border border-[#C9A77E]/30 text-[#C9A77E] text-[11px] font-medium mb-1">
-              <Sparkles className="w-3 h-3 text-[#C9A77E]" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] text-[11px] font-bold mb-1">
+              <Sparkles className="w-3 h-3 text-[#065F46]" />
               <span>{locale === "ar" ? "إنفايليكس • تجارب تصنع الهيبة" : "INVAILIX • Prestige Experiences"}</span>
             </div>
 
@@ -219,12 +219,12 @@ export const Navigation: React.FC = () => {
                     onClick={() => setMobileMenuOpen(false)}
                     className={`flex items-center justify-between py-3 px-4 rounded-xl text-base sm:text-lg font-semibold transition-all ${
                       isActive
-                        ? "bg-[#1B1917] text-[#C9A77E] border border-[#C9A77E]/40 shadow-sm"
-                        : "text-[#D4D0CD] hover:text-white hover:bg-[#1B1917]/60"
+                        ? "bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0] shadow-sm font-bold"
+                        : "text-[#111827] hover:text-[#065F46] hover:bg-[#F4E8DB]"
                     }`}
                   >
                     <span>{locale === "ar" ? link.labelAr : link.labelEn}</span>
-                    <ArrowIcon className={`w-4 h-4 ${isActive ? "text-[#C9A77E]" : "text-[#5A5759]"}`} />
+                    <ArrowIcon className={`w-4 h-4 ${isActive ? "text-[#065F46]" : "text-[#9CA3AF]"}`} />
                   </Link>
                 );
               })}
@@ -232,7 +232,7 @@ export const Navigation: React.FC = () => {
           </div>
 
           {/* Drawer Footer Actions */}
-          <div className="pt-6 border-t border-[#252322] space-y-3">
+          <div className="pt-6 border-t border-[#E5E7EB] space-y-3">
             {/* Bilingual Switcher inside Drawer */}
             <button
               onClick={() => {
@@ -240,13 +240,13 @@ export const Navigation: React.FC = () => {
                 setMobileMenuOpen(false);
               }}
               type="button"
-              className="w-full py-2.5 px-4 rounded-xl bg-[#1B1917] border border-[#3E3A37] flex items-center justify-between text-xs font-medium text-[#D4D0CD] hover:text-white transition-all cursor-pointer"
+              className="w-full py-2.5 px-4 rounded-xl bg-white border border-[#EBDBC8] flex items-center justify-between text-xs font-medium text-[#111827] hover:bg-[#F4E8DB] transition-all cursor-pointer"
             >
               <div className="flex items-center gap-2">
                 <Globe className="w-4 h-4 text-[#C9A77E]" />
                 <span>{locale === "ar" ? "لغة المنصة (Language)" : "Platform Language"}</span>
               </div>
-              <span className="text-[#C9A77E] font-bold">
+              <span className="text-[#065F46] font-bold">
                 {locale === "ar" ? "English" : "العربية"}
               </span>
             </button>
@@ -256,7 +256,7 @@ export const Navigation: React.FC = () => {
                 <Link
                   href="/dashboard"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#C9A77E] to-[#B38F66] text-[#0C0A09] font-bold text-center block text-base shadow-lg cursor-pointer"
+                  className="w-full py-3.5 rounded-xl bg-[#065F46] hover:bg-[#064E3B] text-white font-bold text-center block text-base shadow-md cursor-pointer"
                 >
                   {locale === "ar" ? "لوحة التحكم" : "Dashboard"}
                 </Link>
@@ -265,7 +265,7 @@ export const Navigation: React.FC = () => {
                     setMobileMenuOpen(false);
                     handleLogout();
                   }}
-                  className="w-full py-2.5 rounded-xl bg-[#1B1917] border border-red-500/30 text-red-400 font-semibold text-center block text-xs cursor-pointer"
+                  className="w-full py-2.5 rounded-xl bg-white border border-red-200 text-red-600 font-semibold text-center block text-xs cursor-pointer"
                 >
                   {locale === "ar" ? "تسجيل الخروج" : "Logout"}
                 </button>
@@ -275,14 +275,14 @@ export const Navigation: React.FC = () => {
                 <Link
                   href="/signup"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full py-3.5 rounded-xl bg-[#EAE3D9] hover:bg-white text-[#1B1917] font-bold text-center block text-base shadow-[0_4px_20px_rgba(234,227,217,0.3)] transition-all cursor-pointer"
+                  className="w-full py-3.5 rounded-xl bg-[#065F46] hover:bg-[#064E3B] text-white font-bold text-center block text-base shadow-[0_4px_14px_rgba(6,95,70,0.25)] transition-all cursor-pointer"
                 >
                   {locale === "ar" ? "خطط لمناسبتك الآن" : "Plan Your Event"}
                 </Link>
                 <Link
                   href="/login"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full py-3 rounded-xl bg-[#1B1917] border border-[#C9A77E]/40 text-white hover:text-[#C9A77E] font-semibold text-center block text-sm transition-all cursor-pointer"
+                  className="w-full py-3 rounded-xl bg-white border border-[#EBDBC8] text-[#111827] hover:text-[#065F46] font-semibold text-center block text-sm transition-all cursor-pointer"
                 >
                   {locale === "ar" ? "تسجيل الدخول" : "Sign In"}
                 </Link>

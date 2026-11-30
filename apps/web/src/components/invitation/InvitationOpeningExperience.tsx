@@ -17,6 +17,8 @@ export interface InvitationOpeningExperienceProps {
   recipientName?: string;
   hostsText?: string;
   coupleNames?: string;
+  couplePhotoUrl?: string | null;
+  coverImageUrl?: string | null;
   headline?: string;
   eventDate?: string;
   children: React.ReactNode;
@@ -31,6 +33,8 @@ export function InvitationOpeningExperience({
   recipientName,
   hostsText,
   coupleNames,
+  couplePhotoUrl,
+  coverImageUrl,
   headline,
   eventDate,
   children,
@@ -44,6 +48,58 @@ export function InvitationOpeningExperience({
   const [isOpening, setIsOpening] = useState(false);
   const [isOpened, setIsOpened] = useState(defaultOpened);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [sparkles, setSparkles] = useState<
+    Array<{ id: number; destX: number; destY: number; size: number; color: string; duration: number }>
+  >([]);
+
+  // Synthesized Luxury Celestial Chime (Web Audio API)
+  const playLuxuryChime = () => {
+    if (typeof window === "undefined") return;
+    try {
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      if (ctx.state === "suspended") ctx.resume();
+
+      const freqs = [523.25, 659.25, 783.99, 987.77, 1046.50, 1318.51];
+      freqs.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.06);
+
+        gain.gain.setValueAtTime(0, ctx.currentTime + i * 0.06);
+        gain.gain.linearRampToValueAtTime(0.08 / (i + 1), ctx.currentTime + i * 0.06 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.06 + 0.7);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(ctx.currentTime + i * 0.06);
+        osc.stop(ctx.currentTime + i * 0.06 + 0.75);
+      });
+    } catch (e) {
+      // Safe ignore
+    }
+  };
+
+  const burstSparkles = () => {
+    const colors = ["#D8AE7F", "#FDE68A", "#FFFFFF", "#F59E0B", "#F4E8DB"];
+    const newSparkles = Array.from({ length: 32 }, (_, i) => {
+      const angle = Math.random() * Math.PI * 2;
+      const distance = 35 + Math.random() * 110;
+      return {
+        id: Date.now() + i,
+        destX: Math.cos(angle) * distance,
+        destY: Math.sin(angle) * distance - (15 + Math.random() * 35),
+        size: 3 + Math.random() * 6,
+        color: colors[Math.floor(Math.random() * colors.length)] || "#D8AE7F",
+        duration: 0.6 + Math.random() * 0.5,
+      };
+    });
+    setSparkles(newSparkles);
+    setTimeout(() => setSparkles([]), 1200);
+  };
 
   // Sync with prop change if initialVariant changes
   useEffect(() => {
@@ -70,6 +126,10 @@ export function InvitationOpeningExperience({
 
   const handleOpen = () => {
     if (isOpened || isOpening) return;
+
+    // Trigger luxury audio chime and gold particles
+    playLuxuryChime();
+    burstSparkles();
 
     // Trigger subtle haptic feedback on mobile if supported
     if (typeof window !== "undefined" && "vibrate" in navigator) {
@@ -212,7 +272,25 @@ export function InvitationOpeningExperience({
       </div>
 
       {/* Central Visual Stage */}
-      <div className="w-full flex-1 flex flex-col items-center justify-center my-4 z-10">
+      <div className="w-full flex-1 flex flex-col items-center justify-center my-4 z-10 relative">
+        {/* Render Golden Sparkles Burst */}
+        {sparkles.map((p) => (
+          <div
+            key={p.id}
+            className="absolute rounded-full pointer-events-none z-50 animate-ping"
+            style={{
+              left: "50%",
+              top: "45%",
+              width: `${p.size}px`,
+              height: `${p.size}px`,
+              backgroundColor: p.color,
+              boxShadow: `0 0 10px ${p.color}`,
+              transform: `translate(calc(-50% + ${p.destX}px), calc(-50% + ${p.destY}px))`,
+              transition: `all ${p.duration}s cubic-bezier(0.1, 0.8, 0.3, 1)`,
+              opacity: isOpening ? 1 : 0,
+            }}
+          />
+        ))}
         
         {/* ========================================================
            VARIANT 1: SILK RIBBON & BOW WITH WAX SEAL (شريط الحرير)
@@ -437,14 +515,34 @@ export function InvitationOpeningExperience({
                 isOpening ? "-translate-y-16 scale-105" : "translate-y-0"
               }`}
             >
-              <div className="w-full flex-1 rounded-lg bg-gradient-to-b from-[#FAF7F2] to-[#EBE4D5] border border-[#DDD5C5] flex flex-col items-center justify-center p-2 text-center">
-                <Heart className="w-8 h-8 text-[#92400E]/70 mb-1" />
-                <span className="text-xs font-bold text-[#111827] font-arabic">
-                  {coupleNames || headline || (locale === "ar" ? "ليلى & عمر" : "Layla & Omar")}
-                </span>
-                <span className="text-[9px] text-[#6B7280] mt-0.5">
-                  {eventDate ? new Date(eventDate).toLocaleDateString() : "May 18, 2027"}
-                </span>
+              <div className="w-full flex-1 rounded-lg bg-gradient-to-b from-[#FAF7F2] to-[#EBE4D5] border border-[#DDD5C5] flex flex-col items-center justify-center p-2 text-center overflow-hidden relative">
+                {couplePhotoUrl ? (
+                  <>
+                    <img
+                      src={couplePhotoUrl}
+                      alt={coupleNames || (locale === "ar" ? "صورة العروسين" : "Couple Portrait")}
+                      className="absolute inset-0 w-full h-full object-cover"
+                    />
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent p-2 text-center">
+                      <span className="text-xs font-bold text-white font-arabic block drop-shadow">
+                        {coupleNames || headline || (locale === "ar" ? "ليلى & عمر" : "Layla & Omar")}
+                      </span>
+                      <span className="text-[9px] text-[#FDE68A] block">
+                        {eventDate ? new Date(eventDate).toLocaleDateString() : "May 18, 2027"}
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <Heart className="w-8 h-8 text-[#92400E]/70 mb-1" />
+                    <span className="text-xs font-bold text-[#111827] font-arabic">
+                      {coupleNames || headline || (locale === "ar" ? "ليلى & عمر" : "Layla & Omar")}
+                    </span>
+                    <span className="text-[9px] text-[#6B7280] mt-0.5">
+                      {eventDate ? new Date(eventDate).toLocaleDateString() : "May 18, 2027"}
+                    </span>
+                  </>
+                )}
               </div>
               <div className="text-[10px] font-handwriting text-[#374151] pt-1 font-arabic">
                 {locale === "ar" ? "معاً نحو بداية رحلتنا الأبدية" : "Save The Date"}

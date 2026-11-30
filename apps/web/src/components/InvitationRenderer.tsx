@@ -75,6 +75,9 @@ export interface InvitationRendererProps {
       layoutSchema?: any;
       styleSchema?: any;
       animationProfile?: string;
+      artSvg?: string | null;
+      coverSvg?: string | null;
+      openerVariant?: string | null;
     } | null;
     sectionConfig?: any;
     layoutConfig?: any;
@@ -282,22 +285,48 @@ export function InvitationRenderer({
       <div className="w-full space-y-8 text-center">
         {sectionsToRender.map((section) => {
           switch (section.key) {
-            case "hero":
+            case "hero": {
+              const couplePhotoUrl =
+                invitation?.layoutConfig?.weddingDetails?.couplePhotoUrl ||
+                (previewTokens as any)?.couplePhotoUrl ||
+                null;
+              const templateArtSvg =
+                invitation?.template?.artSvg ||
+                invitation?.template?.layoutSchema?.artSvg ||
+                invitation?.layoutConfig?.artSvg ||
+                null;
+
               return (
                 <ScrollRevealSection key="hero" animation="fade-up" delayMs={50}>
                   <div className="space-y-6 pt-2">
                     {/* Luxury Emblem / Brand Monogram */}
                     <div className="flex flex-col items-center justify-center space-y-2">
-                      <div
-                        className="w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center border-2 shadow-2xl backdrop-blur-md p-3 relative group"
-                        style={{
-                          borderColor: primary,
-                          backgroundColor: secondary,
-                        }}
-                      >
-                        <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-[#BC9368]/20 to-transparent pointer-events-none" />
-                        <BrandLogo variant="icon" width={36} height={46} />
-                      </div>
+                      {brand?.logoUrl ? (
+                        <div
+                          className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden flex items-center justify-center border-2 shadow-2xl p-1"
+                          style={{
+                            borderColor: primary,
+                            backgroundColor: secondary,
+                          }}
+                        >
+                          <img
+                            src={brand.logoUrl}
+                            alt={event.name}
+                            className="w-full h-full object-cover rounded-full"
+                          />
+                        </div>
+                      ) : (
+                        <div
+                          className="w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center border-2 shadow-2xl backdrop-blur-md p-3 relative group"
+                          style={{
+                            borderColor: primary,
+                            backgroundColor: secondary,
+                          }}
+                        >
+                          <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-[#BC9368]/20 to-transparent pointer-events-none" />
+                          <BrandLogo variant="icon" width={36} height={46} />
+                        </div>
+                      )}
                       <span
                         className="text-[10px] sm:text-xs uppercase tracking-widest font-semibold px-3 py-1 rounded-full border shadow-sm"
                         style={{
@@ -309,6 +338,30 @@ export function InvitationRenderer({
                         {invitation?.template?.category || "INVAILIX LUXURY"}
                       </span>
                     </div>
+
+                    {/* Dedicated Couple Portrait Medallion (When Uploaded) */}
+                    {couplePhotoUrl && (
+                      <div className="flex justify-center pt-1">
+                        <div
+                          className="relative w-32 h-40 sm:w-36 sm:h-44 rounded-t-full rounded-b-2xl overflow-hidden border-2 shadow-2xl p-1"
+                          style={{
+                            borderColor: primary,
+                            backgroundColor: secondary,
+                          }}
+                        >
+                          <img
+                            src={couplePhotoUrl}
+                            alt={
+                              invitation?.layoutConfig?.weddingDetails?.groomName &&
+                              invitation?.layoutConfig?.weddingDetails?.brideName
+                                ? `${invitation.layoutConfig.weddingDetails.groomName} & ${invitation.layoutConfig.weddingDetails.brideName}`
+                                : event.name
+                            }
+                            className="w-full h-full object-cover rounded-t-full rounded-b-xl"
+                          />
+                        </div>
+                      </div>
+                    )}
 
                     {/* Dedicated Guest Badge */}
                     {guest && (
@@ -343,6 +396,23 @@ export function InvitationRenderer({
                       </div>
                     )}
 
+                    {/* Curated Template Artwork Vignette (when selected template has signature artSvg & no overriding layer canvas) */}
+                    {!layerDoc && templateArtSvg && (
+                      <div
+                        className="max-w-sm mx-auto rounded-2xl overflow-hidden border shadow-xl p-2"
+                        style={{
+                          borderColor: `${primary}66`,
+                          backgroundColor: secondary,
+                        }}
+                      >
+                        <img
+                          src={templateArtSvg}
+                          alt={invitation?.template?.nameAr || event.name}
+                          className="w-full h-48 sm:h-56 object-cover rounded-xl"
+                        />
+                      </div>
+                    )}
+
                     {/* Render Visual Canvas Card if custom layers are defined */}
                     {layerDoc && (
                       <div className="max-w-md mx-auto my-3 transition-transform hover:scale-[1.01] duration-300">
@@ -364,7 +434,10 @@ export function InvitationRenderer({
                           <span className="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-[#D5B490] px-3.5 py-1 rounded-full bg-[#1B1B1B] border border-[#BC9368]/40 inline-block shadow-sm">
                             {locale === "ar" ? "العروسان" : "The Couple"}
                           </span>
-                          <div className="text-2xl sm:text-3xl md:text-4xl font-extrabold font-arabic text-transparent bg-clip-text bg-gradient-to-r from-white via-[#F4E8DB] to-[#D5B490] pt-1 drop-shadow-sm">
+                          <div
+                            className="text-2xl sm:text-3xl md:text-4xl font-extrabold font-arabic pt-1 drop-shadow-sm"
+                            style={{ color: accent }}
+                          >
                             {invitation?.layoutConfig?.weddingDetails?.groomName || effectiveTokens.groomName} &{" "}
                             {invitation?.layoutConfig?.weddingDetails?.brideName || effectiveTokens.brideName}
                           </div>
@@ -396,6 +469,7 @@ export function InvitationRenderer({
                   </div>
                 </ScrollRevealSection>
               );
+            }
 
             case "message":
               return (

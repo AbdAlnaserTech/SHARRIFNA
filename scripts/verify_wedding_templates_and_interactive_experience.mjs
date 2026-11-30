@@ -163,7 +163,12 @@ async function runVerification() {
   });
   assert.strictEqual(getDraftRes.status, 200);
   const draftData = await getDraftRes.json();
-  assert.strictEqual(draftData.data?.templateId, "signature-elegance");
+  assert(
+    draftData.data?.template?.slug === "signature-elegance" ||
+      draftData.data?.templateSlug === "signature-elegance" ||
+      draftData.data?.templateId === "signature-elegance",
+    "Saved draft must link to template signature-elegance"
+  );
   assert.strictEqual(draftData.data?.layoutConfig?.weddingDetails?.groomName, "عبد الله بن فهد");
   assert.strictEqual(draftData.data?.layoutConfig?.weddingDetails?.brideName, "نورة بنت عبد العزيز");
   console.log("6. ✓ Studio draft customization and persistence verified: Couple names and template saved.");

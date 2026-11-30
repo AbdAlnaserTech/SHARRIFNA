@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 560" width="100%" height="100%">
+  <defs>
+    <linearGradient id="emeraldVelvet" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#064E3B"/>
+      <stop offset="50%" stop-color="#022C22"/>
+      <stop offset="100%" stop-color="#011913"/>
+    </linearGradient>
+    <linearGradient id="goldClasp" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="50%" stop-color="#D97706"/>
+      <stop offset="100%" stop-color="#78350F"/>
+    </linearGradient>
+    <filter id="shadowEkran" x="-10%" y="-10%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#022C22" flood-opacity="0.3"/>
+    </filter>
+  </defs>
+
+  <rect x="15" y="15" width="370" height="530" rx="26" fill="url(#emeraldVelvet)" stroke="url(#goldClasp)" stroke-width="2.5" filter="url(#shadowEkran)"/>
+  <rect x="26" y="26" width="348" height="508" rx="20" fill="none" stroke="url(#goldClasp)" stroke-width="1.2" stroke-dasharray="6 3" opacity="0.6"/>
+
+  <!-- Clutch Horizontal Gold Rim -->
+  <rect x="15" y="260" width="370" height="24" fill="url(#goldClasp)" filter="url(#shadowEkran)"/>
+  <line x1="15" y1="272" x2="385" y2="272" stroke="#FFFFFF" stroke-width="1" opacity="0.7"/>
+
+  <!-- Luxury Jeweled Gold Clasp with White Gardenia Blossom -->
+  <g transform="translate(200, 272)">
+    <rect x="-40" y="-18" width="80" height="36" rx="8" fill="#FFFFFF" stroke="url(#goldClasp)" stroke-width="2" filter="url(#shadowEkran)"/>
+    <g transform="translate(-18, -14) scale(0.1)" fill="#064E3B">
+      
+  <path d="M15 204 C45 216 66 198 91 160 L159 53 C174 30 193 31 209 57 L282 169 C292 185 302 194 316 194 C299 211 273 207 257 186 L184 74 C180 67 176 66 171 73 L102 175 C70 217 42 223 15 204Z" />
+  <path d="M72 192 C110 157 143 140 179 140 C216 140 246 154 272 178 C242 159 215 157 187 160 C147 164 113 183 72 192Z" />
+  <path d="M316 194 C306 187 303 175 303 159 L303 75 C303 48 317 34 338 32 L338 171 C338 186 330 193 316 194Z" />
+
+    </g>
+    <!-- White Gardenia Accent -->
+    <text x="0" y="55" font-size="28" text-anchor="middle">🌼</text>
+  </g>
+
+  <text x="200" y="475" font-family="'Tajawal', sans-serif" font-size="11" font-weight="900" fill="#D97706" text-anchor="middle" letter-spacing="3">EKRAN EMERALD SOIRÉE</text>
+  <text x="200" y="495" font-family="'Amiri', serif" font-size="14" fill="#6EE7B7" text-anchor="middle">«أناقة الزمرد وسحر السهرات»</text>
+</svg>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320" width="100%" height="100%">
+  <defs>
+    <linearGradient id="mihrabSky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1E1B18"/>
+      <stop offset="70%" stop-color="#2D241E"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="320" fill="url(#mihrabSky)"/>
+  <!-- Crescent Moon in Evening Sky -->
+  <path d="M 320 60 A 24 24 0 1 0 338 98 A 20 20 0 1 1 320 60 Z" fill="#FDE68A"/>
+  <!-- Andalusian Horseshoe Arch -->
+  <path d="M 80 320 L 80 160 Q 60 110 130 90 Q 200 65 200 50 Q 200 65 270 90 Q 340 110 320 160 L 320 320 Z" fill="#FDFBF7" stroke="#BC9368" stroke-width="5"/>
+  <path d="M 110 320 L 110 170 Q 95 130 150 115 Q 200 95 200 80 Q 200 95 250 115 Q 305 130 290 170 L 290 320 Z" fill="#1C1917" stroke="#BC9368" stroke-width="2"/>
+  <!-- Moroccan Lantern Hanging in Center Arch -->
+  <line x1="200" y1="80" x2="200" y2="130" stroke="#D8AE7F" stroke-width="2"/>
+  <polygon points="190,130 210,130 216,160 200,175 184,160" fill="#FDE68A" stroke="#92400E" stroke-width="2"/>
+  <!-- Eight-pointed Star Mosaic Fountain -->
+  <polygon points="200,230 212,242 228,242 228,258 240,270 228,282 228,298 212,298 200,310 188,298 172,298 172,282 160,270 172,258 172,242 188,242" fill="#0284C7" stroke="#BC9368" stroke-width="2.5"/>
+  <circle cx="200" cy="270" r="14" fill="#38BDF8"/>
+  <circle cx="200" cy="270" r="6" fill="#F0F9FF"/>
+</svg>

@@ -72,11 +72,13 @@ export const InvitationLayerDocumentSchema = z
     canvas: CanvasConfigSchema,
     layers: z.array(InvitationTextLayerSchema),
     updatedAt: z.string().datetime().optional(),
+    openerVariant: z.string().optional(),
     weddingDetails: z
       .object({
         groomName: z.string().optional(),
         brideName: z.string().optional(),
         hostsText: z.string().optional(),
+        couplePhotoUrl: z.string().nullable().optional(),
       })
       .optional(),
     coupleNames: z.string().optional(),
@@ -339,6 +341,7 @@ export function normalizeLayerDocument(
       canvas: sanitizeCanvas(raw.canvas),
       layers: defaults.layers,
       updatedAt: new Date().toISOString(),
+      ...(raw.openerVariant ? { openerVariant: raw.openerVariant } : {}),
       ...(raw.weddingDetails ? { weddingDetails: raw.weddingDetails } : {}),
       ...(raw.coupleNames ? { coupleNames: raw.coupleNames } : {}),
       ...(raw.meta ? { meta: raw.meta } : {}),
@@ -407,6 +410,7 @@ export function normalizeLayerDocument(
     canvas,
     layers: normalizedLayers,
     updatedAt: typeof raw.updatedAt === "string" ? raw.updatedAt : new Date().toISOString(),
+    ...(raw.openerVariant ? { openerVariant: raw.openerVariant } : {}),
     ...(raw.weddingDetails ? { weddingDetails: raw.weddingDetails } : {}),
     ...(raw.coupleNames ? { coupleNames: raw.coupleNames } : {}),
     ...(raw.meta ? { meta: raw.meta } : {}),

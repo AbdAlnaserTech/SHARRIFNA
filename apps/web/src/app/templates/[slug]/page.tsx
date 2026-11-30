@@ -7,6 +7,7 @@ import { useDirection } from "@/providers/DirectionProvider";
 import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
 import { Button, Badge } from "@sharrifna/ui";
+import { DEFAULT_PLANS, resolveWeddingTheme } from "@sharrifna/shared";
 import {
   Sparkles,
   Heart,
@@ -79,6 +80,270 @@ const TEMPLATE_CATALOG: Record<
     isFullySupported: boolean;
   }
 > = {
+  "silk-ribbon": {
+    id: "tpl-silk",
+    slug: "silk-ribbon",
+    titleAr: "شريط الحرير",
+    titleEn: "Royal Silk Ribbon",
+    category: "WEDDING",
+    categoryTitleAr: "مختومة بالحب • شريط حريري عاجي",
+    categoryTitleEn: "Sealed with Love • Royal Silk Ribbon",
+    badgeAr: "الأكثر طلباً للأعراس",
+    badgeEn: "Signature Luxury",
+    taglineAr: "ظرف أبيض فاخر مع شريط حريري عاجي وختم شمعي عاجي ينحل بلمسة ناعمة",
+    taglineEn: "Ivory card enveloped with a satin silk ribbon bow and wax seal opening smoothly",
+    poemAr: "«شَرِّفونا بحضوركم يكتمل سرورنا، وفي ليلة البهجة نلتقي بكم»",
+    poemEn: "Honored by your distinguished presence as our joy becomes complete.",
+    descAr:
+      "تصميم ملكي فائق النعومة: شريط حريري عاجي يحيط بظرف منقوش بنعومة، ينحل بلمسة تفاعلية متزامنة مع نغمات صوتية وجسيمات ذهبية، كاشفاً عن بهو القصر والثريات الكريستالية وتفاصيل الزفاف.",
+    descEn:
+      "Supreme royal elegance: ivory card wrapped with a satin silk ribbon and custom wax seal, opening with audio chimes and gold stardust to reveal crystal chandeliers and wedding details.",
+    groomNameAr: "عمر بن خالد",
+    brideNameAr: "ليلى بنت منصور",
+    groomNameEn: "Omar bin Khalid",
+    brideNameEn: "Layla bint Mansour",
+    hostsAr: "عائلة آل خالد وعائلة آل منصور الكرام",
+    hostsEn: "The Al-Khalid & Al-Mansour Families",
+    venueAr: "قاعة الخزامى الكبرى — فندق الريتز كارلتون",
+    venueEn: "Al-Khozama Grand Ballroom — The Ritz-Carlton",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2026-10-17T19:30:00",
+    hijriDateAr: "السبت، 6 ربيع الآخر 1448 هـ",
+    openerType: "SILK_RIBBON",
+    themeColor: "#D8AE7F",
+    accentColor: "#F4E8DB",
+    secondaryColor: "#111827",
+    bgImage: "/branding/wedding_templates/theme_art_silk_ribbon.svg",
+    coverPreviewImg: "/branding/wedding_templates/theme_cover_silk.svg",
+    isFullySupported: true,
+  },
+  "bustan-floral": {
+    id: "tpl-bustan",
+    slug: "bustan-floral",
+    titleAr: "بستان",
+    titleEn: "Bustan Botanical Arch",
+    category: "WEDDING",
+    categoryTitleAr: "مختومة بالحب • نقش الورود",
+    categoryTitleEn: "Sealed with Love • Botanical Florals",
+    badgeAr: "طبيعة وزهور",
+    badgeEn: "Botanical Florals",
+    taglineAr: "غلاف عاجي مزخرف بنقوش الأزهار البارزة مع ختم شمعي قرمزي بوردة جورية",
+    taglineEn: "Textured ivory envelope with embossed roses and a crimson rose wax seal",
+    poemAr: "«فرحتنا تكتمل بلقياكم، شرفونا بحضوركم في بستان الفرح والبهجة»",
+    poemEn: "Our celebration blossoms in your presence in our botanical garden.",
+    descAr:
+      "تصميم بستاني شاعري مستوحى من حدائق القصور الأوروبية: ورود جورية محفورة على الورق الفاخر مع ختم شمعي قرمزي عميق، تفتح على ممشى حجري بين أقواس الورد الأبيض والزهري.",
+    descEn:
+      "Romantic botanical invitation featuring embossed roses, a crimson wax crest, and an illustrated garden archway with white and pink roses.",
+    groomNameAr: "عمر بن خالد",
+    brideNameAr: "ليلى بنت منصور",
+    groomNameEn: "Omar bin Khalid",
+    brideNameEn: "Layla bint Mansour",
+    hostsAr: "عائلة آل خالد وعائلة آل منصور الكرام",
+    hostsEn: "The Al-Khalid & Al-Mansour Families",
+    venueAr: "منتجع وفيلات بستان الياسمين",
+    venueEn: "Bustan Al-Yasmin Resort & Villas",
+    cityAr: "جدة، المملكة العربية السعودية",
+    cityEn: "Jeddah, Saudi Arabia",
+    eventDate: "2027-05-08T20:00:00",
+    hijriDateAr: "السبت، 2 ذو الحجة 1448 هـ",
+    openerType: "ROYAL_ENVELOPE",
+    themeColor: "#065F46",
+    accentColor: "#851E2E",
+    secondaryColor: "#0B0B0F",
+    bgImage: "/branding/wedding_templates/theme_art_bustan.svg",
+    coverPreviewImg: "/branding/wedding_templates/theme_cover_bustan.svg",
+    isFullySupported: true,
+  },
+  "ward-rose": {
+    id: "tpl-ward",
+    slug: "ward-rose",
+    titleAr: "ورد",
+    titleEn: "Ward & Rose Garden",
+    category: "WEDDING",
+    categoryTitleAr: "تصاميم إسلامية • تلال وورود",
+    categoryTitleEn: "Islamic Heritage • Rose Hills",
+    badgeAr: "رومانسي فاخر",
+    badgeEn: "Rose Sunset",
+    taglineAr: "ظرف وردي بودري ناعم مع خيط ذهبي وختم زهرة ذهبية دقيقة",
+    taglineEn: "Dusty rose envelope fastened with fine golden cord and blossom seal",
+    poemAr: "«بارك الله لهما وجمع بينهما في خير، مرحباً بكم في ليلة الورد والمسرات»",
+    poemEn: "May blessings grace this union, welcome to a night of fragrant blossoms.",
+    descAr:
+      "طابع دافئ وهادئ يجمع بين ألوان الغروب الذهبية وبساتين الورد الطبيعية، مع نافورة رخامية كلاسيكية وأبيات شعرية مذهبة.",
+    descEn:
+      "Warm sunset aesthetic blending oriental arches with romantic Tuscan garden terraces, marble fountain, and golden calligraphy.",
+    groomNameAr: "عمر بن خالد",
+    brideNameAr: "ليلى بنت منصور",
+    groomNameEn: "Omar bin Khalid",
+    brideNameEn: "Layla bint Mansour",
+    hostsAr: "أسرتا العروسين الكريمتان",
+    hostsEn: "The Bride & Groom Families",
+    venueAr: "قصر فيلا ماري للمناسبات الخاصة",
+    venueEn: "Villa Mare Grand Estate",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2027-05-16T19:30:00",
+    hijriDateAr: "الأحد، 10 ذو الحجة 1448 هـ",
+    openerType: "ROYAL_ENVELOPE",
+    themeColor: "#BE185D",
+    accentColor: "#FBCFE8",
+    secondaryColor: "#181926",
+    bgImage: "/branding/wedding_templates/theme_art_ward.svg",
+    coverPreviewImg: "/branding/wedding_templates/theme_cover_ward.svg",
+    isFullySupported: true,
+  },
+  "velvet-atelier": {
+    id: "tpl-velvet",
+    slug: "velvet-atelier",
+    titleAr: "مخمل أتليه",
+    titleEn: "Velvet Atelier & Polaroid",
+    category: "WEDDING",
+    categoryTitleAr: "عوالم مرسومة • جيب المخمل",
+    categoryTitleEn: "Painted Worlds • Velvet Pocket",
+    badgeAr: "صورة بولارويد",
+    badgeEn: "Velvet Polaroid",
+    taglineAr: "جيب مخملي عنابي ملكي مع بطاقة بولارويد لصورة العروسين ومشبك مذهب",
+    taglineEn: "Burgundy velvet pocket with couple polaroid photo tuck and gold clasp",
+    poemAr: "«حكايتنا بدأت وحضوركم يزين فصولها، شرفونا في ليلة لا تُنسى»",
+    poemEn: "Our story begins, honored by your presence on an unforgettable night.",
+    descAr:
+      "فخامة المخمل العنابي الملكي مع إمكانية وضع صورة شخصية للعروسين في جيب بولارويد أنيق ينزلق عند الفتح، مع قبة مضيئة بالشموع.",
+    descEn:
+      "Opulent burgundy velvet pocket featuring a sliding polaroid card for couple photos, opening to an enchanted fairy-lit gazebo.",
+    groomNameAr: "عمر بن خالد",
+    brideNameAr: "ليلى بنت منصور",
+    groomNameEn: "Omar bin Khalid",
+    brideNameEn: "Layla bint Mansour",
+    hostsAr: "عائلة آل فهد وعائلة آل منصور",
+    hostsEn: "The Al-Fahad & Al-Mansour Families",
+    venueAr: "قاعة نيشان للاحتفالات الخاصة",
+    venueEn: "Nishan Luxury Banquet Hall",
+    cityAr: "الخبر، المملكة العربية السعودية",
+    cityEn: "Al Khobar, Saudi Arabia",
+    eventDate: "2026-11-22T20:00:00",
+    hijriDateAr: "الأحد، 13 جمادى الأولى 1448 هـ",
+    openerType: "ROYAL_ENVELOPE",
+    themeColor: "#851E2E",
+    accentColor: "#D8AE7F",
+    secondaryColor: "#171825",
+    bgImage: "/branding/wedding_templates/theme_art_velvet.svg",
+    coverPreviewImg: "/branding/wedding_templates/theme_cover_velvet.svg",
+    isFullySupported: true,
+  },
+  "liwan-olive": {
+    id: "tpl-liwan",
+    slug: "liwan-olive",
+    titleAr: "ليوان",
+    titleEn: "Liwan Tuscan Olive",
+    category: "WEDDING",
+    categoryTitleAr: "مختومة بالحب • طابع زيتوني ريفي",
+    categoryTitleEn: "Sealed with Love • Tuscan Olive",
+    badgeAr: "زيتوني هادئ",
+    badgeEn: "Tuscan Olive",
+    taglineAr: "ظرف أخضر حكيم منقوش بنقش الفاونيا مع ختم شمعي عنابي عميق",
+    taglineEn: "Sage green peony embossed envelope with deep wine wax seal",
+    poemAr: "«بقلوب تغمرها البهجة والسرور نتشرف بدعوتكم لمشاركتنا فرحة الزفاف»",
+    poemEn: "With joyful hearts we invite you to share the blessing of our wedding.",
+    descAr:
+      "هدوء الطبيعة وجمال الريف الإيطالي والتوسكاني: درجات الأخضر الزيتوني والباستيل مع فيلا حجرية وباحات محاطة بأشجار السرو والزيتون.",
+    descEn:
+      "Tranquil Tuscan villa aesthetic: sage green textured paper, deep wine wax seal, and stone villa courtyards with cypress trees.",
+    groomNameAr: "عمر بن خالد",
+    brideNameAr: "ليلى بنت منصور",
+    groomNameEn: "Omar bin Khalid",
+    brideNameEn: "Layla bint Mansour",
+    hostsAr: "أسرتا العروسين الكريمتان",
+    hostsEn: "The Bride & Groom Families",
+    venueAr: "قصر الليوان للمناسبات الخاصة",
+    venueEn: "Al-Liwan Royal Estate",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2026-09-15T19:30:00",
+    hijriDateAr: "الثلاثاء، 4 ربيع الأول 1448 هـ",
+    openerType: "ROYAL_ENVELOPE",
+    themeColor: "#166534",
+    accentColor: "#991B1B",
+    secondaryColor: "#0F172A",
+    bgImage: "/branding/wedding_templates/theme_art_liwan.svg",
+    coverPreviewImg: "/branding/wedding_templates/theme_cover_liwan.svg",
+    isFullySupported: true,
+  },
+  "lilac-lavender": {
+    id: "tpl-lilac",
+    slug: "lilac-lavender",
+    titleAr: "ليلك",
+    titleEn: "Lilac Lavender Fields",
+    category: "WEDDING",
+    categoryTitleAr: "عوالم مرسومة • حقول الخزامى",
+    categoryTitleEn: "Painted Worlds • Lavender Fields",
+    badgeAr: "طابع بروفنسال",
+    badgeEn: "Lavender Provence",
+    taglineAr: "نوافذ ريفية بروفنسالية بلون اللافندر مع باقة زهور مربوطة تنفتح للخارج",
+    taglineEn: "Rustic French lilac shutters tied with fresh lavender sprigs opening outward",
+    poemAr: "«عطر الفرح يفوح بحضوركم، ونسائم اللافندر ترحب بكم في ليلتنا الغالية»",
+    poemEn: "Fragrant lavender breezes welcome you to our unforgettable night of joy.",
+    descAr:
+      "شرفات خشبية ريفية تنفتح سينمائياً كاشفة عن ممشى حجري بين حقول اللافندر البنفسجية وفيلا بروفنسالية رومانسية تحت سماء وردية.",
+    descEn:
+      "Wooden French shutters that swing open to reveal a picturesque lavender walkway and stone villa beneath a pastel sunset sky.",
+    groomNameAr: "عمر بن خالد",
+    brideNameAr: "ليلى بنت منصور",
+    groomNameEn: "Omar bin Khalid",
+    brideNameEn: "Layla bint Mansour",
+    hostsAr: "عائلة آل خالد وعائلة آل منصور الكرام",
+    hostsEn: "The Al-Khalid & Al-Mansour Families",
+    venueAr: "قاعة الخزامى للاحتفالات",
+    venueEn: "Lavender Royal Hall",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2027-05-28T20:00:00",
+    hijriDateAr: "الجمعة، 22 ذو الحجة 1448 هـ",
+    openerType: "PALACE_DOORS",
+    themeColor: "#7E22CE",
+    accentColor: "#D8B4FE",
+    secondaryColor: "#1E1B4B",
+    bgImage: "/branding/wedding_templates/theme_art_lilac.svg",
+    isFullySupported: true,
+  },
+  "emerald-ekran": {
+    id: "tpl-ekran",
+    slug: "emerald-ekran",
+    titleAr: "إكران",
+    titleEn: "Emerald Ekran Garden",
+    category: "WEDDING",
+    categoryTitleAr: "عوالم مرسومة • مخمل زمردي",
+    categoryTitleEn: "Painted Worlds • Emerald Garden",
+    badgeAr: "سهرة الحديقة",
+    badgeEn: "Emerald Gazebo",
+    taglineAr: "علبة مخملية زمردية مع قفل أفقي مذهب وزهرة جاردينيا بيضاء",
+    taglineEn: "Deep emerald velvet box with horizontal gold clasp and white gardenia",
+    poemAr: "«في ليلة تزهو بوجودكم ويزينها حضوركم الغالي، يسعدنا لقاؤكم»",
+    poemEn: "In a night made radiant by your presence, we rejoice in your company.",
+    descAr:
+      "صندوق المجوهرات المخملي بلون الزمرد الملكي ينفتح ليكشف عن عروسين تحت قبة حديقة مزدانة بالأزهار والإضاءات الليلية المبهرة.",
+    descEn:
+      "Royal emerald jewel case opening to reveal a glowing garden pergola with the bride and groom under fairy lights.",
+    groomNameAr: "عمر بن خالد",
+    brideNameAr: "ليلى بنت منصور",
+    groomNameEn: "Omar bin Khalid",
+    brideNameEn: "Layla bint Mansour",
+    hostsAr: "عائلة آل فهد وعائلة آل منصور",
+    hostsEn: "The Al-Fahad & Al-Mansour Families",
+    venueAr: "قصر الثريا للمناسبات الكبرى",
+    venueEn: "Al-Thuraya Grand Royal Palace",
+    cityAr: "جدة، المملكة العربية السعودية",
+    cityEn: "Jeddah, Saudi Arabia",
+    eventDate: "2026-12-12T20:30:00",
+    hijriDateAr: "السبت، 3 رجب 1448 هـ",
+    openerType: "ROYAL_ENVELOPE",
+    themeColor: "#065F46",
+    accentColor: "#D8AE7F",
+    secondaryColor: "#022C22",
+    bgImage: "/branding/wedding_templates/theme_art_ekran.svg",
+    isFullySupported: true,
+  },
   "signature-elegance": {
     id: "tpl-1",
     slug: "signature-elegance",
@@ -113,9 +378,9 @@ const TEMPLATE_CATALOG: Record<
     themeColor: "#BC9368",
     accentColor: "#D5B490",
     secondaryColor: "#252322",
-    coverPreviewImg: "/branding/wedding_templates/01_template_1_envelope_cover.png",
-    openedPreviewImg: "/branding/wedding_templates/03_template_1_envelope_opened.png",
     suitePreviewImg: "/branding/wedding_templates/template_1_envelope_suite.png",
+    bgImage: "/branding/wedding_templates/theme_art_silk_ribbon.svg",
+    coverPreviewImg: "/branding/wedding_templates/theme_cover_silk.svg",
     isFullySupported: true,
   },
   "palace-gates": {
@@ -153,6 +418,8 @@ const TEMPLATE_CATALOG: Record<
     accentColor: "#C28D4E",
     secondaryColor: "#181926",
     suitePreviewImg: "/branding/wedding_templates/template_2_gate_suite.png",
+    bgImage: "/branding/wedding_templates/theme_art_mihrab.svg",
+    coverPreviewImg: "/branding/wedding_templates/theme_cover_doors.svg",
     isFullySupported: true,
   },
   "classic-luxe": {
@@ -279,10 +546,22 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
   const BackArrowIcon = direction === "rtl" ? ArrowRight : ArrowLeft;
 
-  // Resolve template by slug or fallback to signature-elegance
+  // Resolve template by slug or alias or fallback to signature-elegance
   const template = useMemo(() => {
-    return (TEMPLATE_CATALOG[slug] || TEMPLATE_CATALOG["signature-elegance"])!;
+    const resolvedAlias = resolveWeddingTheme(slug).slug;
+    return (
+      TEMPLATE_CATALOG[slug] ||
+      TEMPLATE_CATALOG[resolvedAlias] ||
+      TEMPLATE_CATALOG["signature-elegance"]
+    )!;
   }, [slug]);
+
+  const [selectedPlanCode, setSelectedPlanCode] = useState<"B2C_PRO" | "B2C_LUXURY">("B2C_PRO");
+  const proPlan = useMemo(() => DEFAULT_PLANS.find((p) => p.code === "B2C_PRO"), []);
+  const luxuryPlan = useMemo(() => DEFAULT_PLANS.find((p) => p.code === "B2C_LUXURY"), []);
+  const proPriceSar = ((proPlan?.priceMinor ?? 44900) / 100).toFixed(2);
+  const luxuryPriceSar = ((luxuryPlan?.priceMinor ?? 89900) / 100).toFixed(2);
+  const selectedPriceSar = selectedPlanCode === "B2C_LUXURY" ? luxuryPriceSar : proPriceSar;
 
   // Interactive Viewport State: "mobile" (390px) or "tablet" (768px)
   const [viewportMode, setViewportMode] = useState<"mobile" | "tablet">("mobile");
@@ -328,9 +607,64 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
     return () => clearInterval(interval);
   }, [template.eventDate]);
 
+  // Synthesized Luxury Celestial Chime (Web Audio API)
+  const playLuxuryChime = () => {
+    if (typeof window === "undefined") return;
+    try {
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      if (ctx.state === "suspended") ctx.resume();
+
+      const freqs = [523.25, 659.25, 783.99, 987.77, 1046.50, 1318.51];
+      freqs.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.06);
+
+        gain.gain.setValueAtTime(0, ctx.currentTime + i * 0.06);
+        gain.gain.linearRampToValueAtTime(0.08 / (i + 1), ctx.currentTime + i * 0.06 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.06 + 0.7);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(ctx.currentTime + i * 0.06);
+        osc.stop(ctx.currentTime + i * 0.06 + 0.75);
+      });
+    } catch (e) {
+      // Safe fallback
+    }
+  };
+
+  const [sparkles, setSparkles] = useState<
+    Array<{ id: number; destX: number; destY: number; size: number; color: string; duration: number }>
+  >([]);
+
+  const burstSparkles = () => {
+    const colors = ["#D8AE7F", "#FDE68A", "#FFFFFF", "#F59E0B", "#F4E8DB"];
+    const newSparkles = Array.from({ length: 32 }, (_, i) => {
+      const angle = Math.random() * Math.PI * 2;
+      const distance = 35 + Math.random() * 110;
+      return {
+        id: Date.now() + i,
+        destX: Math.cos(angle) * distance,
+        destY: Math.sin(angle) * distance - (15 + Math.random() * 35),
+        size: 3 + Math.random() * 6,
+        color: colors[Math.floor(Math.random() * colors.length)] || "#D8AE7F",
+        duration: 0.6 + Math.random() * 0.5,
+      };
+    });
+    setSparkles(newSparkles);
+    setTimeout(() => setSparkles([]), 1200);
+  };
+
   // Trigger Interactive Opener
   const handleOpenInvitation = () => {
     if (isOpened || isOpening) return;
+    playLuxuryChime();
+    burstSparkles();
     setWaxBroken(true);
     setIsOpening(true);
     setTimeout(() => {
@@ -346,15 +680,28 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
     setWaxBroken(false);
   };
 
-  // "Use this template" action with state preservation
+  // "Use this template" action with state preservation (Wizard)
   const handleSelectTemplate = () => {
     if (typeof window !== "undefined") {
       try {
         localStorage.setItem("invailix_selected_template", template.slug);
+        localStorage.setItem("invailix_selected_plan", selectedPlanCode);
       } catch {}
     }
-    // Route to event creation wizard with templateId preselected
-    router.push(`/events/new?templateId=${encodeURIComponent(template.slug)}&eventType=${template.category}`);
+    router.push(
+      `/events/new?templateId=${encodeURIComponent(template.slug)}&eventType=${template.category}&plan=${selectedPlanCode}`
+    );
+  };
+
+  // Purchase approved bundle containing template
+  const handleCheckoutWithTemplate = () => {
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.setItem("invailix_selected_template", template.slug);
+        localStorage.setItem("invailix_selected_plan", selectedPlanCode);
+      } catch {}
+    }
+    router.push(`/checkout?templateId=${encodeURIComponent(template.slug)}&plan=${selectedPlanCode}`);
   };
 
   return (
@@ -486,49 +833,60 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                         <div className="text-base font-bold text-[#FFFFFF] font-arabic">
                           {locale === "ar" ? "سعادة الدكتور أحمد المنصور" : "H.E. Dr. Ahmed Al-Mansoor"}
                         </div>
+                        <div className="text-[11px] font-semibold text-[#D5B490] font-arabic pt-0.5">
+                          {locale === "ar" ? template.hostsAr : template.hostsEn}
+                        </div>
                       </div>
 
                       {/* Central Animated Envelope / Wax Seal Card */}
                       <div className="my-auto relative flex flex-col items-center justify-center cursor-pointer group z-10" onClick={handleOpenInvitation}>
-                        {/* Realistic Luxury Envelope Body */}
-                        <div className="w-[280px] sm:w-[310px] h-[370px] rounded-3xl bg-gradient-to-b from-[#222436] to-[#151624] border-2 border-[#BC9368]/50 shadow-[0_20px_50px_rgba(0,0,0,0.8)] relative flex flex-col items-center justify-between p-5 overflow-hidden transition-transform duration-300 group-hover:scale-[1.02]">
-                          
-                          {/* Envelope Flap Fold Details */}
-                          <div className="absolute top-0 inset-x-0 h-28 bg-gradient-to-b from-[#2E3149] to-[#1C1E2E] [clip-path:polygon(0_0,100%_0,50%_100%)] border-b border-[#BC9368]/30 shadow-md" />
-
-                          {/* Top Monogram */}
-                          <div className="z-10 pt-2 flex flex-col items-center">
-                            <span className="text-[10px] uppercase tracking-widest text-[#D5B490]/70 font-mono">INVAILIX LUXURY</span>
-                          </div>
-
-                          {/* 3D Wax Seal with Interactive Touch Hint */}
-                          <div className="z-20 my-auto flex flex-col items-center">
-                            <div className={`relative w-20 h-20 rounded-full flex items-center justify-center transition-transform duration-500 ${
-                              waxBroken ? "scale-125 rotate-12 opacity-80" : "group-hover:scale-110 shadow-[0_0_35px_rgba(188,147,104,0.6)]"
-                            }`}>
-                              {/* Wax Outer Rims */}
-                              <div className="absolute inset-0 rounded-full bg-gradient-to-br from-[#8A1C1C] via-[#630E0E] to-[#3B0707] border-2 border-[#D4AF37]/50 shadow-inner" />
-                              <div className="absolute inset-1.5 rounded-full border border-[#D4AF37]/40 border-dashed" />
-                              
-                              {/* Golden Monogram Crest */}
-                              <div className="relative z-10 text-center">
-                                <span className="block text-lg font-bold font-serif text-[#F4E8DB] drop-shadow-md">ع & ن</span>
-                                <span className="block text-[8px] font-mono tracking-widest text-[#D5B490]">2026</span>
-                              </div>
+                        {template.coverPreviewImg ? (
+                          <div className="w-[280px] sm:w-[310px] h-[390px] rounded-3xl overflow-hidden shadow-[0_22px_55px_rgba(0,0,0,0.75)] relative border-2 border-[#BC9368]/60 transition-all duration-500 group-hover:scale-[1.03]">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={template.coverPreviewImg}
+                              alt={template.titleAr}
+                              className="w-full h-full object-cover"
+                            />
+                            {/* Subtle Shimmer Beam */}
+                            <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/20 to-transparent pointer-events-none -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
+                            {/* Animated Breathing Halo Ring */}
+                            <div className="absolute top-[50%] left-[50%] -translate-x-1/2 -translate-y-1/2 w-24 h-24 rounded-full border-2 border-amber-300/60 animate-ping pointer-events-none" />
+                            {/* Tap Hint */}
+                            <div className="absolute bottom-5 inset-x-0 mx-auto w-fit px-4 py-1.5 rounded-full bg-black/85 backdrop-blur-md border border-[#BC9368]/60 text-white font-bold text-[11px] shadow-lg flex items-center gap-1.5 animate-pulse">
+                              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                              <span>{locale === "ar" ? "المسوا الختم لفتح الدعوة الملكية" : "Tap Seal to Open Royal Invitation"}</span>
                             </div>
-
-                            <span className="text-[11px] font-bold text-[#D5B490] mt-3 group-hover:text-white transition-colors flex items-center gap-1.5 animate-pulse">
-                              <Sparkles className="w-3.5 h-3.5 text-[#BC9368]" />
-                              <span>{locale === "ar" ? "المس الختم لفتح الدعوة" : "Tap Seal to Open"}</span>
-                            </span>
                           </div>
-
-                          {/* Bottom Card Holder Slip */}
-                          <div className="z-10 w-full pt-3 border-t border-[#BC9368]/20 flex items-center justify-between text-[11px] text-[#D4D0CD]">
-                            <span>{locale === "ar" ? template.hostsAr : template.hostsEn}</span>
-                            <span className="font-mono text-[#BC9368]">{countdown.days} {locale === "ar" ? "يوم متبقي" : "days left"}</span>
+                        ) : (
+                          /* Fallback Realistic Envelope Body */
+                          <div className="w-[280px] sm:w-[310px] h-[370px] rounded-3xl bg-gradient-to-b from-[#222436] to-[#151624] border-2 border-[#BC9368]/50 shadow-[0_20px_50px_rgba(0,0,0,0.8)] relative flex flex-col items-center justify-between p-5 overflow-hidden transition-transform duration-300 group-hover:scale-[1.02]">
+                            <div className="absolute top-0 inset-x-0 h-28 bg-gradient-to-b from-[#2E3149] to-[#1C1E2E] [clip-path:polygon(0_0,100%_0,50%_100%)] border-b border-[#BC9368]/30 shadow-md" />
+                            <div className="z-10 pt-2 flex flex-col items-center">
+                              <span className="text-[10px] uppercase tracking-widest text-[#D5B490]/70 font-mono">INVAILIX LUXURY</span>
+                            </div>
+                            <div className="z-20 my-auto flex flex-col items-center">
+                              <div className={`relative w-20 h-20 rounded-full flex items-center justify-center transition-transform duration-500 ${
+                                waxBroken ? "scale-125 rotate-12 opacity-80" : "group-hover:scale-110 shadow-[0_0_35px_rgba(188,147,104,0.6)]"
+                              }`}>
+                                <div className="absolute inset-0 rounded-full bg-gradient-to-br from-[#8A1C1C] via-[#630E0E] to-[#3B0707] border-2 border-[#D4AF37]/50 shadow-inner" />
+                                <div className="absolute inset-1.5 rounded-full border border-[#D4AF37]/40 border-dashed" />
+                                <div className="relative z-10 text-center">
+                                  <span className="block text-lg font-bold font-serif text-[#F4E8DB] drop-shadow-md">ع & ن</span>
+                                  <span className="block text-[8px] font-mono tracking-widest text-[#D5B490]">2026</span>
+                                </div>
+                              </div>
+                              <span className="text-[11px] font-bold text-[#D5B490] mt-3 group-hover:text-white transition-colors flex items-center gap-1.5 animate-pulse">
+                                <Sparkles className="w-3.5 h-3.5 text-[#BC9368]" />
+                                <span>{locale === "ar" ? "المس الختم لفتح الدعوة" : "Tap Seal to Open"}</span>
+                              </span>
+                            </div>
+                            <div className="z-10 w-full pt-3 border-t border-[#BC9368]/20 flex items-center justify-between text-[11px] text-[#D4D0CD]">
+                              <span>{locale === "ar" ? template.hostsAr : template.hostsEn}</span>
+                              <span className="font-mono text-[#BC9368]">{countdown.days} {locale === "ar" ? "يوم متبقي" : "days left"}</span>
+                            </div>
                           </div>
-                        </div>
+                        )}
                       </div>
 
                       {/* Bottom Quick Open Button */}
@@ -554,6 +912,19 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                     /* ======================================================== */
                     <div className="p-5 sm:p-6 space-y-6 animate-fadeIn transition-opacity duration-700">
                       
+                      {/* Top Scene Artwork Header */}
+                      {template.bgImage && (
+                        <div className="w-full h-44 rounded-2xl overflow-hidden shadow-lg border border-[#BC9368]/30 relative mb-4">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={template.bgImage}
+                            alt={template.titleAr}
+                            className="w-full h-full object-cover"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-[#0B0B0F] via-transparent to-black/10" />
+                        </div>
+                      )}
+
                       {/* Top Islamic Blessing */}
                       <ScrollRevealSection animation="fade-up" delayMs={50}>
                         <div className="text-center pt-2 space-y-2">
@@ -775,153 +1146,184 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
           {/* ======================================================== */}
           {/* COLUMN 2: TEMPLATE DETAILS, PRICING & ACTIONS (5 COLS)   */}
           {/* ======================================================== */}
-          <div className="lg:col-span-5 space-y-6">
+          <div className="lg:col-span-5 space-y-6 text-stone-900">
             
-            {/* Title & Tagline Box */}
-            <div className="p-6 rounded-3xl bg-[#141520] border border-[#5A5759]/30 space-y-4 shadow-xl">
+            {/* Title & Official INVAILIX Package Panel */}
+            <div className="p-6 rounded-3xl bg-white border border-stone-200 shadow-sm space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#BC9368]/15 border border-[#BC9368]/40 text-[#D5B490]">
-                  {locale === "ar" ? template.badgeAr : template.badgeEn}
+                <span className="text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[#065F46]">
+                  {locale === "ar" ? template.categoryTitleAr : template.categoryTitleEn}
                 </span>
-                <span className="text-xs text-[#5A5759] font-mono">ID: {template.slug}</span>
+                <span className="text-xs text-stone-400 font-mono">ID: {template.slug}</span>
               </div>
 
               <div>
-                <h1 className="text-2xl sm:text-3xl font-bold text-white font-arabic">
+                <h1 className="text-3xl sm:text-4xl font-extrabold text-stone-900 font-arabic">
                   {locale === "ar" ? template.titleAr : template.titleEn}
                 </h1>
-                <p className="text-xs text-[#D5B490] mt-1.5 font-medium">
-                  {locale === "ar" ? template.taglineAr : template.taglineEn}
+                <p className="text-sm text-stone-600 mt-2 leading-relaxed">
+                  {locale === "ar" ? template.descAr : template.descEn}
                 </p>
               </div>
 
-              <p className="text-xs sm:text-sm text-[#D4D0CD] leading-relaxed">
-                {locale === "ar" ? template.descAr : template.descEn}
-              </p>
-
-              {/* Color Palette Indicators */}
-              <div className="pt-3 border-t border-[#232638] flex items-center justify-between text-xs">
-                <span className="text-[#5A5759]">{locale === "ar" ? "نغمة الألوان الفاخرة:" : "Aesthetic Palette:"}</span>
-                <div className="flex items-center gap-1.5">
-                  <div className="w-5 h-5 rounded-full border border-white/20 shadow-sm" style={{ backgroundColor: template.themeColor }} title="Primary Gold" />
-                  <div className="w-5 h-5 rounded-full border border-white/20 shadow-sm" style={{ backgroundColor: template.accentColor }} title="Accent Gold" />
-                  <div className="w-5 h-5 rounded-full border border-white/20 shadow-sm" style={{ backgroundColor: template.secondaryColor }} title="Secondary Card" />
-                  <div className="w-5 h-5 rounded-full border border-white/20 shadow-sm" style={{ backgroundColor: "#0B0B0F" }} title="Midnight Dark" />
-                </div>
-              </div>
-            </div>
-
-            {/* Key Features Checklist */}
-            <div className="p-6 rounded-3xl bg-[#141520] border border-[#5A5759]/30 space-y-3.5 shadow-xl">
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#BC9368]" />
-                <span>{locale === "ar" ? "المميزات المشمولة في هذا القالب" : "Included Template Capabilities"}</span>
-              </h3>
-
-              <div className="space-y-2.5 text-xs text-[#D4D0CD]">
-                <div className="flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span>{locale === "ar" ? "افتتاحية متحركة بالختم الشمعي 3D أو بوابات القصر مع خيار التخطي ومراعاة الحركة" : "Animated 3D wax seal or palace doors opening with reduced-motion support"}</span>
-                </div>
-                <div className="flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span>{locale === "ar" ? "تخصيص كامل لأسماء العروسين والتواريخ والمقر والأشعار داخل استوديو الدعوات" : "Complete customization of couple names, dates, venue, and copy in Studio"}</span>
-                </div>
-                <div className="flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span>{locale === "ar" ? "روابط ضيوف مشفرة وآمنة مع تأكيد الحضور الفوري وتوليد تصريح الدخول QR" : "Encrypted guest links with instant RSVP and digital admission QR pass"}</span>
-                </div>
-                <div className="flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span>{locale === "ar" ? "عداد تنازلي مباشر وحفظ الموعد بنقرة واحدة في تقويم Google و Apple" : "Live countdown clock and one-click Google & Apple calendar synchronization"}</span>
-                </div>
-                <div className="flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span>{locale === "ar" ? "ربط فوري بخرائط Google للوصول السلس لقاعة الاحتفال" : "Direct Google Maps integration for seamless venue navigation"}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Action & Purchasing Options Box */}
-            <div className="p-6 rounded-3xl bg-[#1B1B1B] border-2 border-[#BC9368]/60 space-y-4 shadow-2xl relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-[#BC9368]/10 rounded-full blur-2xl pointer-events-none" />
-
-              <div className="space-y-1">
-                <span className="text-xs font-bold text-[#BC9368] block uppercase tracking-wider">
-                  {locale === "ar" ? "خيارات الاعتماد والشراء" : "Purchase & Selection Options"}
-                </span>
-                <h4 className="text-lg font-bold text-white">
-                  {locale === "ar" ? "ابدأ تخصيص دعوتك الآن" : "Start Customizing Your Invitation"}
-                </h4>
+              {/* Approved Bundle Inclusion Banner */}
+              <div className="bg-[#ECFDF5] border border-[#A7F3D0] rounded-2xl p-4 text-xs text-[#047857] leading-relaxed">
+                <strong className="block text-[#065F46] font-bold text-sm mb-1">
+                  {locale === "ar"
+                    ? "✓ دفعة واحدة لكل مناسبة تفتح جميع القوالب الملكية الثمانية"
+                    : "✓ One payment per event unlocks all 8 luxury themes"}
+                </strong>
+                {locale === "ar"
+                  ? "اختاروا الباقة المعتمدة بالريال السعودي، خصّصوا الأسماء والصور في استوديو إنفايليكس، وتابعوا الردود وتفويج الضيوف في مكان واحد."
+                  : "Pick an approved SAR plan, customize names and portraits inside INVAILIX Studio, and manage RSVPs and seating in one hub."}
               </div>
 
-              {/* Primary Action: Select & Open in Studio */}
-              <Button
-                onClick={handleSelectTemplate}
-                className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#BC9368] to-[#977351] hover:from-[#D5B490] hover:to-[#BC9368] text-[#0C0A0A] font-extrabold text-sm shadow-xl flex items-center justify-center gap-2 cursor-pointer transition-transform hover:scale-[1.01]"
-              >
-                <span>{locale === "ar" ? "استخدم هذا التصميم الآن" : "Use This Template Now"}</span>
-                <ArrowIcon className="w-4 h-4" />
-              </Button>
-
-              <div className="pt-3 border-t border-[#5A5759]/30 space-y-3">
-                {/* Option 2: Buy with B2C Pro Bundle */}
-                <div className="p-3.5 rounded-2xl bg-[#141520] border border-[#BC9368]/40 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <span className="text-xs font-bold text-white block">
-                        {locale === "ar" ? "باقة الزفاف الاحترافية (B2C Pro)" : "B2C Pro Wedding Package"}
-                      </span>
-                      <span className="text-[11px] text-[#D4D0CD]">
-                        {locale === "ar" ? "تتضمن القالب + كامل أدوات المنصة والذكاء الاصطناعي" : "Includes template + full platform & AI tools"}
-                      </span>
-                    </div>
-                    <div className="text-end">
-                      <span className="text-base font-extrabold font-mono text-[#D5B490]">449.00</span>
-                      <span className="text-[10px] text-[#D4D0CD] ms-1">{locale === "ar" ? "ر.س" : "SAR"}</span>
-                      <span className="block text-[9px] text-emerald-400">{locale === "ar" ? "شامل الضريبة 15%" : "VAT Incl."}</span>
-                    </div>
+              {/* Official Approved Pricing Selector Cards (B2C_PRO vs B2C_LUXURY) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                {/* Plan 1: B2C Pro (449 SAR) */}
+                <button
+                  type="button"
+                  onClick={() => setSelectedPlanCode("B2C_PRO")}
+                  className={`relative p-4 rounded-2xl text-start transition-all cursor-pointer ${
+                    selectedPlanCode === "B2C_PRO"
+                      ? "border-2 border-[#065F46] bg-white shadow-sm ring-1 ring-[#065F46]/20"
+                      : "border border-stone-200 bg-stone-50 hover:border-stone-300"
+                  }`}
+                >
+                  <div className="absolute -top-2.5 right-4 px-2.5 py-0.5 rounded-full bg-[#065F46] text-white text-[10px] font-extrabold">
+                    {locale === "ar" ? "الموصى بها" : "Recommended"}
                   </div>
-                  <Link
-                    href={`/checkout?plan=B2C_PRO&templateId=${encodeURIComponent(template.slug)}`}
-                    className="w-full py-2 rounded-xl bg-[#BC9368]/20 hover:bg-[#BC9368]/30 border border-[#BC9368]/50 text-[#D5B490] hover:text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
-                  >
-                    <span>{locale === "ar" ? "حجز القالب مع باقة الزفاف (449 ر.س)" : "Purchase with B2C Pro (449 SAR)"}</span>
-                    <ArrowIcon className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
-
-                {/* Option 1: Standalone Template Purchase Notice */}
-                <div className="p-3.5 rounded-2xl bg-[#141520]/70 border border-[#5A5759]/30 space-y-2 text-xs">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <span className="font-semibold text-white block">
-                        {locale === "ar" ? "شراء القالب المستقل" : "Standalone Template Purchase"}
-                      </span>
-                      <span className="text-[11px] text-amber-400 flex items-center gap-1 mt-0.5">
-                        <AlertCircle className="w-3 h-3" />
-                        <span>{locale === "ar" ? "بانتظار الاعتماد التجاري" : "Pending Commercial Approval"}</span>
-                      </span>
-                    </div>
-                    <Link
-                      href={`/checkout?templateId=${encodeURIComponent(template.slug)}`}
-                      className="px-3 py-1.5 rounded-xl border border-[#5A5759] text-white hover:border-[#BC9368] text-xs font-medium transition-colors"
+                  <div className="flex items-center gap-2 mb-2">
+                    <div
+                      className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
+                        selectedPlanCode === "B2C_PRO" ? "border-[#065F46]" : "border-stone-300"
+                      }`}
                     >
-                      {locale === "ar" ? "صفحة الشراء" : "Checkout"}
-                    </Link>
+                      {selectedPlanCode === "B2C_PRO" && (
+                        <div className="w-2 h-2 rounded-full bg-[#065F46]" />
+                      )}
+                    </div>
+                    <span className="font-bold text-sm text-stone-900">
+                      {locale === "ar" ? "باقة إنفايليكس برو" : "INVAILIX Pro"}
+                    </span>
                   </div>
-                  <p className="text-[10px] text-[#D4D0CD]/75 leading-relaxed">
+                  <div className="text-sm text-stone-500">
+                    <span className="text-lg font-black text-stone-900">
+                      {proPriceSar} {locale === "ar" ? "ر.س" : "SAR"}
+                    </span>
+                    <span className="text-[10px] text-emerald-700 font-bold ms-1.5">
+                      {locale === "ar" ? "شاملة 15% الضريبة" : "VAT incl."}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-stone-600 mt-2 leading-relaxed">
                     {locale === "ar"
-                      ? "التسعير الفردي للقالب معلّق حالياً بانتظار الاعتماد المالي. يوصى باختيار باقة الزفاف الاحترافية لتفعيله فوراً."
-                      : "Standalone pricing is pending commercial approval. Recommended: choose B2C Pro for instant activation."}
+                      ? "تفتح جميع القوالب الفاخرة الثمانية، حتى 400 ضيف، دعوات واتساب، وتنسيق الجلوس."
+                      : "Unlocks all 8 luxury themes, up to 400 guests, WhatsApp invites & smart seating."}
                   </p>
+                </button>
+
+                {/* Plan 2: B2C Luxury (899 SAR) */}
+                <button
+                  type="button"
+                  onClick={() => setSelectedPlanCode("B2C_LUXURY")}
+                  className={`relative p-4 rounded-2xl text-start transition-all cursor-pointer ${
+                    selectedPlanCode === "B2C_LUXURY"
+                      ? "border-2 border-[#065F46] bg-white shadow-sm ring-1 ring-[#065F46]/20"
+                      : "border border-stone-200 bg-stone-50 hover:border-stone-300"
+                  }`}
+                >
+                  <div className="flex items-center gap-2 mb-2">
+                    <div
+                      className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
+                        selectedPlanCode === "B2C_LUXURY" ? "border-[#065F46]" : "border-stone-300"
+                      }`}
+                    >
+                      {selectedPlanCode === "B2C_LUXURY" && (
+                        <div className="w-2 h-2 rounded-full bg-[#065F46]" />
+                      )}
+                    </div>
+                    <span className="font-bold text-sm text-stone-900">
+                      {locale === "ar" ? "الباقة الملكية الفاخرة" : "Royal Luxury"}
+                    </span>
+                  </div>
+                  <div className="text-sm text-stone-500">
+                    <span className="text-lg font-black text-stone-900">
+                      {luxuryPriceSar} {locale === "ar" ? "ر.س" : "SAR"}
+                    </span>
+                    <span className="text-[10px] text-emerald-700 font-bold ms-1.5">
+                      {locale === "ar" ? "شاملة 15% الضريبة" : "VAT incl."}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-stone-600 mt-2 leading-relaxed">
+                    {locale === "ar"
+                      ? "حتى 1500 ضيف، نطاق مخصص، تخصيص هوية كامل ورصيد ذكاء اصطناعي موسّع."
+                      : "Up to 1500 guests, custom domain, full branding & extended AI suite."}
+                  </p>
+                </button>
+              </div>
+
+              {/* Standalone Template Commercial Status Notice */}
+              <div className="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-[11px] text-amber-900 leading-relaxed">
+                {locale === "ar"
+                  ? "الشراء الفردي لقالب مستقل بانتظار اعتماد التسعير التجاري الموحّد (PENDING_COMMERCIAL_APPROVAL) — يمكنكم التفعيل الآن مباشرة ضمن باقة برو المعتمدة."
+                  : "Standalone template unit pricing is pending commercial approval; bundle activation via B2C Pro / Luxury unlocks this template immediately."}
+              </div>
+
+              {/* Primary & Secondary CTAs */}
+              <div className="space-y-2.5">
+                <button
+                  type="button"
+                  onClick={handleCheckoutWithTemplate}
+                  className="w-full py-4 rounded-2xl bg-[#065F46] hover:bg-[#064E3B] text-white font-extrabold text-sm sm:text-base shadow-lg shadow-emerald-900/20 transition-all cursor-pointer flex items-center justify-center gap-2"
+                >
+                  <span>
+                    {locale === "ar"
+                      ? `متابعة شراء الباقة وتفعيل القالب · ${selectedPriceSar} ر.س`
+                      : `Proceed to Checkout with Theme · ${selectedPriceSar} SAR`}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleSelectTemplate}
+                  className="w-full py-3 rounded-xl border border-stone-300 hover:border-[#065F46] text-stone-800 hover:text-[#065F46] font-bold text-xs sm:text-sm transition-all cursor-pointer flex items-center justify-center gap-2 bg-stone-50"
+                >
+                  <span>
+                    {locale === "ar"
+                      ? "استخدام القالب مباشرة في معالج المناسبة"
+                      : "Use Theme Directly in Event Wizard"}
+                  </span>
+                </button>
+              </div>
+
+              {/* Trust Copy */}
+              <div className="text-center text-xs text-stone-500 space-y-1">
+                <div>{locale === "ar" ? "دفعة واحدة لكل مناسبة · بدون اشتراك متكرر" : "One-time payment per event · No recurring subscription"}</div>
+                <div className="font-bold text-stone-700">
+                  {locale === "ar"
+                    ? "يتم التفعيل الفوري بعد إتمام الدفع التجريبي أو المعتمد مع حفظ اختيار التصميم."
+                    : "Activates immediately on checkout with your chosen design preserved."}
                 </div>
               </div>
 
-              {/* Safety & Merchant Credential Notice */}
-              <div className="pt-2 flex items-center gap-2 text-[10px] text-[#5A5759] justify-center">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#BC9368]" />
-                <span>{locale === "ar" ? "دفع آمن ومحمي • بانتظار تفعيل حساب التاجر الرسمي" : "Secure checkout • Sandbox mode"}</span>
+              {/* Inclusions 2-Column Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
+                <div className="p-3 rounded-xl border border-stone-200 bg-stone-50 text-xs font-bold text-stone-800 flex items-center gap-2">
+                  <span className="text-[#065F46] font-black">✓</span>
+                  <span>{locale === "ar" ? "جميع القوالب الملكية الثمانية مشمولة" : "All 8 curated luxury themes included"}</span>
+                </div>
+                <div className="p-3 rounded-xl border border-stone-200 bg-stone-50 text-xs font-bold text-stone-800 flex items-center gap-2">
+                  <span className="text-[#065F46] font-black">✓</span>
+                  <span>{locale === "ar" ? "رابط ضيف مشفّر وفريد لكل مدعو" : "Unique secure invite link per guest"}</span>
+                </div>
+                <div className="p-3 rounded-xl border border-stone-200 bg-stone-50 text-xs font-bold text-stone-800 flex items-center gap-2">
+                  <span className="text-[#065F46] font-black">✓</span>
+                  <span>{locale === "ar" ? "تخصيص النصوص والصور من الاستوديو" : "Full text, couple photo & layout studio"}</span>
+                </div>
+                <div className="p-3 rounded-xl border border-stone-200 bg-stone-50 text-xs font-bold text-stone-800 flex items-center gap-2">
+                  <span className="text-[#065F46] font-black">✓</span>
+                  <span>{locale === "ar" ? "تأكيد الحضور والجلوس والبوابات في مكان واحد" : "RSVP, seating & QR gates in one place"}</span>
+                </div>
               </div>
             </div>
 

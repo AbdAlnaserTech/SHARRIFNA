@@ -244,15 +244,26 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
           const weddingGroom = effectiveInvitation?.layoutConfig?.weddingDetails?.groomName;
           const weddingBride = effectiveInvitation?.layoutConfig?.weddingDetails?.brideName;
           const weddingCouple = weddingGroom && weddingBride ? `${weddingGroom} & ${weddingBride}` : undefined;
+          const resolvedVariant =
+            effectiveInvitation?.layoutConfig?.openerVariant ||
+            effectiveInvitation?.template?.openerVariant ||
+            effectiveInvitation?.template?.layoutSchema?.openerVariant ||
+            "SILK_RIBBON";
 
           return (
             <div className="rounded-3xl overflow-hidden border border-[#BC9368]/40 shadow-2xl">
               <InvitationOpeningExperience
-                variant={effectiveInvitation?.layoutConfig?.openerVariant || "SILK_RIBBON"}
+                variant={resolvedVariant}
                 allowVariantSwitch={true}
                 recipientName={guest.name}
                 hostsText={effectiveInvitation?.layoutConfig?.weddingDetails?.hostsText}
                 coupleNames={weddingCouple}
+                couplePhotoUrl={effectiveInvitation?.layoutConfig?.weddingDetails?.couplePhotoUrl}
+                coverImageUrl={
+                  effectiveInvitation?.template?.coverSvg ||
+                  effectiveInvitation?.template?.layoutSchema?.coverSvg ||
+                  null
+                }
                 headline={effectiveInvitation.headline}
                 eventDate={event.startDateTime}
               >

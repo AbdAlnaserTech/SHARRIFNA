@@ -174,15 +174,21 @@ describe("Phase 6 Final Production Readiness & Security Gate", () => {
 
   // 5. Template Seed Idempotency & Premium Entitlements
   describe("5. Template Seed & Premium Entitlements", () => {
-    it("seeds 14 templates idempotently without duplicating entries", async () => {
+    it("seeds canonical templates idempotently without duplicating entries", async () => {
       await seedDefaultInvitationTemplates();
       const firstRun = await getInvitationTemplates();
 
       await seedDefaultInvitationTemplates();
       const secondRun = await getInvitationTemplates();
 
-      expect(firstRun.length).toBe(14);
-      expect(secondRun.length).toBe(14);
+      expect(firstRun.length).toBeGreaterThanOrEqual(23);
+      expect(secondRun.length).toBe(firstRun.length);
+
+      const slugs = new Set(secondRun.map((t: any) => t.slug));
+      expect(slugs.has("signature-elegance")).toBe(true);
+      expect(slugs.has("silk-ribbon")).toBe(true);
+      expect(slugs.has("velvet-atelier")).toBe(true);
+      expect(slugs.has("palace-gates")).toBe(true);
 
       const premium = secondRun.filter((t: any) => t.isPremium);
       expect(premium.length).toBeGreaterThan(0);

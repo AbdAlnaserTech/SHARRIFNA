@@ -57,6 +57,8 @@ import {
   Type,
   Move,
   Info,
+  Upload,
+  Image as ImageIcon,
 } from "lucide-react";
 import {
   PersonalizationTokens,
@@ -244,7 +246,10 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
   const [groomName, setGroomName] = useState<string>("");
   const [brideName, setBrideName] = useState<string>("");
   const [weddingHostsText, setWeddingHostsText] = useState<string>("");
+  const [couplePhotoUrl, setCouplePhotoUrl] = useState<string>("");
   const [openerVariant, setOpenerVariant] = useState<any>("SILK_RIBBON");
+  const [uploadingAssetTarget, setUploadingAssetTarget] = useState<"couple_photo" | "background" | "logo" | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   // Editable Event Details for Instant Live Preview & Update
   const [editableEvent, setEditableEvent] = useState<any>(event);
@@ -323,6 +328,9 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
               if (matched.category) {
                 setSelectedCategory(matched.category);
               }
+              if (matched.openerVariant) {
+                setOpenerVariant(matched.openerVariant);
+              }
             }
           } else if (list.length > 0 && !activeSelectedId) {
             activeSelectedId = list[0].id;
@@ -378,6 +386,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
               setGroomName(invJson.data.layoutConfig.weddingDetails.groomName || "");
               setBrideName(invJson.data.layoutConfig.weddingDetails.brideName || "");
               setWeddingHostsText(invJson.data.layoutConfig.weddingDetails.hostsText || "");
+              setCouplePhotoUrl(invJson.data.layoutConfig.weddingDetails.couplePhotoUrl || "");
             }
           }
         }
@@ -415,6 +424,54 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
     }
   }, [activeTab, fetchValidation]);
 
+  const handleUploadLocalImage = useCallback(
+    async (file: File | undefined, target: "couple_photo" | "background" | "logo") => {
+      if (!file) return;
+      setUploadError(null);
+      setUploadingAssetTarget(target);
+      try {
+        const fd = new FormData();
+        fd.append("file", file);
+        fd.append("purpose", target);
+
+        const res = await fetch("/api/v1/uploads", {
+          method: "POST",
+          body: fd,
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || !json.success || !json.data?.url) {
+          setUploadError(
+            json?.error?.message ||
+              (locale === "ar"
+                ? "تعذر رفع الصورة (الصيغ المسموحة PNG/JPG/WebP حتى 3 ميجابايت)"
+                : "Upload failed (allowed: PNG/JPG/WebP up to 3MB)")
+          );
+          return;
+        }
+        const uploadedUrl: string = json.data.url;
+        if (target === "couple_photo") {
+          setCouplePhotoUrl(uploadedUrl);
+        } else if (target === "background") {
+          setBrand((prev: any) => ({ ...prev, backgroundImageUrl: uploadedUrl }));
+          setLayerDoc((prev) =>
+            updateCanvasBackground(prev, {
+              backgroundImageUrl: uploadedUrl,
+              backgroundType: "IMAGE_URL",
+            })
+          );
+        } else if (target === "logo") {
+          setBrand((prev: any) => ({ ...prev, logoUrl: uploadedUrl }));
+        }
+        setSaveStatus("unsaved");
+      } catch {
+        setUploadError(locale === "ar" ? "خطأ أثناء رفع الملف" : "Error uploading image");
+      } finally {
+        setUploadingAssetTarget(null);
+      }
+    },
+    [locale]
+  );
+
   // Save Draft Handler
   const handleSaveDraft = useCallback(
     async (overrideData?: any) => {
@@ -433,6 +490,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
               groomName,
               brideName,
               hostsText: weddingHostsText,
+              couplePhotoUrl: couplePhotoUrl || null,
             },
           },
           sectionConfig: sections,
@@ -510,7 +568,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
         setStatusMessage(err.message || (locale === "ar" ? "حدث خطأ غير متوقع أثناء الحفظ" : "Unexpected error during save"));
       }
     },
-    [brand, eventId, invitation, motionProfile, sections, selectedTemplateId, layerDoc, locale, event, groomName, brideName, weddingHostsText, editableEvent]
+    [brand, eventId, invitation, motionProfile, sections, selectedTemplateId, layerDoc, locale, event, groomName, brideName, weddingHostsText, couplePhotoUrl, openerVariant, editableEvent]
   );
 
   // Section Reordering Controls
@@ -866,7 +924,9 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
     };
   }, [samplePersona, customGuestName, aiHostName, event, locale]);
 
-  const selectedTemplate = templates.find((t) => t.id === selectedTemplateId) || templates[0];
+  const selectedTemplate =
+    templates.find((t) => t.id === selectedTemplateId || t.slug === selectedTemplateId) ||
+    templates[0];
   const categories = Array.from(new Set(templates.map((t) => t.category))) as string[];
   const filteredTemplates =
     selectedCategory === "ALL" ? templates : templates.filter((t) => t.category === selectedCategory);
@@ -1016,10 +1076,27 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                   key={tpl.id}
                   onClick={() => {
                     setSelectedTemplateId(tpl.id);
-                    if (tpl.styleSchema?.backgroundColor || tpl.styleSchema?.backgroundImageUrl) {
+                    const nextOpener = tpl.openerVariant || meta.openerVariant;
+                    if (nextOpener) {
+                      setOpenerVariant(nextOpener);
+                    }
+                    if (tpl.themeProfile) {
+                      setBrand((prev: any) => ({
+                        ...prev,
+                        primaryColor: tpl.themeProfile.primaryColor || prev.primaryColor,
+                        secondaryColor: tpl.themeProfile.secondaryColor || prev.secondaryColor,
+                        accentColor: tpl.themeProfile.accentColor || prev.accentColor,
+                        backgroundColor: tpl.themeProfile.backgroundColor || prev.backgroundColor,
+                        textColor: tpl.themeProfile.textColor || prev.textColor,
+                      }));
+                    }
+                    if (tpl.styleSchema?.backgroundColor || tpl.styleSchema?.backgroundImageUrl || tpl.themeProfile?.backgroundColor) {
                       setLayerDoc((prev) =>
                         updateCanvasBackground(prev, {
-                          backgroundColor: tpl.styleSchema?.backgroundColor || prev.canvas.backgroundColor,
+                          backgroundColor:
+                            tpl.styleSchema?.backgroundColor ||
+                            tpl.themeProfile?.backgroundColor ||
+                            prev.canvas.backgroundColor,
                           backgroundImageUrl: tpl.styleSchema?.backgroundImageUrl ?? prev.canvas.backgroundImageUrl,
                           backgroundType: tpl.styleSchema?.backgroundImageUrl ? "IMAGE_URL" : "COLOR",
                         })
@@ -1034,6 +1111,22 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                   }`}
                 >
                   <div className="space-y-3">
+                    {(tpl.coverSvg || tpl.thumbnailUrl) && (
+                      <div className="w-full h-36 rounded-xl overflow-hidden bg-[#161412] border border-[#BC9368]/25 flex items-center justify-center gap-2 p-2">
+                        {tpl.artSvg && (
+                          <img
+                            src={tpl.artSvg}
+                            alt={tpl.nameEn || tpl.slug}
+                            className="h-full w-auto object-contain rounded-lg shadow"
+                          />
+                        )}
+                        <img
+                          src={tpl.coverSvg || tpl.thumbnailUrl}
+                          alt={tpl.nameAr || tpl.name}
+                          className="h-full w-auto object-contain rounded-lg shadow"
+                        />
+                      </div>
+                    )}
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-full border border-[#BC9368]/40 bg-[#1B1B1B] text-[#D5B490]">
                         {tpl.category}
@@ -1283,6 +1376,55 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                     { value: "NONE", label: locale === "ar" ? "ثابت بدون حركة (None / Reduced Motion)" : "None" },
                   ]}
                 />
+              </div>
+
+              <div className="pt-3 border-t border-[#5A5759]/30 space-y-2">
+                <label className="text-xs font-semibold text-[#D4D0CD] block">
+                  {locale === "ar" ? "شعار الفعالية / المنظمة (اختياري)" : "Event / Brand Logo (Optional)"}
+                </label>
+                <div className="flex flex-wrap items-center gap-3">
+                  {brand.logoUrl && (
+                    <img
+                      src={brand.logoUrl}
+                      alt="Logo"
+                      className="w-12 h-12 rounded-full object-cover border border-[#BC9368]/60 bg-[#1B1B1B]"
+                    />
+                  )}
+                  <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#1B1B1B] border border-[#BC9368]/40 text-xs text-[#D5B490] hover:border-[#BC9368] cursor-pointer">
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>
+                      {uploadingAssetTarget === "logo"
+                        ? locale === "ar"
+                          ? "جاري الرفع..."
+                          : "Uploading..."
+                        : locale === "ar"
+                        ? "رفع شعار (PNG/JPG)"
+                        : "Upload Logo"}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        handleUploadLocalImage(file, "logo");
+                      }}
+                    />
+                  </label>
+                  {brand.logoUrl && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBrand({ ...brand, logoUrl: null });
+                        setSaveStatus("unsaved");
+                      }}
+                      className="text-[11px] text-red-400 hover:underline cursor-pointer"
+                    >
+                      {locale === "ar" ? "إزالة الشعار" : "Remove Logo"}
+                    </button>
+                  )}
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -1597,9 +1739,33 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                   </div>
 
                   <div>
-                    <label className="text-[11px] text-[#D4D0CD] block mb-1">
-                      {locale === "ar" ? "رابط صورة الخلفية (اختياري)" : "Background Image URL (Optional)"}
-                    </label>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="text-[11px] text-[#D4D0CD]">
+                        {locale === "ar" ? "صورة الخلفية (رفع مباشر أو رابط اختياري)" : "Background Image (Upload or URL)"}
+                      </label>
+                      <label className="inline-flex items-center gap-1 text-[11px] text-[#D5B490] hover:underline cursor-pointer">
+                        <Upload className="w-3 h-3" />
+                        <span>
+                          {uploadingAssetTarget === "background"
+                            ? locale === "ar"
+                              ? "جاري الرفع..."
+                              : "Uploading..."
+                            : locale === "ar"
+                            ? "رفع من الجهاز"
+                            : "Upload File"}
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = "";
+                            handleUploadLocalImage(file, "background");
+                          }}
+                        />
+                      </label>
+                    </div>
                     <Input
                       value={layerDoc.canvas.backgroundImageUrl || ""}
                       onChange={(e) => {
@@ -2336,6 +2502,78 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                       placeholder={locale === "ar" ? "عائلة الحسون وعائلة آل سعود" : "e.g. The Hassoun & Al-Saud Families"}
                       className="text-xs"
                     />
+                  </div>
+
+                  {/* Couple Photo Upload (Featured in Velvet Atelier & Hero Portrait) */}
+                  <div className="pt-2 border-t border-[#5A5759]/30 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <label className="text-xs font-semibold text-[#D4D0CD] block">
+                          {locale === "ar" ? "صورة العروسين (اختياري · تُبرز في مخمل أتيلييه والدعوة)" : "Couple Portrait Photo (Optional)"}
+                        </label>
+                        <p className="text-[10px] text-[#9A9591]">
+                          {locale === "ar"
+                            ? "صيغ PNG أو JPG أو WebP حتى 3 ميجابايت — تظهر داخل الإطار المخملي ومعاينة الضيف"
+                            : "PNG/JPG/WebP up to 3MB — displayed inside Velvet Pocket opener and guest portal"}
+                        </p>
+                      </div>
+                      <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A] font-bold text-xs cursor-pointer shrink-0 transition-colors">
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>
+                          {uploadingAssetTarget === "couple_photo"
+                            ? locale === "ar"
+                              ? "جاري الرفع..."
+                              : "Uploading..."
+                            : locale === "ar"
+                            ? "رفع صورة العروسين"
+                            : "Upload Couple Photo"}
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = "";
+                            handleUploadLocalImage(file, "couple_photo");
+                          }}
+                        />
+                      </label>
+                    </div>
+
+                    {uploadError && (
+                      <div className="p-2 rounded-lg bg-red-950/40 border border-red-500/30 text-[11px] text-red-300">
+                        {uploadError}
+                      </div>
+                    )}
+
+                    {couplePhotoUrl && (
+                      <div className="flex items-center gap-3 p-2.5 rounded-xl bg-[#1B1B1B] border border-[#BC9368]/40">
+                        <img
+                          src={couplePhotoUrl}
+                          alt={locale === "ar" ? "صورة العروسين المرفوعة" : "Uploaded couple photo"}
+                          className="w-14 h-14 rounded-lg object-cover border border-[#BC9368]/50 shrink-0"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <span className="text-xs font-bold text-white block">
+                            {locale === "ar" ? "تم إرفاق صورة العروسين" : "Couple photo attached"}
+                          </span>
+                          <span className="text-[10px] text-[#D4D0CD] truncate block font-mono">
+                            {couplePhotoUrl}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCouplePhotoUrl("");
+                            setSaveStatus("unsaved");
+                          }}
+                          className="text-xs text-red-400 hover:underline px-2 py-1 cursor-pointer shrink-0"
+                        >
+                          {locale === "ar" ? "إزالة" : "Remove"}
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   {/* Opener Variant Selector */}
@@ -3190,6 +3428,8 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                 recipientName={previewTokens.guestName}
                 hostsText={weddingHostsText || aiHostName}
                 coupleNames={groomName && brideName ? `${groomName} & ${brideName}` : undefined}
+                couplePhotoUrl={couplePhotoUrl || null}
+                coverImageUrl={selectedTemplate?.coverSvg || selectedTemplate?.thumbnailUrl || null}
                 headline={invitation.headline}
                 eventDate={editableEvent.startDateTime}
               >
@@ -3207,6 +3447,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                         groomName,
                         brideName,
                         hostsText: weddingHostsText,
+                        couplePhotoUrl: couplePhotoUrl || null,
                       },
                     },
                   }}
@@ -3231,10 +3472,12 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                   sectionConfig: sections,
                   layoutConfig: {
                     ...layerDoc,
+                    openerVariant,
                     weddingDetails: {
                       groomName,
                       brideName,
                       hostsText: weddingHostsText,
+                      couplePhotoUrl: couplePhotoUrl || null,
                     },
                   },
                 }}

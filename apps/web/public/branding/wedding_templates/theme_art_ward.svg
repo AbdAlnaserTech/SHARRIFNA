@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320" width="100%" height="100%">
+  <defs>
+    <linearGradient id="sunsetGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="40%" stop-color="#FBCFE8"/>
+      <stop offset="100%" stop-color="#FDA4AF"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="320" fill="url(#sunsetGrad)"/>
+  <!-- Sunset Sun Glow -->
+  <circle cx="200" cy="130" r="60" fill="#FFFBEB" opacity="0.6"/>
+  <!-- Terraced Balustrade -->
+  <rect x="40" y="240" width="320" height="15" fill="#FFF1F2" stroke="#BE185D" stroke-width="1.5" rx="4"/>
+  <path d="M 60 255 L 60 300 M 100 255 L 100 300 M 140 255 L 140 300 M 180 255 L 180 300 M 220 255 L 220 300 M 260 255 L 260 300 M 300 255 L 300 300 M 340 255 L 340 300" stroke="#FDA4AF" stroke-width="4"/>
+  <rect x="30" y="300" width="340" height="20" fill="#FFE4E6" stroke="#BE185D" stroke-width="1.5"/>
+  <!-- Elegant Urn Planters with Roses -->
+  <path d="M 70 240 Q 60 215 80 215 Q 100 215 90 240 Z" fill="#FFF"/>
+  <circle cx="80" cy="205" r="14" fill="#BE185D"/>
+  <circle cx="72" cy="200" r="10" fill="#F43F5E"/>
+  <circle cx="88" cy="200" r="10" fill="#FB7185"/>
+  <path d="M 310 240 Q 300 215 320 215 Q 340 215 330 240 Z" fill="#FFF"/>
+  <circle cx="320" cy="205" r="14" fill="#BE185D"/>
+  <circle cx="312" cy="200" r="10" fill="#F43F5E"/>
+  <circle cx="328" cy="200" r="10" fill="#FB7185"/>
+  <!-- Distant Villa Silhouette -->
+  <path d="M 160 160 L 240 160 L 240 220 L 160 220 Z" fill="#9D174D" opacity="0.25"/>
+  <polygon points="150,160 200,135 250,160" fill="#831843" opacity="0.3"/>
+</svg>

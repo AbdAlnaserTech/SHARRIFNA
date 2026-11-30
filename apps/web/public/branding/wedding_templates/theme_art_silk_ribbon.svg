@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320" width="100%" height="100%">
+  <defs>
+    <linearGradient id="silkBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FDFBF7"/>
+      <stop offset="50%" stop-color="#F4EFE6"/>
+      <stop offset="100%" stop-color="#EBE3D5"/>
+    </linearGradient>
+    <linearGradient id="goldArch" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E8DEC8"/>
+      <stop offset="50%" stop-color="#D8AE7F"/>
+      <stop offset="100%" stop-color="#B88A58"/>
+    </linearGradient>
+    <radialGradient id="chandelierGlow" cx="50%" cy="30%" r="50%">
+      <stop offset="0%" stop-color="#FFFDF7" stop-opacity="0.9"/>
+      <stop offset="40%" stop-color="#FDE68A" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#D8AE7F" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="320" fill="url(#silkBg)"/>
+  <!-- Grand Palace Arch -->
+  <path d="M 60 320 L 60 140 Q 200 40 340 140 L 340 320 Z" fill="#F8F4EC" stroke="url(#goldArch)" stroke-width="4"/>
+  <path d="M 90 320 L 90 155 Q 200 70 310 155 L 310 320 Z" fill="#FFFFFF" stroke="url(#goldArch)" stroke-width="2" stroke-dasharray="4,4"/>
+  <!-- Inner Hall Perspective Columns -->
+  <line x1="130" y1="320" x2="130" y2="180" stroke="#D5CBB5" stroke-width="3"/>
+  <line x1="270" y1="320" x2="270" y2="180" stroke="#D5CBB5" stroke-width="3"/>
+  <!-- Chandelier & Light -->
+  <circle cx="200" cy="115" r="85" fill="url(#chandelierGlow)"/>
+  <!-- Crystal Chandelier silhouette -->
+  <path d="M 200 70 L 200 95 M 180 110 L 220 110 M 170 125 L 230 125 M 185 140 L 215 140 M 195 155 L 205 155" stroke="#92400E" stroke-width="2" stroke-linecap="round"/>
+  <!-- Sparkling crystal droplets -->
+  <circle cx="170" cy="125" r="3" fill="#D8AE7F"/>
+  <circle cx="200" cy="110" r="4" fill="#D8AE7F"/>
+  <circle cx="230" cy="125" r="3" fill="#D8AE7F"/>
+  <circle cx="200" cy="155" r="4" fill="#D8AE7F"/>
+  <!-- Rose Garland at Bottom Arch Base -->
+  <path d="M 60 320 Q 200 290 340 320" stroke="#D8AE7F" stroke-width="3" fill="none"/>
+  <circle cx="200" cy="295" r="8" fill="#F4E8DB" stroke="#D8AE7F"/>
+  <circle cx="170" cy="298" r="6" fill="#FDFBF7" stroke="#D8AE7F"/>
+  <circle cx="230" cy="298" r="6" fill="#FDFBF7" stroke="#D8AE7F"/>
+</svg>

@@ -43,6 +43,19 @@ tmp/
 
 # Scratch, Debug & Ephemeral Tooling
 .agents/
+
+# Local Uploaded Assets
+.uploads/
+apps/web/.uploads/
+
+# Large Staging Archives & Reference Dumps (kept local, excluded from git history)
+*.zip
+docs/branding/package_staging/
+docs/branding/approved_logo_package/
+docs/branding/refined_proposal/
+docs/branding/wedding_templates/
+docs/branding/wedding_templates_preview/
+replica/
 scripts/secret_scanner.mjs
 scripts/patch_*
 scripts/debug_*

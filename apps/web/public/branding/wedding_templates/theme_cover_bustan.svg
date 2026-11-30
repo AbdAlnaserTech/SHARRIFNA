@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 560" width="100%" height="100%">
+  <defs>
+    <radialGradient id="bgBustan" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#FDFCF7"/>
+      <stop offset="60%" stop-color="#F6F1E3"/>
+      <stop offset="100%" stop-color="#E8DFC7"/>
+    </radialGradient>
+    <linearGradient id="crimsonWax" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#B91C1C"/>
+      <stop offset="45%" stop-color="#881337"/>
+      <stop offset="100%" stop-color="#4C0519"/>
+    </linearGradient>
+    <linearGradient id="goldTrim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="50%" stop-color="#D97706"/>
+      <stop offset="100%" stop-color="#92400E"/>
+    </linearGradient>
+    <filter id="shadowBustan" x="-10%" y="-10%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="6" stdDeviation="12" flood-color="#2D1F10" flood-opacity="0.18"/>
+    </filter>
+  </defs>
+
+  <rect x="15" y="15" width="370" height="530" rx="26" fill="url(#bgBustan)" stroke="#D8C7A5" stroke-width="2.5" filter="url(#shadowBustan)"/>
+  
+  <!-- Botanical Ivy & Rose Trellis Details -->
+  <path d="M35 70 Q90 30 160 60 T320 40 M40 470 Q130 500 210 470 T360 490" fill="none" stroke="#065F46" stroke-width="1.4" opacity="0.35"/>
+  <circle cx="80" cy="55" r="4" fill="#9F1239" opacity="0.5"/>
+  <circle cx="150" cy="45" r="3.5" fill="#9F1239" opacity="0.5"/>
+  <circle cx="280" cy="45" r="4" fill="#9F1239" opacity="0.5"/>
+  <circle cx="120" cy="485" r="4" fill="#9F1239" opacity="0.5"/>
+  <circle cx="290" cy="480" r="3.5" fill="#9F1239" opacity="0.5"/>
+
+  <!-- V-Flap Fold -->
+  <path d="M15 15 L200 230 L385 15" fill="none" stroke="#C9B896" stroke-width="2.5" opacity="0.7"/>
+  <path d="M15 15 L200 225 L385 15" fill="none" stroke="#FFFFFF" stroke-width="1" opacity="0.8"/>
+
+  <!-- Deep Crimson Seal -->
+  <g transform="translate(200, 260)">
+    <path d="M-50 -4 C-55 -32 -26 -52 4 -50 C32 -48 52 -26 50 4 C48 32 26 52 -4 50 C-32 48 -52 26 -50 -4 Z" fill="#700C16" filter="url(#shadowBustan)"/>
+    <circle cx="0" cy="0" r="45" fill="url(#crimsonWax)" stroke="#E11D48" stroke-width="1.8"/>
+    <circle cx="0" cy="0" r="38" fill="none" stroke="url(#goldTrim)" stroke-width="1.2" stroke-dasharray="4 2" opacity="0.85"/>
+    
+    <text x="0" y="5" font-size="24" text-anchor="middle">🌹</text>
+    
+    <g transform="translate(-16, 12) scale(0.09)" fill="#FDE68A">
+      
+  <path d="M15 204 C45 216 66 198 91 160 L159 53 C174 30 193 31 209 57 L282 169 C292 185 302 194 316 194 C299 211 273 207 257 186 L184 74 C180 67 176 66 171 73 L102 175 C70 217 42 223 15 204Z" />
+  <path d="M72 192 C110 157 143 140 179 140 C216 140 246 154 272 178 C242 159 215 157 187 160 C147 164 113 183 72 192Z" />
+  <path d="M316 194 C306 187 303 175 303 159 L303 75 C303 48 317 34 338 32 L338 171 C338 186 330 193 316 194Z" />
+
+    </g>
+  </g>
+
+  <text x="200" y="475" font-family="'Tajawal', sans-serif" font-size="11" font-weight="900" fill="#065F46" text-anchor="middle" letter-spacing="3">BUSTAN BOTANICAL SUITE</text>
+  <text x="200" y="495" font-family="'Amiri', serif" font-size="14" fill="#881337" text-anchor="middle">«بارك الله لهما وجمع بينهما في خير»</text>
+</svg>

@@ -172,8 +172,9 @@ export function getClientIp(request: any): string {
 }
 
 // Determine rate limit category from route path
-function getRateLimitCategory(pathname: string): RateLimitCategory | null {
+function getRateLimitCategory(pathname: string, method?: string): RateLimitCategory | null {
   if (pathname === "/api/v1/auth/me") return null;
+  if (pathname === "/api/v1/auth/reset-password" && method === "GET") return "PUBLIC";
   if (pathname.startsWith("/api/v1/auth")) return "AUTH";
   if (pathname.startsWith("/api/v1/events/") && pathname.includes("/ai/")) return "AI";
   if (pathname.startsWith("/api/v1/events/") && pathname.includes("/campaigns/") && pathname.includes("/send")) return "MESSAGING";
@@ -228,7 +229,7 @@ export async function middleware(request: any) {
   }
 
   // 3. Centralized Differentiated Rate Limiting
-  const rateCategory = getRateLimitCategory(pathname);
+  const rateCategory = getRateLimitCategory(pathname, method);
   if (rateCategory) {
     try {
       // Client identifier from anti-spoofing IP resolution

@@ -41,6 +41,11 @@ export async function POST(request: Request) {
       name: body.name,
       eventType: body.eventType,
       accessModel: body.accessModel,
+      venueName: body.venueName,
+      address: body.address || body.venueAddress,
+      startDateTime: body.startDateTime ? new Date(body.startDateTime) : undefined,
+      endDateTime: body.endDateTime ? new Date(body.endDateTime) : undefined,
+      capacity: typeof body.capacity === "number" ? body.capacity : undefined,
     });
 
     return NextResponse.json(createSuccessResponse(event), { status: 201 });

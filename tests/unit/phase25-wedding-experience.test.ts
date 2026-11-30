@@ -65,7 +65,7 @@ describe("Phase 25: Luxury Wedding Invitation Experience & End-to-End Guest Port
       expect(openerContent).toContain("PALACE_DOORS");
       expect(openerContent).toContain("prefers-reduced-motion");
       expect(openerContent).toContain("تخطي الافتتاحية");
-      expect(openerContent).toContain("ختم شَرِّفْنا");
+      expect(openerContent).toMatch(/ختم (إنفايليكس|شَرِّفْنا)/);
       expect(openerContent).toContain("rotate-x-180");
     });
   });

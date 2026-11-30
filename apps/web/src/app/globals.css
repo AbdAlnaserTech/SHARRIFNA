@@ -3,24 +3,37 @@
 @tailwind utilities;
 
 :root {
-  --bg-main: #1B1B1B;
-  --bg-header-footer: #0C0A0A;
-  --bg-card: #252322;
-  --bg-card-hover: #2F2C2B;
-  --border-subtle: #5A5759;
-  --gold-primary: #BC9368;
-  --gold-light: #D5B490;
-  --bronze: #977351;
-  --bronze-deep: #77583B;
-  --text-primary: #FFFFFF;
-  --text-secondary: #D4D0CD;
-  --text-warm-beige: #E4D3C4;
+  --bg-cream: #FAF8F5;
+  --bg-card: #FFFFFF;
+  --bg-card-subtle: #FDFBF8;
+  --bg-dark: #111827;
+  --green-invailix: #065F46;
+  --green-dark: #064E3B;
+  --green-light: #ECFDF5;
+  --green-border: #A7F3D0;
+  --gold-primary: #C9A77E;
+  --gold-dark: #8C6436;
+  --gold-light: #F4E8DB;
+  --text-main: #111827;
+  --text-muted: #4B5563;
+  --border-color: #E5E7EB;
+  --border-gold: #EBDBC8;
+
+  /* Backward Compatibility Mappings */
+  --bg-main: #FAF8F5;
+  --bg-header-footer: #FFFFFF;
+  --border-subtle: #E5E7EB;
+  --bronze: #8C6436;
+  --bronze-deep: #6D4C27;
+  --text-primary: #111827;
+  --text-secondary: #4B5563;
+  --text-warm-beige: #C9A77E;
 }
 
 html,
 body {
-  background-color: var(--bg-main);
-  color: var(--text-primary);
+  background-color: var(--bg-cream);
+  color: var(--text-main);
   min-height: 100vh;
   margin: 0;
   padding: 0;
@@ -31,23 +44,23 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Custom scrollbars in Dark Luxury theme */
+/* Custom scrollbars in Luxury Cream & Gold */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0C0A0A;
+  background: #FAF8F5;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #5A5759;
+  background: #D9C5AD;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #BC9368;
+  background: #C9A77E;
 }
 
 /* ============================================================

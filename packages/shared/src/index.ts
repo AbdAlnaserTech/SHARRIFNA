@@ -25,6 +25,7 @@ export * from "./invitation-layers";
 export * from "./event-operations";
 export * from "./sector-profiles";
 export * from "./venue-seating";
+export * from "./wedding-themes";
 
 // Environment Schema
 export const envSchema = z.object({

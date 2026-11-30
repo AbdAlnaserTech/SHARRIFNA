@@ -88,14 +88,13 @@ describe("Phase 23: INVAILIX Approved Homepage Redesign & Brand Assets Suite", (
       expect(pageContent).toContain("TemplatesContent");
     });
 
-    it("verifies all key luxury event categories are defined including WEDDING, CELEBRATION, and GRADUATION", () => {
-      expect(pageContent).toContain('id: "WEDDING"');
-      expect(pageContent).toContain('id: "CELEBRATION"');
-      expect(pageContent).toContain('id: "GRADUATION"');
-      expect(pageContent).toContain('id: "NEWBORN"');
-      expect(pageContent).toContain('id: "CORPORATE"');
-      expect(pageContent).toContain('id: "EXHIBITION"');
-      expect(pageContent).toContain('id: "PRIVATE"');
+    it("verifies curated gallery categories and shared wedding theme catalog are wired", () => {
+      expect(pageContent).toContain("GALLERY_WEDDING_THEMES");
+      expect(pageContent).toContain('"wax-sealed"');
+      expect(pageContent).toContain('"illustrated"');
+      expect(pageContent).toContain('"islamic"');
+      expect(pageContent).toContain('"blossom"');
+      expect(pageContent).toContain('"occasions"');
     });
 
     it("verifies URL category query parameter mapping normalizes wedding, celebration, and graduation correctly", () => {
@@ -132,13 +131,14 @@ describe("Phase 23: INVAILIX Approved Homepage Redesign & Brand Assets Suite", (
       expect(pageContent).toContain("Browse All Templates");
     });
 
-    it("verifies dedicated templates exist for Weddings, Celebrations, and Graduations", () => {
-      expect(pageContent).toContain('category: "WEDDING"');
-      expect(pageContent).toContain('category: "CELEBRATION"');
-      expect(pageContent).toContain('category: "GRADUATION"');
-      expect(pageContent).toContain("ليالي الأنس الفاخرة");
-      expect(pageContent).toContain("إكليل الفرح والبهجة");
-      expect(pageContent).toContain("تتويج الإنجاز والتميز");
+    it("verifies dedicated templates exist in curated shared registry for weddings, celebrations, and graduations", async () => {
+      const themesModule = await import("../../packages/shared/src/wedding-themes");
+      const slugs = new Set(themesModule.GALLERY_WEDDING_THEMES.map((t: any) => t.slug));
+      expect(slugs.has("silk-ribbon")).toBe(true);
+      expect(slugs.has("velvet-atelier")).toBe(true);
+      expect(slugs.has("palace-gates")).toBe(true);
+      expect(slugs.has("celebration-joy")).toBe(true);
+      expect(slugs.has("graduation-honors")).toBe(true);
     });
   });
 

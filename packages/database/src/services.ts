@@ -38,6 +38,8 @@ import { hashPassword, verifyPassword, generateUniqueSlug, generateSecureToken, 
 import {
   DEFAULT_PLANS,
   ENTITLEMENT_KEYS,
+  CURATED_WEDDING_THEMES,
+  findWeddingThemeOrNull,
   normalizeLayerDocument,
   createDefaultLayerDocument,
   updateCanvasBackground,
@@ -197,6 +199,7 @@ interface MemoryStore {
   organizerBankAccounts: Map<string, any>;
   organizerPayouts: Map<string, any>;
   subscriptionInvoices: Map<string, any>;
+  passwordResetTokens: Map<string, any>;
 }
 
 export const memoryStore: MemoryStore = {
@@ -253,6 +256,7 @@ export const memoryStore: MemoryStore = {
   organizerBankAccounts: new Map(),
   organizerPayouts: new Map(),
   subscriptionInvoices: new Map(),
+  passwordResetTokens: new Map(),
 };
 
 // Check PostgreSQL connection
@@ -6261,22 +6265,29 @@ export interface TemplateMetadata {
 export function getTemplateMetadata(t: any): TemplateMetadata {
   const layout = t.layoutSchema || {};
   const style = t.styleSchema || {};
+  const curatedTheme = findWeddingThemeOrNull(t.slug);
   const result: any = {
     id: t.id || `tpl_${t.slug}`,
     name: t.name,
-    nameAr: t.nameAr || layout.nameAr || t.name.split("(")[0]?.trim() || t.name,
-    nameEn: t.nameEn || layout.nameEn || t.name.match(/\((.*?)\)/)?.[1] || t.slug,
+    nameAr: t.nameAr || layout.nameAr || curatedTheme?.nameAr || t.name.split("(")[0]?.trim() || t.name,
+    nameEn: t.nameEn || layout.nameEn || curatedTheme?.nameEn || t.name.match(/\((.*?)\)/)?.[1] || t.slug,
     slug: t.slug,
     category: t.category,
     description: t.description || "",
-    descriptionAr: t.descriptionAr || layout.descriptionAr || t.description || "",
-    descriptionEn: t.descriptionEn || layout.descriptionEn || t.description || "",
-    thumbnailUrl: t.thumbnailUrl || null,
+    descriptionAr: t.descriptionAr || layout.descriptionAr || curatedTheme?.descAr || t.description || "",
+    descriptionEn: t.descriptionEn || layout.descriptionEn || curatedTheme?.descEn || t.description || "",
+    thumbnailUrl: t.thumbnailUrl || layout.coverSvg || curatedTheme?.coverSvg || null,
+    coverSvg: layout.coverSvg || curatedTheme?.coverSvg || t.thumbnailUrl || null,
+    artSvg: layout.artSvg || curatedTheme?.artSvg || null,
+    openerVariant: layout.openerVariant || curatedTheme?.openerVariant || "SILK_RIBBON",
+    supportsCouplePhoto: Boolean(layout.supportsCouplePhoto ?? curatedTheme?.supportsCouplePhoto),
+    galleryCategory: layout.galleryCategory || curatedTheme?.galleryCategory || "occasions",
+    recommendedPlanCode: layout.recommendedPlanCode || curatedTheme?.recommendedPlanCode || "B2C_PRO",
     supportedEventTypes: t.supportedEventTypes || [],
     isPremium: Boolean(t.isPremium),
     status: (t.status || "ACTIVE") as any,
     version: t.version || 1,
-    animationProfile: t.animationProfile || layout.animationProfile || "SUBTLE",
+    animationProfile: t.animationProfile || layout.animationProfile || curatedTheme?.animationProfile || "SUBTLE",
     supportedSections: t.supportedSections || layout.supportedSections || [
       "hero",
       "message",
@@ -6300,18 +6311,18 @@ export function getTemplateMetadata(t: any): TemplateMetadata {
       bodyFont: style.bodyFont || style.font || "Tajawal",
     },
     themeProfile: {
-      primaryColor: style.primary || style.primaryColor || "#BC9368",
-      secondaryColor: style.secondary || style.secondaryColor || "#252322",
-      accentColor: style.accent || style.accentColor || "#D5B490",
-      backgroundColor: style.background || style.backgroundColor || "#1B1B1B",
-      textColor: style.text || style.textColor || "#FFFFFF",
+      primaryColor: style.primary || style.primaryColor || curatedTheme?.palette.primary || "#BC9368",
+      secondaryColor: style.secondary || style.secondaryColor || curatedTheme?.palette.secondary || "#252322",
+      accentColor: style.accent || style.accentColor || curatedTheme?.palette.accent || "#D5B490",
+      backgroundColor: style.background || style.backgroundColor || curatedTheme?.palette.background || "#1B1B1B",
+      textColor: style.text || style.textColor || curatedTheme?.palette.text || "#FFFFFF",
     },
   };
   result.metadata = { ...result };
   return result;
 }
 
-export const DEFAULT_INVITATION_TEMPLATES = [
+const BASE_INVITATION_TEMPLATES = [
   {
     name: "الفخامة الراقية (Signature Elegance)",
     slug: "signature-elegance",
@@ -6720,6 +6731,50 @@ export const DEFAULT_INVITATION_TEMPLATES = [
   },
 ];
 
+const CURATED_WEDDING_TEMPLATE_ENTRIES = CURATED_WEDDING_THEMES.filter(
+  (theme) => !BASE_INVITATION_TEMPLATES.some((base) => base.slug === theme.slug)
+).map((theme) => ({
+  name: `${theme.nameAr} (${theme.nameEn})`,
+  slug: theme.slug,
+  category: theme.category,
+  description: theme.descAr,
+  thumbnailUrl: theme.coverSvg || theme.artSvg || null,
+  supportedEventTypes: theme.supportedEventTypes,
+  isPremium: theme.isLuxury,
+  layoutSchema: {
+    nameAr: theme.nameAr,
+    nameEn: theme.nameEn,
+    descriptionAr: theme.descAr,
+    descriptionEn: theme.descEn,
+    headerStyle: "CENTERED_MONOGRAM",
+    sectionSpacing: "BALANCED",
+    cardStyle: "LUXURY_BORDER",
+    alignment: "center",
+    animationProfile: theme.animationProfile,
+    openerVariant: theme.openerVariant,
+    coverSvg: theme.coverSvg,
+    artSvg: theme.artSvg,
+    supportsCouplePhoto: theme.supportsCouplePhoto,
+    galleryCategory: theme.galleryCategory,
+    recommendedPlanCode: theme.recommendedPlanCode,
+    supportedSections: ["hero", "message", "details", "schedule", "hosts", "dressCode", "notes", "countdown", "rsvp", "location"],
+  },
+  styleSchema: {
+    primary: theme.palette.primary,
+    secondary: theme.palette.secondary,
+    accent: theme.palette.accent,
+    background: theme.palette.background,
+    text: theme.palette.text,
+    headingFont: "Tajawal",
+    bodyFont: "Tajawal",
+  },
+}));
+
+export const DEFAULT_INVITATION_TEMPLATES = [
+  ...BASE_INVITATION_TEMPLATES,
+  ...CURATED_WEDDING_TEMPLATE_ENTRIES,
+];
+
 export async function seedDefaultInvitationTemplates() {
   const connected = await checkDatabaseConnection();
   if (connected) {
@@ -6730,6 +6785,7 @@ export async function seedDefaultInvitationTemplates() {
           name: t.name,
           category: t.category,
           description: t.description,
+          thumbnailUrl: (t as any).thumbnailUrl ?? undefined,
           supportedEventTypes: t.supportedEventTypes,
           layoutSchema: t.layoutSchema,
           styleSchema: t.styleSchema,
@@ -6741,6 +6797,7 @@ export async function seedDefaultInvitationTemplates() {
           slug: t.slug,
           category: t.category,
           description: t.description,
+          thumbnailUrl: (t as any).thumbnailUrl ?? null,
           supportedEventTypes: t.supportedEventTypes,
           layoutSchema: t.layoutSchema,
           styleSchema: t.styleSchema,
@@ -6760,7 +6817,7 @@ export async function seedDefaultInvitationTemplates() {
     memoryStore.invitationTemplates.set(id, {
       id,
       ...t,
-      thumbnailUrl: null,
+      thumbnailUrl: (t as any).thumbnailUrl ?? null,
       isActive: true,
       createdAt: existing?.createdAt || now,
       updatedAt: now,
@@ -6798,11 +6855,13 @@ export async function getInvitationTemplates(filter?: { category?: string; activ
 
 export async function getInvitationTemplateById(id: string) {
   await seedDefaultInvitationTemplates();
+  const aliasTheme = findWeddingThemeOrNull(id);
+  const lookupSlugs = aliasTheme ? Array.from(new Set([id, aliasTheme.slug])) : [id];
   const connected = await checkDatabaseConnection();
   if (connected) {
     const t = await prisma.invitationTemplate.findFirst({
       where: {
-        OR: [{ id }, { slug: id }],
+        OR: [{ id }, ...lookupSlugs.map((slug) => ({ slug }))],
       },
     });
     return t ? getTemplateMetadata(t) : null;
@@ -6810,7 +6869,7 @@ export async function getInvitationTemplateById(id: string) {
   const byId = memoryStore.invitationTemplates.get(id);
   if (byId) return getTemplateMetadata(byId);
   const bySlug = Array.from(memoryStore.invitationTemplates.values()).find(
-    (item) => item.slug === id || item.id === id
+    (item) => lookupSlugs.includes(item.slug) || item.id === id
   );
   return bySlug ? getTemplateMetadata(bySlug) : null;
 }
@@ -6841,15 +6900,20 @@ export async function getInvitationByEvent(eventId: string, options?: { publicVi
   if (!record) return null;
 
   // Strict Snapshot Isolation for Public Guests
+  const enrichedTemplate = record.template ? getTemplateMetadata(record.template) : null;
+
   if (options?.publicView) {
     if (record.status !== "PUBLISHED" || !record.publishedSnapshot) {
       return null;
     }
     const snap = typeof record.publishedSnapshot === "string" ? JSON.parse(record.publishedSnapshot) : record.publishedSnapshot;
+    const rawSnapTpl = snap.template ?? record.template;
+    const snapTemplate = rawSnapTpl ? getTemplateMetadata(rawSnapTpl) : null;
     return {
       id: record.id,
       eventId: record.eventId,
       templateId: snap.templateId ?? record.templateId,
+      templateSlug: snapTemplate?.slug ?? enrichedTemplate?.slug ?? null,
       headline: snap.headline,
       subheadline: snap.subheadline,
       body: snap.body,
@@ -6861,7 +6925,7 @@ export async function getInvitationByEvent(eventId: string, options?: { publicVi
       publishedAt: snap.publishedAt ? new Date(snap.publishedAt) : record.publishedAt,
       createdAt: record.createdAt,
       updatedAt: record.updatedAt,
-      template: snap.template ?? record.template,
+      template: snapTemplate,
       isPublishedSnapshot: true,
     };
   }
@@ -6875,6 +6939,8 @@ export async function getInvitationByEvent(eventId: string, options?: { publicVi
   // Working draft for Studio
   return {
     ...record,
+    template: enrichedTemplate,
+    templateSlug: enrichedTemplate?.slug ?? null,
     layoutConfig: normalizedLayout,
     hasPublishedSnapshot: !!record.publishedSnapshot,
     publishedVersion: record.publishedSnapshot?.version ?? null,
@@ -6915,6 +6981,10 @@ export async function upsertInvitationDraft(params: {
   const event = await getEventById(params.eventId);
   if (!event) throw new Error("EVENT_NOT_FOUND");
 
+  // Resolve template slug, alias, or UUID to the canonical stored template record ID (prevents FK violation on Postgres)
+  const resolvedTpl = params.templateId ? await getInvitationTemplateById(params.templateId) : null;
+  const canonicalTemplateId = resolvedTpl ? resolvedTpl.id : params.templateId;
+
   const normalizedLayout = params.layoutConfig
     ? normalizeLayerDocument(params.layoutConfig, { event, invitation: params })
     : undefined;
@@ -6928,7 +6998,7 @@ export async function upsertInvitationDraft(params: {
       const updated = await prisma.invitation.update({
         where: { eventId: params.eventId },
         data: {
-          ...(params.templateId !== undefined ? { templateId: params.templateId } : {}),
+          ...(canonicalTemplateId !== undefined ? { templateId: canonicalTemplateId } : {}),
           ...(params.headline !== undefined ? { headline: params.headline } : {}),
           ...(params.subheadline !== undefined ? { subheadline: params.subheadline } : {}),
           ...(params.body !== undefined ? { body: params.body } : {}),
@@ -6939,13 +7009,17 @@ export async function upsertInvitationDraft(params: {
         },
         include: { template: true },
       });
-      return updated;
+      return {
+        ...updated,
+        template: updated.template ? getTemplateMetadata(updated.template) : null,
+        templateSlug: updated.template?.slug ?? null,
+      };
     }
 
     const created = await prisma.invitation.create({
       data: {
         eventId: params.eventId,
-        templateId: params.templateId || null,
+        templateId: canonicalTemplateId || null,
         headline: params.headline || `دعوة لحضور ${event.name}`,
         subheadline: params.subheadline || "يسعدنا ويشرفنا تواجدكم معنا",
         body: params.body || event.description || "أهلاً وسهلاً بكم في مناسبتنا المميزة.",
@@ -6962,7 +7036,11 @@ export async function upsertInvitationDraft(params: {
       },
       include: { template: true },
     });
-    return created;
+    return {
+      ...created,
+      template: created.template ? getTemplateMetadata(created.template) : null,
+      templateSlug: created.template?.slug ?? null,
+    };
   }
 
   // Memory fallback
@@ -6975,7 +7053,7 @@ export async function upsertInvitationDraft(params: {
   }
 
   if (existing) {
-    if (params.templateId !== undefined) existing.templateId = params.templateId;
+    if (canonicalTemplateId !== undefined) existing.templateId = canonicalTemplateId;
     if (params.headline !== undefined) existing.headline = params.headline;
     if (params.subheadline !== undefined) existing.subheadline = params.subheadline;
     if (params.body !== undefined) existing.body = params.body;
@@ -6984,14 +7062,14 @@ export async function upsertInvitationDraft(params: {
     if (params.sectionConfig !== undefined) existing.sectionConfig = params.sectionConfig;
     existing.updatedAt = now;
     const template = existing.templateId ? memoryStore.invitationTemplates.get(existing.templateId) : null;
-    return { ...existing, template };
+    return { ...existing, template: template ? getTemplateMetadata(template) : null };
   }
 
   const id = `inv_${crypto.randomUUID()}`;
   const invitation = {
     id,
     eventId: params.eventId,
-    templateId: params.templateId || null,
+    templateId: canonicalTemplateId || null,
     headline: params.headline || `دعوة لحضور ${event.name}`,
     subheadline: params.subheadline || "يسعدنا ويشرفنا تواجدكم معنا",
     body: params.body || event.description || "أهلاً وسهلاً بكم في مناسبتنا المميزة.",
@@ -9047,14 +9125,28 @@ export async function processDueScheduledCampaigns(now = new Date()): Promise<st
 // Phase 8: Platform Admin, Plans & Entitlements Services
 // ==========================================
 
+let canonicalPlansSynced = false;
+
 export async function seedDefaultPlansIfEmpty(): Promise<void> {
   const connected = await checkDatabaseConnection();
   if (connected) {
     const count = await (prisma as any).plan.count();
-    if (count === 0) {
+    if (count === 0 || !canonicalPlansSynced) {
       for (const def of DEFAULT_PLANS) {
-        const plan = await (prisma as any).plan.create({
-          data: {
+        const plan = await (prisma as any).plan.upsert({
+          where: { code: def.code },
+          update: {
+            name: def.name,
+            description: def.description,
+            audienceType: def.audienceType,
+            billingModel: def.billingModel,
+            priceMinor: def.priceMinor,
+            currency: def.currency,
+            isPublic: def.isPublic,
+            sortOrder: def.sortOrder,
+            isActive: true,
+          },
+          create: {
             code: def.code,
             name: def.name,
             description: def.description,
@@ -9068,8 +9160,20 @@ export async function seedDefaultPlansIfEmpty(): Promise<void> {
         });
 
         for (const [featKey, featVal] of Object.entries(def.entitlements)) {
-          await (prisma as any).planEntitlement.create({
-            data: {
+          await (prisma as any).planEntitlement.upsert({
+            where: {
+              planId_featureKey: {
+                planId: plan.id,
+                featureKey: featKey,
+              },
+            },
+            update: {
+              valueType: featVal.type,
+              booleanValue: featVal.type === "BOOLEAN" ? (featVal.value as boolean) : null,
+              integerValue: featVal.type === "INTEGER" ? (featVal.value as number) : null,
+              stringValue: featVal.type === "STRING" ? (featVal.value as string) : null,
+            },
+            create: {
               planId: plan.id,
               featureKey: featKey,
               valueType: featVal.type,
@@ -9080,6 +9184,7 @@ export async function seedDefaultPlansIfEmpty(): Promise<void> {
           });
         }
       }
+      canonicalPlansSynced = true;
     }
     return;
   }
@@ -12576,4 +12681,166 @@ export async function syncRegistrationsToGuests(
     totalRegistrations: registrations.length,
     createdGuestIds,
   };
+}
+
+// ==========================================
+// Password Reset Token Repository
+// ==========================================
+export async function createPasswordResetToken(
+  userId: string,
+  tokenHash: string,
+  expiresAt: Date
+) {
+  const connected = await checkDatabaseConnection();
+  const now = new Date();
+
+  if (connected) {
+    await prisma.$transaction(async (tx) => {
+      await tx.passwordResetToken.updateMany({
+        where: { userId, usedAt: null },
+        data: { usedAt: now },
+      });
+      await tx.passwordResetToken.create({
+        data: {
+          userId,
+          tokenHash,
+          expiresAt,
+        },
+      });
+    });
+    return { userId, tokenHash, expiresAt, usedAt: null };
+  }
+
+  for (const [key, entry] of memoryStore.passwordResetTokens.entries()) {
+    if (entry.userId === userId && !entry.usedAt) {
+      memoryStore.passwordResetTokens.set(key, { ...entry, usedAt: now });
+    }
+  }
+  const record = {
+    id: crypto.randomUUID(),
+    userId,
+    tokenHash,
+    expiresAt,
+    usedAt: null,
+    createdAt: now,
+  };
+  memoryStore.passwordResetTokens.set(tokenHash, record);
+  return record;
+}
+
+export async function findValidPasswordResetToken(tokenHash: string) {
+  const connected = await checkDatabaseConnection();
+  const now = new Date();
+
+  if (connected) {
+    const record = await prisma.passwordResetToken.findUnique({
+      where: { tokenHash },
+      include: {
+        user: {
+          select: {
+            id: true,
+            email: true,
+            fullName: true,
+            deletedAt: true,
+          },
+        },
+      },
+    });
+    if (!record || record.usedAt || record.expiresAt <= now || record.user.deletedAt) {
+      return null;
+    }
+    return {
+      id: record.id,
+      userId: record.userId,
+      email: record.user.email,
+      fullName: record.user.fullName,
+      expiresAt: record.expiresAt,
+    };
+  }
+
+  const entry = memoryStore.passwordResetTokens.get(tokenHash);
+  if (!entry || entry.usedAt || new Date(entry.expiresAt) <= now) {
+    return null;
+  }
+  const user = memoryStore.users.get(entry.userId);
+  if (!user || user.deletedAt) {
+    return null;
+  }
+  return {
+    id: entry.id,
+    userId: user.id,
+    email: user.email,
+    fullName: user.fullName,
+    expiresAt: new Date(entry.expiresAt),
+  };
+}
+
+export async function consumePasswordResetTokenAndUpdatePassword(
+  tokenHash: string,
+  newPasswordHash: string
+): Promise<{ success: boolean; userId?: string; reason?: string }> {
+  const connected = await checkDatabaseConnection();
+  const now = new Date();
+
+  if (connected) {
+    const result = await prisma.$transaction(async (tx) => {
+      const record = await tx.passwordResetToken.findUnique({
+        where: { tokenHash },
+        include: { user: { select: { id: true, deletedAt: true } } },
+      });
+      if (!record) {
+        return { success: false, reason: "INVALID_TOKEN" };
+      }
+      if (record.usedAt) {
+        return { success: false, reason: "TOKEN_ALREADY_USED" };
+      }
+      if (record.expiresAt <= now || record.user.deletedAt) {
+        return { success: false, reason: "TOKEN_EXPIRED" };
+      }
+
+      await tx.user.update({
+        where: { id: record.userId },
+        data: { passwordHash: newPasswordHash },
+      });
+
+      await tx.passwordResetToken.updateMany({
+        where: { userId: record.userId, usedAt: null },
+        data: { usedAt: now },
+      });
+
+      return { success: true, userId: record.userId };
+    });
+
+    if (result.success && result.userId) {
+      for (const [sessToken, sess] of memoryStore.sessions.entries()) {
+        if (sess.userId === result.userId) {
+          revokedSessionTokens.add(sessToken);
+          memoryStore.sessions.delete(sessToken);
+        }
+      }
+    }
+    return result;
+  }
+
+  const entry = memoryStore.passwordResetTokens.get(tokenHash);
+  if (!entry) return { success: false, reason: "INVALID_TOKEN" };
+  if (entry.usedAt) return { success: false, reason: "TOKEN_ALREADY_USED" };
+  if (new Date(entry.expiresAt) <= now) return { success: false, reason: "TOKEN_EXPIRED" };
+
+  const user = memoryStore.users.get(entry.userId);
+  if (!user || user.deletedAt) return { success: false, reason: "INVALID_TOKEN" };
+
+  memoryStore.users.set(user.id, { ...user, passwordHash: newPasswordHash, updatedAt: now });
+  for (const [key, item] of memoryStore.passwordResetTokens.entries()) {
+    if (item.userId === user.id && !item.usedAt) {
+      memoryStore.passwordResetTokens.set(key, { ...item, usedAt: now });
+    }
+  }
+  for (const [sessToken, sess] of memoryStore.sessions.entries()) {
+    if (sess.userId === user.id) {
+      revokedSessionTokens.add(sessToken);
+      memoryStore.sessions.delete(sessToken);
+    }
+  }
+  return { success: true, userId: user.id };
 }
