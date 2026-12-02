@@ -63,13 +63,13 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
       aria-labelledby="template-preview-title"
     >
       <div
-        className="relative w-full max-w-3xl rounded-2xl bg-white border border-[#EBDBC8] shadow-2xl overflow-hidden flex flex-col md:flex-row max-h-[90vh]"
+        className="relative w-full max-w-3xl rounded-2xl bg-[#1B1B1B] border border-[#5A5759]/40 shadow-2xl overflow-hidden flex flex-col md:flex-row max-h-[90vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-3 end-3 z-20 p-2 rounded-full bg-white/90 text-[#111827] hover:text-[#065F46] border border-[#E5E7EB] shadow-sm transition-colors cursor-pointer"
+          className="absolute top-3 end-3 z-20 p-2 rounded-full bg-[#0C0A0A]/80 text-[#D4D0CD] hover:text-[#FFFFFF] border border-[#5A5759]/40 hover:border-[#BC9368] transition-colors"
           aria-label={locale === "ar" ? "إغلاق المعاينة" : "Close Preview"}
         >
           <X className="w-5 h-5" />
@@ -120,56 +120,56 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
         </div>
 
         {/* Template Information & Real Workflow CTA */}
-        <div className="p-5 sm:p-6 flex flex-col justify-between flex-1 bg-[#FAF8F5] text-start overflow-y-auto">
+        <div className="p-5 sm:p-6 flex flex-col justify-between flex-1 bg-[#252322] text-start overflow-y-auto">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[#065F46] text-[11px] font-bold mb-2">
-              <Sparkles className="w-3 h-3 text-[#065F46]" />
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#BC9368]/15 border border-[#BC9368]/30 text-[#D5B490] text-[11px] font-medium mb-2">
+              <Sparkles className="w-3 h-3 text-[#BC9368]" />
               {locale === "ar" ? "معاينة تصميم معتمدة" : "Verified Design Preview"}
             </div>
 
             <h3
               id="template-preview-title"
-              className="text-lg sm:text-xl font-bold text-[#111827] font-arabic mb-2"
+              className="text-lg sm:text-xl font-bold text-[#FFFFFF] font-arabic mb-2"
             >
               {locale === "ar" ? template.titleAr : template.titleEn}
             </h3>
 
-            <p className="text-xs text-[#4B5563] leading-relaxed mb-4">
+            <p className="text-xs text-[#D4D0CD] leading-relaxed mb-4">
               {locale === "ar" ? template.descAr : template.descEn}
             </p>
 
             {/* Event Metadata Breakdown (Pure Selectable Arabic HTML Text) */}
-            <div className="space-y-2.5 py-3 border-y border-[#EBDBC8] text-xs">
-              <div className="flex items-center gap-2 text-[#4B5563]">
-                <Calendar className="w-4 h-4 text-[#065F46] shrink-0" />
-                <span className="text-[#6B7280]">{locale === "ar" ? "الموعد:" : "Date:"}</span>
-                <span className="text-[#111827] font-arabic font-semibold">{template.dateAr}</span>
+            <div className="space-y-2.5 py-3 border-y border-[#5A5759]/30 text-xs">
+              <div className="flex items-center gap-2 text-[#D4D0CD]">
+                <Calendar className="w-4 h-4 text-[#BC9368] shrink-0" />
+                <span className="text-[#8C8789]">{locale === "ar" ? "الموعد:" : "Date:"}</span>
+                <span className="text-[#FFFFFF] font-arabic font-medium">{template.dateAr}</span>
               </div>
-              <div className="flex items-center gap-2 text-[#4B5563]">
-                <MapPin className="w-4 h-4 text-[#065F46] shrink-0" />
-                <span className="text-[#6B7280]">{locale === "ar" ? "الموقع:" : "Venue:"}</span>
-                <span className="text-[#111827] font-arabic font-semibold truncate">{template.venueAr}</span>
+              <div className="flex items-center gap-2 text-[#D4D0CD]">
+                <MapPin className="w-4 h-4 text-[#BC9368] shrink-0" />
+                <span className="text-[#8C8789]">{locale === "ar" ? "الموقع:" : "Venue:"}</span>
+                <span className="text-[#FFFFFF] font-arabic font-medium truncate">{template.venueAr}</span>
               </div>
-              <div className="flex items-center gap-2 text-[#4B5563]">
-                <Users className="w-4 h-4 text-[#065F46] shrink-0" />
-                <span className="text-[#6B7280]">{locale === "ar" ? "فئة الحضور:" : "Audience:"}</span>
-                <span className="text-[#065F46] font-arabic font-semibold">{template.guestSpec}</span>
+              <div className="flex items-center gap-2 text-[#D4D0CD]">
+                <Users className="w-4 h-4 text-[#BC9368] shrink-0" />
+                <span className="text-[#8C8789]">{locale === "ar" ? "فئة الحضور:" : "Audience:"}</span>
+                <span className="text-[#D5B490] font-arabic font-medium">{template.guestSpec}</span>
               </div>
             </div>
 
             {/* Poetic Tagline Quote */}
-            <div className="mt-4 p-3 rounded-xl bg-white border border-[#EBDBC8] text-[11px] text-[#8C6436] font-arabic italic leading-relaxed">
+            <div className="mt-4 p-3 rounded-xl bg-[#1B1B1B] border border-[#BC9368]/20 text-[11px] text-[#D5B490] font-arabic italic leading-relaxed">
               «{template.taglineAr}»
             </div>
           </div>
 
           {/* Action CTAs (Truthful Workflow Connection) */}
-          <div className="pt-4 mt-4 border-t border-[#EBDBC8] flex flex-col sm:flex-row items-center gap-3">
+          <div className="pt-4 mt-4 border-t border-[#5A5759]/20 flex flex-col sm:flex-row items-center gap-3">
             <Link
               href={`/events/new?category=${template.category}`}
               className="w-full sm:w-auto flex-1"
             >
-              <Button className="w-full bg-[#065F46] hover:bg-[#064E3B] text-white font-bold text-xs sm:text-sm py-2.5 rounded-xl shadow-md flex items-center justify-center gap-2 cursor-pointer">
+              <Button className="w-full bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A] font-bold text-xs sm:text-sm py-2.5 rounded-xl shadow-md flex items-center justify-center gap-2">
                 <span>{locale === "ar" ? "إنشاء مناسبة بهذا الطابع" : "Create Event with this Theme"}</span>
                 <ArrowIcon className="w-4 h-4" />
               </Button>
@@ -177,7 +177,7 @@ export const TemplatePreviewModal: React.FC<TemplatePreviewModalProps> = ({
             <Button
               variant="outline"
               onClick={onClose}
-              className="w-full sm:w-auto border-[#D1D5DB] text-[#4B5563] hover:text-[#111827] text-xs py-2.5 rounded-xl cursor-pointer"
+              className="w-full sm:w-auto border-[#5A5759]/50 text-[#D4D0CD] hover:text-[#FFFFFF] text-xs py-2.5 rounded-xl"
             >
               {locale === "ar" ? "إغلاق" : "Close"}
             </Button>

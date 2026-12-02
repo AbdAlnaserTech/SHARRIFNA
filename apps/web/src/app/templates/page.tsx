@@ -35,14 +35,14 @@ function DualPhoneCard({
   const isBasicPlan = item.recommendedPlanCode === "B2C_BASIC";
 
   return (
-    <div className="group bg-white rounded-2xl border border-stone-200/80 hover:border-emerald-600/40 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col">
+    <div className="group bg-[#252322] rounded-2xl border border-[#5A5759]/40 hover:border-[#BC9368] overflow-hidden shadow-lg hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col">
       {/* Phone Stage Preview Container */}
       <Link
         href={`/templates/${item.slug}`}
-        className="bg-[#FAF7F2] relative h-[250px] sm:h-[260px] flex items-center justify-center p-4 overflow-hidden select-none cursor-pointer"
+        className="bg-gradient-to-b from-[#141211] to-[#1B1B1B] relative h-[250px] sm:h-[260px] flex items-center justify-center p-4 overflow-hidden select-none cursor-pointer border-b border-[#5A5759]/30"
       >
         {/* Left Phone (Opened Invitation View) */}
-        <div className="w-[105px] h-[195px] bg-[#111827] rounded-[22px] p-[3px] shadow-[0_12px_24px_rgba(0,0,0,0.14)] -rotate-3 translate-x-2 translate-y-1 z-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:-rotate-4">
+        <div className="w-[105px] h-[195px] bg-[#0C0A0A] rounded-[22px] p-[3px] shadow-[0_12px_28px_rgba(0,0,0,0.6)] border border-[#BC9368]/30 -rotate-3 translate-x-2 translate-y-1 z-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:-rotate-4">
           <div className="w-full h-full bg-white rounded-[19px] overflow-hidden flex flex-col relative border border-stone-200/50">
             <div className="w-9 h-2.5 bg-black rounded-full mx-auto mt-1 z-20" />
             <div className="p-2 text-center mt-0.5 space-y-0.5">
@@ -75,7 +75,7 @@ function DualPhoneCard({
         </div>
 
         {/* Right Phone (Closed Opener View) */}
-        <div className="w-[105px] h-[195px] bg-[#111827] rounded-[22px] p-[3px] shadow-[0_16px_32px_rgba(0,0,0,0.2)] rotate-3 -translate-x-2 -translate-y-1 z-10 transition-transform duration-300 group-hover:-translate-y-2 group-hover:rotate-4">
+        <div className="w-[105px] h-[195px] bg-[#0C0A0A] rounded-[22px] p-[3px] shadow-[0_16px_34px_rgba(0,0,0,0.7)] border border-[#BC9368]/45 rotate-3 -translate-x-2 -translate-y-1 z-10 transition-transform duration-300 group-hover:-translate-y-2 group-hover:rotate-4">
           <div className="w-full h-full rounded-[19px] overflow-hidden relative bg-white border border-stone-300/40">
             <div className="w-9 h-2.5 bg-black rounded-full mx-auto absolute top-1 left-1/2 -translate-x-1/2 z-20" />
             {item.coverSvg ? (
@@ -100,32 +100,32 @@ function DualPhoneCard({
       </Link>
 
       {/* Card Info Details */}
-      <div className="p-4 sm:p-5 flex flex-col flex-1 justify-between gap-3 bg-white">
+      <div className="p-4 sm:p-5 flex flex-col flex-1 justify-between gap-3 bg-[#252322]">
         <div className="flex items-start justify-between gap-2">
           <div>
             <Link href={`/templates/${item.slug}`}>
-              <h3 className="text-base sm:text-lg font-bold text-stone-900 font-arabic group-hover:text-emerald-700 transition-colors">
+              <h3 className="text-base sm:text-lg font-bold text-[#FFFFFF] font-arabic group-hover:text-[#D5B490] transition-colors">
                 {locale === "ar" ? item.nameAr : item.nameEn}
               </h3>
             </Link>
-            <p className="text-xs font-semibold text-emerald-700 mt-0.5">
+            <p className="text-xs font-semibold text-[#BC9368] mt-0.5">
               {locale === "ar" ? item.categoryLabelAr : item.categoryLabelEn}
             </p>
           </div>
           {item.badgeAr && (
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-900 shrink-0">
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#BC9368]/15 border border-[#BC9368]/40 text-[#D5B490] shrink-0">
               {locale === "ar" ? item.badgeAr : item.badgeEn}
             </span>
           )}
         </div>
 
-        <p className="text-xs text-stone-600 line-clamp-2 leading-relaxed">
+        <p className="text-xs text-[#D4D0CD] line-clamp-2 leading-relaxed">
           {locale === "ar" ? item.descAr : item.descEn}
         </p>
 
-        <div className="pt-2.5 border-t border-stone-100 space-y-2.5">
-          <div className="text-[11px] text-stone-600 font-medium">
-            <span className="font-extrabold text-stone-900">
+        <div className="pt-2.5 border-t border-[#5A5759]/30 space-y-2.5">
+          <div className="text-[11px] text-[#D4D0CD] font-medium">
+            <span className="font-bold text-[#D5B490]">
               {isBasicPlan
                 ? locale === "ar"
                   ? "ضمن باقة بيسك · 149 ر.س (شاملة الضريبة)"
@@ -140,14 +140,14 @@ function DualPhoneCard({
             <button
               type="button"
               onClick={() => onQuickPreview(item)}
-              className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-lg border border-stone-200 hover:border-emerald-600 text-stone-700 hover:text-emerald-800 cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-lg border border-[#5A5759]/60 hover:border-[#BC9368] text-[#D4D0CD] hover:text-[#FFFFFF] bg-[#1B1B1B] cursor-pointer transition-colors"
             >
-              <Eye className="w-3 h-3" />
+              <Eye className="w-3 h-3 text-[#BC9368]" />
               <span>{locale === "ar" ? "معاينة الدعوة" : "Preview"}</span>
             </button>
             <Link
               href={`/templates/${item.slug}`}
-              className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:text-emerald-900 transition-colors"
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#BC9368] hover:text-[#D5B490] transition-colors"
             >
               <span>{locale === "ar" ? "شاهدوا التصميم" : "Details"}</span>
               <ArrowIcon className="w-3.5 h-3.5" />
@@ -222,46 +222,46 @@ function TemplatesContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-stone-900 flex flex-col font-arabic" dir={direction}>
-      {/* Top Official Brand Standard Banner */}
-      <div className="bg-[#064E3B] text-[#ECFDF5] py-2 px-4 text-center text-xs font-bold flex items-center justify-center gap-2 select-none shadow-xs">
-        <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-        <span>
-          {locale === "ar"
-            ? "مكتبة تصاميم إنفايليكس المعتمدة — 8 تصاميم زفاف ملكية + قوالب مناسبات مشمولة في باقة B2C Pro (449 ر.س شاملة الضريبة)"
-            : "INVAILIX Curated Suite — All 8 Luxury Wedding Themes Included in B2C Pro (449 SAR VAT incl.)"}
-        </span>
-      </div>
-
+    <div className="min-h-screen bg-[#1B1B1B] text-[#FFFFFF] flex flex-col font-arabic" dir={direction}>
       <Navigation />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-24 sm:pt-28 pb-12 space-y-8">
+        {/* Top Official Brand Standard Banner */}
+        <div className="rounded-2xl bg-[#0C0A0A] border border-[#BC9368]/30 text-[#D5B490] py-2.5 px-4 text-center text-xs font-bold flex items-center justify-center gap-2 select-none shadow-sm">
+          <Sparkles className="w-3.5 h-3.5 text-[#BC9368]" />
+          <span>
+            {locale === "ar"
+              ? "مكتبة تصاميم إنفايليكس المعتمدة — 8 تصاميم زفاف ملكية + قوالب مناسبات مشمولة في باقة B2C Pro (449 ر.س شاملة الضريبة)"
+              : "INVAILIX Curated Suite — All 8 Luxury Wedding Themes Included in B2C Pro (449 SAR VAT incl.)"}
+          </span>
+        </div>
+
         {/* Page Title & Intro Callout */}
         <div className="text-center max-w-3xl mx-auto space-y-4 pt-2">
-          <h1 className="text-2xl sm:text-4xl font-extrabold text-stone-900 tracking-tight">
+          <h1 className="text-2xl sm:text-4xl font-extrabold text-[#FFFFFF] tracking-tight">
             {locale === "ar"
               ? "افتحوا كل تصميم وشاهدوا تماماً ما سيراه ضيوفكم."
               : "Open each design and see exactly what your guests will see."}
           </h1>
 
           {/* Approved Package Callout Box */}
-          <div className="bg-[#ECFDF5]/80 border border-[#A7F3D0] rounded-2xl p-4 sm:p-5 text-center shadow-xs max-w-2xl mx-auto">
-            <div className="flex items-center justify-center gap-1.5 text-sm sm:text-base font-bold text-[#065F46]">
-              <Check className="w-4 h-4 stroke-[3]" />
+          <div className="bg-[#252322] border border-[#BC9368]/40 rounded-2xl p-4 sm:p-5 text-center shadow-lg max-w-2xl mx-auto">
+            <div className="flex items-center justify-center gap-1.5 text-sm sm:text-base font-bold text-[#D5B490]">
+              <Check className="w-4 h-4 stroke-[3] text-[#BC9368]" />
               <span>
                 {locale === "ar"
                   ? "باقة البرو (449 ر.س شاملة الضريبة) تفتح كافة القوالب الملكية الثمانية"
                   : "B2C Pro Plan (449 SAR VAT incl.) Unlocks All 8 Luxury Themes"}
               </span>
             </div>
-            <p className="text-xs sm:text-sm text-[#047857] mt-1.5 leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#D4D0CD] mt-1.5 leading-relaxed">
               {locale === "ar"
                 ? "اختاروا التصميم وبدّلوه بحرّية من استوديو التخصيص، مع رابط خاص لكل ضيف، خريطة موقع، وعدّ تنازلي، وتأكيد حضور فوري."
                 : "Customize every section inside INVAILIX Studio with private guest links, maps, countdown, and instant RSVP."}
             </p>
           </div>
 
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-stone-100 text-stone-600 text-xs font-medium border border-stone-200">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#252322] text-[#D4D0CD] text-xs font-medium border border-[#5A5759]/40">
             <span>
               {locale === "ar"
                 ? "متعددة اللغات: كل تصميم متوفر بالعربية والإنجليزية"
@@ -280,8 +280,8 @@ function TemplatesContent() {
                 onClick={() => setSelectedCategory(cat.id)}
                 className={`px-4 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${
                   isActive
-                    ? "bg-[#065F46] text-white shadow-md shadow-[#065F46]/20 border border-[#065F46]"
-                    : "bg-white text-stone-600 border border-stone-200 hover:border-emerald-600 hover:text-emerald-700"
+                    ? "bg-[#BC9368] text-[#0C0A0A] shadow-md shadow-[#BC9368]/20 border border-[#BC9368]"
+                    : "bg-[#252322] text-[#D4D0CD] border border-[#5A5759]/40 hover:border-[#BC9368] hover:text-[#FFFFFF]"
                 }`}
               >
                 {locale === "ar" ? cat.labelAr : cat.labelEn}
@@ -292,8 +292,8 @@ function TemplatesContent() {
 
         {/* Dual-Phone Cards Grid or Empty State */}
         {filteredTemplates.length === 0 ? (
-          <div className="rounded-3xl bg-white border border-stone-200 p-10 text-center space-y-4 max-w-lg mx-auto">
-            <p className="text-sm font-bold text-stone-800">
+          <div className="rounded-3xl bg-[#252322] border border-[#5A5759]/40 p-10 text-center space-y-4 max-w-lg mx-auto">
+            <p className="text-sm font-bold text-[#FFFFFF]">
               {locale === "ar"
                 ? "لا توجد نماذج متوفرة في هذا التصنيف حالياً"
                 : "No templates available in this category currently"}
@@ -301,7 +301,7 @@ function TemplatesContent() {
             <button
               type="button"
               onClick={() => setSelectedCategory("all")}
-              className="px-5 py-2.5 rounded-xl bg-[#065F46] text-white text-xs font-bold hover:bg-[#064E3B] cursor-pointer"
+              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#BC9368] to-[#977351] text-[#0C0A0A] text-xs font-bold hover:opacity-90 cursor-pointer"
             >
               {locale === "ar" ? "استعراض كافة النماذج" : "Browse All Templates"}
             </button>
@@ -440,7 +440,7 @@ function TemplatesContent() {
               <button
                 type="button"
                 onClick={() => handleUseTemplate(previewingTemplate)}
-                className="px-4 py-2 rounded-xl bg-[#065F46] hover:bg-[#064E3B] text-white font-bold text-xs cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#BC9368] to-[#977351] hover:opacity-95 text-[#0C0A0A] font-bold text-xs cursor-pointer"
               >
                 {locale === "ar" ? "اختيار القالب والمتابعة" : "Select & Continue"}
               </button>
@@ -458,7 +458,7 @@ export default function TemplatesCatalogPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#FAF8F5] flex items-center justify-center text-stone-500">
+        <div className="min-h-screen bg-[#1B1B1B] flex items-center justify-center text-[#D4D0CD]">
           Loading Gallery...
         </div>
       }

@@ -709,7 +709,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
       <Navigation />
 
       {/* Breadcrumb Navigation & Top Summary Bar */}
-      <div className="w-full border-b border-[#5A5759]/25 bg-[#141520]/80 backdrop-blur-md sticky top-0 z-30">
+      <div className="w-full border-b border-[#5A5759]/25 bg-[#1B1B1B]/95 backdrop-blur-md sticky top-16 sm:top-18 lg:top-20 mt-16 sm:mt-18 lg:mt-20 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2 text-[#D4D0CD]">
             <Link href="/templates" className="hover:text-[#BC9368] transition-colors flex items-center gap-1 font-medium">
@@ -1146,29 +1146,29 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
           {/* ======================================================== */}
           {/* COLUMN 2: TEMPLATE DETAILS, PRICING & ACTIONS (5 COLS)   */}
           {/* ======================================================== */}
-          <div className="lg:col-span-5 space-y-6 text-stone-900">
+          <div className="lg:col-span-5 space-y-6 text-[#FFFFFF]">
             
             {/* Title & Official INVAILIX Package Panel */}
-            <div className="p-6 rounded-3xl bg-white border border-stone-200 shadow-sm space-y-4">
+            <div className="p-6 rounded-3xl bg-[#252322] border border-[#BC9368]/35 shadow-xl space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[#065F46]">
+                <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#BC9368]/15 border border-[#BC9368]/40 text-[#D5B490]">
                   {locale === "ar" ? template.categoryTitleAr : template.categoryTitleEn}
                 </span>
-                <span className="text-xs text-stone-400 font-mono">ID: {template.slug}</span>
+                <span className="text-xs text-[#D4D0CD]/70 font-mono">ID: {template.slug}</span>
               </div>
 
               <div>
-                <h1 className="text-3xl sm:text-4xl font-extrabold text-stone-900 font-arabic">
+                <h1 className="text-3xl sm:text-4xl font-extrabold text-[#FFFFFF] font-arabic">
                   {locale === "ar" ? template.titleAr : template.titleEn}
                 </h1>
-                <p className="text-sm text-stone-600 mt-2 leading-relaxed">
+                <p className="text-sm text-[#D4D0CD] mt-2 leading-relaxed">
                   {locale === "ar" ? template.descAr : template.descEn}
                 </p>
               </div>
 
               {/* Approved Bundle Inclusion Banner */}
-              <div className="bg-[#ECFDF5] border border-[#A7F3D0] rounded-2xl p-4 text-xs text-[#047857] leading-relaxed">
-                <strong className="block text-[#065F46] font-bold text-sm mb-1">
+              <div className="bg-[#1B1B1B] border border-[#BC9368]/35 rounded-2xl p-4 text-xs text-[#D4D0CD] leading-relaxed">
+                <strong className="block text-[#D5B490] font-bold text-sm mb-1">
                   {locale === "ar"
                     ? "✓ دفعة واحدة لكل مناسبة تفتح جميع القوالب الملكية الثمانية"
                     : "✓ One payment per event unlocks all 8 luxury themes"}
@@ -1186,36 +1186,36 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                   onClick={() => setSelectedPlanCode("B2C_PRO")}
                   className={`relative p-4 rounded-2xl text-start transition-all cursor-pointer ${
                     selectedPlanCode === "B2C_PRO"
-                      ? "border-2 border-[#065F46] bg-white shadow-sm ring-1 ring-[#065F46]/20"
-                      : "border border-stone-200 bg-stone-50 hover:border-stone-300"
+                      ? "border-2 border-[#BC9368] bg-[#1B1B1B] shadow-md ring-1 ring-[#BC9368]/30"
+                      : "border border-[#5A5759]/40 bg-[#1B1B1B]/60 hover:border-[#BC9368]/60"
                   }`}
                 >
-                  <div className="absolute -top-2.5 right-4 px-2.5 py-0.5 rounded-full bg-[#065F46] text-white text-[10px] font-extrabold">
+                  <div className="absolute -top-2.5 right-4 px-2.5 py-0.5 rounded-full bg-[#BC9368] text-[#0C0A0A] text-[10px] font-extrabold">
                     {locale === "ar" ? "الموصى بها" : "Recommended"}
                   </div>
                   <div className="flex items-center gap-2 mb-2">
                     <div
                       className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
-                        selectedPlanCode === "B2C_PRO" ? "border-[#065F46]" : "border-stone-300"
+                        selectedPlanCode === "B2C_PRO" ? "border-[#BC9368]" : "border-[#5A5759]"
                       }`}
                     >
                       {selectedPlanCode === "B2C_PRO" && (
-                        <div className="w-2 h-2 rounded-full bg-[#065F46]" />
+                        <div className="w-2 h-2 rounded-full bg-[#BC9368]" />
                       )}
                     </div>
-                    <span className="font-bold text-sm text-stone-900">
+                    <span className="font-bold text-sm text-[#FFFFFF]">
                       {locale === "ar" ? "باقة إنفايليكس برو" : "INVAILIX Pro"}
                     </span>
                   </div>
-                  <div className="text-sm text-stone-500">
-                    <span className="text-lg font-black text-stone-900">
+                  <div className="text-sm text-[#D4D0CD]">
+                    <span className="text-lg font-black text-[#FFFFFF]">
                       {proPriceSar} {locale === "ar" ? "ر.س" : "SAR"}
                     </span>
-                    <span className="text-[10px] text-emerald-700 font-bold ms-1.5">
+                    <span className="text-[10px] text-[#BC9368] font-bold ms-1.5">
                       {locale === "ar" ? "شاملة 15% الضريبة" : "VAT incl."}
                     </span>
                   </div>
-                  <p className="text-[11px] text-stone-600 mt-2 leading-relaxed">
+                  <p className="text-[11px] text-[#D4D0CD]/85 mt-2 leading-relaxed">
                     {locale === "ar"
                       ? "تفتح جميع القوالب الفاخرة الثمانية، حتى 400 ضيف، دعوات واتساب، وتنسيق الجلوس."
                       : "Unlocks all 8 luxury themes, up to 400 guests, WhatsApp invites & smart seating."}
@@ -1228,33 +1228,33 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                   onClick={() => setSelectedPlanCode("B2C_LUXURY")}
                   className={`relative p-4 rounded-2xl text-start transition-all cursor-pointer ${
                     selectedPlanCode === "B2C_LUXURY"
-                      ? "border-2 border-[#065F46] bg-white shadow-sm ring-1 ring-[#065F46]/20"
-                      : "border border-stone-200 bg-stone-50 hover:border-stone-300"
+                      ? "border-2 border-[#BC9368] bg-[#1B1B1B] shadow-md ring-1 ring-[#BC9368]/30"
+                      : "border border-[#5A5759]/40 bg-[#1B1B1B]/60 hover:border-[#BC9368]/60"
                   }`}
                 >
                   <div className="flex items-center gap-2 mb-2">
                     <div
                       className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
-                        selectedPlanCode === "B2C_LUXURY" ? "border-[#065F46]" : "border-stone-300"
+                        selectedPlanCode === "B2C_LUXURY" ? "border-[#BC9368]" : "border-[#5A5759]"
                       }`}
                     >
                       {selectedPlanCode === "B2C_LUXURY" && (
-                        <div className="w-2 h-2 rounded-full bg-[#065F46]" />
+                        <div className="w-2 h-2 rounded-full bg-[#BC9368]" />
                       )}
                     </div>
-                    <span className="font-bold text-sm text-stone-900">
+                    <span className="font-bold text-sm text-[#FFFFFF]">
                       {locale === "ar" ? "الباقة الملكية الفاخرة" : "Royal Luxury"}
                     </span>
                   </div>
-                  <div className="text-sm text-stone-500">
-                    <span className="text-lg font-black text-stone-900">
+                  <div className="text-sm text-[#D4D0CD]">
+                    <span className="text-lg font-black text-[#FFFFFF]">
                       {luxuryPriceSar} {locale === "ar" ? "ر.س" : "SAR"}
                     </span>
-                    <span className="text-[10px] text-emerald-700 font-bold ms-1.5">
+                    <span className="text-[10px] text-[#BC9368] font-bold ms-1.5">
                       {locale === "ar" ? "شاملة 15% الضريبة" : "VAT incl."}
                     </span>
                   </div>
-                  <p className="text-[11px] text-stone-600 mt-2 leading-relaxed">
+                  <p className="text-[11px] text-[#D4D0CD]/85 mt-2 leading-relaxed">
                     {locale === "ar"
                       ? "حتى 1500 ضيف، نطاق مخصص، تخصيص هوية كامل ورصيد ذكاء اصطناعي موسّع."
                       : "Up to 1500 guests, custom domain, full branding & extended AI suite."}
@@ -1263,7 +1263,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
               </div>
 
               {/* Standalone Template Commercial Status Notice */}
-              <div className="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-[11px] text-amber-900 leading-relaxed">
+              <div className="rounded-xl bg-[#0C0A0A] border border-amber-500/35 px-3.5 py-2.5 text-[11px] text-amber-200 leading-relaxed">
                 {locale === "ar"
                   ? "الشراء الفردي لقالب مستقل بانتظار اعتماد التسعير التجاري الموحّد (PENDING_COMMERCIAL_APPROVAL) — يمكنكم التفعيل الآن مباشرة ضمن باقة برو المعتمدة."
                   : "Standalone template unit pricing is pending commercial approval; bundle activation via B2C Pro / Luxury unlocks this template immediately."}
@@ -1274,7 +1274,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                 <button
                   type="button"
                   onClick={handleCheckoutWithTemplate}
-                  className="w-full py-4 rounded-2xl bg-[#065F46] hover:bg-[#064E3B] text-white font-extrabold text-sm sm:text-base shadow-lg shadow-emerald-900/20 transition-all cursor-pointer flex items-center justify-center gap-2"
+                  className="w-full py-4 rounded-2xl bg-gradient-to-r from-[#BC9368] to-[#977351] hover:opacity-95 text-[#0C0A0A] font-extrabold text-sm sm:text-base shadow-lg shadow-[#BC9368]/20 transition-all cursor-pointer flex items-center justify-center gap-2"
                 >
                   <span>
                     {locale === "ar"
@@ -1286,7 +1286,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                 <button
                   type="button"
                   onClick={handleSelectTemplate}
-                  className="w-full py-3 rounded-xl border border-stone-300 hover:border-[#065F46] text-stone-800 hover:text-[#065F46] font-bold text-xs sm:text-sm transition-all cursor-pointer flex items-center justify-center gap-2 bg-stone-50"
+                  className="w-full py-3 rounded-xl border border-[#5A5759]/60 hover:border-[#BC9368] text-[#D4D0CD] hover:text-[#FFFFFF] font-bold text-xs sm:text-sm transition-all cursor-pointer flex items-center justify-center gap-2 bg-[#1B1B1B]"
                 >
                   <span>
                     {locale === "ar"
@@ -1297,9 +1297,9 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
               </div>
 
               {/* Trust Copy */}
-              <div className="text-center text-xs text-stone-500 space-y-1">
+              <div className="text-center text-xs text-[#D4D0CD]/80 space-y-1">
                 <div>{locale === "ar" ? "دفعة واحدة لكل مناسبة · بدون اشتراك متكرر" : "One-time payment per event · No recurring subscription"}</div>
-                <div className="font-bold text-stone-700">
+                <div className="font-bold text-[#D5B490]">
                   {locale === "ar"
                     ? "يتم التفعيل الفوري بعد إتمام الدفع التجريبي أو المعتمد مع حفظ اختيار التصميم."
                     : "Activates immediately on checkout with your chosen design preserved."}
@@ -1308,20 +1308,20 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
 
               {/* Inclusions 2-Column Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
-                <div className="p-3 rounded-xl border border-stone-200 bg-stone-50 text-xs font-bold text-stone-800 flex items-center gap-2">
-                  <span className="text-[#065F46] font-black">✓</span>
+                <div className="p-3 rounded-xl border border-[#5A5759]/35 bg-[#1B1B1B] text-xs font-bold text-[#D4D0CD] flex items-center gap-2">
+                  <span className="text-[#BC9368] font-black">✓</span>
                   <span>{locale === "ar" ? "جميع القوالب الملكية الثمانية مشمولة" : "All 8 curated luxury themes included"}</span>
                 </div>
-                <div className="p-3 rounded-xl border border-stone-200 bg-stone-50 text-xs font-bold text-stone-800 flex items-center gap-2">
-                  <span className="text-[#065F46] font-black">✓</span>
+                <div className="p-3 rounded-xl border border-[#5A5759]/35 bg-[#1B1B1B] text-xs font-bold text-[#D4D0CD] flex items-center gap-2">
+                  <span className="text-[#BC9368] font-black">✓</span>
                   <span>{locale === "ar" ? "رابط ضيف مشفّر وفريد لكل مدعو" : "Unique secure invite link per guest"}</span>
                 </div>
-                <div className="p-3 rounded-xl border border-stone-200 bg-stone-50 text-xs font-bold text-stone-800 flex items-center gap-2">
-                  <span className="text-[#065F46] font-black">✓</span>
+                <div className="p-3 rounded-xl border border-[#5A5759]/35 bg-[#1B1B1B] text-xs font-bold text-[#D4D0CD] flex items-center gap-2">
+                  <span className="text-[#BC9368] font-black">✓</span>
                   <span>{locale === "ar" ? "تخصيص النصوص والصور من الاستوديو" : "Full text, couple photo & layout studio"}</span>
                 </div>
-                <div className="p-3 rounded-xl border border-stone-200 bg-stone-50 text-xs font-bold text-stone-800 flex items-center gap-2">
-                  <span className="text-[#065F46] font-black">✓</span>
+                <div className="p-3 rounded-xl border border-[#5A5759]/35 bg-[#1B1B1B] text-xs font-bold text-[#D4D0CD] flex items-center gap-2">
+                  <span className="text-[#BC9368] font-black">✓</span>
                   <span>{locale === "ar" ? "تأكيد الحضور والجلوس والبوابات في مكان واحد" : "RSVP, seating & QR gates in one place"}</span>
                 </div>
               </div>
