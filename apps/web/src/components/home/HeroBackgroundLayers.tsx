@@ -87,8 +87,8 @@ export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
 
   const isRtl = direction === "rtl";
   const bgImageSrc = isRtl
-    ? "/images/homepage/hero_ballroom_clean_rtl.jpg"
-    : "/images/homepage/hero_ballroom_clean.jpg";
+    ? "/images/homepage/hero_ballroom_rtl_v2.jpg"
+    : "/images/homepage/hero_ballroom_ltr_v2.jpg";
 
   return (
     <div
@@ -118,16 +118,16 @@ export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
         <div
           className={`absolute inset-0 ${
             isRtl
-              ? "bg-gradient-to-l from-[#0C0A09]/95 via-[#0C0A09]/70 to-[#0C0A09]/30 sm:via-[#0C0A09]/60 sm:to-transparent"
-              : "bg-gradient-to-r from-[#0C0A09]/95 via-[#0C0A09]/70 to-[#0C0A09]/30 sm:via-[#0C0A09]/60 sm:to-transparent"
+              ? "bg-gradient-to-l from-[#0C0A09]/95 via-[#0C0A09]/75 to-[#0C0A09]/25 sm:via-[#0C0A09]/55 sm:to-transparent"
+              : "bg-gradient-to-r from-[#0C0A09]/95 via-[#0C0A09]/75 to-[#0C0A09]/25 sm:via-[#0C0A09]/55 sm:to-transparent"
           }`}
         />
 
         {/* Top Header Shade */}
-        <div className="absolute top-0 inset-x-0 h-28 sm:h-36 bg-gradient-to-b from-[#0C0A09]/90 to-transparent" />
+        <div className="absolute top-0 inset-x-0 h-24 sm:h-32 bg-gradient-to-b from-[#0C0A09]/90 to-transparent" />
 
-        {/* Bottom Shade into the Warm Ivory / Cream Section */}
-        <div className="absolute bottom-0 inset-x-0 h-28 sm:h-36 bg-gradient-to-t from-[#0C0A09] via-[#0C0A09]/80 to-transparent" />
+        {/* Bottom Shade seamlessly transitioning into Dark Luxury Showcase */}
+        <div className="absolute bottom-0 inset-x-0 h-24 sm:h-32 bg-gradient-to-t from-[#0C0A09] via-[#0C0A09]/70 to-transparent" />
       </div>
     </div>
   );

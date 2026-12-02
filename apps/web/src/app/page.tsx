@@ -106,8 +106,8 @@ export default function HomePage() {
       {/* 1. Header Navigation */}
       <Navigation />
 
-      {/* 2. Full-Width Cinematic Hero Section matching website_preview.jpg */}
-      <section className="relative overflow-hidden min-h-[580px] sm:min-h-[640px] lg:min-h-[700px] flex flex-col justify-center">
+      {/* 2. Full-Width Cinematic Hero Section matching INVAILIX Dark Luxury */}
+      <section className="relative overflow-hidden min-h-[460px] sm:min-h-[500px] lg:min-h-[540px] flex flex-col justify-center">
         <HeroBackgroundLayers />
         <HeroContent onOpenDemo={() => setDemoModalOpen(true)} />
       </section>
@@ -245,7 +245,7 @@ export default function HomePage() {
               : "Seven intelligent steps in the INVAILIX wizard moving seamlessly from event scope to VIP execution."}
           </p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 sm:gap-3.5 relative">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3 sm:gap-3.5 relative">
             {/* Step 1: نوع المناسبة */}
             <div className="rounded-2xl bg-[#252322] border border-[#5A5759]/30 p-4 sm:p-5 flex flex-col items-center text-center hover:border-[#BC9368]/60 transition-all group">
               <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#1B1B1B] border border-[#BC9368]/30 flex items-center justify-center mb-2.5 sm:mb-3 text-[#BC9368] group-hover:bg-[#BC9368] group-hover:text-[#0C0A0A] transition-all font-bold text-sm sm:text-base">
@@ -337,7 +337,7 @@ export default function HomePage() {
             </div>
 
             {/* Step 7: المراجعة والنشر */}
-            <div className="rounded-2xl bg-[#252322] border border-[#5A5759]/30 p-4 sm:p-5 flex flex-col items-center text-center hover:border-[#BC9368]/60 transition-all group">
+            <div className="col-span-2 sm:col-span-3 lg:col-span-1 rounded-2xl bg-[#252322] border border-[#5A5759]/30 p-4 sm:p-5 flex flex-col items-center text-center hover:border-[#BC9368]/60 transition-all group">
               <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#1B1B1B] border border-[#BC9368]/30 flex items-center justify-center mb-2.5 sm:mb-3 text-[#BC9368] group-hover:bg-[#BC9368] group-hover:text-[#0C0A0A] transition-all font-bold text-sm sm:text-base">
                 ٧
               </div>
