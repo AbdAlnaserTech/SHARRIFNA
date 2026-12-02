@@ -123,6 +123,21 @@ function DualPhoneCard({
           {locale === "ar" ? item.descAr : item.descEn}
         </p>
 
+        {/* Koroty-style Palette Swatch Dots */}
+        <div className="flex items-center gap-1.5 pt-0.5">
+          {[item.palette.primary, item.palette.secondary, item.palette.accent].map((hex, sIdx) => (
+            <span
+              key={sIdx}
+              className="w-3.5 h-3.5 rounded-full border border-white/25 shadow-sm"
+              style={{ backgroundColor: hex }}
+              title={hex}
+            />
+          ))}
+          <span className="text-[10px] text-[#A8A29E] ms-1">
+            {locale === "ar" ? "فيديو تفاعلي + فتح سينمائي" : "Interactive Motion + Reel"}
+          </span>
+        </div>
+
         <div className="pt-2.5 border-t border-[#5A5759]/30 space-y-2.5">
           <div className="text-[11px] text-[#D4D0CD] font-medium">
             <span className="font-bold text-[#D5B490]">

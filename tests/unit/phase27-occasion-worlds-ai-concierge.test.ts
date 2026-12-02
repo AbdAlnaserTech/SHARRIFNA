@@ -90,8 +90,10 @@ describe("Phase 27: INVAILIX V2 - 5 Separate Occasion Worlds, Video Reel & AI Co
   it("verifies V2 routes, Video Reel generator, and Studio tab integration exist", () => {
     const filesToCheck = [
       "apps/web/src/components/invitation/VideoReelGenerator.tsx",
+      "apps/web/src/components/invitation/ScratchDateReveal.tsx",
       "apps/web/src/components/home/OccasionWorldsExplorer.tsx",
       "apps/web/src/components/home/AIConciergeDesigner.tsx",
+      "apps/web/src/components/home/SmartEventCalculator.tsx",
       "apps/web/src/app/occasions/page.tsx",
       "apps/web/src/app/occasions/[slug]/page.tsx",
       "apps/web/public/images/homepage/card_kids_v2.jpg",
@@ -106,5 +108,19 @@ describe("Phase 27: INVAILIX V2 - 5 Separate Occasion Worlds, Video Reel & AI Co
     );
     expect(studioCode).toContain("VideoReelGenerator");
     expect(studioCode).toContain("video_reel");
+
+    const openerCode = fs.readFileSync(
+      path.resolve(process.cwd(), "apps/web/src/components/invitation/InvitationOpeningExperience.tsx"),
+      "utf-8"
+    );
+    expect(openerCode).toContain("SILK_CURTAINS");
+    expect(openerCode).toContain("GOLD_SCRATCH");
+    expect(openerCode).toContain("ScratchDateReveal");
+
+    const videoCode = fs.readFileSync(
+      path.resolve(process.cwd(), "apps/web/src/components/invitation/VideoReelGenerator.tsx"),
+      "utf-8"
+    );
+    expect(videoCode).toContain("storyboard");
   });
 });

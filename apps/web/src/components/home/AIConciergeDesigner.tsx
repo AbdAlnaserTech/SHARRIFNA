@@ -349,6 +349,7 @@ export function AIConciergeDesigner({
                 headline={isAr ? spec.worldNameAr : spec.worldNameEn}
                 eventDate={spec.dateHint}
                 allowVariantSwitch={!compact}
+                showScratchDateReveal={true}
               >
                 <div
                   className="p-6 sm:p-8 text-center space-y-4 rounded-b-3xl border-t border-[#BC9368]/30"

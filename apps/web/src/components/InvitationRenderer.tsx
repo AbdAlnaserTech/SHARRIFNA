@@ -27,6 +27,7 @@ import { applyPersonalizationTokens, PersonalizationTokens, normalizeLayerDocume
 import { InvitationCanvasCard } from "./InvitationCanvasCard";
 import { AddToCalendar } from "./invitation/AddToCalendar";
 import { ScrollRevealSection } from "./invitation/ScrollRevealSection";
+import { ScratchDateReveal } from "./invitation/ScratchDateReveal";
 
 export interface InvitationRendererProps {
   event: {
@@ -538,6 +539,14 @@ export function InvitationRenderer({
                           {locale === "ar" ? "ثانية" : "Secs"}
                         </span>
                       </div>
+                    </div>
+
+                    <div className="mt-4 pt-3 border-t border-white/10">
+                      <ScratchDateReveal
+                        eventDate={event?.startDateTime}
+                        accentColor={primary}
+                        locale={locale === "en" ? "en" : "ar"}
+                      />
                     </div>
                   </div>
                 </ScrollRevealSection>

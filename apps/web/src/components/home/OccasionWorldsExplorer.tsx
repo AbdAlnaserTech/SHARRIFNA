@@ -272,6 +272,7 @@ export function OccasionWorldsExplorer() {
                 hostsText={isAr ? activeCard.sampleHostsAr : activeCard.sampleHostsEn}
                 headline={isAr ? activeWorld.nameAr : activeWorld.nameEn}
                 eventDate={activeCard.sampleDateStr}
+                showScratchDateReveal={true}
               >
                 <div
                   className="p-6 sm:p-8 text-center space-y-4 rounded-b-3xl border-t border-[#BC9368]/30"

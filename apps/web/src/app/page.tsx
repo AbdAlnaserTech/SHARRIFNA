@@ -21,6 +21,7 @@ import { FeaturedEventCards } from "@/components/home/FeaturedEventCards";
 import { FeatureStrip } from "@/components/home/FeatureStrip";
 import { OccasionWorldsExplorer } from "@/components/home/OccasionWorldsExplorer";
 import { AIConciergeDesigner } from "@/components/home/AIConciergeDesigner";
+import { SmartEventCalculator } from "@/components/home/SmartEventCalculator";
 import { InteractiveDemoModal } from "@/components/home/InteractiveDemoModal";
 import { TemplatePreviewModal, type TemplateItem } from "@/components/home/TemplatePreviewModal";
 import { Button, Card, CardHeader, CardTitle, CardDescription, Badge } from "@sharrifna/ui";
@@ -908,6 +909,9 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* 7c. Smart Event Guest & Package Estimator */}
+      <SmartEventCalculator />
 
       {/* 8. Pricing Preview Section (Synchronized from DEFAULT_PLANS) */}
       <section className="py-12 sm:py-16 md:py-20 bg-[#1B1B1B] scroll-reveal">

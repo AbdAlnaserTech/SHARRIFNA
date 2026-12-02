@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useDirection } from "@/providers/DirectionProvider";
-import { Sparkles, ArrowRight, ArrowLeft, RotateCcw, Heart, Eye } from "lucide-react";
+import { Sparkles, ArrowRight, ArrowLeft, RotateCcw, Heart, Eye, Volume2, VolumeX } from "lucide-react";
 import { BrandLogo } from "../brand/BrandLogo";
+import { ScratchDateReveal } from "./ScratchDateReveal";
 import type { ParticleMood } from "@sharrifna/shared";
 
 export type OpenerVariant =
@@ -11,7 +12,9 @@ export type OpenerVariant =
   | "FLORAL_ENVELOPE"
   | "PALACE_DOORS"
   | "ROYAL_ENVELOPE"
-  | "VELVET_POCKET";
+  | "VELVET_POCKET"
+  | "SILK_CURTAINS"
+  | "GOLD_SCRATCH";
 
 export interface InvitationOpeningExperienceProps {
   variant?: OpenerVariant;
@@ -26,6 +29,7 @@ export interface InvitationOpeningExperienceProps {
   children: React.ReactNode;
   allowVariantSwitch?: boolean;
   defaultOpened?: boolean;
+  showScratchDateReveal?: boolean;
   onOpen?: () => void;
   onSkip?: () => void;
 }
@@ -43,6 +47,7 @@ export function InvitationOpeningExperience({
   children,
   allowVariantSwitch = true,
   defaultOpened = false,
+  showScratchDateReveal = false,
   onOpen,
   onSkip,
 }: InvitationOpeningExperienceProps) {
@@ -51,13 +56,17 @@ export function InvitationOpeningExperience({
   const [isOpening, setIsOpening] = useState(false);
   const [isOpened, setIsOpened] = useState(defaultOpened);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const goldScratchCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const goldScratchDraggingRef = useRef(false);
+  const goldScratchHitsRef = useRef(0);
   const [sparkles, setSparkles] = useState<
     Array<{ id: number; destX: number; destY: number; size: number; color: string; duration: number }>
   >([]);
 
   // Synthesized Luxury Celestial Chime (Web Audio API)
   const playLuxuryChime = () => {
-    if (typeof window === "undefined") return;
+    if (!soundEnabled || typeof window === "undefined") return;
     try {
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
       if (!AudioCtx) return;
@@ -119,6 +128,40 @@ export function InvitationOpeningExperience({
   useEffect(() => {
     setVariant(initialVariant);
   }, [initialVariant]);
+
+  // Paint shimmering gold scratch-to-open canvas whenever GOLD_SCRATCH stage resets
+  useEffect(() => {
+    if (variant !== "GOLD_SCRATCH" || isOpened) return;
+    goldScratchHitsRef.current = 0;
+    const canvas = goldScratchCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const w = canvas.width;
+    const h = canvas.height;
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, "#E7D3BC");
+    g.addColorStop(0.4, "#BC9368");
+    g.addColorStop(0.7, "#F5E6D3");
+    g.addColorStop(1, "#8F6B48");
+    ctx.globalCompositeOperation = "source-over";
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = "rgba(255,255,255,0.2)";
+    ctx.lineWidth = 1.5;
+    for (let x = -h; x < w + h; x += 18) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x + h, h);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(18, 14, 11, 0.8)";
+    ctx.font = "700 18px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(locale === "ar" ? "✦ امسح أو اكشط الغطاء الذهبي ✦" : "✦ Scratch gold foil to unlock ✦", w / 2, h / 2);
+  }, [variant, isOpened, locale]);
 
   // Check for prefers-reduced-motion
   useEffect(() => {
@@ -192,17 +235,33 @@ export function InvitationOpeningExperience({
               {locale === "ar" ? "دعوة إنفايليكس التفاعلية المعتمدة" : "INVAILIX Interactive Invitation"}
             </span>
           </div>
-          <button
-            onClick={handleReplay}
-            className="flex items-center gap-1.5 text-[11px] text-[#D4D0CD] hover:text-[#BC9368] transition-colors px-2.5 py-1 rounded-lg border border-[#5A5759]/40 hover:border-[#BC9368]/60 bg-[#121110] cursor-pointer"
-            title={locale === "ar" ? "إعادة مشاهدة حركة فتح الدعوة" : "Replay opening animation"}
-          >
-            <RotateCcw className="w-3 h-3" />
-            <span>{locale === "ar" ? "إعادة فتح الدعوة" : "Replay Opener"}</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSoundEnabled((s) => !s)}
+              className="flex items-center gap-1 text-[11px] text-[#D4D0CD] hover:text-[#BC9368] transition-colors px-2.5 py-1 rounded-lg border border-[#5A5759]/40 hover:border-[#BC9368]/60 bg-[#121110] cursor-pointer"
+              title={locale === "ar" ? "تبديل الصوت" : "Toggle audio chime"}
+            >
+              {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-[#BC9368]" /> : <VolumeX className="w-3.5 h-3.5" />}
+            </button>
+            <button
+              onClick={handleReplay}
+              className="flex items-center gap-1.5 text-[11px] text-[#D4D0CD] hover:text-[#BC9368] transition-colors px-2.5 py-1 rounded-lg border border-[#5A5759]/40 hover:border-[#BC9368]/60 bg-[#121110] cursor-pointer"
+              title={locale === "ar" ? "إعادة مشاهدة حركة فتح الدعوة" : "Replay opening animation"}
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span>{locale === "ar" ? "إعادة فتح الدعوة" : "Replay Opener"}</span>
+            </button>
+          </div>
         </div>
 
         {children}
+
+        {showScratchDateReveal && (
+          <div className="p-4 sm:p-5 bg-[#0E0D0C] border-t border-[#BC9368]/25">
+            <ScratchDateReveal eventDate={eventDate} locale={locale === "en" ? "en" : "ar"} />
+          </div>
+        )}
       </div>
     );
   }
@@ -282,6 +341,26 @@ export function InvitationOpeningExperience({
             >
               {locale === "ar" ? "الظرف المذهب" : "Gold Envelope"}
             </button>
+            <button
+              onClick={() => setVariant("SILK_CURTAINS")}
+              className={`px-2.5 py-1 rounded-full font-semibold transition-all ${
+                variant === "SILK_CURTAINS"
+                  ? "bg-[#BC9368] text-[#0C0A0A] shadow"
+                  : "text-[#D4D0CD] hover:text-white"
+              }`}
+            >
+              {locale === "ar" ? "ستائر الحرير" : "Silk Curtains"}
+            </button>
+            <button
+              onClick={() => setVariant("GOLD_SCRATCH")}
+              className={`px-2.5 py-1 rounded-full font-semibold transition-all ${
+                variant === "GOLD_SCRATCH"
+                  ? "bg-[#BC9368] text-[#0C0A0A] shadow"
+                  : "text-[#D4D0CD] hover:text-white"
+              }`}
+            >
+              {locale === "ar" ? "اكشط واكشف" : "Gold Scratch"}
+            </button>
           </div>
         ) : (
           <div className="text-[10px] text-[#BC9368] tracking-widest uppercase font-mono">
@@ -289,12 +368,22 @@ export function InvitationOpeningExperience({
           </div>
         )}
 
-        <button
-          onClick={handleSkip}
-          className="text-[11px] px-3 py-1.5 rounded-full bg-[#1B1B1B]/90 border border-[#BC9368]/40 text-[#D5B490] hover:text-white hover:border-[#BC9368] transition-all cursor-pointer font-medium shadow-sm"
-        >
-          {locale === "ar" ? "تخطي الافتتاحية" : "Skip Opener"}
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setSoundEnabled((s) => !s)}
+            className="p-1.5 rounded-full bg-[#1B1B1B]/90 border border-[#BC9368]/40 text-[#D5B490] hover:text-white hover:border-[#BC9368] transition cursor-pointer"
+            title={locale === "ar" ? "الصوت التفاعلي" : "Toggle chime"}
+          >
+            {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+          </button>
+          <button
+            onClick={handleSkip}
+            className="text-[11px] px-3 py-1.5 rounded-full bg-[#1B1B1B]/90 border border-[#BC9368]/40 text-[#D5B490] hover:text-white hover:border-[#BC9368] transition-all cursor-pointer font-medium shadow-sm"
+          >
+            {locale === "ar" ? "تخطي الافتتاحية" : "Skip Opener"}
+          </button>
+        </div>
       </div>
 
       {/* Central Visual Stage */}
@@ -663,6 +752,117 @@ export function InvitationOpeningExperience({
           </div>
         )}
 
+        {/* ========================================================
+           VARIANT 6: SILK CURTAINS & FLORAL CLASP (ستائر الحرير والتول)
+           ======================================================== */}
+        {variant === "SILK_CURTAINS" && (
+          <div
+            onClick={handleOpen}
+            className="relative w-full max-w-[340px] aspect-[4/3] rounded-2xl border-2 border-[#BC9368]/60 bg-[#16120F] shadow-[0_20px_50px_rgba(0,0,0,0.85)] cursor-pointer group overflow-hidden"
+          >
+            {/* Revealed Inner Invitation Card Underneath */}
+            <div className="absolute inset-3 rounded-xl bg-gradient-to-b from-[#FAF5EE] to-[#EFE6D8] border border-[#BC9368]/40 p-4 flex flex-col items-center justify-center text-center">
+              <Sparkles className="w-5 h-5 text-[#977351] mb-1" />
+              <div className="text-sm font-black text-[#1A1614] font-arabic line-clamp-1">
+                {coupleNames || headline || (locale === "ar" ? "دعوة فاخرة" : "Royal Celebration")}
+              </div>
+              {hostsText && (
+                <div className="text-[10px] text-stone-600 mt-1 line-clamp-1 font-arabic">
+                  {hostsText}
+                </div>
+              )}
+            </div>
+
+            {/* Left Draped Silk Curtain */}
+            <div
+              className={`absolute inset-y-0 left-0 w-1/2 bg-[repeating-linear-gradient(90deg,#F5EFE6_0px,#E6DACB_14px,#FDFBF8_28px)] border-r border-[#BC9368]/60 shadow-2xl transition-transform duration-1000 ease-in-out z-10 ${
+                isOpening ? "-translate-x-full" : "translate-x-0"
+              }`}
+            />
+
+            {/* Right Draped Silk Curtain */}
+            <div
+              className={`absolute inset-y-0 right-0 w-1/2 bg-[repeating-linear-gradient(90deg,#FDFBF8_0px,#E6DACB_14px,#F5EFE6_28px)] border-l border-[#BC9368]/60 shadow-2xl transition-transform duration-1000 ease-in-out z-10 ${
+                isOpening ? "translate-x-full" : "translate-x-0"
+              }`}
+            />
+
+            {/* Center Bouquet / Pearl Tie Medallion */}
+            <div
+              className={`absolute inset-0 z-20 flex flex-col items-center justify-center pointer-events-none transition-all duration-500 ${
+                isOpening ? "scale-125 opacity-0" : "scale-100"
+              }`}
+            >
+              <div className="w-20 h-20 rounded-full bg-white/95 border-2 border-[#BC9368] shadow-[0_10px_30px_rgba(188,147,104,0.65)] flex flex-col items-center justify-center p-2 text-center">
+                <Heart className="w-5 h-5 text-[#B55D78] fill-[#B55D78]/25 mb-0.5" />
+                <span className="text-[9px] font-bold text-[#3D2E20] font-arabic leading-tight">
+                  {locale === "ar" ? "افتح الستار" : "TOUCH"}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ========================================================
+           VARIANT 7: GOLD SCRATCH FOIL COVER (الخدش الذهبي)
+           ======================================================== */}
+        {variant === "GOLD_SCRATCH" && (
+          <div className="relative w-full max-w-[340px] aspect-[4/3] rounded-2xl border-2 border-[#BC9368]/65 bg-[#12100E] shadow-[0_20px_50px_rgba(0,0,0,0.85)] overflow-hidden">
+            {/* Hidden Gold Typography Underneath Foil */}
+            <div className="absolute inset-0 p-5 flex flex-col items-center justify-center text-center bg-[radial-gradient(circle_at_center,#2A2117,#0D0B0A)]">
+              <Sparkles className="w-6 h-6 text-[#FDE68A] mb-2 animate-pulse" />
+              <div className="text-base font-black text-white font-arabic line-clamp-1">
+                {coupleNames || headline || (locale === "ar" ? "دعوتكم جاهزة" : "Your Invitation Awaits")}
+              </div>
+              {recipientName && (
+                <div className="text-xs text-[#D5B490] mt-1 font-arabic">{recipientName}</div>
+              )}
+              <button
+                type="button"
+                onClick={handleOpen}
+                className="mt-3 px-4 py-1.5 rounded-full bg-[#BC9368] text-[#0C0A0A] text-xs font-bold cursor-pointer"
+              >
+                {locale === "ar" ? "دخول الدعوة" : "Enter"}
+              </button>
+            </div>
+
+            {/* Interactive Canvas Metallic Scratch Layer */}
+            <canvas
+              ref={goldScratchCanvasRef}
+              width={360}
+              height={270}
+              onPointerDown={(e) => {
+                goldScratchDraggingRef.current = true;
+                (e.currentTarget as HTMLCanvasElement).setPointerCapture?.(e.pointerId);
+              }}
+              onPointerMove={(e) => {
+                if (!goldScratchDraggingRef.current) return;
+                const c = goldScratchCanvasRef.current;
+                const ctx = c?.getContext("2d");
+                if (!c || !ctx) return;
+                const rect = c.getBoundingClientRect();
+                const x = ((e.clientX - rect.left) / rect.width) * c.width;
+                const y = ((e.clientY - rect.top) / rect.height) * c.height;
+                ctx.globalCompositeOperation = "destination-out";
+                ctx.beginPath();
+                ctx.arc(x, y, 26, 0, Math.PI * 2);
+                ctx.fill();
+                goldScratchHitsRef.current += 1;
+                if (goldScratchHitsRef.current >= 14) {
+                  goldScratchDraggingRef.current = false;
+                  handleOpen();
+                }
+              }}
+              onPointerUp={() => {
+                goldScratchDraggingRef.current = false;
+              }}
+              className={`absolute inset-0 w-full h-full cursor-crosshair touch-none z-20 transition-opacity duration-500 ${
+                isOpening ? "opacity-0 pointer-events-none" : "opacity-100"
+              }`}
+            />
+          </div>
+        )}
+
         {/* Action Prompt with Pulsing Gold Button */}
         <div className="text-center space-y-2 mt-5">
           <button
@@ -692,6 +892,14 @@ export function InvitationOpeningExperience({
                 ? locale === "ar"
                   ? "اضغط لسحب صورة الدعوة والمخمل"
                   : "Tap to reveal velvet invitation"
+                : variant === "SILK_CURTAINS"
+                ? locale === "ar"
+                  ? "المس لإزاحة ستائر الحرير الملكية"
+                  : "Touch to part the silk curtains"
+                : variant === "GOLD_SCRATCH"
+                ? locale === "ar"
+                  ? "اكشط الغلاف أو اضغط للفتح الفوري"
+                  : "Scratch gold foil or tap to open"
                 : locale === "ar"
                 ? "اضغط لفض الختم وفتح الدعوة"
                 : "Tap to unseal invitation"}

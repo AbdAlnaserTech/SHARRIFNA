@@ -94,6 +94,7 @@ export function VideoReelGenerator({
   const coverImageRef = useRef<HTMLImageElement | null>(null);
 
   const [aspect, setAspect] = useState<"9:16" | "16:9">(defaultAspect);
+  const [reelStyle, setReelStyle] = useState<"storyboard" | "classic">("storyboard");
   const [isPlaying, setIsPlaying] = useState(true);
   const [isRecording, setIsRecording] = useState(false);
   const [recordProgress, setRecordProgress] = useState(0);
@@ -299,7 +300,7 @@ export function VideoReelGenerator({
         ctx.restore();
       }
 
-      // 6. Typography & 4-Scene Choreographed Card Reveal
+      // 6. Typography & Dual Choreography Modes (2-Slide Pearl-Gold Storyboard vs. Classic Full Stage)
       ctx.save();
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -307,113 +308,277 @@ export function VideoReelGenerator({
       const isAr = locale === "ar";
       const fontFamily = isAr ? "'Cairo', 'Segoe UI', sans-serif" : "'Georgia', 'Segoe UI', serif";
 
-      // Top Royal Brand Pill
-      const topFade = Math.min(1, t * 4);
-      ctx.globalAlpha = topFade;
-      ctx.fillStyle = accentColor;
-      ctx.font = `700 ${aspect === "9:16" ? 16 : 14}px ${fontFamily}`;
-      ctx.fillText("INVAILIX  ·  شَرَّفنا", width / 2, aspect === "9:16" ? 95 : 58);
+      if (reelStyle === "storyboard") {
+        // Frosted Velvet-Glass Inner Overlay Card with Double Gold Edges & Pearl Ornaments (Velours-inspired)
+        const cardX = aspect === "9:16" ? 42 : 76;
+        const cardY = aspect === "9:16" ? 84 : 44;
+        const cardW = width - cardX * 2;
+        const cardH = height - cardY * 2;
 
-      // Decorative diamond line
-      ctx.strokeStyle = `${accentColor}99`;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(width / 2 - 70, aspect === "9:16" ? 120 : 78);
-      ctx.lineTo(width / 2 + 70, aspect === "9:16" ? 120 : 78);
-      ctx.stroke();
+        ctx.save();
+        ctx.fillStyle = "rgba(14, 11, 9, 0.64)";
+        ctx.beginPath();
+        ctx.roundRect(cardX, cardY, cardW, cardH, 26);
+        ctx.fill();
 
-      // Main Envelope Crest Medallion (scales smoothly during opening phase)
-      const crestY = aspect === "9:16" ? 215 : 132;
-      const crestScale = 0.88 + 0.12 * Math.sin(t * Math.PI * 2);
-      ctx.save();
-      ctx.translate(width / 2, crestY);
-      ctx.scale(crestScale, crestScale);
-      ctx.beginPath();
-      ctx.arc(0, 0, aspect === "9:16" ? 42 : 30, 0, Math.PI * 2);
-      ctx.fillStyle = `${accentColor}22`;
-      ctx.fill();
-      ctx.strokeStyle = accentColor;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.fillStyle = "#FFFFFF";
-      ctx.font = `800 ${aspect === "9:16" ? 24 : 18}px serif`;
-      ctx.fillText("✦", 0, 2);
-      ctx.restore();
+        // Double metallic gold borders
+        ctx.strokeStyle = `${accentColor}CC`;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(cardX + 8, cardY + 8, cardW - 16, cardH - 16);
+        ctx.strokeStyle = `${accentColor}55`;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(cardX + 14, cardY + 14, cardW - 28, cardH - 28);
 
-      // Subtitle / Occasion Label (readable immediately from frame 0, gently glides in)
-      const titleReveal = Math.min(1, 0.78 + t * 2.2);
-      const slideOffset = Math.max(0, 1 - t * 4) * 14;
-      ctx.globalAlpha = titleReveal;
+        // Glowing Pearl Clusters on Card Midpoints (Top, Bottom, Left, Right)
+        const pearlPositions = [
+          [width / 2, cardY + 8],
+          [width / 2, cardY + cardH - 8],
+          [cardX + 8, height / 2],
+          [cardX + cardW - 8, height / 2],
+        ];
+        for (const [px, py] of pearlPositions) {
+          if (px === undefined || py === undefined) continue;
+          ctx.beginPath();
+          ctx.arc(px, py, 6, 0, Math.PI * 2);
+          ctx.fillStyle = "#FDF8F2";
+          ctx.shadowBlur = 10;
+          ctx.shadowColor = accentColor;
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(px - 8, py, 3.2, 0, Math.PI * 2);
+          ctx.arc(px + 8, py, 3.2, 0, Math.PI * 2);
+          ctx.fillStyle = accentColor;
+          ctx.fill();
+        }
+        ctx.shadowBlur = 0;
+        ctx.restore();
 
-      if (subtitle) {
-        ctx.fillStyle = accentColor;
-        ctx.font = `600 ${aspect === "9:16" ? 18 : 15}px ${fontFamily}`;
-        ctx.fillText(subtitle, width / 2, (aspect === "9:16" ? 300 : 190) + slideOffset);
-      }
+        // Slide 1 (0.0 -> 0.54): Blessing, Hosts, Title & Diamond Glint
+        // Slide 2 (0.48 -> 1.0): Date, Time & Venue Minimalist Icons + Closing Verse
+        const s1Alpha =
+          t < 0.46
+            ? Math.min(1, 0.72 + t * 2.5)
+            : Math.max(0, 1 - (t - 0.46) / 0.1);
+        const s2Alpha =
+          t < 0.48
+            ? 0
+            : Math.min(1, (t - 0.48) / 0.14);
 
-      // Hero Honoree Title
-      ctx.fillStyle = "#FFFFFF";
-      ctx.shadowBlur = 18;
-      ctx.shadowColor = `${accentColor}66`;
-      ctx.font = `800 ${aspect === "9:16" ? 38 : 30}px ${fontFamily}`;
-      const titleLines = wrapCanvasText(ctx, title || "دعوة فاخرة", width - 90);
-      const baseTitleY = aspect === "9:16" ? 360 : 230;
-      titleLines.forEach((line, idx) => {
-        ctx.fillText(line, width / 2, baseTitleY + idx * (aspect === "9:16" ? 48 : 38) + slideOffset);
-      });
-      ctx.shadowBlur = 0;
+        if (s1Alpha > 0.02) {
+          ctx.save();
+          ctx.globalAlpha = s1Alpha;
 
-      // Verse / Invitation Message
-      const verseReveal = Math.min(1, Math.max(0, (t - 0.25) * 3.2));
-      ctx.globalAlpha = verseReveal;
-      if (verse) {
-        ctx.fillStyle = "#E7DFD7";
-        ctx.font = `500 ${aspect === "9:16" ? 20 : 16}px ${fontFamily}`;
-        const verseLines = wrapCanvasText(ctx, verse, width - 100);
-        const verseStartY = aspect === "9:16" ? 500 : 295;
-        verseLines.forEach((line, idx) => {
-          ctx.fillText(line, width / 2, verseStartY + idx * 30);
-        });
-      }
+          ctx.fillStyle = accentColor;
+          ctx.font = `700 ${aspect === "9:16" ? 17 : 14}px ${fontFamily}`;
+          ctx.fillText(
+            subtitle || (isAr ? "بارك الله لهما وجمع بينهما في خير" : "Cordial Celebration Invitation"),
+            width / 2,
+            aspect === "9:16" ? cardY + 78 : cardY + 46
+          );
 
-      // Hosts blessing
-      if (hostsText) {
-        ctx.fillStyle = `${accentColor}DD`;
-        ctx.font = `600 ${aspect === "9:16" ? 17 : 14}px ${fontFamily}`;
-        ctx.fillText(hostsText, width / 2, aspect === "9:16" ? 640 : 352);
-      }
+          if (hostsText) {
+            ctx.fillStyle = "#E7DFD7";
+            ctx.font = `600 ${aspect === "9:16" ? 18 : 14}px ${fontFamily}`;
+            ctx.fillText(hostsText, width / 2, aspect === "9:16" ? cardY + 145 : cardY + 86);
+          }
 
-      // Finale Date & Venue Card Pill
-      const detailsReveal = Math.min(1, Math.max(0, (t - 0.42) * 3));
-      ctx.globalAlpha = detailsReveal;
-      const boxW = width - 96;
-      const boxH = aspect === "9:16" ? 120 : 64;
-      const boxX = 48;
-      const boxY = aspect === "9:16" ? 700 : 374;
+          // Hero Couple / Honoree Names
+          ctx.fillStyle = "#FFFFFF";
+          ctx.shadowBlur = 22;
+          ctx.shadowColor = `${accentColor}88`;
+          ctx.font = `800 ${aspect === "9:16" ? 40 : 32}px ${fontFamily}`;
+          const s1TitleLines = wrapCanvasText(ctx, title || "دعوة فاخرة", cardW - 60);
+          const s1TitleY = aspect === "9:16" ? height * 0.46 : height * 0.46;
+          s1TitleLines.forEach((line, idx) => {
+            ctx.fillText(line, width / 2, s1TitleY + idx * (aspect === "9:16" ? 50 : 40));
+          });
+          ctx.shadowBlur = 0;
 
-      ctx.fillStyle = "rgba(255,255,255,0.06)";
-      ctx.strokeStyle = `${accentColor}77`;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.roundRect(boxX, boxY, boxW, boxH, 18);
-      ctx.fill();
-      ctx.stroke();
+          // Sparkling Animated Diamond Crest centered below Names
+          const gemY = aspect === "9:16" ? height * 0.65 : height * 0.68;
+          const gemPulse = 0.88 + 0.16 * Math.sin(elapsedMs * 0.008);
+          ctx.save();
+          ctx.translate(width / 2, gemY);
+          ctx.scale(gemPulse, gemPulse);
+          ctx.strokeStyle = "#FDE68A";
+          ctx.fillStyle = "rgba(255, 255, 255, 0.18)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(0, -22);
+          ctx.lineTo(18, -4);
+          ctx.lineTo(0, 22);
+          ctx.lineTo(-18, -4);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // Sparkle glint cross
+          ctx.strokeStyle = "#FFFFFF";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(-26, -12);
+          ctx.lineTo(26, -12);
+          ctx.stroke();
+          ctx.restore();
 
-      ctx.fillStyle = "#FFFFFF";
-      ctx.font = `700 ${aspect === "9:16" ? 19 : 15}px ${fontFamily}`;
-      if (aspect === "9:16") {
-        ctx.fillText(dateStr || "الجمعة ٢٥ ديسمبر · ٨:٠٠ م", width / 2, boxY + 42);
-        ctx.fillStyle = accentColor;
-        ctx.font = `600 17px ${fontFamily}`;
-        ctx.fillText(venue || "قاعة الفخامة الكبرى", width / 2, boxY + 82);
+          ctx.fillStyle = `${accentColor}DD`;
+          ctx.font = `700 ${aspect === "9:16" ? 15 : 13}px ${fontFamily}`;
+          ctx.fillText("INVAILIX  ·  شَرَّفنا", width / 2, cardY + cardH - (aspect === "9:16" ? 56 : 34));
+          ctx.restore();
+        }
+
+        if (s2Alpha > 0.02) {
+          ctx.save();
+          ctx.globalAlpha = s2Alpha;
+
+          ctx.fillStyle = accentColor;
+          ctx.font = `700 ${aspect === "9:16" ? 19 : 15}px ${fontFamily}`;
+          ctx.fillText(
+            isAr ? "وذلك بمشيئة الله تعالى" : "Save The Special Moment",
+            width / 2,
+            aspect === "9:16" ? cardY + 90 : cardY + 52
+          );
+
+          // Date & Venue Line Art Icon Medallion Row
+          const rowY = aspect === "9:16" ? height * 0.37 : height * 0.38;
+          ctx.strokeStyle = "#FFFFFF";
+          ctx.lineWidth = 2;
+          // Minimalist Calendar Vector Icon left-ish
+          ctx.strokeRect(width / 2 - 18, rowY - 36, 36, 32);
+          ctx.beginPath();
+          ctx.moveTo(width / 2 - 18, rowY - 26);
+          ctx.lineTo(width / 2 + 18, rowY - 26);
+          ctx.stroke();
+
+          ctx.fillStyle = "#FFFFFF";
+          ctx.font = `800 ${aspect === "9:16" ? 23 : 18}px ${fontFamily}`;
+          ctx.fillText(dateStr || "الجمعة ٢٥ ديسمبر · ٨:٠٠ م", width / 2, rowY + 18);
+
+          // Venue Pin + Location
+          ctx.fillStyle = accentColor;
+          ctx.font = `700 ${aspect === "9:16" ? 21 : 17}px ${fontFamily}`;
+          ctx.fillText(`📍 ${venue || "قاعة الفخامة الكبرى"}`, width / 2, aspect === "9:16" ? rowY + 74 : rowY + 54);
+
+          if (verse) {
+            ctx.fillStyle = "#E7DFD7";
+            ctx.font = `500 ${aspect === "9:16" ? 19 : 15}px ${fontFamily}`;
+            const s2VerseLines = wrapCanvasText(ctx, verse, cardW - 64);
+            const vStart = aspect === "9:16" ? height * 0.58 : height * 0.62;
+            s2VerseLines.forEach((line, idx) => {
+              ctx.fillText(line, width / 2, vStart + idx * 30);
+            });
+          }
+
+          ctx.fillStyle = accentColor;
+          ctx.font = `700 ${aspect === "9:16" ? 16 : 13}px ${fontFamily}`;
+          ctx.fillText(
+            isAr ? "وبحضوركم يتم لنا الفرح والسرور  •  INVAILIX" : "We Look Forward to Welcoming You  •  INVAILIX",
+            width / 2,
+            cardY + cardH - (aspect === "9:16" ? 56 : 34)
+          );
+          ctx.restore();
+        }
       } else {
-        const combined = [dateStr, venue].filter(Boolean).join("   •   ");
-        ctx.fillText(combined || "INVAILIX Bespoke Celebration", width / 2, boxY + boxH / 2);
+        // Classic Single-Frame Stage Rendering
+        const topFade = Math.min(1, t * 4);
+        ctx.globalAlpha = topFade;
+        ctx.fillStyle = accentColor;
+        ctx.font = `700 ${aspect === "9:16" ? 16 : 14}px ${fontFamily}`;
+        ctx.fillText("INVAILIX  ·  شَرَّفنا", width / 2, aspect === "9:16" ? 95 : 58);
+
+        ctx.strokeStyle = `${accentColor}99`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(width / 2 - 70, aspect === "9:16" ? 120 : 78);
+        ctx.lineTo(width / 2 + 70, aspect === "9:16" ? 120 : 78);
+        ctx.stroke();
+
+        const crestY = aspect === "9:16" ? 215 : 132;
+        const crestScale = 0.88 + 0.12 * Math.sin(t * Math.PI * 2);
+        ctx.save();
+        ctx.translate(width / 2, crestY);
+        ctx.scale(crestScale, crestScale);
+        ctx.beginPath();
+        ctx.arc(0, 0, aspect === "9:16" ? 42 : 30, 0, Math.PI * 2);
+        ctx.fillStyle = `${accentColor}22`;
+        ctx.fill();
+        ctx.strokeStyle = accentColor;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = `800 ${aspect === "9:16" ? 24 : 18}px serif`;
+        ctx.fillText("✦", 0, 2);
+        ctx.restore();
+
+        const titleReveal = Math.min(1, 0.78 + t * 2.2);
+        const slideOffset = Math.max(0, 1 - t * 4) * 14;
+        ctx.globalAlpha = titleReveal;
+
+        if (subtitle) {
+          ctx.fillStyle = accentColor;
+          ctx.font = `600 ${aspect === "9:16" ? 18 : 15}px ${fontFamily}`;
+          ctx.fillText(subtitle, width / 2, (aspect === "9:16" ? 300 : 190) + slideOffset);
+        }
+
+        ctx.fillStyle = "#FFFFFF";
+        ctx.shadowBlur = 18;
+        ctx.shadowColor = `${accentColor}66`;
+        ctx.font = `800 ${aspect === "9:16" ? 38 : 30}px ${fontFamily}`;
+        const titleLines = wrapCanvasText(ctx, title || "دعوة فاخرة", width - 90);
+        const baseTitleY = aspect === "9:16" ? 360 : 230;
+        titleLines.forEach((line, idx) => {
+          ctx.fillText(line, width / 2, baseTitleY + idx * (aspect === "9:16" ? 48 : 38) + slideOffset);
+        });
+        ctx.shadowBlur = 0;
+
+        const verseReveal = Math.min(1, Math.max(0, (t - 0.25) * 3.2));
+        ctx.globalAlpha = verseReveal;
+        if (verse) {
+          ctx.fillStyle = "#E7DFD7";
+          ctx.font = `500 ${aspect === "9:16" ? 20 : 16}px ${fontFamily}`;
+          const verseLines = wrapCanvasText(ctx, verse, width - 100);
+          const verseStartY = aspect === "9:16" ? 500 : 295;
+          verseLines.forEach((line, idx) => {
+            ctx.fillText(line, width / 2, verseStartY + idx * 30);
+          });
+        }
+
+        if (hostsText) {
+          ctx.fillStyle = `${accentColor}DD`;
+          ctx.font = `600 ${aspect === "9:16" ? 17 : 14}px ${fontFamily}`;
+          ctx.fillText(hostsText, width / 2, aspect === "9:16" ? 640 : 352);
+        }
+
+        const detailsReveal = Math.min(1, Math.max(0, (t - 0.42) * 3));
+        ctx.globalAlpha = detailsReveal;
+        const boxW = width - 96;
+        const boxH = aspect === "9:16" ? 120 : 64;
+        const boxX = 48;
+        const boxY = aspect === "9:16" ? 700 : 374;
+
+        ctx.fillStyle = "rgba(255,255,255,0.06)";
+        ctx.strokeStyle = `${accentColor}77`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(boxX, boxY, boxW, boxH, 18);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = `700 ${aspect === "9:16" ? 19 : 15}px ${fontFamily}`;
+        if (aspect === "9:16") {
+          ctx.fillText(dateStr || "الجمعة ٢٥ ديسمبر · ٨:٠٠ م", width / 2, boxY + 42);
+          ctx.fillStyle = accentColor;
+          ctx.font = `600 17px ${fontFamily}`;
+          ctx.fillText(venue || "قاعة الفخامة الكبرى", width / 2, boxY + 82);
+        } else {
+          const combined = [dateStr, venue].filter(Boolean).join("   •   ");
+          ctx.fillText(combined || "INVAILIX Bespoke Celebration", width / 2, boxY + boxH / 2);
+        }
       }
 
       ctx.restore();
     },
-    [accentColor, aspect, backgroundColor, dateStr, height, hostsText, locale, particleMood, secondaryColor, subtitle, title, venue, width]
+    [accentColor, aspect, backgroundColor, dateStr, height, hostsText, locale, particleMood, reelStyle, secondaryColor, subtitle, title, venue, width]
   );
 
   // Continuous playback loop
@@ -545,8 +710,25 @@ export function VideoReelGenerator({
           </div>
         </div>
 
-        {/* Aspect switcher + Play/Pause */}
-        <div className="flex items-center gap-2">
+        {/* Style + Aspect switcher + Play/Pause */}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setReelStyle(reelStyle === "storyboard" ? "classic" : "storyboard")}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#BC9368]/45 bg-[#1B1B1B] text-[11px] font-semibold text-[#E4D3C4] hover:border-[#BC9368] transition cursor-pointer"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-[#BC9368]" />
+            <span>
+              {reelStyle === "storyboard"
+                ? locale === "ar"
+                  ? "مشهدان · إطار اللؤلؤ"
+                  : "2-Slide Pearl"
+                : locale === "ar"
+                ? "مشهد موحّد"
+                : "Classic Slide"}
+            </span>
+          </button>
+
           <button
             type="button"
             onClick={() => setAspect(aspect === "9:16" ? "16:9" : "9:16")}
