@@ -1,0 +1,655 @@
+"use client";
+
+import React, { useEffect, useRef, useState, useCallback } from "react";
+import { Play, Pause, Download, Film, Sparkles, Maximize2, CheckCircle2, Smartphone, Monitor } from "lucide-react";
+import type { ParticleMood } from "@sharrifna/shared";
+
+export interface VideoReelGeneratorProps {
+  title: string;
+  subtitle?: string;
+  verse?: string;
+  venue?: string;
+  dateStr?: string;
+  hostsText?: string;
+  particleMood?: ParticleMood;
+  accentColor?: string;
+  secondaryColor?: string;
+  backgroundColor?: string;
+  coverImageUrl?: string | null;
+  defaultAspect?: "9:16" | "16:9";
+  locale?: "ar" | "en";
+  onVideoReady?: (blobUrl: string) => void;
+  compact?: boolean;
+}
+
+interface ReelParticle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  alpha: number;
+  color: string;
+  rotation: number;
+  vRot: number;
+  phase: number;
+}
+
+const LOOP_DURATION_MS = 8500;
+
+function wrapCanvasText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+  const words = text.trim().split(/\s+/);
+  const lines: string[] = [];
+  let current = "";
+
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (ctx.measureText(candidate).width <= maxWidth) {
+      current = candidate;
+    } else {
+      if (current) lines.push(current);
+      current = word;
+    }
+  }
+  if (current) lines.push(current);
+  return lines.slice(0, 4);
+}
+
+function getMoodColors(mood: ParticleMood, accentColor: string): string[] {
+  switch (mood) {
+    case "ROSE_PETALS":
+      return [accentColor, "#FB7185", "#FDA4AF", "#FDE68A", "#FFFFFF"];
+    case "GOLD_CONFETTI":
+      return [accentColor, "#FBBF24", "#34D399", "#FDE68A", "#FFFFFF"];
+    case "FIREWORKS_SPARKS":
+      return [accentColor, "#C084FC", "#F472B6", "#38BDF8", "#FBBF24"];
+    case "FLOATING_BALLOONS":
+      return ["#38BDF8", "#F472B6", "#FBBF24", "#A78BFA", "#34D399"];
+    case "GOLD_DUST":
+    default:
+      return [accentColor, "#D8AE7F", "#FDE68A", "#FFF7ED", "#BC9368"];
+  }
+}
+
+export function VideoReelGenerator({
+  title,
+  subtitle = "",
+  verse = "",
+  venue = "",
+  dateStr = "",
+  hostsText = "",
+  particleMood = "GOLD_DUST",
+  accentColor = "#BC9368",
+  secondaryColor = "#1B1510",
+  backgroundColor = "#0C0A0A",
+  coverImageUrl = null,
+  defaultAspect = "9:16",
+  locale = "ar",
+  onVideoReady,
+  compact = false,
+}: VideoReelGeneratorProps) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const particlesRef = useRef<ReelParticle[]>([]);
+  const coverImageRef = useRef<HTMLImageElement | null>(null);
+
+  const [aspect, setAspect] = useState<"9:16" | "16:9">(defaultAspect);
+  const [isPlaying, setIsPlaying] = useState(true);
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordProgress, setRecordProgress] = useState(0);
+  const [recordedUrl, setRecordedUrl] = useState<string | null>(null);
+  const [recordNotice, setRecordNotice] = useState<string | null>(null);
+  const [progressRatio, setProgressRatio] = useState(0);
+
+  const startTimeRef = useRef<number>(Date.now());
+
+  // Canvas dimensions optimized for crisp playback and fast local WebM encoding
+  const width = aspect === "9:16" ? 540 : 800;
+  const height = aspect === "9:16" ? 960 : 450;
+
+  // Safe background image preloader
+  useEffect(() => {
+    if (!coverImageUrl) {
+      coverImageRef.current = null;
+      return;
+    }
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      coverImageRef.current = img;
+    };
+    img.onerror = () => {
+      coverImageRef.current = null;
+    };
+    img.src = coverImageUrl;
+  }, [coverImageUrl]);
+
+  // Initialize particle pool whenever mood or dimensions change
+  useEffect(() => {
+    const palette = getMoodColors(particleMood, accentColor);
+    const count = particleMood === "FLOATING_BALLOONS" ? 18 : particleMood === "FIREWORKS_SPARKS" ? 64 : 52;
+    const pool: ReelParticle[] = Array.from({ length: count }, (_, idx) => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      vx:
+        particleMood === "ROSE_PETALS" || particleMood === "GOLD_CONFETTI"
+          ? (Math.random() - 0.5) * 1.4
+          : particleMood === "FIREWORKS_SPARKS"
+          ? Math.cos((idx / count) * Math.PI * 2) * (1.2 + Math.random() * 2.5)
+          : (Math.random() - 0.5) * 0.7,
+      vy:
+        particleMood === "FLOATING_BALLOONS"
+          ? -(0.6 + Math.random() * 1.1)
+          : particleMood === "ROSE_PETALS" || particleMood === "GOLD_CONFETTI"
+          ? 0.9 + Math.random() * 1.3
+          : particleMood === "FIREWORKS_SPARKS"
+          ? Math.sin((idx / count) * Math.PI * 2) * (1.2 + Math.random() * 2.5)
+          : -(0.3 + Math.random() * 0.8),
+      size:
+        particleMood === "FLOATING_BALLOONS"
+          ? 16 + Math.random() * 18
+          : particleMood === "GOLD_CONFETTI" || particleMood === "ROSE_PETALS"
+          ? 6 + Math.random() * 8
+          : 2.5 + Math.random() * 4.5,
+      alpha: 0.35 + Math.random() * 0.65,
+      color: palette[idx % palette.length] || accentColor,
+      rotation: Math.random() * Math.PI * 2,
+      vRot: (Math.random() - 0.5) * 0.08,
+      phase: Math.random() * Math.PI * 2,
+    }));
+    particlesRef.current = pool;
+  }, [particleMood, accentColor, width, height]);
+
+  const drawFrame = useCallback(
+    (elapsedMs: number) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      const t = (elapsedMs % LOOP_DURATION_MS) / LOOP_DURATION_MS; // 0 .. 1
+      setProgressRatio(t);
+
+      // 1. Background rich luxury gradient
+      const bgGrad = ctx.createRadialGradient(
+        width * 0.5,
+        height * 0.35,
+        width * 0.08,
+        width * 0.5,
+        height * 0.5,
+        Math.max(width, height) * 0.85
+      );
+      bgGrad.addColorStop(0, secondaryColor || "#221912");
+      bgGrad.addColorStop(0.55, backgroundColor || "#0C0A0A");
+      bgGrad.addColorStop(1, "#050404");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      // 2. Optional ambient cover photo fade-in
+      if (coverImageRef.current) {
+        ctx.save();
+        const imgOpacity = Math.min(0.28, t * 0.5);
+        ctx.globalAlpha = imgOpacity;
+        const img = coverImageRef.current;
+        const scale = Math.max(width / img.width, height / img.height);
+        const drawW = img.width * scale;
+        const drawH = img.height * scale;
+        ctx.drawImage(img, (width - drawW) / 2, (height - drawH) / 2, drawW, drawH);
+        ctx.restore();
+      }
+
+      // 3. Soft pulsing aurora ring behind crest
+      const pulse = 0.5 + 0.5 * Math.sin(t * Math.PI * 4);
+      const aura = ctx.createRadialGradient(
+        width * 0.5,
+        height * 0.42,
+        10,
+        width * 0.5,
+        height * 0.42,
+        width * (0.34 + pulse * 0.06)
+      );
+      aura.addColorStop(0, `${accentColor}44`);
+      aura.addColorStop(0.6, `${accentColor}11`);
+      aura.addColorStop(1, "transparent");
+      ctx.fillStyle = aura;
+      ctx.fillRect(0, 0, width, height);
+
+      // 4. Ornate golden frame borders with subtle shimmer
+      const pad = aspect === "9:16" ? 26 : 20;
+      ctx.save();
+      ctx.strokeStyle = `${accentColor}88`;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(pad, pad, width - pad * 2, height - pad * 2);
+      ctx.strokeStyle = `${accentColor}33`;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(pad + 8, pad + 8, width - (pad + 8) * 2, height - (pad + 8) * 2);
+      ctx.restore();
+
+      // 5. Update and draw interactive occasion particles
+      const pool = particlesRef.current;
+      for (let i = 0; i < pool.length; i++) {
+        const p = pool[i];
+        if (!p) continue;
+        p.x += p.vx + Math.sin(elapsedMs * 0.002 + p.phase) * 0.35;
+        p.y += p.vy;
+        p.rotation += p.vRot;
+
+        // Wrap around bounds cleanly
+        if (particleMood === "FLOATING_BALLOONS") {
+          if (p.y < -40) {
+            p.y = height + 40;
+            p.x = Math.random() * width;
+          }
+        } else if (particleMood === "ROSE_PETALS" || particleMood === "GOLD_CONFETTI") {
+          if (p.y > height + 30) {
+            p.y = -20;
+            p.x = Math.random() * width;
+          }
+        } else if (particleMood === "FIREWORKS_SPARKS") {
+          if (p.x < 0 || p.x > width || p.y < 0 || p.y > height) {
+            p.x = width * (0.25 + (i % 3) * 0.25);
+            p.y = height * (0.22 + ((i + 1) % 2) * 0.25);
+          }
+        } else {
+          if (p.y < -20) {
+            p.y = height + 20;
+            p.x = Math.random() * width;
+          }
+        }
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rotation);
+        ctx.globalAlpha = p.alpha * (0.65 + 0.35 * Math.sin(elapsedMs * 0.004 + p.phase));
+
+        if (particleMood === "FLOATING_BALLOONS") {
+          // Draw glossy balloon + delicate string
+          ctx.beginPath();
+          ctx.moveTo(0, p.size * 0.9);
+          ctx.quadraticCurveTo(4, p.size * 1.5, -2, p.size * 2.2);
+          ctx.strokeStyle = "rgba(255,255,255,0.45)";
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.size * 0.72, p.size * 0.92, 0, 0, Math.PI * 2);
+          ctx.fillStyle = p.color;
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.ellipse(-p.size * 0.22, -p.size * 0.3, p.size * 0.16, p.size * 0.28, -0.4, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(255,255,255,0.5)";
+          ctx.fill();
+        } else if (particleMood === "GOLD_CONFETTI") {
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size * 0.55);
+        } else if (particleMood === "ROSE_PETALS") {
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.size * 0.75, p.size * 0.42, 0, 0, Math.PI * 2);
+          ctx.fillStyle = p.color;
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+          ctx.fillStyle = p.color;
+          ctx.shadowBlur = 12;
+          ctx.shadowColor = p.color;
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // 6. Typography & 4-Scene Choreographed Card Reveal
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      const isAr = locale === "ar";
+      const fontFamily = isAr ? "'Cairo', 'Segoe UI', sans-serif" : "'Georgia', 'Segoe UI', serif";
+
+      // Top Royal Brand Pill
+      const topFade = Math.min(1, t * 4);
+      ctx.globalAlpha = topFade;
+      ctx.fillStyle = accentColor;
+      ctx.font = `700 ${aspect === "9:16" ? 16 : 14}px ${fontFamily}`;
+      ctx.fillText("INVAILIX  ·  شَرَّفنا", width / 2, aspect === "9:16" ? 95 : 58);
+
+      // Decorative diamond line
+      ctx.strokeStyle = `${accentColor}99`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(width / 2 - 70, aspect === "9:16" ? 120 : 78);
+      ctx.lineTo(width / 2 + 70, aspect === "9:16" ? 120 : 78);
+      ctx.stroke();
+
+      // Main Envelope Crest Medallion (scales smoothly during opening phase)
+      const crestY = aspect === "9:16" ? 215 : 132;
+      const crestScale = 0.88 + 0.12 * Math.sin(t * Math.PI * 2);
+      ctx.save();
+      ctx.translate(width / 2, crestY);
+      ctx.scale(crestScale, crestScale);
+      ctx.beginPath();
+      ctx.arc(0, 0, aspect === "9:16" ? 42 : 30, 0, Math.PI * 2);
+      ctx.fillStyle = `${accentColor}22`;
+      ctx.fill();
+      ctx.strokeStyle = accentColor;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = `800 ${aspect === "9:16" ? 24 : 18}px serif`;
+      ctx.fillText("✦", 0, 2);
+      ctx.restore();
+
+      // Subtitle / Occasion Label (readable immediately from frame 0, gently glides in)
+      const titleReveal = Math.min(1, 0.78 + t * 2.2);
+      const slideOffset = Math.max(0, 1 - t * 4) * 14;
+      ctx.globalAlpha = titleReveal;
+
+      if (subtitle) {
+        ctx.fillStyle = accentColor;
+        ctx.font = `600 ${aspect === "9:16" ? 18 : 15}px ${fontFamily}`;
+        ctx.fillText(subtitle, width / 2, (aspect === "9:16" ? 300 : 190) + slideOffset);
+      }
+
+      // Hero Honoree Title
+      ctx.fillStyle = "#FFFFFF";
+      ctx.shadowBlur = 18;
+      ctx.shadowColor = `${accentColor}66`;
+      ctx.font = `800 ${aspect === "9:16" ? 38 : 30}px ${fontFamily}`;
+      const titleLines = wrapCanvasText(ctx, title || "دعوة فاخرة", width - 90);
+      const baseTitleY = aspect === "9:16" ? 360 : 230;
+      titleLines.forEach((line, idx) => {
+        ctx.fillText(line, width / 2, baseTitleY + idx * (aspect === "9:16" ? 48 : 38) + slideOffset);
+      });
+      ctx.shadowBlur = 0;
+
+      // Verse / Invitation Message
+      const verseReveal = Math.min(1, Math.max(0, (t - 0.25) * 3.2));
+      ctx.globalAlpha = verseReveal;
+      if (verse) {
+        ctx.fillStyle = "#E7DFD7";
+        ctx.font = `500 ${aspect === "9:16" ? 20 : 16}px ${fontFamily}`;
+        const verseLines = wrapCanvasText(ctx, verse, width - 100);
+        const verseStartY = aspect === "9:16" ? 500 : 295;
+        verseLines.forEach((line, idx) => {
+          ctx.fillText(line, width / 2, verseStartY + idx * 30);
+        });
+      }
+
+      // Hosts blessing
+      if (hostsText) {
+        ctx.fillStyle = `${accentColor}DD`;
+        ctx.font = `600 ${aspect === "9:16" ? 17 : 14}px ${fontFamily}`;
+        ctx.fillText(hostsText, width / 2, aspect === "9:16" ? 640 : 352);
+      }
+
+      // Finale Date & Venue Card Pill
+      const detailsReveal = Math.min(1, Math.max(0, (t - 0.42) * 3));
+      ctx.globalAlpha = detailsReveal;
+      const boxW = width - 96;
+      const boxH = aspect === "9:16" ? 120 : 64;
+      const boxX = 48;
+      const boxY = aspect === "9:16" ? 700 : 374;
+
+      ctx.fillStyle = "rgba(255,255,255,0.06)";
+      ctx.strokeStyle = `${accentColor}77`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY, boxW, boxH, 18);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = `700 ${aspect === "9:16" ? 19 : 15}px ${fontFamily}`;
+      if (aspect === "9:16") {
+        ctx.fillText(dateStr || "الجمعة ٢٥ ديسمبر · ٨:٠٠ م", width / 2, boxY + 42);
+        ctx.fillStyle = accentColor;
+        ctx.font = `600 17px ${fontFamily}`;
+        ctx.fillText(venue || "قاعة الفخامة الكبرى", width / 2, boxY + 82);
+      } else {
+        const combined = [dateStr, venue].filter(Boolean).join("   •   ");
+        ctx.fillText(combined || "INVAILIX Bespoke Celebration", width / 2, boxY + boxH / 2);
+      }
+
+      ctx.restore();
+    },
+    [accentColor, aspect, backgroundColor, dateStr, height, hostsText, locale, particleMood, secondaryColor, subtitle, title, venue, width]
+  );
+
+  // Continuous playback loop
+  useEffect(() => {
+    if (!isPlaying && !isRecording) {
+      drawFrame(Date.now() - startTimeRef.current);
+      return;
+    }
+
+    let running = true;
+    const render = () => {
+      if (!running) return;
+      drawFrame(Date.now() - startTimeRef.current);
+      rafRef.current = requestAnimationFrame(render);
+    };
+    rafRef.current = requestAnimationFrame(render);
+
+    return () => {
+      running = false;
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    };
+  }, [drawFrame, isPlaying, isRecording]);
+
+  const handleGenerateAndDownload = async () => {
+    const canvas = canvasRef.current;
+    if (!canvas || isRecording) return;
+
+    setRecordNotice(null);
+
+    const hasCaptureStream = typeof (canvas as any).captureStream === "function";
+    const hasMediaRecorder = typeof window !== "undefined" && typeof (window as any).MediaRecorder !== "undefined";
+
+    if (!hasCaptureStream || !hasMediaRecorder) {
+      // Clean PNG poster fallback if MediaRecorder isn't exposed by browser engine
+      const posterUrl = canvas.toDataURL("image/png");
+      const a = document.createElement("a");
+      a.href = posterUrl;
+      a.download = `INVAILIX-Invitation-${Date.now()}.png`;
+      a.click();
+      setRecordNotice(
+        locale === "ar"
+          ? "تم حفظ لقطة دعوة فائقة الجودة (المتصفح الحالي لا يدعم تصدير WebM المباشر)."
+          : "Saved HD invitation poster (direct WebM export unavailable in this engine)."
+      );
+      return;
+    }
+
+    try {
+      setIsRecording(true);
+      setIsPlaying(true);
+      setRecordProgress(0);
+      startTimeRef.current = Date.now();
+
+      const stream: MediaStream = (canvas as any).captureStream(30);
+      const mimeTypes = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+      const supportedMime = mimeTypes.find((m) => MediaRecorder.isTypeSupported(m)) || "";
+
+      const recorder = new MediaRecorder(stream, supportedMime ? { mimeType: supportedMime } : undefined);
+      const chunks: BlobPart[] = [];
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+      };
+
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: supportedMime || "video/webm" });
+        const url = URL.createObjectURL(blob);
+        setRecordedUrl(url);
+        setIsRecording(false);
+        setRecordProgress(100);
+        onVideoReady?.(url);
+
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `INVAILIX-Reel-${Date.now()}.webm`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+
+        setRecordNotice(
+          locale === "ar"
+            ? "تم توليد فيديو الدعوة المتحرك بنجاح وتنزيله جاهزاً للمشاركة عبر واتساب وستوري!"
+            : "Animated invitation video generated & downloaded ready for WhatsApp & Stories!"
+        );
+      };
+
+      recorder.start(250);
+
+      const totalMs = 6000;
+      const startAt = Date.now();
+      const timer = setInterval(() => {
+        const pct = Math.min(98, Math.round(((Date.now() - startAt) / totalMs) * 100));
+        setRecordProgress(pct);
+      }, 150);
+
+      setTimeout(() => {
+        clearInterval(timer);
+        if (recorder.state !== "inactive") {
+          recorder.stop();
+        }
+      }, totalMs);
+    } catch {
+      setIsRecording(false);
+      setRecordNotice(
+        locale === "ar"
+          ? "تعذر تسجيل الفيديو من المتصفح حالياً، يمكنك الاستمتاع بالمعاينة التفاعلية المباشرة."
+          : "Could not encode video in this browser right now; enjoy the live interactive canvas."
+      );
+    }
+  };
+
+  return (
+    <div className="w-full rounded-2xl border border-[#BC9368]/35 bg-[#121110]/95 p-4 sm:p-5 shadow-2xl space-y-4">
+      {/* Header Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-xl bg-[#BC9368]/15 border border-[#BC9368]/40 flex items-center justify-center text-[#D5B490]">
+            <Film className="w-4 h-4" />
+          </div>
+          <div>
+            <h4 className="text-sm font-bold text-[#F5EFEA]">
+              {locale === "ar" ? "مولّد فيديو الدعوة المتحرك (Live Video Reel)" : "Live Animated Invitation Video Generator"}
+            </h4>
+            <p className="text-[11px] text-[#D4D0CD]/75">
+              {locale === "ar"
+                ? "تصميم وتوليد فيديو فوري بحركة الـ AI وجزيئات المناسبة جاهز للواتساب"
+                : "Instant motion reel with occasion FX ready for WhatsApp & Stories"}
+            </p>
+          </div>
+        </div>
+
+        {/* Aspect switcher + Play/Pause */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setAspect(aspect === "9:16" ? "16:9" : "9:16")}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#5A5759]/50 bg-[#1B1B1B] text-[11px] font-semibold text-[#E5E0DB] hover:border-[#BC9368] transition cursor-pointer"
+          >
+            {aspect === "9:16" ? <Smartphone className="w-3.5 h-3.5 text-[#BC9368]" /> : <Monitor className="w-3.5 h-3.5 text-[#BC9368]" />}
+            <span>{aspect === "9:16" ? "9:16 Reels" : "16:9 Wide"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsPlaying((p) => !p)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#BC9368]/40 bg-[#1B1B1B] text-[11px] font-semibold text-[#D5B490] hover:bg-[#BC9368]/15 transition cursor-pointer"
+          >
+            {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+            <span>{isPlaying ? (locale === "ar" ? "إيقاف" : "Pause") : (locale === "ar" ? "تشغيل" : "Play")}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Live Canvas Stage */}
+      <div className="relative flex flex-col items-center justify-center rounded-2xl bg-[#070606] border border-white/10 p-3 overflow-hidden">
+        <div
+          className={`relative rounded-xl overflow-hidden shadow-[0_12px_40px_rgba(0,0,0,0.85)] border border-[#BC9368]/30 ${
+            aspect === "9:16"
+              ? compact
+                ? "w-full max-w-[230px] aspect-[9/16]"
+                : "w-full max-w-[290px] aspect-[9/16]"
+              : "w-full max-w-[540px] aspect-[16/9]"
+          }`}
+        >
+          <canvas
+            ref={canvasRef}
+            width={width}
+            height={height}
+            className="w-full h-full block object-contain"
+          />
+
+          {/* Subtle progress bar */}
+          <div className="absolute bottom-0 inset-x-0 h-1 bg-black/50">
+            <div
+              className="h-full bg-gradient-to-r from-[#BC9368] via-[#FDE68A] to-[#BC9368] transition-all duration-100"
+              style={{ width: `${Math.round(progressRatio * 100)}%` }}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Action Row */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={handleGenerateAndDownload}
+          disabled={isRecording}
+          className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#BC9368] via-[#D5B490] to-[#977351] text-[#0C0A0A] text-xs sm:text-sm font-bold shadow-[0_6px_25px_rgba(188,147,104,0.35)] hover:brightness-105 disabled:opacity-60 transition cursor-pointer"
+        >
+          {isRecording ? (
+            <>
+              <Sparkles className="w-4 h-4 animate-spin" />
+              <span>
+                {locale === "ar"
+                  ? `جارٍ توليد وتصدير الفيديو... ${recordProgress}%`
+                  : `Rendering HD Video... ${recordProgress}%`}
+              </span>
+            </>
+          ) : (
+            <>
+              <Download className="w-4 h-4" />
+              <span>
+                {locale === "ar"
+                  ? "توليد وتحميل فيديو الدعوة المتحرك (WebM)"
+                  : "Generate & Download Animated Video (WebM)"}
+              </span>
+            </>
+          )}
+        </button>
+
+        <div className="text-[11px] text-[#D4D0CD]/75 flex items-center gap-1.5 justify-center">
+          <Maximize2 className="w-3.5 h-3.5 text-[#BC9368]" />
+          <span>{locale === "ar" ? "يعمل فوراً من المتصفح بجودة 30fps" : "Instant 30fps browser rendering"}</span>
+        </div>
+      </div>
+
+      {recordNotice && (
+        <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/30 px-3.5 py-2.5 text-xs text-emerald-300 flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{recordNotice}</span>
+        </div>
+      )}
+
+      {recordedUrl && (
+        <div className="rounded-xl border border-[#BC9368]/30 bg-black/50 p-3 space-y-2">
+          <div className="text-xs font-bold text-[#D5B490]">
+            {locale === "ar" ? "الفيديو المُصدّر جاهز للمعاينة والمشاركة:" : "Exported Video Preview:"}
+          </div>
+          <video
+            src={recordedUrl}
+            controls
+            loop
+            className="w-full max-h-[240px] rounded-lg bg-black"
+          />
+        </div>
+      )}
+    </div>
+  );
+}

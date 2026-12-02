@@ -18,6 +18,8 @@ import {
 } from "@sharrifna/ui";
 import { InvitationRenderer } from "./InvitationRenderer";
 import { InvitationOpeningExperience } from "./invitation/InvitationOpeningExperience";
+import { VideoReelGenerator } from "./invitation/VideoReelGenerator";
+import { resolveOccasionWorld } from "@sharrifna/shared";
 import {
   Heart,
   Sparkles,
@@ -59,6 +61,7 @@ import {
   Info,
   Upload,
   Image as ImageIcon,
+  Film,
 } from "lucide-react";
 import {
   PersonalizationTokens,
@@ -191,9 +194,9 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
   const searchParams = useSearchParams();
   const urlTemplateParam = searchParams?.get("templateId") || searchParams?.get("template");
 
-  // Navigation State - 8 Core Tabs
+  // Navigation State - Core Studio Tabs
   const [activeTab, setActiveTab] = useState<
-    "templates" | "brand" | "layers" | "content" | "sections" | "personalization" | "ai" | "preview" | "publish"
+    "templates" | "brand" | "layers" | "content" | "sections" | "personalization" | "ai" | "preview" | "video_reel" | "publish"
   >("templates");
 
   // Brand State (defined before layerDoc to avoid temporal dead zone)
@@ -1028,6 +1031,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
             { id: "personalization", label: locale === "ar" ? "تخصيص الضيوف" : "Personalization", icon: <UserCheck className="w-4 h-4" /> },
             { id: "ai", label: locale === "ar" ? "مساعد الذكاء الاصطناعي" : "AI Copywriter", icon: <Sparkles className="w-4 h-4" /> },
             { id: "preview", label: locale === "ar" ? "المعاينة الحية" : "Live Preview", icon: <Eye className="w-4 h-4" /> },
+            { id: "video_reel", label: locale === "ar" ? "فيديو الدعوة المتحرك" : "Video Reel", icon: <Film className="w-4 h-4" /> },
             { id: "publish", label: locale === "ar" ? "الجودة والنشر" : "Publish & Quality", icon: <CheckCircle2 className="w-4 h-4" /> },
           ]}
         />
@@ -3495,6 +3499,39 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
           </div>
         </div>
       )}
+
+      {/* TAB 7B: LIVE ANIMATED VIDEO REEL GENERATOR */}
+      {activeTab === "video_reel" && (() => {
+        const worldSpec = resolveOccasionWorld(editableEvent?.eventType || event?.eventType);
+        const formattedDate = editableEvent?.startDateTime
+          ? new Date(editableEvent.startDateTime).toLocaleDateString(locale === "ar" ? "ar-SA" : "en-US", {
+              weekday: "long",
+              year: "numeric",
+              month: "short",
+              day: "numeric",
+            })
+          : "";
+        return (
+          <VideoReelGenerator
+            title={
+              groomName && brideName
+                ? `${groomName} & ${brideName}`
+                : invitation.headline || editableEvent?.name || event?.name || "دعوة فاخرة"
+            }
+            subtitle={locale === "ar" ? worldSpec.nameAr : worldSpec.nameEn}
+            verse={invitation.subheadline || invitation.body || editableEvent?.shortDescription || ""}
+            venue={editableEvent?.venueName || event?.venueName || ""}
+            dateStr={formattedDate}
+            hostsText={weddingHostsText || aiHostName || ""}
+            particleMood={worldSpec.particleMood}
+            accentColor={brand?.primaryColor || worldSpec.accentColor}
+            secondaryColor={brand?.secondaryColor || worldSpec.gradientFrom}
+            backgroundColor={worldSpec.gradientTo}
+            coverImageUrl={couplePhotoUrl || selectedTemplate?.coverSvg || selectedTemplate?.thumbnailUrl || worldSpec.heroImage}
+            locale={locale}
+          />
+        );
+      })()}
 
       {/* TAB 8: PUBLISH & PRE-FLIGHT QUALITY CHECKLIST */}
       {activeTab === "publish" && (

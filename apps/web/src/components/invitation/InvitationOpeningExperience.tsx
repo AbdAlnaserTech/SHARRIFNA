@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useDirection } from "@/providers/DirectionProvider";
 import { Sparkles, ArrowRight, ArrowLeft, RotateCcw, Heart, Eye } from "lucide-react";
 import { BrandLogo } from "../brand/BrandLogo";
+import type { ParticleMood } from "@sharrifna/shared";
 
 export type OpenerVariant =
   | "SILK_RIBBON"
@@ -14,6 +15,7 @@ export type OpenerVariant =
 
 export interface InvitationOpeningExperienceProps {
   variant?: OpenerVariant;
+  particleMood?: ParticleMood;
   recipientName?: string;
   hostsText?: string;
   coupleNames?: string;
@@ -30,6 +32,7 @@ export interface InvitationOpeningExperienceProps {
 
 export function InvitationOpeningExperience({
   variant: initialVariant = "SILK_RIBBON",
+  particleMood = "GOLD_DUST",
   recipientName,
   hostsText,
   coupleNames,
@@ -84,17 +87,28 @@ export function InvitationOpeningExperience({
   };
 
   const burstSparkles = () => {
-    const colors = ["#D8AE7F", "#FDE68A", "#FFFFFF", "#F59E0B", "#F4E8DB"];
-    const newSparkles = Array.from({ length: 32 }, (_, i) => {
+    const paletteMap: Record<ParticleMood, string[]> = {
+      GOLD_DUST: ["#D8AE7F", "#FDE68A", "#FFFFFF", "#F59E0B", "#F4E8DB"],
+      ROSE_PETALS: ["#FB7185", "#FDA4AF", "#FDE68A", "#FECDD3", "#FFFFFF"],
+      GOLD_CONFETTI: ["#FBBF24", "#34D399", "#FDE68A", "#FFFFFF", "#D8AE7F"],
+      FIREWORKS_SPARKS: ["#C084FC", "#F472B6", "#FBBF24", "#38BDF8", "#FFFFFF"],
+      FLOATING_BALLOONS: ["#38BDF8", "#F472B6", "#FBBF24", "#A78BFA", "#34D399"],
+    };
+    const colors = paletteMap[particleMood] || paletteMap.GOLD_DUST;
+    const count = particleMood === "FIREWORKS_SPARKS" || particleMood === "GOLD_CONFETTI" ? 44 : 32;
+    const newSparkles = Array.from({ length: count }, (_, i) => {
       const angle = Math.random() * Math.PI * 2;
-      const distance = 35 + Math.random() * 110;
+      const distance = 35 + Math.random() * 125;
       return {
         id: Date.now() + i,
         destX: Math.cos(angle) * distance,
-        destY: Math.sin(angle) * distance - (15 + Math.random() * 35),
-        size: 3 + Math.random() * 6,
+        destY:
+          particleMood === "FLOATING_BALLOONS"
+            ? -(45 + Math.random() * 130)
+            : Math.sin(angle) * distance - (15 + Math.random() * 35),
+        size: particleMood === "FLOATING_BALLOONS" ? 10 + Math.random() * 12 : 4 + Math.random() * 7,
         color: colors[Math.floor(Math.random() * colors.length)] || "#D8AE7F",
-        duration: 0.6 + Math.random() * 0.5,
+        duration: particleMood === "FLOATING_BALLOONS" ? 0.9 + Math.random() * 0.6 : 0.55 + Math.random() * 0.5,
       };
     });
     setSparkles(newSparkles);
@@ -200,7 +214,19 @@ export function InvitationOpeningExperience({
       dir={direction}
     >
       {/* Background Ambient Glow */}
-      <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#BC9368]/20 via-[#0C0A0A]/80 to-black" />
+      <div
+        className={`absolute inset-0 pointer-events-none ${
+          particleMood === "FIREWORKS_SPARKS"
+            ? "bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#C084FC]/25 via-[#0C0A0A]/85 to-black"
+            : particleMood === "ROSE_PETALS"
+            ? "bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#FB7185]/22 via-[#0C0A0A]/85 to-black"
+            : particleMood === "GOLD_CONFETTI"
+            ? "bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#FBBF24]/25 via-[#0C0A0A]/85 to-black"
+            : particleMood === "FLOATING_BALLOONS"
+            ? "bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#38BDF8]/25 via-[#0C0A0A]/85 to-black"
+            : "bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#BC9368]/20 via-[#0C0A0A]/80 to-black"
+        }`}
+      />
 
       {/* Top Floating Controls Bar */}
       <div className="w-full z-20 flex flex-wrap items-center justify-between gap-2 pb-2">

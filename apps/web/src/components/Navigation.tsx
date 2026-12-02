@@ -64,6 +64,7 @@ export const Navigation: React.FC = () => {
   // Home | Services | Our Work | Contact + Pricing
   const navLinks = [
     { href: "/", labelAr: "الرئيسية", labelEn: "Home" },
+    { href: "/occasions", labelAr: "الحفلات والمناسبات", labelEn: "Occasions" },
     { href: "/product", labelAr: "الخدمات والأنظمة", labelEn: "Services" },
     { href: "/templates", labelAr: "أعمالنا وتصاميمنا", labelEn: "Our Work" },
     { href: "/pricing", labelAr: "الباقات", labelEn: "Pricing" },

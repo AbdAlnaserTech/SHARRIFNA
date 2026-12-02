@@ -19,6 +19,8 @@ import { HeroBackgroundLayers } from "@/components/home/HeroBackgroundLayers";
 import { HeroContent } from "@/components/home/HeroContent";
 import { FeaturedEventCards } from "@/components/home/FeaturedEventCards";
 import { FeatureStrip } from "@/components/home/FeatureStrip";
+import { OccasionWorldsExplorer } from "@/components/home/OccasionWorldsExplorer";
+import { AIConciergeDesigner } from "@/components/home/AIConciergeDesigner";
 import { InteractiveDemoModal } from "@/components/home/InteractiveDemoModal";
 import { TemplatePreviewModal, type TemplateItem } from "@/components/home/TemplatePreviewModal";
 import { Button, Card, CardHeader, CardTitle, CardDescription, Badge } from "@sharrifna/ui";
@@ -123,6 +125,12 @@ export default function HomePage() {
 
       {/* 3. Luxury 4-Item Operational Feature Strip (Matching Reference Visual Architecture) */}
       <FeatureStrip />
+
+      {/* 3a. 5 Separate Dedicated Occasion Worlds (Weddings, Engagements, Graduations, Birthdays, Kids) + Video Reel Generator */}
+      <OccasionWorldsExplorer />
+
+      {/* 3a-2. INVAILIX AI Design Concierge (Guided AI Invitation & Video Builder) */}
+      <AIConciergeDesigner />
 
       {/* 3b. Interactive Guest Experience & Pass Studio Preview */}
       <section className="py-12 sm:py-16 md:py-20 bg-gradient-to-b from-[#0C0A0A] to-[#1B1B1B] relative border-b border-[#5A5759]/25 scroll-reveal">

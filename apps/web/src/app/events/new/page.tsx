@@ -168,6 +168,8 @@ function WizardContent() {
   const categoryParam = searchParams.get("category");
   const templateIdParam = searchParams.get("templateId") || searchParams.get("template");
   const eventTypeParam = searchParams.get("eventType");
+  const titleParam = searchParams.get("title");
+  const venueParam = searchParams.get("venue");
   const planParam = searchParams.get("plan");
   const purchasedParam = searchParams.get("purchased");
 
@@ -197,7 +199,7 @@ function WizardContent() {
 
   // Form State
   const [formData, setFormData] = useState({
-    name: initialMeta.name,
+    name: titleParam?.trim() || initialMeta.name,
     eventType: resolvedInitialType,
     accessModel: "PRIVATE_INVITATION",
     shortDescription: initialMeta.shortDescription,
@@ -207,7 +209,7 @@ function WizardContent() {
     endDate: "2026-11-21",
     endTime: "02:00",
     timezone: "Asia/Riyadh",
-    venueName: initialMeta.venueName,
+    venueName: venueParam?.trim() || initialMeta.venueName,
     address: "طريق الملك فهد، الرياض، المملكة العربية السعودية",
     instructions: initialMeta.instructions,
     primaryColor: "#BC9368",
