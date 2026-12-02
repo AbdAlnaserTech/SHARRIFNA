@@ -474,6 +474,34 @@ body {
   transform: translateY(0);
 }
 
+@keyframes luxFloatSlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+@keyframes luxBorderShimmer {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+.lux-float {
+  animation: luxFloatSlow 5.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.lux-shimmer-pulse {
+  animation: luxBorderShimmer 3.8s ease-in-out infinite;
+  will-change: opacity;
+}
+
 /* 9. Accessibility — Prefers Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
   .venue-fade-in,
@@ -495,7 +523,9 @@ body {
   .hero-cta-primary-reveal,
   .hero-cta-secondary-reveal,
   .feature-strip-reveal,
-  .scroll-reveal {
+  .scroll-reveal,
+  .lux-float,
+  .lux-shimmer-pulse {
     animation: none !important;
     transform: none !important;
     opacity: 1 !important;

@@ -236,7 +236,7 @@ function CheckoutContent() {
     <div className="min-h-screen bg-[#1B1B1B] text-[#FFFFFF] flex flex-col selection:bg-[#BC9368]/30 font-arabic">
       <Navigation />
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-24 sm:pt-28 pb-12 space-y-8">
         {/* Top Breadcrumb & Trust Banner */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#5A5759]/30 pb-6">
           <div className="space-y-1">
@@ -281,21 +281,21 @@ function CheckoutContent() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-2">
               <Link
                 href={`/login?returnUrl=${encodeURIComponent(currentUrl)}`}
-                className="flex-1 sm:flex-none"
+                className="w-full sm:w-auto"
               >
-                <Button className="w-full bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A] font-bold text-xs py-2.5 px-6 rounded-xl">
+                <Button className="w-full h-auto min-h-[44px] bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A] font-bold text-xs py-2.5 px-6 rounded-xl">
                   {locale === "ar" ? "تسجيل الدخول ومتابعة الشراء" : "Sign In & Proceed"}
-                  <ArrowIcon className="w-3.5 h-3.5 ms-1.5" />
+                  <ArrowIcon className="w-3.5 h-3.5 ms-1.5 shrink-0" />
                 </Button>
               </Link>
               <Link
                 href={`/signup?returnUrl=${encodeURIComponent(currentUrl)}`}
-                className="flex-1 sm:flex-none"
+                className="w-full sm:w-auto"
               >
-                <Button variant="outline" className="w-full border-[#5A5759] hover:border-[#BC9368] text-xs py-2.5 px-6 rounded-xl">
+                <Button variant="outline" className="w-full h-auto min-h-[44px] border-[#5A5759] hover:border-[#BC9368] text-xs py-2.5 px-6 rounded-xl">
                   {locale === "ar" ? "إنشاء حساب جديد مجاناً" : "Create Workspace Account"}
                 </Button>
               </Link>

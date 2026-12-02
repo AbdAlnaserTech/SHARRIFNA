@@ -4,6 +4,8 @@ import React, { useEffect, useState, use } from "react";
 import { useDirection } from "@/providers/DirectionProvider";
 import { InvitationRenderer } from "@/components/InvitationRenderer";
 import { InvitationOpeningExperience } from "@/components/invitation/InvitationOpeningExperience";
+import { VideoReelGenerator } from "@/components/invitation/VideoReelGenerator";
+import { resolveOccasionWorld } from "@sharrifna/shared";
 import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent, Badge } from "@sharrifna/ui";
 import {
   Calendar,
@@ -19,6 +21,8 @@ import {
   Copy,
   QrCode,
   Check,
+  Film,
+  Heart,
 } from "lucide-react";
 
 interface PublicInvitationPageProps {
@@ -43,6 +47,14 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
   const [submittedRsvp, setSubmittedRsvp] = useState<any>(null);
   const [rsvpError, setRsvpError] = useState<string | null>(null);
   const [isCopied, setIsCopied] = useState(false);
+
+  // Guest Video Story & Wishes Guestbook State
+  const [showVideoStory, setShowVideoStory] = useState(false);
+  const [wishText, setWishText] = useState("");
+  const [wishAuthor, setWishAuthor] = useState("");
+  const [wishSent, setWishSent] = useState(false);
+  const [isSendingWish, setIsSendingWish] = useState(false);
+  const [wishError, setWishError] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadInvitation() {
@@ -249,42 +261,88 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
             effectiveInvitation?.template?.openerVariant ||
             effectiveInvitation?.template?.layoutSchema?.openerVariant ||
             "SILK_RIBBON";
+          const worldSpec = resolveOccasionWorld(event.eventType);
 
           return (
-            <div className="rounded-3xl overflow-hidden border border-[#BC9368]/40 shadow-2xl">
-              <InvitationOpeningExperience
-                variant={resolvedVariant}
-                allowVariantSwitch={true}
-                recipientName={guest.name}
-                hostsText={effectiveInvitation?.layoutConfig?.weddingDetails?.hostsText}
-                coupleNames={weddingCouple}
-                couplePhotoUrl={effectiveInvitation?.layoutConfig?.weddingDetails?.couplePhotoUrl}
-                coverImageUrl={
-                  effectiveInvitation?.template?.coverSvg ||
-                  effectiveInvitation?.template?.layoutSchema?.coverSvg ||
-                  null
-                }
-                headline={effectiveInvitation.headline}
-                eventDate={event.startDateTime}
-              >
-                <InvitationRenderer
-                  event={event}
-                  brand={event.brand}
-                  invitation={effectiveInvitation}
-                  guest={{
-                    ...guest,
-                    seating: seating || null,
-                  }}
-                  onRsvpClick={() => {
-                    setStatusDecision("CONFIRMED");
-                    document.getElementById("rsvp-decision-section")?.scrollIntoView({ behavior: "smooth" });
-                  }}
-                  onDeclineClick={() => {
-                    setStatusDecision("DECLINED");
-                    document.getElementById("rsvp-decision-section")?.scrollIntoView({ behavior: "smooth" });
-                  }}
+            <div className="space-y-4">
+              <div className="rounded-3xl overflow-hidden border border-[#BC9368]/40 shadow-2xl">
+                <InvitationOpeningExperience
+                  variant={resolvedVariant}
+                  particleMood={worldSpec.particleMood}
+                  showScratchDateReveal={true}
+                  allowVariantSwitch={true}
+                  recipientName={guest.name}
+                  hostsText={effectiveInvitation?.layoutConfig?.weddingDetails?.hostsText}
+                  coupleNames={weddingCouple}
+                  couplePhotoUrl={effectiveInvitation?.layoutConfig?.weddingDetails?.couplePhotoUrl}
+                  coverImageUrl={
+                    effectiveInvitation?.template?.coverSvg ||
+                    effectiveInvitation?.template?.layoutSchema?.coverSvg ||
+                    null
+                  }
+                  headline={effectiveInvitation.headline}
+                  eventDate={event.startDateTime}
+                >
+                  <InvitationRenderer
+                    event={event}
+                    brand={event.brand}
+                    invitation={effectiveInvitation}
+                    guest={{
+                      ...guest,
+                      seating: seating || null,
+                    }}
+                    onRsvpClick={() => {
+                      setStatusDecision("CONFIRMED");
+                      document.getElementById("rsvp-decision-section")?.scrollIntoView({ behavior: "smooth" });
+                    }}
+                    onDeclineClick={() => {
+                      setStatusDecision("DECLINED");
+                      document.getElementById("rsvp-decision-section")?.scrollIntoView({ behavior: "smooth" });
+                    }}
+                  />
+                </InvitationOpeningExperience>
+              </div>
+
+              {/* Guest Video Invitation Story Player Toggle */}
+              <div className="text-center">
+                <button
+                  type="button"
+                  onClick={() => setShowVideoStory((s) => !s)}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#252322] hover:bg-[#2F2C2B] border border-[#BC9368]/50 text-xs font-bold text-[#D5B490] hover:text-white transition shadow-lg cursor-pointer"
+                >
+                  <Film className="w-4 h-4 text-[#BC9368]" />
+                  <span>
+                    {showVideoStory
+                      ? locale === "ar"
+                        ? "إخفاء فيديو الدعوة المتحرك"
+                        : "Hide Video Story"
+                      : locale === "ar"
+                      ? "🎬 مشاهدة وتنزيل فيديو الدعوة المتحرك"
+                      : "🎬 Watch & Save Animated Video Reel"}
+                  </span>
+                </button>
+              </div>
+
+              {showVideoStory && (
+                <VideoReelGenerator
+                  title={weddingCouple || effectiveInvitation.headline || event.name}
+                  subtitle={locale === "ar" ? worldSpec.nameAr : worldSpec.nameEn}
+                  verse={effectiveInvitation.subheadline || effectiveInvitation.body || ""}
+                  venue={event.venueName || ""}
+                  dateStr={
+                    event.startDateTime
+                      ? new Date(event.startDateTime).toLocaleDateString(locale === "ar" ? "ar-SA" : "en-US")
+                      : ""
+                  }
+                  hostsText={effectiveInvitation?.layoutConfig?.weddingDetails?.hostsText || ""}
+                  particleMood={worldSpec.particleMood}
+                  accentColor={event.brand?.primaryColor || worldSpec.accentColor}
+                  secondaryColor={event.brand?.secondaryColor || worldSpec.gradientFrom}
+                  backgroundColor={worldSpec.gradientTo}
+                  coverImageUrl={effectiveInvitation?.layoutConfig?.weddingDetails?.couplePhotoUrl || worldSpec.heroImage}
+                  locale={locale === "en" ? "en" : "ar"}
                 />
-              </InvitationOpeningExperience>
+              )}
             </div>
           );
         })()}
@@ -715,6 +773,89 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
                 </form>
               )}
             </div>
+          </div>
+
+          {/* Guestbook Wishes & Congratulations Form */}
+          <div className="p-6 sm:p-8 rounded-3xl bg-[#252322] border border-[#BC9368]/30 shadow-xl space-y-4">
+            <div className="flex items-center gap-2.5 text-sm font-bold text-[#D5B490]">
+              <Heart className="w-4 h-4 text-[#BC9368]" />
+              <span>{locale === "ar" ? "دفتر التهاني وكلمة الضيف" : "Guestbook & Warm Wishes"}</span>
+            </div>
+            <p className="text-xs text-[#D4D0CD]">
+              {locale === "ar"
+                ? "أرسل تهنئة قلبية أو دعاءً جميلاً لأصحاب المناسبة ليصلهم مباشرة في لوحة التهاني."
+                : "Leave a heartfelt message or blessing for the hosts directly."}
+            </p>
+
+            {wishSent ? (
+              <div className="p-4 rounded-xl bg-emerald-950/30 border border-emerald-500/40 text-xs text-emerald-300 flex items-center gap-2">
+                <CheckCircle className="w-4 h-4 shrink-0" />
+                <span>
+                  {locale === "ar"
+                    ? "تم إرسال تهنئتك بنجاح ووصلت لأصحاب المناسبة!"
+                    : "Your warm wish has been sent to the hosts!"}
+                </span>
+              </div>
+            ) : (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!wishText.trim()) return;
+                  setIsSendingWish(true);
+                  setWishError(null);
+                  try {
+                    const res = await fetch(`/api/v1/public/events/${encodeURIComponent(event.slug)}/feedback`, {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        rating: 5,
+                        category: "GUESTBOOK_WISH",
+                        attendeeName: (wishAuthor.trim() || guest.name).slice(0, 100),
+                        comment: wishText.trim().slice(0, 1500),
+                      }),
+                    });
+                    if (res.ok) {
+                      setWishSent(true);
+                    } else {
+                      setWishError(locale === "ar" ? "تعذر حفظ التهنئة حالياً" : "Could not send wish right now");
+                    }
+                  } catch {
+                    setWishError(locale === "ar" ? "حدث خطأ أثناء الإرسال" : "Error submitting wish");
+                  } finally {
+                    setIsSendingWish(false);
+                  }
+                }}
+                className="space-y-3 text-xs"
+              >
+                {wishError && (
+                  <div className="p-2.5 rounded-lg bg-red-950/40 border border-red-500/40 text-red-200">{wishError}</div>
+                )}
+                <input
+                  type="text"
+                  value={wishAuthor || guest.name || ""}
+                  onChange={(e) => setWishAuthor(e.target.value)}
+                  placeholder={locale === "ar" ? "اسمك" : "Your name"}
+                  className="w-full rounded-xl bg-[#1B1B1B] border border-[#5A5759]/40 px-3.5 py-2.5 text-white focus:outline-none focus:border-[#BC9368]"
+                />
+                <textarea
+                  rows={2}
+                  required
+                  value={wishText}
+                  onChange={(e) => setWishText(e.target.value)}
+                  placeholder={locale === "ar" ? "اكتب تهنئتك الجميلة هنا..." : "Write your heartfelt wish here..."}
+                  className="w-full rounded-xl bg-[#1B1B1B] border border-[#5A5759]/40 px-3.5 py-2.5 text-white focus:outline-none focus:border-[#BC9368] resize-none"
+                />
+                <Button type="submit" disabled={isSendingWish} variant="outline" className="w-full border-[#BC9368]/50 text-[#D5B490] hover:text-white text-xs">
+                  {isSendingWish
+                    ? locale === "ar"
+                      ? "جارٍ الإرسال..."
+                      : "Sending..."
+                    : locale === "ar"
+                    ? "إرسال التهنئة لأصحاب المناسبة"
+                    : "Send Warm Wish"}
+                </Button>
+              </form>
+            )}
           </div>
         </div>
       </main>

@@ -33,10 +33,14 @@ import {
   Check,
   Copy,
   QrCode,
+  Film,
 } from "lucide-react";
 import { AddToCalendar } from "@/components/invitation/AddToCalendar";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { ScrollRevealSection } from "@/components/invitation/ScrollRevealSection";
+import { ScratchDateReveal } from "@/components/invitation/ScratchDateReveal";
+import { VideoReelGenerator } from "@/components/invitation/VideoReelGenerator";
+import { resolveOccasionWorld } from "@sharrifna/shared";
 
 // Curated Template Catalog Metadata
 const TEMPLATE_CATALOG: Record<
@@ -563,8 +567,13 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
   const luxuryPriceSar = ((luxuryPlan?.priceMinor ?? 89900) / 100).toFixed(2);
   const selectedPriceSar = selectedPlanCode === "B2C_LUXURY" ? luxuryPriceSar : proPriceSar;
 
-  // Interactive Viewport State: "mobile" (390px) or "tablet" (768px)
+  // Interactive Viewport State: "mobile" (390px) or "tablet" (768px) & Simulator Mode
   const [viewportMode, setViewportMode] = useState<"mobile" | "tablet">("mobile");
+  const [simulatorMode, setSimulatorMode] = useState<"device" | "video">("device");
+  const templateWorld = useMemo(
+    () => resolveOccasionWorld(template.category),
+    [template.category]
+  );
 
   // Opener State: Closed (Cover) vs Opening vs Opened (Inside Invitation)
   const [isOpened, setIsOpened] = useState(false);
@@ -741,7 +750,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
           {/* ======================================================== */}
           <div className="lg:col-span-7 flex flex-col items-center space-y-5">
             {/* Viewport & Controls Bar */}
-            <div className="w-full flex items-center justify-between bg-[#1B1B1B] border border-[#5A5759]/30 rounded-2xl p-2.5 shadow-lg">
+            <div className="w-full flex flex-wrap items-center justify-between gap-2 bg-[#1B1B1B] border border-[#5A5759]/30 rounded-2xl p-2.5 shadow-lg">
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
@@ -769,8 +778,24 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                 </button>
               </div>
 
-              <div className="flex items-center gap-2">
-                {isOpened && (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSimulatorMode(simulatorMode === "video" ? "device" : "video")}
+                  className={`px-3 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition-all cursor-pointer border ${
+                    simulatorMode === "video"
+                      ? "bg-[#BC9368] text-[#0C0A0A] border-[#BC9368] shadow-[0_2px_12px_rgba(188,147,104,0.35)]"
+                      : "bg-[#252322] text-[#D5B490] border-[#BC9368]/40 hover:border-[#BC9368] hover:text-[#FFFFFF]"
+                  }`}
+                >
+                  <Film className="w-3.5 h-3.5" />
+                  <span>
+                    {simulatorMode === "video"
+                      ? (locale === "ar" ? "عرض المحاكي التفاعلي" : "Back to Device")
+                      : (locale === "ar" ? "فيديو القالب المتحرك" : "Animated Video Reel")}
+                  </span>
+                </button>
+                {simulatorMode === "device" && isOpened && (
                   <button
                     type="button"
                     onClick={handleResetOpener}
@@ -781,16 +806,58 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                   </button>
                 )}
                 <span className="text-[11px] text-[#5A5759] hidden sm:inline">
-                  {isOpened
+                  {simulatorMode === "video"
+                    ? (locale === "ar" ? "استوديو الريلز المتحرك" : "Motion Video Reel Studio")
+                    : isOpened
                     ? (locale === "ar" ? "الدعوة مفتوحة • اسحب للتمرير" : "Opened • Scroll down")
                     : (locale === "ar" ? "انقر على الختم لفتح الدعوة" : "Click seal to open")}
                 </span>
               </div>
             </div>
 
+            {simulatorMode === "video" && (
+              <div className="w-full max-w-[660px] rounded-3xl bg-[#1B1B1B] border border-[#BC9368]/35 p-4 sm:p-6 shadow-2xl space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#5A5759]/25">
+                  <div>
+                    <h3 className="text-sm font-bold text-[#FFFFFF]">
+                      {locale === "ar" ? "استوديو توليد فيديو القالب بالذكاء الرسومي" : "Animated Template Video Studio"}
+                    </h3>
+                    <p className="text-[11px] text-[#D4D0CD]">
+                      {locale === "ar"
+                        ? "شاهد بطاقة الدعوة وهي تتحول لفيديو قصصي متحرك بدقة عالية وقابل للتنزيل مباشرة"
+                        : "Preview and download this invitation template as an animated storyboard video reel"}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSimulatorMode("device")}
+                    className="px-3 py-1.5 rounded-xl bg-[#0C0A0A] border border-[#5A5759]/40 text-xs text-[#D5B490] hover:text-[#FFFFFF] hover:border-[#BC9368] transition-colors cursor-pointer"
+                  >
+                    {locale === "ar" ? "العودة للمحاكي التفاعلي" : "Back to Simulator"}
+                  </button>
+                </div>
+                <VideoReelGenerator
+                  title={locale === "ar" ? `${template.groomNameAr} & ${template.brideNameAr}` : `${template.groomNameEn || template.groomNameAr} & ${template.brideNameEn || template.brideNameAr}`}
+                  subtitle={locale === "ar" ? template.titleAr : template.titleEn}
+                  verse={locale === "ar" ? template.poemAr : template.poemEn || template.poemAr}
+                  venue={locale === "ar" ? template.venueAr : template.venueEn || template.venueAr}
+                  dateStr={locale === "ar" ? (template.hijriDateAr || template.eventDate.split("T")[0]) : new Date(template.eventDate).toLocaleDateString("en-US", { dateStyle: "long" })}
+                  hostsText={locale === "ar" ? template.hostsAr : template.hostsEn || template.hostsAr}
+                  particleMood={templateWorld.particleMood}
+                  accentColor={template.themeColor}
+                  secondaryColor={template.accentColor || "#F4E8DB"}
+                  backgroundColor={template.secondaryColor || "#0B0B0F"}
+                  coverImageUrl={template.coverPreviewImg || template.bgImage || null}
+                  locale={locale === "en" ? "en" : "ar"}
+                />
+              </div>
+            )}
+
             {/* Mobile / Tablet Device Mockup Container */}
             <div
-              className={`relative transition-all duration-500 ease-out flex justify-center w-full ${
+              className={`relative transition-all duration-500 ease-out justify-center w-full ${
+                simulatorMode === "video" ? "hidden" : "flex"
+              } ${
                 viewportMode === "mobile" ? "max-w-[400px]" : "max-w-[720px]"
               }`}
             >
@@ -984,6 +1051,15 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                             </div>
                           </div>
                         </div>
+                      </ScrollRevealSection>
+
+                      {/* Interactive Gold Scratch-to-Reveal Date Card */}
+                      <ScrollRevealSection animation="scale-up" delayMs={110}>
+                        <ScratchDateReveal
+                          eventDate={template.eventDate}
+                          accentColor={template.themeColor}
+                          locale={locale === "en" ? "en" : "ar"}
+                        />
                       </ScrollRevealSection>
 
                       {/* Date, Time & Venue Card */}
