@@ -44,6 +44,8 @@ export async function POST(request: Request) {
           id: user.id,
           email: user.email,
           fullName: user.fullName,
+          platformRole: (user as any).platformRole || null,
+          role,
         },
         organization: membership?.organization
           ? {

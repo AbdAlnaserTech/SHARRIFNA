@@ -8,19 +8,31 @@ import { BrandLogo } from "@/components/brand/BrandLogo";
 import { Alert, Button, Badge } from "@sharrifna/ui";
 import { ShieldAlert, Activity, Server, ArrowLeft, RefreshCw, CheckCircle2 } from "lucide-react";
 
-type AdminTab = "dashboard" | "organizations" | "users" | "plans" | "ai_credits" | "reports" | "settings";
+type AdminTab = "dashboard" | "events" | "organizations" | "users" | "plans" | "ai_credits" | "reports" | "settings";
 
 export default function AdminConsolePage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<AdminTab>("dashboard");
   const [loading, setLoading] = useState(true);
   const [dashboardMetrics, setDashboardMetrics] = useState<any>(null);
+  const [platformEvents, setPlatformEvents] = useState<any[]>([]);
   const [organizations, setOrganizations] = useState<any[]>([]);
   const [users, setUsers] = useState<any[]>([]);
   const [plans, setPlans] = useState<any[]>([]);
   const [aiAdjustments, setAiAdjustments] = useState<any[]>([]);
   const [settings, setSettings] = useState<any[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Create User Modal States (Super Admin Unlimited Control)
+  const [showCreateUserModal, setShowCreateUserModal] = useState(false);
+  const [newUserForm, setNewUserForm] = useState({
+    fullName: "",
+    email: "",
+    password: "",
+    platformRole: "",
+    organizationRole: "ORGANIZER",
+  });
+  const [isCreatingUser, setIsCreatingUser] = useState(false);
 
   // Modal States
   const [selectedOrgForAdjustment, setSelectedOrgForAdjustment] = useState<any | null>(null);
@@ -48,6 +60,7 @@ export default function AdminConsolePage() {
     try {
       const endpoints: Record<AdminTab, string> = {
         dashboard: "/api/v1/admin/dashboard",
+        events: "/api/v1/admin/events?limit=100",
         organizations: "/api/v1/admin/organizations",
         users: "/api/v1/admin/users",
         plans: "/api/v1/admin/plans",
@@ -71,6 +84,9 @@ export default function AdminConsolePage() {
       if (activeTab === "dashboard" || activeTab === "reports") {
         if (json.success) setDashboardMetrics(json.data);
         else setErrorMessage(json.error?.message || "فشل تحميل مؤشرات المنصة");
+      } else if (activeTab === "events") {
+        if (json.success) setPlatformEvents(json.data?.events || []);
+        else setErrorMessage(json.error?.message || "فشل تحميل مناسبات المنصة");
       } else if (activeTab === "organizations") {
         if (json.success) setOrganizations(json.data.organizations || []);
         else setErrorMessage(json.error?.message || "فشل تحميل المنظمات");
@@ -197,7 +213,19 @@ export default function AdminConsolePage() {
           </span>
         </div>
 
-        <div className="flex items-center space-x-3 space-x-reverse text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <Link
+            href="/analyst"
+            className="flex items-center gap-1.5 text-emerald-300 hover:text-white transition-colors py-1.5 px-3 rounded-lg border border-emerald-500/40 bg-emerald-950/30"
+          >
+            <span>📊 مركز المحلل (BI)</span>
+          </Link>
+          <Link
+            href="/events/new"
+            className="flex items-center gap-1.5 text-[#0C0A0A] font-bold bg-[#BC9368] hover:bg-[#D5B490] transition-colors py-1.5 px-3 rounded-lg"
+          >
+            <span>✨ إنشاء فعالية مفتوحة</span>
+          </Link>
           <Link
             href="/admin/health"
             className="flex items-center gap-1.5 text-[#D4D0CD] hover:text-[#34C759] transition-colors py-1.5 px-3 rounded-lg border border-[#3A3837] hover:border-[#34C759]/50 bg-[#1B1B1B]"
@@ -234,6 +262,16 @@ export default function AdminConsolePage() {
             }`}
           >
             📊 نظرة عامة ومؤشرات
+          </button>
+          <button
+            onClick={() => setActiveTab("events")}
+            className={`w-full text-right px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
+              activeTab === "events"
+                ? "bg-[#BC9368] text-[#1B1B1B] font-semibold"
+                : "text-[#D4D0CD] hover:bg-[#252322] hover:text-[#FFFFFF]"
+            }`}
+          >
+            🗓️ كافة المناسبات والفعاليات
           </button>
           <button
             onClick={() => setActiveTab("organizations")}
@@ -379,6 +417,70 @@ export default function AdminConsolePage() {
                 </div>
               )}
 
+              {/* TAB 1B: ALL PLATFORM EVENTS (SUPER ADMIN UNLOCKED) */}
+              {activeTab === "events" && (
+                <div className="space-y-6">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h1 className="text-2xl font-bold mb-1">كافة المناسبات والفعاليات بالمنصة</h1>
+                      <p className="text-sm text-[#D4D0CD]">وصول مباشر بدون قيود لجميع المناسبات واستوديو التصميم وبوابات الدخول</p>
+                    </div>
+                    <Link
+                      href="/events/new"
+                      className="px-4 py-2 rounded-xl bg-[#BC9368] text-[#0C0A0A] text-xs font-bold hover:bg-[#D5B490]"
+                    >
+                      + إنشاء مناسبة جديدة
+                    </Link>
+                  </div>
+
+                  <div className="bg-[#252322] border border-[#3A3837] rounded-xl overflow-x-auto">
+                    <table className="w-full text-right text-sm min-w-[700px]">
+                      <thead className="bg-[#1F1D1D] text-[#D4D0CD] border-b border-[#3A3837]">
+                        <tr>
+                          <th className="p-4 font-semibold">المناسبة</th>
+                          <th className="p-4 font-semibold">النوع</th>
+                          <th className="p-4 font-semibold">المنظمة</th>
+                          <th className="p-4 font-semibold">الضيوف</th>
+                          <th className="p-4 font-semibold">إجراءات مباشرة</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#3A3837]">
+                        {platformEvents.map((ev) => (
+                          <tr key={ev.id} className="hover:bg-[#2C2A29]">
+                            <td className="p-4 font-bold text-white">{ev.name}</td>
+                            <td className="p-4 text-[#D5B490] font-mono text-xs">{ev.eventType}</td>
+                            <td className="p-4 text-[#D4D0CD]">{ev.organizationName}</td>
+                            <td className="p-4">{ev.guestsCount ?? 0}</td>
+                            <td className="p-4 flex flex-wrap gap-2">
+                              <Link
+                                href={`/events/${ev.id}`}
+                                className="text-xs px-2.5 py-1.5 rounded bg-[#BC9368]/20 text-[#D5B490] border border-[#BC9368]/40 hover:bg-[#BC9368] hover:text-[#0C0A0A] font-bold transition"
+                              >
+                                الاستوديو والتعديل
+                              </Link>
+                              <Link
+                                href={`/events/${ev.id}/gate`}
+                                className="text-xs px-2.5 py-1.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/25 font-bold transition"
+                              >
+                                بوابة المسح QR
+                              </Link>
+                              {ev.slug && (
+                                <Link
+                                  href={`/e/${ev.slug}`}
+                                  className="text-xs px-2.5 py-1.5 rounded bg-[#3A3837] text-white hover:bg-[#4A4746] font-bold transition"
+                                >
+                                  صفحة الضيوف ↗
+                                </Link>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
               {/* TAB 2: ORGANIZATIONS */}
               {activeTab === "organizations" && (
                 <div className="space-y-6">
@@ -465,9 +567,18 @@ export default function AdminConsolePage() {
               {/* TAB 3: USERS */}
               {activeTab === "users" && (
                 <div className="space-y-6">
-                  <div>
-                    <h1 className="text-2xl font-bold mb-1">إدارة المستخدمين والصلاحيات</h1>
-                    <p className="text-sm text-[#D4D0CD]">عرض حسابات المستخدمين وصلاحيات الإدارة العامة (Platform Roles)</p>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h1 className="text-2xl font-bold mb-1">إدارة المستخدمين والصلاحيات</h1>
+                      <p className="text-sm text-[#D4D0CD]">عرض وإنشاء حسابات المستخدمين وصلاحيات الإدارة والتحليل والموظفين</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowCreateUserModal(true)}
+                      className="px-4 py-2 rounded-xl bg-[#BC9368] text-[#0C0A0A] text-xs font-bold hover:bg-[#D5B490] cursor-pointer"
+                    >
+                      + إنشاء حساب مستخدم / محلل / أدمن
+                    </button>
                   </div>
 
                   <div className="bg-[#252322] border border-[#3A3837] rounded-xl overflow-hidden">
@@ -846,6 +957,115 @@ export default function AdminConsolePage() {
                     setModalError(null);
                   }}
                   className="px-4 py-2.5 rounded-lg border border-[#3A3837] text-sm text-[#D4D0CD] hover:text-[#FFFFFF]"
+                >
+                  إلغاء
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 4: CREATE PLATFORM / ORG USER */}
+      {showCreateUserModal && (
+        <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
+          <div className="bg-[#252322] border border-[#BC9368]/40 rounded-2xl w-full max-w-md p-6 space-y-4">
+            <h2 className="text-lg font-bold text-[#FFFFFF]">إنشاء حساب مستخدم أو محلل أو مدير جديد</h2>
+
+            {modalError && <Alert variant="danger">{modalError}</Alert>}
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setIsCreatingUser(true);
+                setModalError(null);
+                try {
+                  const res = await fetch("/api/v1/admin/users", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      ...newUserForm,
+                      platformRole: newUserForm.platformRole || null,
+                    }),
+                  });
+                  const json = await res.json();
+                  if (json.success) {
+                    setShowCreateUserModal(false);
+                    setNewUserForm({ fullName: "", email: "", password: "", platformRole: "", organizationRole: "ORGANIZER" });
+                    fetchInitialData();
+                  } else {
+                    setModalError(json.error?.message || "فشل إنشاء الحساب");
+                  }
+                } catch (err: any) {
+                  setModalError(err.message || "خطأ في الاتصال بالخادم");
+                } finally {
+                  setIsCreatingUser(false);
+                }
+              }}
+              className="space-y-3"
+            >
+              <input
+                required
+                type="text"
+                placeholder="الاسم الكامل"
+                value={newUserForm.fullName}
+                onChange={(e) => setNewUserForm((f) => ({ ...f, fullName: e.target.value }))}
+                className="w-full bg-[#1B1B1B] border border-[#3A3837] rounded-lg px-3 py-2 text-sm text-white"
+              />
+              <input
+                required
+                type="email"
+                placeholder="البريد الإلكتروني"
+                value={newUserForm.email}
+                onChange={(e) => setNewUserForm((f) => ({ ...f, email: e.target.value }))}
+                className="w-full bg-[#1B1B1B] border border-[#3A3837] rounded-lg px-3 py-2 text-sm text-white"
+              />
+              <input
+                required
+                minLength={6}
+                type="password"
+                placeholder="كلمة المرور (6 أحرف فأكثر)"
+                value={newUserForm.password}
+                onChange={(e) => setNewUserForm((f) => ({ ...f, password: e.target.value }))}
+                className="w-full bg-[#1B1B1B] border border-[#3A3837] rounded-lg px-3 py-2 text-sm text-white"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  value={newUserForm.platformRole}
+                  onChange={(e) => setNewUserForm((f) => ({ ...f, platformRole: e.target.value }))}
+                  className="bg-[#1B1B1B] border border-[#3A3837] rounded-lg px-3 py-2 text-xs text-white"
+                >
+                  <option value="">بدون رتبة منصة (مستخدم عادي)</option>
+                  <option value="ANALYST">ANALYST (محلل بيانات)</option>
+                  <option value="SUPPORT">SUPPORT (دعم فني)</option>
+                  <option value="ADMIN">ADMIN (مدير)</option>
+                  <option value="SUPER_ADMIN">SUPER_ADMIN (صلاحية مطلقة)</option>
+                </select>
+                <select
+                  value={newUserForm.organizationRole}
+                  onChange={(e) => setNewUserForm((f) => ({ ...f, organizationRole: e.target.value }))}
+                  className="bg-[#1B1B1B] border border-[#3A3837] rounded-lg px-3 py-2 text-xs text-white"
+                >
+                  <option value="OWNER">OWNER (مالك المنظمة)</option>
+                  <option value="ORGANIZER">ORGANIZER (منظم فعاليات)</option>
+                  <option value="STAFF">STAFF (موظف بوابة QR)</option>
+                </select>
+              </div>
+              <div className="flex gap-2 pt-2">
+                <button
+                  type="submit"
+                  disabled={isCreatingUser}
+                  className="flex-1 py-2.5 rounded-lg bg-[#BC9368] text-[#0C0A0A] font-bold text-sm cursor-pointer disabled:opacity-50"
+                >
+                  {isCreatingUser ? "جارٍ الإنشاء..." : "حفظ وإنشاء الحساب"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowCreateUserModal(false);
+                    setModalError(null);
+                  }}
+                  className="px-4 py-2.5 rounded-lg border border-[#3A3837] text-sm text-[#D4D0CD]"
                 >
                   إلغاء
                 </button>

@@ -12851,3 +12851,146 @@ export async function consumePasswordResetTokenAndUpdatePassword(
   }
   return { success: true, userId: user.id };
 }
+
+// =========================================================================
+// PLATFORM SUPER ADMIN & ANALYST CROSS-ORG OPERATIONS
+// =========================================================================
+export async function getAdminAllEvents(limit = 80) {
+  const connected = await checkDatabaseConnection();
+  const safeLimit = Math.min(Math.max(limit, 1), 200);
+
+  if (connected) {
+    const events = await prisma.event.findMany({
+      where: { deletedAt: null },
+      take: safeLimit,
+      orderBy: { createdAt: "desc" },
+      include: {
+        organization: { select: { id: true, name: true, slug: true, status: true } },
+        _count: {
+          select: {
+            guests: true,
+            tickets: true,
+          },
+        },
+      },
+    });
+
+    return events.map((ev: any) => ({
+      id: ev.id,
+      name: ev.name,
+      slug: ev.slug,
+      eventType: ev.eventType,
+      accessModel: ev.accessModel,
+      status: ev.status,
+      startDateTime: ev.startDateTime,
+      venueName: ev.venueName,
+      organizationId: ev.organizationId,
+      organizationName: ev.organization?.name || "—",
+      organizationSlug: ev.organization?.slug || "",
+      guestsCount: ev._count?.guests || 0,
+      ticketsCount: ev._count?.tickets || 0,
+      createdAt: ev.createdAt,
+    }));
+  }
+
+  // Fallback in-memory mock list
+  const list = Array.from(memoryStore.events.values())
+    .filter((e: any) => !e.deletedAt)
+    .slice(0, safeLimit);
+
+  return list.map((ev: any) => {
+    const org = memoryStore.organizations.get(ev.organizationId);
+    const guests = Array.from(memoryStore.guests.values()).filter((g: any) => g.eventId === ev.id);
+    const tickets = Array.from(memoryStore.tickets.values()).filter((t: any) => t.eventId === ev.id);
+    return {
+      id: ev.id,
+      name: ev.name,
+      slug: ev.slug,
+      eventType: ev.eventType,
+      accessModel: ev.accessModel,
+      status: ev.status,
+      startDateTime: ev.startDateTime,
+      venueName: ev.venueName,
+      organizationId: ev.organizationId,
+      organizationName: org?.name || "—",
+      organizationSlug: org?.slug || "",
+      guestsCount: guests.length,
+      ticketsCount: tickets.length,
+      createdAt: ev.createdAt,
+    };
+  });
+}
+
+export async function createAdminPlatformUser(data: {
+  email: string;
+  fullName: string;
+  passwordHash: string;
+  platformRole?: PlatformRole | null;
+  organizationRole?: Role;
+  adminUserId: string;
+}) {
+  const emailLower = data.email.trim().toLowerCase();
+  const connected = await checkDatabaseConnection();
+
+  if (connected) {
+    const existing = await prisma.user.findUnique({ where: { email: emailLower } });
+    if (existing) {
+      throw new Error("USER_EXISTS: Email is already registered");
+    }
+
+    let org = await prisma.organization.findFirst();
+    if (!org) {
+      org = await prisma.organization.create({
+        data: { name: "INVAILIX Primary Organization", slug: `org-${Date.now()}` },
+      });
+    }
+
+    const user = await prisma.user.create({
+      data: {
+        email: emailLower,
+        fullName: data.fullName.trim(),
+        passwordHash: data.passwordHash,
+        platformRole: data.platformRole ?? null,
+        isVerified: true,
+      },
+      select: { id: true, email: true, fullName: true, platformRole: true, createdAt: true },
+    });
+
+    await prisma.organizationMember.create({
+      data: {
+        organizationId: org.id,
+        userId: user.id,
+        role: data.organizationRole || "ORGANIZER",
+      },
+    });
+
+    logAudit({
+      userId: data.adminUserId,
+      action: "ADMIN_CREATED_USER",
+      entityType: "USER",
+      entityId: user.id,
+      metadata: { email: emailLower, platformRole: data.platformRole ?? null, orgRole: data.organizationRole || "ORGANIZER" },
+    });
+
+    return user;
+  }
+
+  for (const u of memoryStore.users.values()) {
+    if (u.email?.toLowerCase() === emailLower) {
+      throw new Error("USER_EXISTS: Email is already registered");
+    }
+  }
+  const newId = `usr_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const userRec = {
+    id: newId,
+    email: emailLower,
+    fullName: data.fullName.trim(),
+    passwordHash: data.passwordHash,
+    platformRole: data.platformRole ?? null,
+    isVerified: true,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  };
+  memoryStore.users.set(newId, userRec);
+  return { id: newId, email: userRec.email, fullName: userRec.fullName, platformRole: userRec.platformRole, createdAt: userRec.createdAt };
+}

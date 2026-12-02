@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useDirection } from "@/providers/DirectionProvider";
 import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
+import { SmartEventCalculator } from "@/components/home/SmartEventCalculator";
 import { Card, CardHeader, CardTitle, CardContent, Button, Badge } from "@sharrifna/ui";
 import {
   Sparkles,
@@ -15,6 +16,8 @@ import {
   LayoutGrid,
   Bot,
   BarChart3,
+  Film,
+  Wand2,
   CheckCircle2,
   Clock,
   Key,
@@ -208,9 +211,49 @@ export default function ProductOverviewPage() {
       packagesEn: "Basic, Pro, Luxury & B2B Tiers",
       storageAr: "سجلات AuditLog غير قابلة للتعديل + مؤشرات مجمعة",
       storageEn: "Immutable AuditLog entries & aggregated metrics",
-      actionUrl: "/dashboard",
-      actionTextAr: "استعراض لوحة التقارير والتدقيق",
-      actionTextEn: "View Analytics & Audit Ledger",
+      actionUrl: "/analyst",
+      actionTextAr: "استعراض بوابة المحلل والتدقيق",
+      actionTextEn: "Open Analyst BI & Audit Center",
+    },
+    {
+      num: 9,
+      titleAr: "مولّد الفيديو المتحرك (2-Slide Reels) والفتحات السينمائية",
+      titleEn: "Animated Video Reels & Tactile Openers",
+      icon: Film,
+      descAr: "محرك توليد فيديو داخل المتصفح بمشهدين قصصيين وإطار اللؤلؤ الزجاجي + ٧ فتحات سينمائية (ستائر الحرير، الخدش الذهبي، بوابات القصر) + بطاقات خدش الموعد.",
+      descEn: "In-browser 2-slide pearl-gold video reel renderer, 7 interactive opening animations, and HTML5 canvas scratch-to-reveal date cards.",
+      statusAr: "يعمل مباشرة في المتصفح (WebM)",
+      statusEn: "Live Browser WebM Engine",
+      statusVariant: "success",
+      externalReqAr: "مكتفٍ ذاتياً بالكامل داخل المتصفح — صفر تكاليف خارجية",
+      externalReqEn: "100% client-side zero external vendor dependency",
+      packagesAr: "جميع الباقات التفاعلية وعوالم المناسبات الخمسة",
+      packagesEn: "All Interactive Packages & 5 Occasion Worlds",
+      storageAr: "تنزيل مباشر بصيغة WebM + إعدادات القالب بالاستوديو",
+      storageEn: "Direct WebM export + live Studio sync",
+      actionUrl: "/occasions",
+      actionTextAr: "جرّب مولّد الفيديو الآن",
+      actionTextEn: "Try Live Video Reel Studio",
+    },
+    {
+      num: 10,
+      titleAr: "العوالم الخمسة ومهندس التصميم بالذكاء الاصطناعي (AI Concierge)",
+      titleEn: "5 Separate Occasion Worlds & AI Designer Concierge",
+      icon: Wand2,
+      descAr: "عوالم منفصلة للزفاف والخطوبة والتخرج وأعياد الميلاد وحفلات الأولاد، مع مساعد AI تفاعلي يحلل طلبك العربي أو الإنجليزي ويصمّم الدعوة والفيديو فورياً.",
+      descEn: "5 separated celebration worlds paired with a live conversational AI Concierge that generates cards, copy, and pre-filled events.",
+      statusAr: "يعمل ومختبر بالكامل",
+      statusEn: "Operational & Tested",
+      statusVariant: "gold",
+      externalReqAr: "يدعم Gemini AI مع محرك محلي ذكي مضمون 100%",
+      externalReqEn: "Gemini AI optional with guaranteed smart local engine",
+      packagesAr: "مشمول للتجربة الفورية وجميع الباقات",
+      packagesEn: "Included for instant preview across all tiers",
+      storageAr: "نقطة /api/v1/ai/concierge + سجل قوالب العوالم",
+      storageEn: "/api/v1/ai/concierge & curated worlds registry",
+      actionUrl: "/#ai-concierge",
+      actionTextAr: "تحدّث مع مهندس الـ AI الآن",
+      actionTextEn: "Launch AI Concierge Now",
     },
   ];
 
@@ -234,7 +277,7 @@ export default function ProductOverviewPage() {
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#252322] border border-[#BC9368]/30">
             <Sparkles className="w-3.5 h-3.5 text-[#BC9368]" />
             <span className="text-xs font-semibold text-[#D5B490]">
-              {locale === "ar" ? "الأنظمة الثمانية الأساسية للمنصة" : "Eight Core Platform Systems"}
+              {locale === "ar" ? "الأنظمة العشرة المتكاملة للمنصة" : "Ten Integrated Platform Systems"}
             </span>
           </div>
 
@@ -244,8 +287,8 @@ export default function ProductOverviewPage() {
 
           <p className="text-xs sm:text-sm text-[#D4D0CD] leading-relaxed">
             {locale === "ar"
-              ? "بنية تشغيلية متكاملة تضم 8 أنظمة مترابطة تدير رحلة الفعالية كاملة: من استوديو الدعوات الرقمية وحتى بوابات المسح الفوري وتحصيل الإيرادات وسجلات التدقيق."
-              : "An enterprise-grade operational architecture comprising eight interconnected engines covering the entire event journey: from bespoke digital invitation styling to high-throughput QR check-in gates, payment settlement, and tamper-resistant audit logs."}
+              ? "بنية تشغيلية شاملة تضم 10 أنظمة مترابطة تدير رحلة المناسبة كاملة: من مولّد الفيديو التفاعلي والذكاء الاصطناعي وبطاقات الخدش، إلى الروابط المشفرة وبوابات المسح QR والتقارير."
+              : "An enterprise-grade architecture comprising ten interconnected engines covering the full celebration lifecycle: from AI Design Concierge, 2-slide video reels and scratch cards, to QR check-in gates and analytics."}
           </p>
         </div>
 
@@ -334,6 +377,11 @@ export default function ProductOverviewPage() {
               </Card>
             );
           })}
+        </div>
+
+        {/* Embedded Smart Package Calculator inside Services Hub */}
+        <div className="rounded-3xl overflow-hidden border border-[#BC9368]/30">
+          <SmartEventCalculator />
         </div>
 
         {/* CTA */}

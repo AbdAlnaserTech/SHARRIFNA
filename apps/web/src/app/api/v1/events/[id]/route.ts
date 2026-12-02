@@ -27,17 +27,19 @@ export async function GET(request: Request, { params }: RouteParams) {
     return NextResponse.json(createErrorResponse("NOT_FOUND", "Event not found"), { status: 404 });
   }
 
-  try {
-    requireEventAccess(
-      {
-        user: { id: session.userId, email: "", fullName: "", isVerified: true },
-        organizationId: session.organizationId,
-        role: session.role as any,
-      },
-      event.organizationId
-    );
-  } catch (err: any) {
-    return NextResponse.json(createErrorResponse("FORBIDDEN", err.message), { status: 403 });
+  if ((session as any).platformRole !== "SUPER_ADMIN") {
+    try {
+      requireEventAccess(
+        {
+          user: { id: session.userId, email: "", fullName: "", isVerified: true },
+          organizationId: session.organizationId,
+          role: session.role as any,
+        },
+        event.organizationId
+      );
+    } catch (err: any) {
+      return NextResponse.json(createErrorResponse("FORBIDDEN", err.message), { status: 403 });
+    }
   }
 
   return NextResponse.json(createSuccessResponse(event));
@@ -62,17 +64,19 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     return NextResponse.json(createErrorResponse("NOT_FOUND", "Event not found"), { status: 404 });
   }
 
-  try {
-    requireEventAccess(
-      {
-        user: { id: session.userId, email: "", fullName: "", isVerified: true },
-        organizationId: session.organizationId,
-        role: session.role as any,
-      },
-      event.organizationId
-    );
-  } catch (err: any) {
-    return NextResponse.json(createErrorResponse("FORBIDDEN", err.message), { status: 403 });
+  if ((session as any).platformRole !== "SUPER_ADMIN") {
+    try {
+      requireEventAccess(
+        {
+          user: { id: session.userId, email: "", fullName: "", isVerified: true },
+          organizationId: session.organizationId,
+          role: session.role as any,
+        },
+        event.organizationId
+      );
+    } catch (err: any) {
+      return NextResponse.json(createErrorResponse("FORBIDDEN", err.message), { status: 403 });
+    }
   }
 
   try {

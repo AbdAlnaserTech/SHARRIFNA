@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { getSession, getEventsByOrganization, createEventDraft } from "@sharrifna/database";
+import { getSession, getEventsByOrganization, getAdminAllEvents, createEventDraft } from "@sharrifna/database";
 import { createSuccessResponse, createErrorResponse } from "@sharrifna/shared";
 
 export async function GET() {
@@ -16,7 +16,11 @@ export async function GET() {
     return NextResponse.json(createErrorResponse("UNAUTHORIZED", "Invalid session"), { status: 401 });
   }
 
-  const events = await getEventsByOrganization(session.organizationId);
+  // SUPER_ADMIN sees unlocked view across platform events cleanly; tenant roles stay isolated per org
+  const events =
+    (session as any).platformRole === "SUPER_ADMIN"
+      ? await getAdminAllEvents(80)
+      : await getEventsByOrganization(session.organizationId);
   return NextResponse.json(createSuccessResponse(events));
 }
 

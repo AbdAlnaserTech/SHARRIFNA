@@ -14,7 +14,8 @@ export type OpenerVariant =
   | "ROYAL_ENVELOPE"
   | "VELVET_POCKET"
   | "SILK_CURTAINS"
-  | "GOLD_SCRATCH";
+  | "GOLD_SCRATCH"
+  | "ROYAL_SCROLL";
 
 export interface InvitationOpeningExperienceProps {
   variant?: OpenerVariant;
@@ -360,6 +361,16 @@ export function InvitationOpeningExperience({
               }`}
             >
               {locale === "ar" ? "اكشط واكشف" : "Gold Scratch"}
+            </button>
+            <button
+              onClick={() => setVariant("ROYAL_SCROLL")}
+              className={`px-2.5 py-1 rounded-full font-semibold transition-all ${
+                variant === "ROYAL_SCROLL"
+                  ? "bg-[#BC9368] text-[#0C0A0A] shadow"
+                  : "text-[#D4D0CD] hover:text-white"
+              }`}
+            >
+              {locale === "ar" ? "اللفافة الملكية" : "Royal Scroll"}
             </button>
           </div>
         ) : (
@@ -863,6 +874,43 @@ export function InvitationOpeningExperience({
           </div>
         )}
 
+        {/* ========================================================
+           VARIANT 8: ROYAL PARCHMENT SCROLL (اللفافة الملكية)
+           ======================================================== */}
+        {variant === "ROYAL_SCROLL" && (
+          <div
+            onClick={handleOpen}
+            className="relative w-full max-w-[330px] aspect-[4/3] rounded-2xl border border-[#BC9368]/60 bg-gradient-to-b from-[#1E1914] to-[#0D0B09] shadow-[0_20px_50px_rgba(0,0,0,0.85)] cursor-pointer group flex flex-col items-center justify-center p-5 overflow-hidden"
+          >
+            {/* Top Rolled Golden Rod */}
+            <div
+              className={`w-[92%] h-5 rounded-full bg-gradient-to-b from-[#F4E8DB] via-[#BC9368] to-[#7D5C3C] shadow-lg transition-all duration-700 z-10 ${
+                isOpening ? "-translate-y-12" : "translate-y-0"
+              }`}
+            />
+            {/* Parchment Inner Scroll Sheet */}
+            <div
+              className={`w-[84%] bg-gradient-to-b from-[#FAF3E8] to-[#EAE0CF] border-x border-[#BC9368]/60 px-4 py-4 flex flex-col items-center justify-center text-center transition-all duration-700 ${
+                isOpening ? "h-[165px]" : "h-[108px]"
+              }`}
+            >
+              <Sparkles className="w-4 h-4 text-[#977351] mb-1" />
+              <div className="text-xs font-black text-[#1E1914] font-arabic line-clamp-1">
+                {coupleNames || headline || (locale === "ar" ? "مرسوم دعوة ملكي" : "Royal Scroll")}
+              </div>
+              {recipientName && (
+                <div className="text-[10px] text-[#7D5C3C] font-bold mt-1 font-arabic">{recipientName}</div>
+              )}
+            </div>
+            {/* Bottom Rolled Golden Rod */}
+            <div
+              className={`w-[92%] h-5 rounded-full bg-gradient-to-b from-[#F4E8DB] via-[#BC9368] to-[#7D5C3C] shadow-lg transition-all duration-700 z-10 ${
+                isOpening ? "translate-y-12" : "translate-y-0"
+              }`}
+            />
+          </div>
+        )}
+
         {/* Action Prompt with Pulsing Gold Button */}
         <div className="text-center space-y-2 mt-5">
           <button
@@ -900,6 +948,10 @@ export function InvitationOpeningExperience({
                 ? locale === "ar"
                   ? "اكشط الغلاف أو اضغط للفتح الفوري"
                   : "Scratch gold foil or tap to open"
+                : variant === "ROYAL_SCROLL"
+                ? locale === "ar"
+                  ? "افرد اللفافة الملكية لقراءة الدعوة"
+                  : "Unroll royal scroll invitation"
                 : locale === "ar"
                 ? "اضغط لفض الختم وفتح الدعوة"
                 : "Tap to unseal invitation"}

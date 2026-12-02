@@ -712,7 +712,7 @@ function WizardContent() {
     <div className="min-h-screen bg-[#1B1B1B] text-[#FFFFFF] flex flex-col">
       <Navigation />
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
+      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 pt-24 sm:pt-28 pb-8 space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#5A5759]/30 pb-6">
           <div className="text-start">
             <h1 className="text-2xl font-bold text-[#FFFFFF]">

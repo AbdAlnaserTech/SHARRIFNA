@@ -43,7 +43,25 @@ function LoginForm() {
         throw new Error(json.error?.message || "فشل تسجيل الدخول");
       }
 
-      router.push(safeRedirect);
+      const hasExplicitRedirect = Boolean(
+        searchParams.get("returnUrl") || searchParams.get("redirect") || templateIdParam
+      );
+      if (hasExplicitRedirect) {
+        router.push(safeRedirect);
+        return;
+      }
+
+      const pRole = json?.data?.user?.platformRole;
+      const orgRole = json?.data?.user?.role || json?.data?.organization?.role;
+      if (pRole === "SUPER_ADMIN" || pRole === "ADMIN") {
+        router.push("/admin");
+      } else if (pRole === "ANALYST") {
+        router.push("/analyst");
+      } else if (orgRole === "STAFF") {
+        router.push("/events");
+      } else {
+        router.push("/dashboard");
+      }
     } catch (err: any) {
       setError(err.message || "البريد الإلكتروني أو كلمة المرور غير صحيحة");
     } finally {

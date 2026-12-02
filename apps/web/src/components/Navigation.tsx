@@ -135,6 +135,15 @@ export const Navigation: React.FC = () => {
                     <span className="hidden sm:inline">{locale === "ar" ? "الإدارة" : "Admin"}</span>
                   </Link>
                 )}
+                {(authUser.platformRole === "ANALYST" || authUser.platformRole === "ADMIN" || authUser.platformRole === "SUPER_ADMIN") && (
+                  <Link
+                    href="/analyst"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-950/40 hover:bg-emerald-900/50 border border-emerald-500/45 text-xs font-bold text-emerald-300 transition-all"
+                    title={locale === "ar" ? "لوحة المحلل والبيانات" : "Analyst BI Center"}
+                  >
+                    <span>{locale === "ar" ? "المحلل BI" : "Analyst"}</span>
+                  </Link>
+                )}
                 <Link
                   href="/dashboard"
                   className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#1B1917] hover:bg-[#252322] border border-[#C9A77E]/40 text-xs font-bold text-[#FFFFFF] hover:text-[#C9A77E] transition-all"
@@ -254,6 +263,24 @@ export const Navigation: React.FC = () => {
 
             {authUser ? (
               <>
+                {(authUser.platformRole === "SUPER_ADMIN" || authUser.platformRole === "ADMIN") && (
+                  <Link
+                    href="/admin"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="w-full py-2.5 rounded-xl bg-amber-950/40 border border-amber-500/50 text-amber-300 font-bold text-center block text-sm cursor-pointer"
+                  >
+                    {locale === "ar" ? "لوحة الإدارة المركزية (مفتوح كل شيء)" : "Super Admin Console"}
+                  </Link>
+                )}
+                {(authUser.platformRole === "ANALYST" || authUser.platformRole === "ADMIN" || authUser.platformRole === "SUPER_ADMIN") && (
+                  <Link
+                    href="/analyst"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="w-full py-2.5 rounded-xl bg-emerald-950/40 border border-emerald-500/45 text-emerald-300 font-bold text-center block text-sm cursor-pointer"
+                  >
+                    {locale === "ar" ? "بوابة المحلل والتقارير (Analyst)" : "Platform Analyst BI"}
+                  </Link>
+                )}
                 <Link
                   href="/dashboard"
                   onClick={() => setMobileMenuOpen(false)}
