@@ -35,8 +35,14 @@ describe("Phase 29: Guest Invitation Portal, Template Video Simulator & Responsi
     expect(guestPage).toContain("showScratchDateReveal={true}");
     expect(guestPage).toContain("VideoReelGenerator");
     expect(guestPage).toContain("resolveOccasionWorld");
-    expect(guestPage).toContain("GUESTBOOK_WISH");
-    expect(guestPage).toContain("/feedback");
+    expect(guestPage).toContain("GuestbookWishesWall");
+
+    const wishesWall = fs.readFileSync(
+      path.resolve(process.cwd(), "apps/web/src/components/invitation/GuestbookWishesWall.tsx"),
+      "utf8"
+    );
+    expect(wishesWall).toContain("GUESTBOOK_WISH");
+    expect(wishesWall).toContain("/feedback");
   });
 
   it("wires ScratchDateReveal and Animated Video Reel toggle into individual template simulator", () => {

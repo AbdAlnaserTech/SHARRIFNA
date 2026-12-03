@@ -18,9 +18,13 @@ import {
   Sparkles,
   AlertCircle,
   Shield,
+  Film,
 } from "lucide-react";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { AttendeeSeatPicker } from "@/components/AttendeeSeatPicker";
+import { VideoReelGenerator } from "@/components/invitation/VideoReelGenerator";
+import { GuestbookWishesWall } from "@/components/invitation/GuestbookWishesWall";
+import { resolveOccasionWorld } from "@sharrifna/shared";
 
 interface PublicEventPageProps {
   params: Promise<{ slug: string }>;
@@ -58,6 +62,7 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
   const [isPaying, setIsPaying] = useState(false);
   const [paymentSuccessOrder, setPaymentSuccessOrder] = useState<any>(null);
   const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [showVideoStory, setShowVideoStory] = useState(false);
 
   useEffect(() => {
     async function loadEventData() {
@@ -401,6 +406,46 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
             </CardContent>
           </Card>
         )}
+
+        {/* Public Video Reel Story Toggle */}
+        <div className="space-y-3">
+          <button
+            type="button"
+            onClick={() => setShowVideoStory((s) => !s)}
+            className="w-full py-3.5 px-5 rounded-2xl border border-[#BC9368]/45 bg-[#1B1B1B] hover:border-[#BC9368] text-xs sm:text-sm font-bold text-[#D5B490] hover:text-white flex items-center justify-center gap-2 transition cursor-pointer shadow-lg"
+          >
+            <Film className="w-4 h-4 text-[#BC9368]" />
+            <span>
+              {showVideoStory
+                ? locale === "ar"
+                  ? "إخفاء فيديو المناسبة المتحرك"
+                  : "Hide Event Video Reel"
+                : locale === "ar"
+                ? "🎬 شاهد وشارك فيديو الفعالية المتحرك"
+                : "🎬 Watch & Share Animated Event Reel"}
+            </span>
+          </button>
+
+          {showVideoStory && (
+            <VideoReelGenerator
+              title={event.name}
+              subtitle={event.eventType}
+              verse={event.shortDescription || ""}
+              venue={event.venueName || ""}
+              dateStr={event.startDateTime ? new Date(event.startDateTime).toLocaleDateString(locale === "ar" ? "ar-SA" : "en-US") : ""}
+              particleMood={resolveOccasionWorld(event.eventType).particleMood}
+              accentColor={brandColor}
+              secondaryColor={event.brand?.secondaryColor || "#252322"}
+              locale={locale === "en" ? "en" : "ar"}
+            />
+          )}
+        </div>
+
+        {/* Live Wishes & Congratulations Wall */}
+        <GuestbookWishesWall
+          slug={event.slug || slug}
+          locale={locale === "en" ? "en" : "ar"}
+        />
       </main>
 
       {/* MODAL 1: Free Registration Wizard */}

@@ -7,6 +7,7 @@ import { Footer } from "@/components/Footer";
 import { useDirection } from "@/providers/DirectionProvider";
 import { OCCASION_WORLDS } from "@sharrifna/shared";
 import { AIConciergeDesigner } from "@/components/home/AIConciergeDesigner";
+import { AmbientParticlesCanvas } from "@/components/invitation/AmbientParticlesCanvas";
 import { ArrowLeft, ArrowRight, Sparkles, Film, Wand2 } from "lucide-react";
 
 export default function OccasionsHubPage() {
@@ -22,9 +23,10 @@ export default function OccasionsHubPage() {
       <Navigation />
 
       <main className="pt-20 sm:pt-24">
-        {/* Hero Header */}
-        <section className="py-12 sm:py-16 border-b border-[#BC9368]/20 bg-[radial-gradient(ellipse_at_top,_rgba(188,147,104,0.16),transparent_65%)]">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
+        {/* Hero Header with Floating Gold Stardust */}
+        <section className="relative overflow-hidden py-12 sm:py-16 border-b border-[#BC9368]/20 bg-[radial-gradient(ellipse_at_top,_rgba(188,147,104,0.16),transparent_65%)]">
+          <AmbientParticlesCanvas particleMood="GOLD_DUST" accentColor="#BC9368" density={34} />
+          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#BC9368]/15 border border-[#BC9368]/40 text-xs font-bold text-[#E4D3C4]">
               <Sparkles className="w-3.5 h-3.5 text-[#BC9368]" />
               <span>{isAr ? "منظومة INVAILIX — ٥ عوالم مستقلة" : "INVAILIX 5 Dedicated Occasion Worlds"}</span>

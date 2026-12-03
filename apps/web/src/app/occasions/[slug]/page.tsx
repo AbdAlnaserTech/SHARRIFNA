@@ -12,6 +12,7 @@ import {
 } from "@sharrifna/shared";
 import { InvitationOpeningExperience } from "@/components/invitation/InvitationOpeningExperience";
 import { VideoReelGenerator } from "@/components/invitation/VideoReelGenerator";
+import { AmbientParticlesCanvas } from "@/components/invitation/AmbientParticlesCanvas";
 import { AIConciergeDesigner } from "@/components/home/AIConciergeDesigner";
 import {
   Sparkles,
@@ -113,6 +114,11 @@ export default function OccasionWorldDetailPage({
             className="absolute inset-0 w-full h-full object-cover opacity-30"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#0C0A0A] via-[#0C0A0A]/75 to-black/50" />
+          <AmbientParticlesCanvas
+            particleMood={world.particleMood}
+            accentColor={world.accentColor}
+            density={40}
+          />
 
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="space-y-3 max-w-2xl">

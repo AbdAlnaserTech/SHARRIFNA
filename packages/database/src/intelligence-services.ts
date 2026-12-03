@@ -1054,6 +1054,35 @@ export async function getEventFeedbackSummary(
   };
 }
 
+export interface PublicEventWishItem {
+  id: string;
+  attendeeName: string;
+  comment: string;
+  rating: number;
+  createdAt: string;
+}
+
+export async function getPublicEventWishes(eventId: string, limit = 25): Promise<PublicEventWishItem[]> {
+  const items = Array.from(memoryStore.eventFeedback.values()).filter(
+    (f: any) =>
+      f.eventId === eventId &&
+      typeof f.comment === "string" &&
+      f.comment.trim().length > 0 &&
+      (!f.category || f.category === "GUESTBOOK_WISH" || f.category === "GENERAL")
+  ) as EventFeedbackItem[];
+
+  return items
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    .slice(0, Math.max(1, limit))
+    .map((f) => ({
+      id: f.id,
+      attendeeName: f.attendeeName?.trim() || "ضيف كريم",
+      comment: f.comment!.trim(),
+      rating: f.rating,
+      createdAt: f.createdAt,
+    }));
+}
+
 // -------------------------------------------------------------
 // Post-Event Memory Album Services
 // -------------------------------------------------------------
