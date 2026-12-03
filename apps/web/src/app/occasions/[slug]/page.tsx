@@ -35,14 +35,37 @@ export default function OccasionWorldDetailPage({
   const world = useMemo(() => resolveOccasionWorld(slug), [slug]);
   const [selectedCardId, setSelectedCardId] = useState<string>(world.cards[0]?.id ?? "");
   const [stageMode, setStageMode] = useState<"card" | "video">("card");
+  const [customTitle, setCustomTitle] = useState("");
+  const [customVenue, setCustomVenue] = useState("");
+  const [customDate, setCustomDate] = useState("");
 
   const activeCard: OccasionCardPreset = useMemo(() => {
     return world.cards.find((c) => c.id === selectedCardId) ?? world.cards[0]!;
   }, [world, selectedCardId]);
 
-  const createHref = `/events/new?world=${world.slug}&eventType=${world.eventType}&templateId=${activeCard.templateSlug}&title=${encodeURIComponent(
-    isAr ? activeCard.sampleTitleAr : activeCard.sampleTitleEn
-  )}&venue=${encodeURIComponent(isAr ? activeCard.sampleVenueAr : activeCard.sampleVenueEn)}`;
+  const effectiveTitle = customTitle.trim() || (isAr ? activeCard.sampleTitleAr : activeCard.sampleTitleEn);
+  const effectiveVenue = customVenue.trim() || (isAr ? activeCard.sampleVenueAr : activeCard.sampleVenueEn);
+  const effectiveDate = customDate.trim() || activeCard.sampleDateStr;
+  const effectiveVerse = isAr ? activeCard.sampleVerseAr : activeCard.sampleVerseEn;
+  const effectiveHosts = isAr ? activeCard.sampleHostsAr : activeCard.sampleHostsEn;
+
+  const createHref = useMemo(() => {
+    const qs = new URLSearchParams({
+      world: world.slug,
+      eventType: world.eventType,
+      plan: world.recommendedPlanCode,
+      templateId: activeCard.templateSlug,
+      title: effectiveTitle,
+      venue: effectiveVenue,
+      dateHint: effectiveDate,
+      color: activeCard.accentColor,
+      secondaryColor: activeCard.secondaryColor,
+      verse: effectiveVerse,
+      opener: activeCard.openerVariant,
+      hosts: effectiveHosts,
+    }).toString();
+    return `/events/new?${qs}`;
+  }, [world, activeCard, effectiveTitle, effectiveVenue, effectiveDate, effectiveVerse, effectiveHosts]);
 
   return (
     <div
@@ -193,8 +216,59 @@ export default function OccasionWorldDetailPage({
               </div>
             </div>
 
-            {/* Right: Live Opener + Video Reel Generator */}
+            {/* Right: Live Personalizer + Interactive Opener + Video Reel Generator */}
             <div className="lg:col-span-7 space-y-4">
+              {/* Instant Live Personalizer Strip */}
+              <div className="bg-[#161412] border border-[#BC9368]/30 rounded-2xl p-3.5 sm:p-4 space-y-2.5">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-bold text-[#D5B490] flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-[#BC9368]" />
+                    <span>
+                      {isAr ? "تخصيص فوري للاسماء والقاعة والتاريخ" : "Live Card & Video Personalizer"}
+                    </span>
+                  </span>
+                  {(customTitle || customVenue || customDate) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCustomTitle("");
+                        setCustomVenue("");
+                        setCustomDate("");
+                      }}
+                      className="text-[11px] text-[#A8A29E] hover:text-white underline cursor-pointer"
+                    >
+                      {isAr ? "استعادة الافتراضي" : "Reset"}
+                    </button>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <input
+                    type="text"
+                    value={customTitle}
+                    onChange={(e) => setCustomTitle(e.target.value)}
+                    placeholder={isAr ? activeCard.sampleTitleAr : activeCard.sampleTitleEn}
+                    aria-label={isAr ? "اسم المناسبة أو أصحاب الفرح" : "Celebration Title"}
+                    className="w-full rounded-xl bg-[#0C0A0A] border border-white/15 focus:border-[#BC9368] px-3 py-2 text-xs text-white placeholder:text-white/40 outline-none transition"
+                  />
+                  <input
+                    type="text"
+                    value={customVenue}
+                    onChange={(e) => setCustomVenue(e.target.value)}
+                    placeholder={isAr ? activeCard.sampleVenueAr : activeCard.sampleVenueEn}
+                    aria-label={isAr ? "القاعة أو المكان" : "Venue"}
+                    className="w-full rounded-xl bg-[#0C0A0A] border border-white/15 focus:border-[#BC9368] px-3 py-2 text-xs text-white placeholder:text-white/40 outline-none transition"
+                  />
+                  <input
+                    type="text"
+                    value={customDate}
+                    onChange={(e) => setCustomDate(e.target.value)}
+                    placeholder={activeCard.sampleDateStr}
+                    aria-label={isAr ? "موعد المناسبة" : "Date & Time"}
+                    className="w-full rounded-xl bg-[#0C0A0A] border border-white/15 focus:border-[#BC9368] px-3 py-2 text-xs text-white placeholder:text-white/40 outline-none transition"
+                  />
+                </div>
+              </div>
+
               <div className="flex flex-wrap items-center justify-between gap-2 bg-[#161412] border border-[#BC9368]/25 rounded-2xl p-2">
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <button
@@ -232,10 +306,10 @@ export default function OccasionWorldDetailPage({
                   key={`${activeCard.id}-${activeCard.particleMood}`}
                   variant={activeCard.openerVariant}
                   particleMood={activeCard.particleMood}
-                  coupleNames={isAr ? activeCard.sampleTitleAr : activeCard.sampleTitleEn}
-                  hostsText={isAr ? activeCard.sampleHostsAr : activeCard.sampleHostsEn}
+                  coupleNames={effectiveTitle}
+                  hostsText={effectiveHosts}
                   headline={isAr ? world.nameAr : world.nameEn}
-                  eventDate={activeCard.sampleDateStr}
+                  eventDate={effectiveDate}
                   showScratchDateReveal={true}
                 >
                   <div
@@ -245,29 +319,29 @@ export default function OccasionWorldDetailPage({
                     }}
                   >
                     <h3 className="text-2xl sm:text-3xl font-black text-white font-arabic">
-                      {isAr ? activeCard.sampleTitleAr : activeCard.sampleTitleEn}
+                      {effectiveTitle}
                     </h3>
                     <p className="text-sm text-[#E5E0DB] leading-relaxed max-w-md mx-auto">
-                      {isAr ? activeCard.sampleVerseAr : activeCard.sampleVerseEn}
+                      {effectiveVerse}
                     </p>
                     <div className="pt-2 flex flex-wrap justify-center gap-2.5 text-xs text-[#D4D0CD]">
                       <span className="px-3 py-1.5 rounded-xl bg-black/45 border border-white/10">
-                        📅 {activeCard.sampleDateStr}
+                        📅 {effectiveDate}
                       </span>
                       <span className="px-3 py-1.5 rounded-xl bg-black/45 border border-white/10">
-                        📍 {isAr ? activeCard.sampleVenueAr : activeCard.sampleVenueEn}
+                        📍 {effectiveVenue}
                       </span>
                     </div>
                   </div>
                 </InvitationOpeningExperience>
               ) : (
                 <VideoReelGenerator
-                  title={isAr ? activeCard.sampleTitleAr : activeCard.sampleTitleEn}
+                  title={effectiveTitle}
                   subtitle={isAr ? world.nameAr : world.nameEn}
-                  verse={isAr ? activeCard.sampleVerseAr : activeCard.sampleVerseEn}
-                  venue={isAr ? activeCard.sampleVenueAr : activeCard.sampleVenueEn}
-                  dateStr={activeCard.sampleDateStr}
-                  hostsText={isAr ? activeCard.sampleHostsAr : activeCard.sampleHostsEn}
+                  verse={effectiveVerse}
+                  venue={effectiveVenue}
+                  dateStr={effectiveDate}
+                  hostsText={effectiveHosts}
                   particleMood={activeCard.particleMood}
                   accentColor={activeCard.accentColor}
                   secondaryColor={activeCard.secondaryColor}

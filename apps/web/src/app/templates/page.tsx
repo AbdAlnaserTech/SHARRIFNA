@@ -8,7 +8,12 @@ import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
 import { InvitationOpeningExperience } from "@/components/invitation/InvitationOpeningExperience";
 import { InvitationRenderer } from "@/components/InvitationRenderer";
-import { GALLERY_WEDDING_THEMES, type CanonicalWeddingTheme } from "@sharrifna/shared";
+import { VideoReelGenerator } from "@/components/invitation/VideoReelGenerator";
+import {
+  GALLERY_WEDDING_THEMES,
+  resolveOccasionWorld,
+  type CanonicalWeddingTheme,
+} from "@sharrifna/shared";
 import {
   Sparkles,
   Check,
@@ -16,6 +21,8 @@ import {
   ArrowRight,
   Eye,
   X,
+  Film,
+  MailOpen,
 } from "lucide-react";
 
 type FilterCategory = "all" | "wax-sealed" | "illustrated" | "islamic" | "blossom" | "occasions";
@@ -29,7 +36,7 @@ function DualPhoneCard({
   item: CanonicalWeddingTheme;
   locale: string;
   isRtl: boolean;
-  onQuickPreview: (item: CanonicalWeddingTheme) => void;
+  onQuickPreview: (item: CanonicalWeddingTheme, initialTab?: "card" | "video") => void;
 }) {
   const ArrowIcon = isRtl ? ArrowLeft : ArrowRight;
   const isBasicPlan = item.recommendedPlanCode === "B2C_BASIC";
@@ -151,15 +158,26 @@ function DualPhoneCard({
             </span>
           </div>
 
-          <div className="flex items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={() => onQuickPreview(item)}
-              className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-lg border border-[#5A5759]/60 hover:border-[#BC9368] text-[#D4D0CD] hover:text-[#FFFFFF] bg-[#1B1B1B] cursor-pointer transition-colors"
-            >
-              <Eye className="w-3 h-3 text-[#BC9368]" />
-              <span>{locale === "ar" ? "معاينة الدعوة" : "Preview"}</span>
-            </button>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => onQuickPreview(item, "card")}
+                className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-lg border border-[#5A5759]/60 hover:border-[#BC9368] text-[#D4D0CD] hover:text-[#FFFFFF] bg-[#1B1B1B] cursor-pointer transition-colors"
+              >
+                <Eye className="w-3 h-3 text-[#BC9368]" />
+                <span>{locale === "ar" ? "معاينة الدعوة" : "Preview"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onQuickPreview(item, "video")}
+                className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-lg border border-[#BC9368]/40 hover:border-[#BC9368] text-[#D5B490] hover:text-[#FFFFFF] bg-[#161412] cursor-pointer transition-colors"
+                title={locale === "ar" ? "تشغيل فيديو القالب" : "Play Video Reel"}
+              >
+                <Film className="w-3 h-3 text-[#BC9368]" />
+                <span>{locale === "ar" ? "فيديو ريلز" : "Video"}</span>
+              </button>
+            </div>
             <Link
               href={`/templates/${item.slug}`}
               className="inline-flex items-center gap-1 text-xs font-bold text-[#BC9368] hover:text-[#D5B490] transition-colors"
@@ -182,6 +200,12 @@ function TemplatesContent() {
 
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [previewingTemplate, setPreviewingTemplate] = useState<CanonicalWeddingTheme | null>(null);
+  const [previewTab, setPreviewTab] = useState<"card" | "video">("card");
+
+  const openQuickPreview = (item: CanonicalWeddingTheme, initialTab: "card" | "video" = "card") => {
+    setPreviewTab(initialTab);
+    setPreviewingTemplate(item);
+  };
 
   const queryCat = searchParams.get("category");
   useEffect(() => {
@@ -329,7 +353,7 @@ function TemplatesContent() {
                 item={item}
                 locale={locale}
                 isRtl={isRtl}
-                onQuickPreview={setPreviewingTemplate}
+                onQuickPreview={openQuickPreview}
               />
             ))}
           </div>
@@ -374,14 +398,14 @@ function TemplatesContent() {
             className="w-full max-w-xl bg-[#161413] border border-[#BC9368]/50 rounded-3xl overflow-hidden shadow-2xl my-8"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-4 border-b border-[#5A5759]/30 flex items-center justify-between text-white">
+            <div className="px-5 py-4 border-b border-[#5A5759]/30 flex flex-wrap items-center justify-between gap-3 text-white">
               <div>
                 <h3 className="font-bold text-base">
                   {locale === "ar" ? previewingTemplate.nameAr : previewingTemplate.nameEn}
                 </h3>
                 <p className="text-xs text-[#D5B490]">
                   {locale === "ar"
-                    ? "حفل زفاف عبدالرحمن & نورة · قاعة ريتز كارلتون"
+                    ? `${previewingTemplate.sampleCoupleAr || "حفل زفاف عبدالرحمن & نورة"} · ${previewingTemplate.sampleVenueAr || "قاعة ريتز كارلتون"}`
                     : `${previewingTemplate.sampleCoupleEn} · ${previewingTemplate.sampleVenueEn}`}
                 </p>
               </div>
@@ -395,54 +419,101 @@ function TemplatesContent() {
               </button>
             </div>
 
-            <div className="p-4 max-h-[70vh] overflow-y-auto bg-[#0C0A0A]">
-              <InvitationOpeningExperience
-                variant={previewingTemplate.openerVariant || "ROYAL_ENVELOPE"}
-                allowVariantSwitch={true}
-                recipientName={locale === "ar" ? "ضيفنا الكريم" : "Honored Guest"}
-                hostsText={locale === "ar" ? previewingTemplate.sampleHostsAr : previewingTemplate.sampleHostsEn}
-                coupleNames={locale === "ar" ? "حفل زفاف عبدالرحمن & نورة" : previewingTemplate.sampleCoupleEn}
-                coverImageUrl={previewingTemplate.coverSvg}
-                eventDate="2026-11-20T20:00:00Z"
+            {/* Mode Switcher: Interactive Card vs Video Reel */}
+            <div className="px-5 py-2.5 border-b border-[#5A5759]/25 bg-[#12100F] flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setPreviewTab("card")}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  previewTab === "card"
+                    ? "bg-[#BC9368] text-[#0C0A0A]"
+                    : "text-[#D4D0CD] hover:text-white bg-[#1B1B1B] border border-white/10"
+                }`}
               >
-                <InvitationRenderer
-                  event={{
-                    id: `preview-${previewingTemplate.slug}`,
-                    name: locale === "ar" ? "حفل زفاف عبدالرحمن & نورة" : previewingTemplate.sampleCoupleEn,
-                    slug: previewingTemplate.slug,
-                    eventType: previewingTemplate.category,
-                    accessModel: "INVITE_ONLY",
-                    startDateTime: "2026-11-20T20:00:00Z",
-                    venueName: locale === "ar" ? "قاعة ريتز كارلتون · الرياض" : previewingTemplate.sampleVenueEn,
-                    venueAddress: locale === "ar" ? "الرياض، المملكة العربية السعودية" : "Riyadh, Saudi Arabia",
-                  }}
-                  brand={{
-                    primaryColor: previewingTemplate.palette.primary,
-                    secondaryColor: previewingTemplate.palette.secondary,
-                    accentColor: previewingTemplate.palette.accent,
-                    backgroundColor: previewingTemplate.palette.background,
-                    textColor: previewingTemplate.palette.text,
-                  }}
-                  invitation={{
-                    template: previewingTemplate,
-                    layoutConfig: {
-                      openerVariant: previewingTemplate.openerVariant,
-                      weddingDetails: {
-                        groomName: locale === "ar" ? previewingTemplate.sampleGroomAr : previewingTemplate.sampleGroomEn,
-                        brideName: locale === "ar" ? previewingTemplate.sampleBrideAr : previewingTemplate.sampleBrideEn,
-                        hostsText: locale === "ar" ? previewingTemplate.sampleHostsAr : previewingTemplate.sampleHostsEn,
+                <MailOpen className="w-3.5 h-3.5" />
+                <span>{locale === "ar" ? "الكرت السينمائي التفاعلي" : "Interactive Envelope"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreviewTab("video")}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  previewTab === "video"
+                    ? "bg-[#BC9368] text-[#0C0A0A]"
+                    : "text-[#D4D0CD] hover:text-white bg-[#1B1B1B] border border-white/10"
+                }`}
+              >
+                <Film className="w-3.5 h-3.5" />
+                <span>{locale === "ar" ? "فيديو الدعوة بالصوت والأنيميشن" : "Animated Music Video"}</span>
+              </button>
+            </div>
+
+            <div className="p-4 max-h-[70vh] overflow-y-auto bg-[#0C0A0A]">
+              {previewTab === "card" ? (
+                <InvitationOpeningExperience
+                  variant={previewingTemplate.openerVariant || "ROYAL_ENVELOPE"}
+                  particleMood={resolveOccasionWorld(previewingTemplate.category).particleMood}
+                  showScratchDateReveal={true}
+                  allowVariantSwitch={true}
+                  recipientName={locale === "ar" ? "ضيفنا الكريم" : "Honored Guest"}
+                  hostsText={locale === "ar" ? previewingTemplate.sampleHostsAr : previewingTemplate.sampleHostsEn}
+                  coupleNames={locale === "ar" ? previewingTemplate.sampleCoupleAr : previewingTemplate.sampleCoupleEn}
+                  coverImageUrl={previewingTemplate.coverSvg}
+                  eventDate="2026-11-20T20:00:00Z"
+                >
+                  <InvitationRenderer
+                    event={{
+                      id: `preview-${previewingTemplate.slug}`,
+                      name: locale === "ar" ? previewingTemplate.sampleCoupleAr : previewingTemplate.sampleCoupleEn,
+                      slug: previewingTemplate.slug,
+                      eventType: previewingTemplate.category,
+                      accessModel: "INVITE_ONLY",
+                      startDateTime: "2026-11-20T20:00:00Z",
+                      venueName: locale === "ar" ? previewingTemplate.sampleVenueAr : previewingTemplate.sampleVenueEn,
+                      venueAddress: locale === "ar" ? "الرياض، المملكة العربية السعودية" : "Riyadh, Saudi Arabia",
+                    }}
+                    brand={{
+                      primaryColor: previewingTemplate.palette.primary,
+                      secondaryColor: previewingTemplate.palette.secondary,
+                      accentColor: previewingTemplate.palette.accent,
+                      backgroundColor: previewingTemplate.palette.background,
+                      textColor: previewingTemplate.palette.text,
+                    }}
+                    invitation={{
+                      template: previewingTemplate,
+                      layoutConfig: {
+                        openerVariant: previewingTemplate.openerVariant,
+                        weddingDetails: {
+                          groomName: locale === "ar" ? previewingTemplate.sampleGroomAr : previewingTemplate.sampleGroomEn,
+                          brideName: locale === "ar" ? previewingTemplate.sampleBrideAr : previewingTemplate.sampleBrideEn,
+                          hostsText: locale === "ar" ? previewingTemplate.sampleHostsAr : previewingTemplate.sampleHostsEn,
+                        },
                       },
-                    },
-                  }}
-                  guest={{
-                    id: "preview-guest",
-                    name: locale === "ar" ? "الأستاذ عبدالله بن فهد" : "Abdullah Al-Fahad",
-                    rsvpStatus: "PENDING",
-                  }}
-                  viewport="mobile"
-                  previewMode={true}
+                    }}
+                    guest={{
+                      id: "preview-guest",
+                      name: locale === "ar" ? "الأستاذ عبدالله بن فهد" : "Abdullah Al-Fahad",
+                      rsvpStatus: "PENDING",
+                    }}
+                    viewport="mobile"
+                    previewMode={true}
+                  />
+                </InvitationOpeningExperience>
+              ) : (
+                <VideoReelGenerator
+                  title={locale === "ar" ? previewingTemplate.sampleCoupleAr : previewingTemplate.sampleCoupleEn}
+                  subtitle={locale === "ar" ? previewingTemplate.nameAr : previewingTemplate.nameEn}
+                  verse={locale === "ar" ? previewingTemplate.descAr : previewingTemplate.descEn}
+                  venue={locale === "ar" ? previewingTemplate.sampleVenueAr : previewingTemplate.sampleVenueEn}
+                  dateStr={previewingTemplate.sampleDateStr}
+                  hostsText={locale === "ar" ? previewingTemplate.sampleHostsAr : previewingTemplate.sampleHostsEn}
+                  particleMood={resolveOccasionWorld(previewingTemplate.category).particleMood}
+                  accentColor={previewingTemplate.palette.primary}
+                  secondaryColor={previewingTemplate.palette.secondary}
+                  backgroundColor={previewingTemplate.palette.background}
+                  coverImageUrl={previewingTemplate.coverSvg || previewingTemplate.artSvg}
+                  locale={locale === "en" ? "en" : "ar"}
                 />
-              </InvitationOpeningExperience>
+              )}
             </div>
 
             <div className="px-5 py-4 border-t border-[#5A5759]/30 flex flex-wrap items-center justify-between gap-3 bg-[#1B1B1B]">
