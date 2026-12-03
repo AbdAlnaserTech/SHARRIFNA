@@ -23,6 +23,9 @@ import {
   QrCode,
   Check,
   Film,
+  Download,
+  Printer,
+  ExternalLink,
 } from "lucide-react";
 
 interface PublicInvitationPageProps {
@@ -126,6 +129,138 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
       setIsCopied(true);
       setTimeout(() => setIsCopied(false), 2500);
     });
+  };
+
+  const handleDownloadAdmissionPass = (code: string) => {
+    if (!invitationData || !code || typeof document === "undefined") return;
+    const { guest: g, event: ev, seating: st } = invitationData;
+    const canvas = document.createElement("canvas");
+    canvas.width = 960;
+    canvas.height = 540;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    // Luxury dark slate background gradient
+    const bgGrad = ctx.createLinearGradient(0, 0, 960, 540);
+    bgGrad.addColorStop(0, "#0C0A0A");
+    bgGrad.addColorStop(0.5, "#1B1B1B");
+    bgGrad.addColorStop(1, "#252322");
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, 960, 540);
+
+    // Outer & inner metallic gold border
+    ctx.strokeStyle = "#BC9368";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(20, 20, 920, 500);
+    ctx.strokeStyle = "rgba(213, 180, 144, 0.35)";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(34, 34, 892, 472);
+
+    // INVAILIX luxury header & valid pill
+    ctx.fillStyle = "#D5B490";
+    ctx.font = "bold 20px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("INVAILIX  •  DIGITAL GATE ADMISSION PASS", 480, 78);
+
+    // Event title
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "bold 36px sans-serif";
+    ctx.fillText(ev?.name || "VIP Event", 480, 145);
+
+    // Divider line
+    ctx.strokeStyle = "rgba(188, 147, 104, 0.45)";
+    ctx.beginPath();
+    ctx.moveTo(140, 175);
+    ctx.lineTo(820, 175);
+    ctx.stroke();
+
+    // Guest Name & Companion count
+    ctx.fillStyle = "#BC9368";
+    ctx.font = "bold 18px sans-serif";
+    ctx.fillText(locale === "ar" ? "حامل التصريح المعتمد" : "AUTHORIZED GUEST", 480, 222);
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "bold 34px sans-serif";
+    ctx.fillText(g?.name || "Honored Guest", 480, 268);
+
+    const compCount = submittedRsvp?.companionsConfirmed ?? g?.companionsConfirmed ?? 0;
+    ctx.fillStyle = "#D4D0CD";
+    ctx.font = "20px sans-serif";
+    ctx.fillText(
+      locale === "ar"
+        ? `الضيف الرئيسي${compCount > 0 ? ` + ${compCount} مرافق` : ""}`
+        : `Primary Guest${compCount > 0 ? ` + ${compCount} Companion(s)` : ""}`,
+      480,
+      306
+    );
+
+    // Gate Code Box
+    ctx.fillStyle = "#0C0A0A";
+    ctx.fillRect(250, 336, 460, 94);
+    ctx.strokeStyle = "#34C759";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(250, 336, 460, 94);
+
+    ctx.fillStyle = "#34C759";
+    ctx.font = "bold 14px sans-serif";
+    ctx.fillText("VERIFIED GATE CODE", 480, 366);
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "bold 38px monospace";
+    ctx.fillText(code, 480, 412);
+
+    // Venue / Seating Footer
+    const seatNote = st?.tableNumber
+      ? `Table ${st.tableNumber}`
+      : st?.seatNumber
+      ? `Seat ${st.seatNumber}`
+      : "";
+    const footerLine = [
+      ev?.venueName,
+      ev?.startDateTime ? new Date(ev.startDateTime).toLocaleDateString() : "",
+      seatNote,
+    ]
+      .filter(Boolean)
+      .join("  •  ");
+    ctx.fillStyle = "#D5B490";
+    ctx.font = "18px sans-serif";
+    ctx.fillText(footerLine, 480, 478);
+
+    const link = document.createElement("a");
+    link.download = `invailix-pass-${code}.png`;
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+  };
+
+  const handleDownloadCalendarIcs = () => {
+    if (!invitationData || typeof document === "undefined") return;
+    const { event: ev } = invitationData;
+    const start = ev?.startDateTime ? new Date(ev.startDateTime) : new Date();
+    const end = new Date(start.getTime() + 4 * 60 * 60 * 1000);
+    const fmt = (d: Date) => d.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+    const lines = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//INVAILIX//Event Platform//EN",
+      "BEGIN:VEVENT",
+      `UID:${ev?.slug || token}@invailix`,
+      `DTSTAMP:${fmt(new Date())}`,
+      `DTSTART:${fmt(start)}`,
+      `DTEND:${fmt(end)}`,
+      `SUMMARY:${(ev?.name || "INVAILIX Event").replace(/\r?\n/g, " ")}`,
+      `LOCATION:${[ev?.venueName, ev?.address].filter(Boolean).join(" - ").replace(/\r?\n/g, " ")}`,
+      `DESCRIPTION:INVAILIX Digital Admission & Event Invitation`,
+      "END:VEVENT",
+      "END:VCALENDAR",
+    ].join("\r\n");
+
+    const blob = new Blob([lines], { type: "text/calendar;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${ev?.slug || "invailix-event"}.ics`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const handleSubmitRsvp = async (e: React.FormEvent) => {
@@ -493,14 +628,20 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
 
             {/* Digital Gate Admission Card (Only when CONFIRMED) */}
             {isConfirmed && activeDisplayCode && (
-              <div className="p-6 rounded-3xl bg-gradient-to-b from-[#252322] to-[#1B1B1B] border border-[#34C759]/50 shadow-2xl text-center space-y-4">
+              <div
+                data-testid="guest-digital-admission-pass"
+                className="relative overflow-hidden p-6 rounded-3xl bg-gradient-to-b from-[#252322] via-[#1B1B1B] to-[#131110] border-2 border-[#BC9368]/60 shadow-[0_12px_40px_rgba(188,147,104,0.18)] text-center space-y-4"
+              >
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#34C759]/15 border border-[#34C759]/40 text-[#34C759] text-[11px] font-bold">
                   <CheckCircle className="w-3.5 h-3.5" />
                   <span>{locale === "ar" ? "تصريح الدخول الرقمي معتمد" : "Digital Admission Pass Valid"}</span>
                 </div>
 
                 <div className="space-y-1">
-                  <h3 className="text-lg font-bold text-[#FFFFFF]">{guest.name}</h3>
+                  <p className="text-[11px] font-semibold text-[#D5B490] uppercase tracking-wider">
+                    {event.name}
+                  </p>
+                  <h3 className="text-xl font-bold text-[#FFFFFF]">{guest.name}</h3>
                   <p className="text-xs text-[#D4D0CD]">
                     {locale === "ar" ? "عدد الحضور المصرح به:" : "Authorized Entry:"}{" "}
                     <span className="font-bold text-[#BC9368]">
@@ -517,8 +658,8 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
                   <span className="text-[10px] text-[#BC9368] font-bold block uppercase tracking-wider">
                     {locale === "ar" ? "رمز التحضير للبوابات (Gate Pass Code)" : "Gate Admission Code"}
                   </span>
-                  <div className="flex items-center justify-center gap-3">
-                    <span className="text-2xl font-mono font-extrabold text-[#FFFFFF] tracking-widest">
+                  <div className="flex items-center justify-center gap-2 sm:gap-3">
+                    <span className="text-lg sm:text-2xl font-mono font-extrabold text-[#FFFFFF] tracking-wider sm:tracking-widest whitespace-nowrap">
                       {activeDisplayCode}
                     </span>
                     <button
@@ -532,10 +673,55 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
                   </div>
 
                   {/* Visual QR Code Gate Scanner Badge */}
-                  <div className="pt-2 flex items-center justify-center gap-2 text-[10px] text-[#5A5759]">
+                  <div className="pt-2 flex items-center justify-center gap-2 text-[10px] text-[#D4D0CD]">
                     <QrCode className="w-3.5 h-3.5 text-[#BC9368]" />
                     <span>{locale === "ar" ? "يرجى إبراز هذا الرمز عند بوابة الدخول" : "Present this code at the gate"}</span>
                   </div>
+                </div>
+
+                {/* Quick Pass Utilities: Save PNG Pass, Calendar .ICS, Google Maps, Print */}
+                <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleDownloadAdmissionPass(activeDisplayCode)}
+                    data-testid="download-admission-pass-btn"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A] text-xs font-bold transition shadow-md cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>{locale === "ar" ? "حفظ التصريح (PNG)" : "Save Pass (PNG)"}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleDownloadCalendarIcs}
+                    data-testid="add-to-calendar-btn"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#252322] hover:bg-[#2F2C2B] border border-[#5A5759]/50 hover:border-[#BC9368] text-xs font-bold text-[#FFFFFF] transition cursor-pointer"
+                  >
+                    <Calendar className="w-3.5 h-3.5 text-[#BC9368]" />
+                    <span>{locale === "ar" ? "أضف للتقويم" : "Add to Calendar"}</span>
+                  </button>
+
+                  {(event.venueName || event.address) && (
+                    <a
+                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.address || event.venueName)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#252322] hover:bg-[#2F2C2B] border border-[#5A5759]/50 hover:border-[#BC9368] text-xs font-bold text-[#FFFFFF] transition"
+                    >
+                      <MapPin className="w-3.5 h-3.5 text-[#BC9368]" />
+                      <span>{locale === "ar" ? "الموقع على الخريطة" : "Directions"}</span>
+                      <ExternalLink className="w-3 h-3 text-[#D5B490]" />
+                    </a>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#252322] hover:bg-[#2F2C2B] border border-[#5A5759]/50 hover:border-[#BC9368] text-xs font-bold text-[#D4D0CD] hover:text-[#FFFFFF] transition cursor-pointer print:hidden"
+                  >
+                    <Printer className="w-3.5 h-3.5 text-[#BC9368]" />
+                    <span>{locale === "ar" ? "طباعة" : "Print"}</span>
+                  </button>
                 </div>
               </div>
             )}
