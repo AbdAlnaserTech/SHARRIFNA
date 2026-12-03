@@ -170,6 +170,11 @@ function WizardContent() {
   const eventTypeParam = searchParams.get("eventType");
   const titleParam = searchParams.get("title");
   const venueParam = searchParams.get("venue");
+  const colorParam = searchParams.get("color");
+  const secondaryColorParam = searchParams.get("secondaryColor");
+  const verseParam = searchParams.get("verse");
+  const openerParam = searchParams.get("opener");
+  const hostsParam = searchParams.get("hosts");
   const planParam = searchParams.get("plan");
   const purchasedParam = searchParams.get("purchased");
 
@@ -202,7 +207,7 @@ function WizardContent() {
     name: titleParam?.trim() || initialMeta.name,
     eventType: resolvedInitialType,
     accessModel: "PRIVATE_INVITATION",
-    shortDescription: initialMeta.shortDescription,
+    shortDescription: verseParam?.trim() || initialMeta.shortDescription,
     description: initialMeta.description,
     startDate: "2026-11-20",
     startTime: "20:00",
@@ -212,8 +217,8 @@ function WizardContent() {
     venueName: venueParam?.trim() || initialMeta.venueName,
     address: "طريق الملك فهد، الرياض، المملكة العربية السعودية",
     instructions: initialMeta.instructions,
-    primaryColor: "#BC9368",
-    secondaryColor: "#252322",
+    primaryColor: colorParam?.trim() || "#BC9368",
+    secondaryColor: secondaryColorParam?.trim() || "#252322",
     fontPreference: "Tajawal",
     guestModeEnabled: true,
     registrationEnabled: false,
@@ -412,6 +417,8 @@ function WizardContent() {
             eventType: draftEventType,
             accessModel: draftAccessModel,
             startDateTime,
+            venueName: pendingData?.venueName || formData.venueName,
+            shortDescription: pendingData?.shortDescription || formData.shortDescription,
           }),
         });
 
@@ -420,15 +427,22 @@ function WizardContent() {
           const newId = createJson.data.id;
           setEventId(newId);
 
-          // If a template was selected from the gallery, link it to the invitation draft
-          if (templateIdParam) {
+          // If a template or AI Concierge style was selected, link it to the invitation draft
+          if (templateIdParam || openerParam || colorParam || verseParam) {
             try {
               await fetch(`/api/v1/events/${newId}/invitation`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                  templateId: templateIdParam,
+                  templateId: templateIdParam || undefined,
                   headline: draftName,
+                  subheadline: verseParam?.trim() || formData.shortDescription,
+                  body: hostsParam?.trim() || undefined,
+                  styleConfig: {
+                    primaryColor: colorParam?.trim() || formData.primaryColor,
+                    secondaryColor: secondaryColorParam?.trim() || formData.secondaryColor,
+                    openingStyle: openerParam?.trim() || undefined,
+                  },
                 }),
               });
             } catch (invErr) {

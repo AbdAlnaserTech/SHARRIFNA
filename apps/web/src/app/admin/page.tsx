@@ -251,11 +251,11 @@ export default function AdminConsolePage() {
 
       {/* Main Container */}
       <div className="flex-1 flex flex-col md:flex-row">
-        {/* Navigation Sidebar / Tabs */}
-        <nav className="w-full md:w-64 bg-[#0C0A0A]/60 border-l border-[#333130] p-4 space-y-1">
+        {/* Navigation Sidebar / Horizontal Mobile Pill Bar */}
+        <nav className="w-full md:w-64 bg-[#0C0A0A]/60 border-b md:border-b-0 md:border-l border-[#333130] p-3 md:p-4 flex flex-row md:flex-col gap-1.5 md:gap-1 overflow-x-auto md:overflow-visible">
           <button
             onClick={() => setActiveTab("dashboard")}
-            className={`w-full text-right px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
+            className={`shrink-0 md:w-full whitespace-nowrap md:whitespace-normal text-right px-4 py-2.5 rounded-lg text-xs md:text-sm font-medium transition-all ${
               activeTab === "dashboard"
                 ? "bg-[#BC9368] text-[#1B1B1B] font-semibold"
                 : "text-[#D4D0CD] hover:bg-[#252322] hover:text-[#FFFFFF]"
@@ -265,7 +265,7 @@ export default function AdminConsolePage() {
           </button>
           <button
             onClick={() => setActiveTab("events")}
-            className={`w-full text-right px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
+            className={`shrink-0 md:w-full whitespace-nowrap md:whitespace-normal text-right px-4 py-2.5 rounded-lg text-xs md:text-sm font-medium transition-all ${
               activeTab === "events"
                 ? "bg-[#BC9368] text-[#1B1B1B] font-semibold"
                 : "text-[#D4D0CD] hover:bg-[#252322] hover:text-[#FFFFFF]"
@@ -275,7 +275,7 @@ export default function AdminConsolePage() {
           </button>
           <button
             onClick={() => setActiveTab("organizations")}
-            className={`w-full text-right px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
+            className={`shrink-0 md:w-full whitespace-nowrap md:whitespace-normal text-right px-4 py-2.5 rounded-lg text-xs md:text-sm font-medium transition-all ${
               activeTab === "organizations"
                 ? "bg-[#BC9368] text-[#1B1B1B] font-semibold"
                 : "text-[#D4D0CD] hover:bg-[#252322] hover:text-[#FFFFFF]"
@@ -285,7 +285,7 @@ export default function AdminConsolePage() {
           </button>
           <button
             onClick={() => setActiveTab("users")}
-            className={`w-full text-right px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
+            className={`shrink-0 md:w-full whitespace-nowrap md:whitespace-normal text-right px-4 py-2.5 rounded-lg text-xs md:text-sm font-medium transition-all ${
               activeTab === "users"
                 ? "bg-[#BC9368] text-[#1B1B1B] font-semibold"
                 : "text-[#D4D0CD] hover:bg-[#252322] hover:text-[#FFFFFF]"
@@ -295,7 +295,7 @@ export default function AdminConsolePage() {
           </button>
           <button
             onClick={() => setActiveTab("plans")}
-            className={`w-full text-right px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
+            className={`shrink-0 md:w-full whitespace-nowrap md:whitespace-normal text-right px-4 py-2.5 rounded-lg text-xs md:text-sm font-medium transition-all ${
               activeTab === "plans"
                 ? "bg-[#BC9368] text-[#1B1B1B] font-semibold"
                 : "text-[#D4D0CD] hover:bg-[#252322] hover:text-[#FFFFFF]"
@@ -305,7 +305,7 @@ export default function AdminConsolePage() {
           </button>
           <button
             onClick={() => setActiveTab("ai_credits")}
-            className={`w-full text-right px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
+            className={`shrink-0 md:w-full whitespace-nowrap md:whitespace-normal text-right px-4 py-2.5 rounded-lg text-xs md:text-sm font-medium transition-all ${
               activeTab === "ai_credits"
                 ? "bg-[#BC9368] text-[#1B1B1B] font-semibold"
                 : "text-[#D4D0CD] hover:bg-[#252322] hover:text-[#FFFFFF]"
@@ -315,7 +315,7 @@ export default function AdminConsolePage() {
           </button>
           <button
             onClick={() => setActiveTab("reports")}
-            className={`w-full text-right px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
+            className={`shrink-0 md:w-full whitespace-nowrap md:whitespace-normal text-right px-4 py-2.5 rounded-lg text-xs md:text-sm font-medium transition-all ${
               activeTab === "reports"
                 ? "bg-[#BC9368] text-[#1B1B1B] font-semibold"
                 : "text-[#D4D0CD] hover:bg-[#252322] hover:text-[#FFFFFF]"
@@ -325,7 +325,7 @@ export default function AdminConsolePage() {
           </button>
           <button
             onClick={() => setActiveTab("settings")}
-            className={`w-full text-right px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
+            className={`shrink-0 md:w-full whitespace-nowrap md:whitespace-normal text-right px-4 py-2.5 rounded-lg text-xs md:text-sm font-medium transition-all ${
               activeTab === "settings"
                 ? "bg-[#BC9368] text-[#1B1B1B] font-semibold"
                 : "text-[#D4D0CD] hover:bg-[#252322] hover:text-[#FFFFFF]"

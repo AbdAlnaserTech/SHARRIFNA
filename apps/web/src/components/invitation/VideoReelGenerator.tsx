@@ -1,7 +1,22 @@
 "use client";
 
 import React, { useEffect, useRef, useState, useCallback } from "react";
-import { Play, Pause, Download, Film, Sparkles, Maximize2, CheckCircle2, Smartphone, Monitor } from "lucide-react";
+import {
+  Play,
+  Pause,
+  Download,
+  Film,
+  Sparkles,
+  Maximize2,
+  CheckCircle2,
+  Smartphone,
+  Monitor,
+  Square,
+  Volume2,
+  VolumeX,
+  ImageDown,
+  Share2,
+} from "lucide-react";
 import type { ParticleMood } from "@sharrifna/shared";
 
 export interface VideoReelGeneratorProps {
@@ -16,7 +31,7 @@ export interface VideoReelGeneratorProps {
   secondaryColor?: string;
   backgroundColor?: string;
   coverImageUrl?: string | null;
-  defaultAspect?: "9:16" | "16:9";
+  defaultAspect?: "9:16" | "16:9" | "1:1";
   locale?: "ar" | "en";
   onVideoReady?: (blobUrl: string) => void;
   compact?: boolean;
@@ -71,6 +86,66 @@ function getMoodColors(mood: ParticleMood, accentColor: string): string[] {
   }
 }
 
+function createFestiveAudioTrack(): {
+  stream: MediaStream | null;
+  stop: () => void;
+} {
+  try {
+    const AudioCtx =
+      typeof window !== "undefined"
+        ? window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+        : undefined;
+    if (!AudioCtx) return { stream: null, stop: () => {} };
+
+    const audioCtx = new AudioCtx();
+    const dest = audioCtx.createMediaStreamDestination();
+    const masterGain = audioCtx.createGain();
+    masterGain.gain.value = 0.08;
+    masterGain.connect(dest);
+
+    const chordNotes = [
+      [261.63, 329.63, 392.0, 493.88],
+      [293.66, 369.99, 440.0, 523.25],
+      [329.63, 392.0, 493.88, 659.25],
+      [392.0, 493.88, 587.33, 783.99],
+    ];
+    const now = audioCtx.currentTime;
+
+    for (let bar = 0; bar < 4; bar++) {
+      const notes = chordNotes[bar % chordNotes.length] || [];
+      notes.forEach((freq, idx) => {
+        const startAt = now + bar * 1.45 + idx * 0.14;
+        const osc = audioCtx.createOscillator();
+        const noteGain = audioCtx.createGain();
+        osc.type = idx % 2 === 0 ? "sine" : "triangle";
+        osc.frequency.setValueAtTime(freq, startAt);
+
+        noteGain.gain.setValueAtTime(0.0001, startAt);
+        noteGain.gain.exponentialRampToValueAtTime(0.45, startAt + 0.08);
+        noteGain.gain.exponentialRampToValueAtTime(0.0001, startAt + 1.35);
+
+        osc.connect(noteGain);
+        noteGain.connect(masterGain);
+        osc.start(startAt);
+        osc.stop(startAt + 1.4);
+      });
+    }
+
+    return {
+      stream: dest.stream,
+      stop: () => {
+        try {
+          if (audioCtx.state !== "closed") {
+            void audioCtx.close();
+          }
+        } catch {}
+      },
+    };
+  } catch {
+    return { stream: null, stop: () => {} };
+  }
+}
+
 export function VideoReelGenerator({
   title,
   subtitle = "",
@@ -92,9 +167,11 @@ export function VideoReelGenerator({
   const rafRef = useRef<number | null>(null);
   const particlesRef = useRef<ReelParticle[]>([]);
   const coverImageRef = useRef<HTMLImageElement | null>(null);
+  const recordedBlobRef = useRef<Blob | null>(null);
 
-  const [aspect, setAspect] = useState<"9:16" | "16:9">(defaultAspect);
+  const [aspect, setAspect] = useState<"9:16" | "16:9" | "1:1">(defaultAspect);
   const [reelStyle, setReelStyle] = useState<"storyboard" | "classic">("storyboard");
+  const [includeAudio, setIncludeAudio] = useState(true);
   const [isPlaying, setIsPlaying] = useState(true);
   const [isRecording, setIsRecording] = useState(false);
   const [recordProgress, setRecordProgress] = useState(0);
@@ -104,9 +181,9 @@ export function VideoReelGenerator({
 
   const startTimeRef = useRef<number>(Date.now());
 
-  // Canvas dimensions optimized for crisp playback and fast local WebM encoding
-  const width = aspect === "9:16" ? 540 : 800;
-  const height = aspect === "9:16" ? 960 : 450;
+  // Canvas dimensions optimized for Reels (9:16), Square IG/WhatsApp Feed (1:1), and Wide (16:9)
+  const width = aspect === "9:16" ? 540 : aspect === "1:1" ? 720 : 800;
+  const height = aspect === "9:16" ? 960 : aspect === "1:1" ? 720 : 450;
 
   // Safe background image preloader
   useEffect(() => {
@@ -308,10 +385,13 @@ export function VideoReelGenerator({
       const isAr = locale === "ar";
       const fontFamily = isAr ? "'Cairo', 'Segoe UI', sans-serif" : "'Georgia', 'Segoe UI', serif";
 
+      const isTall = aspect === "9:16";
+      const isSquare = aspect === "1:1";
+
       if (reelStyle === "storyboard") {
         // Frosted Velvet-Glass Inner Overlay Card with Double Gold Edges & Pearl Ornaments (Velours-inspired)
-        const cardX = aspect === "9:16" ? 42 : 76;
-        const cardY = aspect === "9:16" ? 84 : 44;
+        const cardX = isTall ? 42 : isSquare ? 52 : 76;
+        const cardY = isTall ? 84 : isSquare ? 52 : 44;
         const cardW = width - cardX * 2;
         const cardH = height - cardY * 2;
 
@@ -534,9 +614,9 @@ export function VideoReelGenerator({
         ctx.globalAlpha = verseReveal;
         if (verse) {
           ctx.fillStyle = "#E7DFD7";
-          ctx.font = `500 ${aspect === "9:16" ? 20 : 16}px ${fontFamily}`;
+          ctx.font = `500 ${isTall ? 20 : isSquare ? 18 : 16}px ${fontFamily}`;
           const verseLines = wrapCanvasText(ctx, verse, width - 100);
-          const verseStartY = aspect === "9:16" ? 500 : 295;
+          const verseStartY = isTall ? 500 : isSquare ? 415 : 295;
           verseLines.forEach((line, idx) => {
             ctx.fillText(line, width / 2, verseStartY + idx * 30);
           });
@@ -544,16 +624,16 @@ export function VideoReelGenerator({
 
         if (hostsText) {
           ctx.fillStyle = `${accentColor}DD`;
-          ctx.font = `600 ${aspect === "9:16" ? 17 : 14}px ${fontFamily}`;
-          ctx.fillText(hostsText, width / 2, aspect === "9:16" ? 640 : 352);
+          ctx.font = `600 ${isTall ? 17 : isSquare ? 16 : 14}px ${fontFamily}`;
+          ctx.fillText(hostsText, width / 2, isTall ? 640 : isSquare ? 520 : 352);
         }
 
         const detailsReveal = Math.min(1, Math.max(0, (t - 0.42) * 3));
         ctx.globalAlpha = detailsReveal;
         const boxW = width - 96;
-        const boxH = aspect === "9:16" ? 120 : 64;
+        const boxH = isTall ? 120 : isSquare ? 104 : 64;
         const boxX = 48;
-        const boxY = aspect === "9:16" ? 700 : 374;
+        const boxY = isTall ? 700 : isSquare ? 570 : 374;
 
         ctx.fillStyle = "rgba(255,255,255,0.06)";
         ctx.strokeStyle = `${accentColor}77`;
@@ -564,12 +644,12 @@ export function VideoReelGenerator({
         ctx.stroke();
 
         ctx.fillStyle = "#FFFFFF";
-        ctx.font = `700 ${aspect === "9:16" ? 19 : 15}px ${fontFamily}`;
-        if (aspect === "9:16") {
-          ctx.fillText(dateStr || "الجمعة ٢٥ ديسمبر · ٨:٠٠ م", width / 2, boxY + 42);
+        ctx.font = `700 ${isTall ? 19 : isSquare ? 17 : 15}px ${fontFamily}`;
+        if (isTall || isSquare) {
+          ctx.fillText(dateStr || "الجمعة ٢٥ ديسمبر · ٨:٠٠ م", width / 2, boxY + (isTall ? 42 : 36));
           ctx.fillStyle = accentColor;
-          ctx.font = `600 17px ${fontFamily}`;
-          ctx.fillText(venue || "قاعة الفخامة الكبرى", width / 2, boxY + 82);
+          ctx.font = `600 ${isTall ? 17 : 15}px ${fontFamily}`;
+          ctx.fillText(venue || "قاعة الفخامة الكبرى", width / 2, boxY + (isTall ? 82 : 70));
         } else {
           const combined = [dateStr, venue].filter(Boolean).join("   •   ");
           ctx.fillText(combined || "INVAILIX Bespoke Celebration", width / 2, boxY + boxH / 2);
@@ -608,11 +688,10 @@ export function VideoReelGenerator({
 
     setRecordNotice(null);
 
-    const hasCaptureStream = typeof (canvas as any).captureStream === "function";
-    const hasMediaRecorder = typeof window !== "undefined" && typeof (window as any).MediaRecorder !== "undefined";
+    const hasCaptureStream = typeof (canvas as unknown as { captureStream?: (fps?: number) => MediaStream }).captureStream === "function";
+    const hasMediaRecorder = typeof window !== "undefined" && typeof window.MediaRecorder !== "undefined";
 
     if (!hasCaptureStream || !hasMediaRecorder) {
-      // Clean PNG poster fallback if MediaRecorder isn't exposed by browser engine
       const posterUrl = canvas.toDataURL("image/png");
       const a = document.createElement("a");
       a.href = posterUrl;
@@ -626,14 +705,26 @@ export function VideoReelGenerator({
       return;
     }
 
+    let audioBundle: { stream: MediaStream | null; stop: () => void } = { stream: null, stop: () => {} };
+
     try {
       setIsRecording(true);
       setIsPlaying(true);
       setRecordProgress(0);
       startTimeRef.current = Date.now();
 
-      const stream: MediaStream = (canvas as any).captureStream(30);
-      const mimeTypes = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+      const canvasStream = (canvas as unknown as { captureStream: (fps?: number) => MediaStream }).captureStream(30);
+      audioBundle = includeAudio ? createFestiveAudioTrack() : { stream: null, stop: () => {} };
+
+      const combinedTracks = [
+        ...canvasStream.getVideoTracks(),
+        ...(audioBundle.stream ? audioBundle.stream.getAudioTracks() : []),
+      ];
+      const stream = new MediaStream(combinedTracks);
+
+      const mimeTypes = audioBundle.stream
+        ? ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"]
+        : ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
       const supportedMime = mimeTypes.find((m) => MediaRecorder.isTypeSupported(m)) || "";
 
       const recorder = new MediaRecorder(stream, supportedMime ? { mimeType: supportedMime } : undefined);
@@ -644,7 +735,9 @@ export function VideoReelGenerator({
       };
 
       recorder.onstop = () => {
+        audioBundle.stop();
         const blob = new Blob(chunks, { type: supportedMime || "video/webm" });
+        recordedBlobRef.current = blob;
         const url = URL.createObjectURL(blob);
         setRecordedUrl(url);
         setIsRecording(false);
@@ -660,7 +753,9 @@ export function VideoReelGenerator({
 
         setRecordNotice(
           locale === "ar"
-            ? "تم توليد فيديو الدعوة المتحرك بنجاح وتنزيله جاهزاً للمشاركة عبر واتساب وستوري!"
+            ? includeAudio
+              ? "تم توليد فيديو الدعوة بالصوت والأنيميشن وتنزيله جاهزاً للواتساب وستوري!"
+              : "تم توليد فيديو الدعوة المتحرك بنجاح وتنزيله جاهزاً للمشاركة عبر واتساب وستوري!"
             : "Animated invitation video generated & downloaded ready for WhatsApp & Stories!"
         );
       };
@@ -681,6 +776,7 @@ export function VideoReelGenerator({
         }
       }, totalMs);
     } catch {
+      audioBundle.stop();
       setIsRecording(false);
       setRecordNotice(
         locale === "ar"
@@ -688,6 +784,60 @@ export function VideoReelGenerator({
           : "Could not encode video in this browser right now; enjoy the live interactive canvas."
       );
     }
+  };
+
+  const handleDownloadPosterPng = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    drawFrame(Date.now() - startTimeRef.current);
+    const pngUrl = canvas.toDataURL("image/png");
+    const a = document.createElement("a");
+    a.href = pngUrl;
+    a.download = `INVAILIX-Card-${Date.now()}.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setRecordNotice(
+      locale === "ar"
+        ? "تم حفظ بطاقة الدعوة كصورة عالية الدقة PNG بنجاح!"
+        : "High-resolution PNG invitation card saved!"
+    );
+  };
+
+  const handleShareInvite = async () => {
+    const shareTitle = title || "دعوة مناسبة عبر إنفايليكس";
+    const shareText = [shareTitle, subtitle, dateStr, venue].filter(Boolean).join(" — ");
+
+    try {
+      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+        if (recordedBlobRef.current && typeof File !== "undefined") {
+          const videoFile = new File([recordedBlobRef.current], "invailix-invitation.webm", {
+            type: recordedBlobRef.current.type || "video/webm",
+          });
+          if (typeof navigator.canShare === "function" && navigator.canShare({ files: [videoFile] })) {
+            await navigator.share({ title: shareTitle, text: shareText, files: [videoFile] });
+            return;
+          }
+        }
+        await navigator.share({
+          title: shareTitle,
+          text: shareText,
+          url: typeof window !== "undefined" ? window.location.href : undefined,
+        });
+        return;
+      }
+    } catch {
+      // User dismissed or unsupported file share; fall back cleanly to WhatsApp URL
+    }
+
+    if (typeof window !== "undefined") {
+      const waText = `${shareText}\n${window.location.href}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(waText)}`, "_blank", "noopener,noreferrer");
+    }
+  };
+
+  const cycleAspect = () => {
+    setAspect((prev) => (prev === "9:16" ? "1:1" : prev === "1:1" ? "16:9" : "9:16"));
   };
 
   return (
@@ -704,13 +854,13 @@ export function VideoReelGenerator({
             </h4>
             <p className="text-[11px] text-[#D4D0CD]/75">
               {locale === "ar"
-                ? "تصميم وتوليد فيديو فوري بحركة الـ AI وجزيئات المناسبة جاهز للواتساب"
-                : "Instant motion reel with occasion FX ready for WhatsApp & Stories"}
+                ? "فيديو قصصي متحرك مع موسيقى احتفالية وجزيئات AI جاهز للواتساب والإنستغرام"
+                : "Instant motion reel with ambient chimes & occasion FX for WhatsApp & Social"}
             </p>
           </div>
         </div>
 
-        {/* Style + Aspect switcher + Play/Pause */}
+        {/* Style + Aspect + Audio + Play/Pause */}
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -731,11 +881,33 @@ export function VideoReelGenerator({
 
           <button
             type="button"
-            onClick={() => setAspect(aspect === "9:16" ? "16:9" : "9:16")}
+            onClick={cycleAspect}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#5A5759]/50 bg-[#1B1B1B] text-[11px] font-semibold text-[#E5E0DB] hover:border-[#BC9368] transition cursor-pointer"
           >
-            {aspect === "9:16" ? <Smartphone className="w-3.5 h-3.5 text-[#BC9368]" /> : <Monitor className="w-3.5 h-3.5 text-[#BC9368]" />}
-            <span>{aspect === "9:16" ? "9:16 Reels" : "16:9 Wide"}</span>
+            {aspect === "9:16" ? (
+              <Smartphone className="w-3.5 h-3.5 text-[#BC9368]" />
+            ) : aspect === "1:1" ? (
+              <Square className="w-3.5 h-3.5 text-[#BC9368]" />
+            ) : (
+              <Monitor className="w-3.5 h-3.5 text-[#BC9368]" />
+            )}
+            <span>
+              {aspect === "9:16" ? "9:16 Reels" : aspect === "1:1" ? "1:1 Square" : "16:9 Wide"}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIncludeAudio((a) => !a)}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[11px] font-semibold transition cursor-pointer ${
+              includeAudio
+                ? "border-[#BC9368]/60 bg-[#BC9368]/15 text-[#F4E8DB]"
+                : "border-[#5A5759]/40 bg-[#1B1B1B] text-[#A9A4A6]"
+            }`}
+            title={locale === "ar" ? "تضمين موسيقى احتفالية عند التصدير" : "Include ambient chimes on export"}
+          >
+            {includeAudio ? <Volume2 className="w-3.5 h-3.5 text-[#BC9368]" /> : <VolumeX className="w-3.5 h-3.5" />}
+            <span>{includeAudio ? (locale === "ar" ? "موسيقى مفعّلة" : "Music On") : (locale === "ar" ? "صامت" : "Muted")}</span>
           </button>
 
           <button
@@ -757,6 +929,10 @@ export function VideoReelGenerator({
               ? compact
                 ? "w-full max-w-[230px] aspect-[9/16]"
                 : "w-full max-w-[290px] aspect-[9/16]"
+              : aspect === "1:1"
+              ? compact
+                ? "w-full max-w-[280px] aspect-square"
+                : "w-full max-w-[360px] aspect-square"
               : "w-full max-w-[540px] aspect-[16/9]"
           }`}
         >
@@ -777,38 +953,58 @@ export function VideoReelGenerator({
         </div>
       </div>
 
-      {/* Action Row */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={handleGenerateAndDownload}
-          disabled={isRecording}
-          className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#BC9368] via-[#D5B490] to-[#977351] text-[#0C0A0A] text-xs sm:text-sm font-bold shadow-[0_6px_25px_rgba(188,147,104,0.35)] hover:brightness-105 disabled:opacity-60 transition cursor-pointer"
-        >
-          {isRecording ? (
-            <>
-              <Sparkles className="w-4 h-4 animate-spin" />
-              <span>
-                {locale === "ar"
-                  ? `جارٍ توليد وتصدير الفيديو... ${recordProgress}%`
-                  : `Rendering HD Video... ${recordProgress}%`}
-              </span>
-            </>
-          ) : (
-            <>
-              <Download className="w-4 h-4" />
-              <span>
-                {locale === "ar"
-                  ? "توليد وتحميل فيديو الدعوة المتحرك (WebM)"
-                  : "Generate & Download Animated Video (WebM)"}
-              </span>
-            </>
-          )}
-        </button>
+      {/* Action Row: Export Video + Export PNG Card + Share WhatsApp */}
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <button
+            type="button"
+            onClick={handleGenerateAndDownload}
+            disabled={isRecording}
+            className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#BC9368] via-[#D5B490] to-[#977351] text-[#0C0A0A] text-xs sm:text-sm font-bold shadow-[0_6px_25px_rgba(188,147,104,0.35)] hover:brightness-105 disabled:opacity-60 transition cursor-pointer"
+          >
+            {isRecording ? (
+              <>
+                <Sparkles className="w-4 h-4 animate-spin" />
+                <span>
+                  {locale === "ar"
+                    ? `جارٍ توليد وتصدير الفيديو... ${recordProgress}%`
+                    : `Rendering HD Video... ${recordProgress}%`}
+                </span>
+              </>
+            ) : (
+              <>
+                <Download className="w-4 h-4" />
+                <span>
+                  {locale === "ar"
+                    ? "توليد وتحميل الفيديو (WebM)"
+                    : "Export Animated Video (WebM)"}
+                </span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleDownloadPosterPng}
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-xl border border-[#BC9368]/45 bg-[#1B1B1B] text-[#E4D3C4] hover:border-[#BC9368] hover:text-white text-xs font-bold transition cursor-pointer"
+          >
+            <ImageDown className="w-4 h-4 text-[#BC9368]" />
+            <span>{locale === "ar" ? "حفظ صورة PNG" : "Save PNG Card"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleShareInvite}
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-xl border border-emerald-500/40 bg-emerald-950/30 text-emerald-300 hover:bg-emerald-900/40 hover:text-white text-xs font-bold transition cursor-pointer"
+          >
+            <Share2 className="w-4 h-4" />
+            <span>{locale === "ar" ? "مشاركة واتساب" : "Share WhatsApp"}</span>
+          </button>
+        </div>
 
         <div className="text-[11px] text-[#D4D0CD]/75 flex items-center gap-1.5 justify-center">
           <Maximize2 className="w-3.5 h-3.5 text-[#BC9368]" />
-          <span>{locale === "ar" ? "يعمل فوراً من المتصفح بجودة 30fps" : "Instant 30fps browser rendering"}</span>
+          <span>{locale === "ar" ? "يعمل فوراً من المتصفح بجودة 30fps مع دعم المقاسات المتعددة" : "Instant 30fps multi-aspect rendering"}</span>
         </div>
       </div>
 

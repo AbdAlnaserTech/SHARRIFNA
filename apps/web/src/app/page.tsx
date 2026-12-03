@@ -601,7 +601,6 @@ export default function HomePage() {
                       alt={locale === "ar" ? tpl.titleAr : tpl.titleEn}
                       fill
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                      loading="lazy"
                       className="object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
                     />
 

@@ -259,9 +259,14 @@ export function buildConciergeRecommendation(input: ConciergeChatInput): Concier
     eventType: world.eventType,
     plan: world.recommendedPlanCode,
     world: world.slug,
-    title: titleAr,
+    title: locale === "en" ? titleEn : titleAr,
     venue: finalVenue,
     dateHint: finalDate,
+    color: preset.accentColor,
+    secondaryColor: preset.secondaryColor,
+    verse: locale === "en" ? preset.sampleVerseEn : preset.sampleVerseAr,
+    opener: preset.openerVariant,
+    hosts: preset.sampleHostsAr,
   };
 
   const qs = new URLSearchParams(studioQuickParams).toString();
