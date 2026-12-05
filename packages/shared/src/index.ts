@@ -28,6 +28,7 @@ export * from "./venue-seating";
 export * from "./wedding-themes";
 export * from "./occasion-worlds";
 export * from "./ai-concierge";
+export * from "./ai-copywriter";
 
 // Environment Schema
 export const envSchema = z.object({

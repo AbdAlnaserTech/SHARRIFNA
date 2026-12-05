@@ -16,8 +16,20 @@ import {
   VolumeX,
   ImageDown,
   Share2,
+  SlidersHorizontal,
+  Music,
+  Upload,
 } from "lucide-react";
 import type { ParticleMood } from "@sharrifna/shared";
+import {
+  CINEMA_THEME_BACKDROPS,
+  getMoodColors,
+  renderCinemaFrame,
+  type CinemaSceneScript,
+  type CinemaThemeId,
+  type ReelParticle,
+  type SoundtrackMood,
+} from "./cinema-reel-renderer";
 
 export interface VideoReelGeneratorProps {
   title: string;
@@ -25,109 +37,105 @@ export interface VideoReelGeneratorProps {
   verse?: string;
   venue?: string;
   dateStr?: string;
+  timeStr?: string;
   hostsText?: string;
+  blessingText?: string;
+  closingText?: string;
+  etiquetteText?: string;
   particleMood?: ParticleMood;
   accentColor?: string;
   secondaryColor?: string;
   backgroundColor?: string;
   coverImageUrl?: string | null;
   defaultAspect?: "9:16" | "16:9" | "1:1";
+  defaultCinemaTheme?: CinemaThemeId;
+  defaultSoundtrack?: SoundtrackMood;
   locale?: "ar" | "en";
   onVideoReady?: (blobUrl: string) => void;
   compact?: boolean;
 }
 
-interface ReelParticle {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  size: number;
-  alpha: number;
-  color: string;
-  rotation: number;
-  vRot: number;
-  phase: number;
-}
-
-const LOOP_DURATION_MS = 8500;
-
-function wrapCanvasText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
-  const words = text.trim().split(/\s+/);
-  const lines: string[] = [];
-  let current = "";
-
-  for (const word of words) {
-    const candidate = current ? `${current} ${word}` : word;
-    if (ctx.measureText(candidate).width <= maxWidth) {
-      current = candidate;
-    } else {
-      if (current) lines.push(current);
-      current = word;
-    }
-  }
-  if (current) lines.push(current);
-  return lines.slice(0, 4);
-}
-
-function getMoodColors(mood: ParticleMood, accentColor: string): string[] {
-  switch (mood) {
-    case "ROSE_PETALS":
-      return [accentColor, "#FB7185", "#FDA4AF", "#FDE68A", "#FFFFFF"];
-    case "GOLD_CONFETTI":
-      return [accentColor, "#FBBF24", "#34D399", "#FDE68A", "#FFFFFF"];
-    case "FIREWORKS_SPARKS":
-      return [accentColor, "#C084FC", "#F472B6", "#38BDF8", "#FBBF24"];
-    case "FLOATING_BALLOONS":
-      return ["#38BDF8", "#F472B6", "#FBBF24", "#A78BFA", "#34D399"];
-    case "GOLD_DUST":
-    default:
-      return [accentColor, "#D8AE7F", "#FDE68A", "#FFF7ED", "#BC9368"];
-  }
-}
-
-function createFestiveAudioTrack(): {
+function createFestiveAudioTrack(
+  mood: SoundtrackMood = "ROMANTIC_HARP",
+  durationSec = 14
+): {
   stream: MediaStream | null;
   stop: () => void;
 } {
   try {
     const AudioCtx =
       typeof window !== "undefined"
-        ? window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+        ? window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
         : undefined;
     if (!AudioCtx) return { stream: null, stop: () => {} };
 
     const audioCtx = new AudioCtx();
     const dest = audioCtx.createMediaStreamDestination();
     const masterGain = audioCtx.createGain();
-    masterGain.gain.value = 0.08;
+    masterGain.gain.value = 0.1;
     masterGain.connect(dest);
 
-    const chordNotes = [
-      [261.63, 329.63, 392.0, 493.88],
-      [293.66, 369.99, 440.0, 523.25],
-      [329.63, 392.0, 493.88, 659.25],
-      [392.0, 493.88, 587.33, 783.99],
-    ];
-    const now = audioCtx.currentTime;
+    const progressions: Record<SoundtrackMood, number[][]> = {
+      ROMANTIC_HARP: [
+        [220.0, 261.63, 329.63, 392.0, 493.88],
+        [174.61, 220.0, 261.63, 329.63, 440.0],
+        [261.63, 329.63, 392.0, 493.88, 523.25],
+        [196.0, 246.94, 293.66, 392.0, 440.0],
+      ],
+      ROYAL_ZAFFA: [
+        [196.0, 246.94, 293.66, 392.0, 587.33],
+        [220.0, 277.18, 329.63, 440.0, 659.25],
+        [246.94, 293.66, 369.99, 493.88, 587.33],
+        [196.0, 246.94, 293.66, 392.0, 783.99],
+      ],
+      JOYFUL_CHIMES: [
+        [261.63, 329.63, 392.0, 523.25, 659.25],
+        [293.66, 369.99, 440.0, 587.33, 739.99],
+        [329.63, 415.3, 493.88, 659.25, 783.99],
+        [261.63, 392.0, 523.25, 659.25, 783.99],
+      ],
+    };
 
-    for (let bar = 0; bar < 4; bar++) {
-      const notes = chordNotes[bar % chordNotes.length] || [];
+    const chords = progressions[mood] || progressions.ROMANTIC_HARP;
+    const now = audioCtx.currentTime;
+    const barLen = 1.85;
+    const numBars = Math.ceil(durationSec / barLen) + 1;
+
+    for (let bar = 0; bar < numBars; bar++) {
+      const notes = chords[bar % chords.length] || [];
+      const barStart = now + bar * barLen;
+
+      if (notes[0]) {
+        const padOsc = audioCtx.createOscillator();
+        const padGain = audioCtx.createGain();
+        padOsc.type = "sine";
+        padOsc.frequency.setValueAtTime(notes[0] * 0.5, barStart);
+        padGain.gain.setValueAtTime(0.0001, barStart);
+        padGain.gain.linearRampToValueAtTime(0.28, barStart + 0.35);
+        padGain.gain.exponentialRampToValueAtTime(0.0001, barStart + barLen);
+        padOsc.connect(padGain);
+        padGain.connect(masterGain);
+        padOsc.start(barStart);
+        padOsc.stop(barStart + barLen + 0.05);
+      }
+
       notes.forEach((freq, idx) => {
-        const startAt = now + bar * 1.45 + idx * 0.14;
+        const startAt = barStart + idx * 0.2;
+        if (startAt - now > durationSec + 0.5) return;
         const osc = audioCtx.createOscillator();
         const noteGain = audioCtx.createGain();
-        osc.type = idx % 2 === 0 ? "sine" : "triangle";
+        osc.type = idx % 2 === 0 ? "triangle" : "sine";
         osc.frequency.setValueAtTime(freq, startAt);
 
         noteGain.gain.setValueAtTime(0.0001, startAt);
-        noteGain.gain.exponentialRampToValueAtTime(0.45, startAt + 0.08);
-        noteGain.gain.exponentialRampToValueAtTime(0.0001, startAt + 1.35);
+        noteGain.gain.exponentialRampToValueAtTime(0.38, startAt + 0.05);
+        noteGain.gain.exponentialRampToValueAtTime(0.0001, startAt + 1.55);
 
         osc.connect(noteGain);
         noteGain.connect(masterGain);
         osc.start(startAt);
-        osc.stop(startAt + 1.4);
+        osc.stop(startAt + 1.6);
       });
     }
 
@@ -152,55 +160,113 @@ export function VideoReelGenerator({
   verse = "",
   venue = "",
   dateStr = "",
+  timeStr = "",
   hostsText = "",
+  blessingText = "",
+  closingText = "",
+  etiquetteText = "",
   particleMood = "GOLD_DUST",
   accentColor = "#BC9368",
   secondaryColor = "#1B1510",
   backgroundColor = "#0C0A0A",
   coverImageUrl = null,
   defaultAspect = "9:16",
+  defaultCinemaTheme,
+  defaultSoundtrack = "ROMANTIC_HARP",
   locale = "ar",
   onVideoReady,
   compact = false,
 }: VideoReelGeneratorProps) {
+  const isAr = locale === "ar";
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rafRef = useRef<number | null>(null);
   const particlesRef = useRef<ReelParticle[]>([]);
-  const coverImageRef = useRef<HTMLImageElement | null>(null);
+  const backdropImageRef = useRef<HTMLImageElement | null>(null);
   const recordedBlobRef = useRef<Blob | null>(null);
+
+  const resolvedDefaultCinemaTheme: CinemaThemeId =
+    defaultCinemaTheme ||
+    (particleMood === "FIREWORKS_SPARKS" || particleMood === "GOLD_CONFETTI"
+      ? "ROYAL_FIREWORKS"
+      : particleMood === "ROSE_PETALS"
+      ? "HAND_IN_HAND"
+      : "PRINCESS_PALACE");
 
   const [aspect, setAspect] = useState<"9:16" | "16:9" | "1:1">(defaultAspect);
   const [reelStyle, setReelStyle] = useState<"storyboard" | "classic">("storyboard");
+  const [cinemaTheme, setCinemaTheme] = useState<CinemaThemeId>(resolvedDefaultCinemaTheme);
+  const [soundtrackMood, setSoundtrackMood] = useState<SoundtrackMood>(defaultSoundtrack);
+  const [durationSec, setDurationSec] = useState<10 | 14>(14);
   const [includeAudio, setIncludeAudio] = useState(true);
   const [isPlaying, setIsPlaying] = useState(true);
   const [isRecording, setIsRecording] = useState(false);
   const [recordProgress, setRecordProgress] = useState(0);
   const [recordedUrl, setRecordedUrl] = useState<string | null>(null);
+  const [recordedExt, setRecordedExt] = useState<"mp4" | "webm">("webm");
   const [recordNotice, setRecordNotice] = useState<string | null>(null);
   const [progressRatio, setProgressRatio] = useState(0);
+  const [showScriptEditor, setShowScriptEditor] = useState(false);
+  const [customPhotoDataUrl, setCustomPhotoDataUrl] = useState<string | null>(null);
+
+  // Live Editable Cinema Scene Script synced cleanly with external AI/prop updates
+  const [script, setScript] = useState<CinemaSceneScript>(() => ({
+    blessingText: blessingText || (isAr ? "بارك الله لهما وبارك عليهما وجمع بينهما في خير" : "Cordial Celebration Invitation"),
+    hostsText: hostsText || (isAr ? "تتشرف العائلتان بدعوتكم لحضور هذه المناسبة السعيدة" : "Together with our beloved families"),
+    title: title || (isAr ? "دعوة فاخرة" : "Royal Celebration"),
+    subtitle: subtitle || "",
+    verse: verse || "",
+    dateStr: dateStr || (isAr ? "الجمعة ٢٥ ديسمبر ٢٠٢٦" : "Friday, December 25, 2026"),
+    timeStr: timeStr || (isAr ? "الساعة ٧:٣٠ مساءً" : "7:30 PM"),
+    venue: venue || (isAr ? "قاعة الاحتفالات الكبرى — الرياض" : "The Grand Ballroom"),
+    closingText: closingText || (isAr ? "وبحضوركم يتم لنا الفرح والسرور" : "With Your Presence, Our Joy Is Complete"),
+    etiquetteText: etiquetteText || "",
+  }));
+
+  useEffect(() => {
+    setScript((prev) => ({
+      ...prev,
+      blessingText: blessingText || prev.blessingText,
+      hostsText: hostsText || prev.hostsText,
+      title: title || prev.title,
+      subtitle: subtitle ?? prev.subtitle,
+      verse: verse ?? prev.verse,
+      dateStr: dateStr || prev.dateStr,
+      timeStr: timeStr || prev.timeStr,
+      venue: venue || prev.venue,
+      closingText: closingText || prev.closingText,
+      etiquetteText: etiquetteText ?? prev.etiquetteText,
+    }));
+  }, [title, subtitle, verse, venue, dateStr, timeStr, hostsText, blessingText, closingText, etiquetteText]);
 
   const startTimeRef = useRef<number>(Date.now());
+  const loopDurationMs = durationSec * 1000;
 
   // Canvas dimensions optimized for Reels (9:16), Square IG/WhatsApp Feed (1:1), and Wide (16:9)
   const width = aspect === "9:16" ? 540 : aspect === "1:1" ? 720 : 800;
   const height = aspect === "9:16" ? 960 : aspect === "1:1" ? 720 : 450;
 
-  // Safe background image preloader
+  // Preload cinema backdrop image
   useEffect(() => {
-    if (!coverImageUrl) {
-      coverImageRef.current = null;
+    const targetSrc =
+      cinemaTheme === "CUSTOM_PHOTO"
+        ? customPhotoDataUrl || coverImageUrl || CINEMA_THEME_BACKDROPS.PRINCESS_PALACE
+        : CINEMA_THEME_BACKDROPS[cinemaTheme] || coverImageUrl;
+
+    if (!targetSrc) {
+      backdropImageRef.current = null;
       return;
     }
+
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => {
-      coverImageRef.current = img;
+      backdropImageRef.current = img;
     };
     img.onerror = () => {
-      coverImageRef.current = null;
+      backdropImageRef.current = null;
     };
-    img.src = coverImageUrl;
-  }, [coverImageUrl]);
+    img.src = targetSrc;
+  }, [cinemaTheme, coverImageUrl, customPhotoDataUrl]);
 
   // Initialize particle pool whenever mood or dimensions change
   useEffect(() => {
@@ -245,420 +311,42 @@ export function VideoReelGenerator({
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
 
-      const t = (elapsedMs % LOOP_DURATION_MS) / LOOP_DURATION_MS; // 0 .. 1
+      const t = (elapsedMs % loopDurationMs) / loopDurationMs;
       setProgressRatio(t);
 
-      // 1. Background rich luxury gradient
-      const bgGrad = ctx.createRadialGradient(
-        width * 0.5,
-        height * 0.35,
-        width * 0.08,
-        width * 0.5,
-        height * 0.5,
-        Math.max(width, height) * 0.85
-      );
-      bgGrad.addColorStop(0, secondaryColor || "#221912");
-      bgGrad.addColorStop(0.55, backgroundColor || "#0C0A0A");
-      bgGrad.addColorStop(1, "#050404");
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, width, height);
-
-      // 2. Optional ambient cover photo fade-in
-      if (coverImageRef.current) {
-        ctx.save();
-        const imgOpacity = Math.min(0.28, t * 0.5);
-        ctx.globalAlpha = imgOpacity;
-        const img = coverImageRef.current;
-        const scale = Math.max(width / img.width, height / img.height);
-        const drawW = img.width * scale;
-        const drawH = img.height * scale;
-        ctx.drawImage(img, (width - drawW) / 2, (height - drawH) / 2, drawW, drawH);
-        ctx.restore();
-      }
-
-      // 3. Soft pulsing aurora ring behind crest
-      const pulse = 0.5 + 0.5 * Math.sin(t * Math.PI * 4);
-      const aura = ctx.createRadialGradient(
-        width * 0.5,
-        height * 0.42,
-        10,
-        width * 0.5,
-        height * 0.42,
-        width * (0.34 + pulse * 0.06)
-      );
-      aura.addColorStop(0, `${accentColor}44`);
-      aura.addColorStop(0.6, `${accentColor}11`);
-      aura.addColorStop(1, "transparent");
-      ctx.fillStyle = aura;
-      ctx.fillRect(0, 0, width, height);
-
-      // 4. Ornate golden frame borders with subtle shimmer
-      const pad = aspect === "9:16" ? 26 : 20;
-      ctx.save();
-      ctx.strokeStyle = `${accentColor}88`;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(pad, pad, width - pad * 2, height - pad * 2);
-      ctx.strokeStyle = `${accentColor}33`;
-      ctx.lineWidth = 1;
-      ctx.strokeRect(pad + 8, pad + 8, width - (pad + 8) * 2, height - (pad + 8) * 2);
-      ctx.restore();
-
-      // 5. Update and draw interactive occasion particles
-      const pool = particlesRef.current;
-      for (let i = 0; i < pool.length; i++) {
-        const p = pool[i];
-        if (!p) continue;
-        p.x += p.vx + Math.sin(elapsedMs * 0.002 + p.phase) * 0.35;
-        p.y += p.vy;
-        p.rotation += p.vRot;
-
-        // Wrap around bounds cleanly
-        if (particleMood === "FLOATING_BALLOONS") {
-          if (p.y < -40) {
-            p.y = height + 40;
-            p.x = Math.random() * width;
-          }
-        } else if (particleMood === "ROSE_PETALS" || particleMood === "GOLD_CONFETTI") {
-          if (p.y > height + 30) {
-            p.y = -20;
-            p.x = Math.random() * width;
-          }
-        } else if (particleMood === "FIREWORKS_SPARKS") {
-          if (p.x < 0 || p.x > width || p.y < 0 || p.y > height) {
-            p.x = width * (0.25 + (i % 3) * 0.25);
-            p.y = height * (0.22 + ((i + 1) % 2) * 0.25);
-          }
-        } else {
-          if (p.y < -20) {
-            p.y = height + 20;
-            p.x = Math.random() * width;
-          }
-        }
-
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.rotation);
-        ctx.globalAlpha = p.alpha * (0.65 + 0.35 * Math.sin(elapsedMs * 0.004 + p.phase));
-
-        if (particleMood === "FLOATING_BALLOONS") {
-          // Draw glossy balloon + delicate string
-          ctx.beginPath();
-          ctx.moveTo(0, p.size * 0.9);
-          ctx.quadraticCurveTo(4, p.size * 1.5, -2, p.size * 2.2);
-          ctx.strokeStyle = "rgba(255,255,255,0.45)";
-          ctx.lineWidth = 1.2;
-          ctx.stroke();
-
-          ctx.beginPath();
-          ctx.ellipse(0, 0, p.size * 0.72, p.size * 0.92, 0, 0, Math.PI * 2);
-          ctx.fillStyle = p.color;
-          ctx.fill();
-
-          ctx.beginPath();
-          ctx.ellipse(-p.size * 0.22, -p.size * 0.3, p.size * 0.16, p.size * 0.28, -0.4, 0, Math.PI * 2);
-          ctx.fillStyle = "rgba(255,255,255,0.5)";
-          ctx.fill();
-        } else if (particleMood === "GOLD_CONFETTI") {
-          ctx.fillStyle = p.color;
-          ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size * 0.55);
-        } else if (particleMood === "ROSE_PETALS") {
-          ctx.beginPath();
-          ctx.ellipse(0, 0, p.size * 0.75, p.size * 0.42, 0, 0, Math.PI * 2);
-          ctx.fillStyle = p.color;
-          ctx.fill();
-        } else {
-          ctx.beginPath();
-          ctx.arc(0, 0, p.size, 0, Math.PI * 2);
-          ctx.fillStyle = p.color;
-          ctx.shadowBlur = 12;
-          ctx.shadowColor = p.color;
-          ctx.fill();
-        }
-        ctx.restore();
-      }
-
-      // 6. Typography & Dual Choreography Modes (2-Slide Pearl-Gold Storyboard vs. Classic Full Stage)
-      ctx.save();
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-
-      const isAr = locale === "ar";
-      const fontFamily = isAr ? "'Cairo', 'Segoe UI', sans-serif" : "'Georgia', 'Segoe UI', serif";
-
-      const isTall = aspect === "9:16";
-      const isSquare = aspect === "1:1";
-
-      if (reelStyle === "storyboard") {
-        // Frosted Velvet-Glass Inner Overlay Card with Double Gold Edges & Pearl Ornaments (Velours-inspired)
-        const cardX = isTall ? 42 : isSquare ? 52 : 76;
-        const cardY = isTall ? 84 : isSquare ? 52 : 44;
-        const cardW = width - cardX * 2;
-        const cardH = height - cardY * 2;
-
-        ctx.save();
-        ctx.fillStyle = "rgba(14, 11, 9, 0.64)";
-        ctx.beginPath();
-        ctx.roundRect(cardX, cardY, cardW, cardH, 26);
-        ctx.fill();
-
-        // Double metallic gold borders
-        ctx.strokeStyle = `${accentColor}CC`;
-        ctx.lineWidth = 2;
-        ctx.strokeRect(cardX + 8, cardY + 8, cardW - 16, cardH - 16);
-        ctx.strokeStyle = `${accentColor}55`;
-        ctx.lineWidth = 1;
-        ctx.strokeRect(cardX + 14, cardY + 14, cardW - 28, cardH - 28);
-
-        // Glowing Pearl Clusters on Card Midpoints (Top, Bottom, Left, Right)
-        const pearlPositions = [
-          [width / 2, cardY + 8],
-          [width / 2, cardY + cardH - 8],
-          [cardX + 8, height / 2],
-          [cardX + cardW - 8, height / 2],
-        ];
-        for (const [px, py] of pearlPositions) {
-          if (px === undefined || py === undefined) continue;
-          ctx.beginPath();
-          ctx.arc(px, py, 6, 0, Math.PI * 2);
-          ctx.fillStyle = "#FDF8F2";
-          ctx.shadowBlur = 10;
-          ctx.shadowColor = accentColor;
-          ctx.fill();
-          ctx.beginPath();
-          ctx.arc(px - 8, py, 3.2, 0, Math.PI * 2);
-          ctx.arc(px + 8, py, 3.2, 0, Math.PI * 2);
-          ctx.fillStyle = accentColor;
-          ctx.fill();
-        }
-        ctx.shadowBlur = 0;
-        ctx.restore();
-
-        // Slide 1 (0.0 -> 0.54): Blessing, Hosts, Title & Diamond Glint
-        // Slide 2 (0.48 -> 1.0): Date, Time & Venue Minimalist Icons + Closing Verse
-        const s1Alpha =
-          t < 0.46
-            ? Math.min(1, 0.72 + t * 2.5)
-            : Math.max(0, 1 - (t - 0.46) / 0.1);
-        const s2Alpha =
-          t < 0.48
-            ? 0
-            : Math.min(1, (t - 0.48) / 0.14);
-
-        if (s1Alpha > 0.02) {
-          ctx.save();
-          ctx.globalAlpha = s1Alpha;
-
-          ctx.fillStyle = accentColor;
-          ctx.font = `700 ${aspect === "9:16" ? 17 : 14}px ${fontFamily}`;
-          ctx.fillText(
-            subtitle || (isAr ? "بارك الله لهما وجمع بينهما في خير" : "Cordial Celebration Invitation"),
-            width / 2,
-            aspect === "9:16" ? cardY + 78 : cardY + 46
-          );
-
-          if (hostsText) {
-            ctx.fillStyle = "#E7DFD7";
-            ctx.font = `600 ${aspect === "9:16" ? 18 : 14}px ${fontFamily}`;
-            ctx.fillText(hostsText, width / 2, aspect === "9:16" ? cardY + 145 : cardY + 86);
-          }
-
-          // Hero Couple / Honoree Names
-          ctx.fillStyle = "#FFFFFF";
-          ctx.shadowBlur = 22;
-          ctx.shadowColor = `${accentColor}88`;
-          ctx.font = `800 ${aspect === "9:16" ? 40 : 32}px ${fontFamily}`;
-          const s1TitleLines = wrapCanvasText(ctx, title || "دعوة فاخرة", cardW - 60);
-          const s1TitleY = aspect === "9:16" ? height * 0.46 : height * 0.46;
-          s1TitleLines.forEach((line, idx) => {
-            ctx.fillText(line, width / 2, s1TitleY + idx * (aspect === "9:16" ? 50 : 40));
-          });
-          ctx.shadowBlur = 0;
-
-          // Sparkling Animated Diamond Crest centered below Names
-          const gemY = aspect === "9:16" ? height * 0.65 : height * 0.68;
-          const gemPulse = 0.88 + 0.16 * Math.sin(elapsedMs * 0.008);
-          ctx.save();
-          ctx.translate(width / 2, gemY);
-          ctx.scale(gemPulse, gemPulse);
-          ctx.strokeStyle = "#FDE68A";
-          ctx.fillStyle = "rgba(255, 255, 255, 0.18)";
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(0, -22);
-          ctx.lineTo(18, -4);
-          ctx.lineTo(0, 22);
-          ctx.lineTo(-18, -4);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-          // Sparkle glint cross
-          ctx.strokeStyle = "#FFFFFF";
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.moveTo(-26, -12);
-          ctx.lineTo(26, -12);
-          ctx.stroke();
-          ctx.restore();
-
-          ctx.fillStyle = `${accentColor}DD`;
-          ctx.font = `700 ${aspect === "9:16" ? 15 : 13}px ${fontFamily}`;
-          ctx.fillText("INVAILIX  ·  شَرَّفنا", width / 2, cardY + cardH - (aspect === "9:16" ? 56 : 34));
-          ctx.restore();
-        }
-
-        if (s2Alpha > 0.02) {
-          ctx.save();
-          ctx.globalAlpha = s2Alpha;
-
-          ctx.fillStyle = accentColor;
-          ctx.font = `700 ${aspect === "9:16" ? 19 : 15}px ${fontFamily}`;
-          ctx.fillText(
-            isAr ? "وذلك بمشيئة الله تعالى" : "Save The Special Moment",
-            width / 2,
-            aspect === "9:16" ? cardY + 90 : cardY + 52
-          );
-
-          // Date & Venue Line Art Icon Medallion Row
-          const rowY = aspect === "9:16" ? height * 0.37 : height * 0.38;
-          ctx.strokeStyle = "#FFFFFF";
-          ctx.lineWidth = 2;
-          // Minimalist Calendar Vector Icon left-ish
-          ctx.strokeRect(width / 2 - 18, rowY - 36, 36, 32);
-          ctx.beginPath();
-          ctx.moveTo(width / 2 - 18, rowY - 26);
-          ctx.lineTo(width / 2 + 18, rowY - 26);
-          ctx.stroke();
-
-          ctx.fillStyle = "#FFFFFF";
-          ctx.font = `800 ${aspect === "9:16" ? 23 : 18}px ${fontFamily}`;
-          ctx.fillText(dateStr || "الجمعة ٢٥ ديسمبر · ٨:٠٠ م", width / 2, rowY + 18);
-
-          // Venue Pin + Location
-          ctx.fillStyle = accentColor;
-          ctx.font = `700 ${aspect === "9:16" ? 21 : 17}px ${fontFamily}`;
-          ctx.fillText(`📍 ${venue || "قاعة الفخامة الكبرى"}`, width / 2, aspect === "9:16" ? rowY + 74 : rowY + 54);
-
-          if (verse) {
-            ctx.fillStyle = "#E7DFD7";
-            ctx.font = `500 ${aspect === "9:16" ? 19 : 15}px ${fontFamily}`;
-            const s2VerseLines = wrapCanvasText(ctx, verse, cardW - 64);
-            const vStart = aspect === "9:16" ? height * 0.58 : height * 0.62;
-            s2VerseLines.forEach((line, idx) => {
-              ctx.fillText(line, width / 2, vStart + idx * 30);
-            });
-          }
-
-          ctx.fillStyle = accentColor;
-          ctx.font = `700 ${aspect === "9:16" ? 16 : 13}px ${fontFamily}`;
-          ctx.fillText(
-            isAr ? "وبحضوركم يتم لنا الفرح والسرور  •  INVAILIX" : "We Look Forward to Welcoming You  •  INVAILIX",
-            width / 2,
-            cardY + cardH - (aspect === "9:16" ? 56 : 34)
-          );
-          ctx.restore();
-        }
-      } else {
-        // Classic Single-Frame Stage Rendering
-        const topFade = Math.min(1, t * 4);
-        ctx.globalAlpha = topFade;
-        ctx.fillStyle = accentColor;
-        ctx.font = `700 ${aspect === "9:16" ? 16 : 14}px ${fontFamily}`;
-        ctx.fillText("INVAILIX  ·  شَرَّفنا", width / 2, aspect === "9:16" ? 95 : 58);
-
-        ctx.strokeStyle = `${accentColor}99`;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(width / 2 - 70, aspect === "9:16" ? 120 : 78);
-        ctx.lineTo(width / 2 + 70, aspect === "9:16" ? 120 : 78);
-        ctx.stroke();
-
-        const crestY = aspect === "9:16" ? 215 : 132;
-        const crestScale = 0.88 + 0.12 * Math.sin(t * Math.PI * 2);
-        ctx.save();
-        ctx.translate(width / 2, crestY);
-        ctx.scale(crestScale, crestScale);
-        ctx.beginPath();
-        ctx.arc(0, 0, aspect === "9:16" ? 42 : 30, 0, Math.PI * 2);
-        ctx.fillStyle = `${accentColor}22`;
-        ctx.fill();
-        ctx.strokeStyle = accentColor;
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.fillStyle = "#FFFFFF";
-        ctx.font = `800 ${aspect === "9:16" ? 24 : 18}px serif`;
-        ctx.fillText("✦", 0, 2);
-        ctx.restore();
-
-        const titleReveal = Math.min(1, 0.78 + t * 2.2);
-        const slideOffset = Math.max(0, 1 - t * 4) * 14;
-        ctx.globalAlpha = titleReveal;
-
-        if (subtitle) {
-          ctx.fillStyle = accentColor;
-          ctx.font = `600 ${aspect === "9:16" ? 18 : 15}px ${fontFamily}`;
-          ctx.fillText(subtitle, width / 2, (aspect === "9:16" ? 300 : 190) + slideOffset);
-        }
-
-        ctx.fillStyle = "#FFFFFF";
-        ctx.shadowBlur = 18;
-        ctx.shadowColor = `${accentColor}66`;
-        ctx.font = `800 ${aspect === "9:16" ? 38 : 30}px ${fontFamily}`;
-        const titleLines = wrapCanvasText(ctx, title || "دعوة فاخرة", width - 90);
-        const baseTitleY = aspect === "9:16" ? 360 : 230;
-        titleLines.forEach((line, idx) => {
-          ctx.fillText(line, width / 2, baseTitleY + idx * (aspect === "9:16" ? 48 : 38) + slideOffset);
-        });
-        ctx.shadowBlur = 0;
-
-        const verseReveal = Math.min(1, Math.max(0, (t - 0.25) * 3.2));
-        ctx.globalAlpha = verseReveal;
-        if (verse) {
-          ctx.fillStyle = "#E7DFD7";
-          ctx.font = `500 ${isTall ? 20 : isSquare ? 18 : 16}px ${fontFamily}`;
-          const verseLines = wrapCanvasText(ctx, verse, width - 100);
-          const verseStartY = isTall ? 500 : isSquare ? 415 : 295;
-          verseLines.forEach((line, idx) => {
-            ctx.fillText(line, width / 2, verseStartY + idx * 30);
-          });
-        }
-
-        if (hostsText) {
-          ctx.fillStyle = `${accentColor}DD`;
-          ctx.font = `600 ${isTall ? 17 : isSquare ? 16 : 14}px ${fontFamily}`;
-          ctx.fillText(hostsText, width / 2, isTall ? 640 : isSquare ? 520 : 352);
-        }
-
-        const detailsReveal = Math.min(1, Math.max(0, (t - 0.42) * 3));
-        ctx.globalAlpha = detailsReveal;
-        const boxW = width - 96;
-        const boxH = isTall ? 120 : isSquare ? 104 : 64;
-        const boxX = 48;
-        const boxY = isTall ? 700 : isSquare ? 570 : 374;
-
-        ctx.fillStyle = "rgba(255,255,255,0.06)";
-        ctx.strokeStyle = `${accentColor}77`;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.roundRect(boxX, boxY, boxW, boxH, 18);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = "#FFFFFF";
-        ctx.font = `700 ${isTall ? 19 : isSquare ? 17 : 15}px ${fontFamily}`;
-        if (isTall || isSquare) {
-          ctx.fillText(dateStr || "الجمعة ٢٥ ديسمبر · ٨:٠٠ م", width / 2, boxY + (isTall ? 42 : 36));
-          ctx.fillStyle = accentColor;
-          ctx.font = `600 ${isTall ? 17 : 15}px ${fontFamily}`;
-          ctx.fillText(venue || "قاعة الفخامة الكبرى", width / 2, boxY + (isTall ? 82 : 70));
-        } else {
-          const combined = [dateStr, venue].filter(Boolean).join("   •   ");
-          ctx.fillText(combined || "INVAILIX Bespoke Celebration", width / 2, boxY + boxH / 2);
-        }
-      }
-
-      ctx.restore();
+      renderCinemaFrame({
+        ctx,
+        width,
+        height,
+        aspect,
+        elapsedMs,
+        loopDurationMs,
+        reelStyle,
+        cinemaTheme,
+        particleMood,
+        accentColor,
+        secondaryColor,
+        backgroundColor,
+        locale,
+        script,
+        particles: particlesRef.current,
+        backdropImg: backdropImageRef.current,
+      });
     },
-    [accentColor, aspect, backgroundColor, dateStr, height, hostsText, locale, particleMood, reelStyle, secondaryColor, subtitle, title, venue, width]
+    [
+      accentColor,
+      aspect,
+      backgroundColor,
+      cinemaTheme,
+      height,
+      locale,
+      loopDurationMs,
+      particleMood,
+      reelStyle,
+      script,
+      secondaryColor,
+      width,
+    ]
   );
 
   // Continuous playback loop
@@ -682,13 +370,32 @@ export function VideoReelGenerator({
     };
   }, [drawFrame, isPlaying, isRecording]);
 
+  const jumpToScene = (ratio: number) => {
+    startTimeRef.current = Date.now() - Math.round(ratio * loopDurationMs);
+    drawFrame(Date.now() - startTimeRef.current);
+  };
+
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setCustomPhotoDataUrl(reader.result);
+        setCinemaTheme("CUSTOM_PHOTO");
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleGenerateAndDownload = async () => {
     const canvas = canvasRef.current;
     if (!canvas || isRecording) return;
 
     setRecordNotice(null);
 
-    const hasCaptureStream = typeof (canvas as unknown as { captureStream?: (fps?: number) => MediaStream }).captureStream === "function";
+    const hasCaptureStream =
+      typeof (canvas as unknown as { captureStream?: (fps?: number) => MediaStream }).captureStream === "function";
     const hasMediaRecorder = typeof window !== "undefined" && typeof window.MediaRecorder !== "undefined";
 
     if (!hasCaptureStream || !hasMediaRecorder) {
@@ -698,9 +405,9 @@ export function VideoReelGenerator({
       a.download = `INVAILIX-Invitation-${Date.now()}.png`;
       a.click();
       setRecordNotice(
-        locale === "ar"
-          ? "تم حفظ لقطة دعوة فائقة الجودة (المتصفح الحالي لا يدعم تصدير WebM المباشر)."
-          : "Saved HD invitation poster (direct WebM export unavailable in this engine)."
+        isAr
+          ? "تم حفظ بطاقة الدعوة فائقة الجودة (المتصفح الحالي لا يدعم تسجيل الفيديو المباشر)."
+          : "Saved HD invitation poster (direct video capture unavailable in this engine)."
       );
       return;
     }
@@ -714,7 +421,7 @@ export function VideoReelGenerator({
       startTimeRef.current = Date.now();
 
       const canvasStream = (canvas as unknown as { captureStream: (fps?: number) => MediaStream }).captureStream(30);
-      audioBundle = includeAudio ? createFestiveAudioTrack() : { stream: null, stop: () => {} };
+      audioBundle = includeAudio ? createFestiveAudioTrack(soundtrackMood, durationSec) : { stream: null, stop: () => {} };
 
       const combinedTracks = [
         ...canvasStream.getVideoTracks(),
@@ -722,12 +429,25 @@ export function VideoReelGenerator({
       ];
       const stream = new MediaStream(combinedTracks);
 
+      // Prefer MP4 for native WhatsApp/iOS/Android compatibility when supported by Chrome/Edge/Safari, cleanly falling back to WebM
       const mimeTypes = audioBundle.stream
-        ? ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"]
-        : ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
-      const supportedMime = mimeTypes.find((m) => MediaRecorder.isTypeSupported(m)) || "";
+        ? [
+            "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+            "video/mp4",
+            "video/webm;codecs=vp9,opus",
+            "video/webm;codecs=vp8,opus",
+            "video/webm",
+          ]
+        : ["video/mp4;codecs=avc1.42E01E", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
 
-      const recorder = new MediaRecorder(stream, supportedMime ? { mimeType: supportedMime } : undefined);
+      const supportedMime = mimeTypes.find((m) => MediaRecorder.isTypeSupported(m)) || "";
+      const isMp4 = supportedMime.includes("mp4");
+      const ext: "mp4" | "webm" = isMp4 ? "mp4" : "webm";
+
+      const recorder = new MediaRecorder(stream, {
+        ...(supportedMime ? { mimeType: supportedMime } : {}),
+        videoBitsPerSecond: 4_500_000,
+      });
       const chunks: BlobPart[] = [];
 
       recorder.ondataavailable = (ev) => {
@@ -736,33 +456,32 @@ export function VideoReelGenerator({
 
       recorder.onstop = () => {
         audioBundle.stop();
-        const blob = new Blob(chunks, { type: supportedMime || "video/webm" });
+        const blob = new Blob(chunks, { type: supportedMime || (isMp4 ? "video/mp4" : "video/webm") });
         recordedBlobRef.current = blob;
         const url = URL.createObjectURL(blob);
         setRecordedUrl(url);
+        setRecordedExt(ext);
         setIsRecording(false);
         setRecordProgress(100);
         onVideoReady?.(url);
 
         const a = document.createElement("a");
         a.href = url;
-        a.download = `INVAILIX-Reel-${Date.now()}.webm`;
+        a.download = `INVAILIX-Cinema-Reel-${Date.now()}.${ext}`;
         document.body.appendChild(a);
         a.click();
         a.remove();
 
         setRecordNotice(
-          locale === "ar"
-            ? includeAudio
-              ? "تم توليد فيديو الدعوة بالصوت والأنيميشن وتنزيله جاهزاً للواتساب وستوري!"
-              : "تم توليد فيديو الدعوة المتحرك بنجاح وتنزيله جاهزاً للمشاركة عبر واتساب وستوري!"
-            : "Animated invitation video generated & downloaded ready for WhatsApp & Stories!"
+          isAr
+            ? `تم توليد المقطع السينمائي الكامل (${durationSec} ثانية · ${ext.toUpperCase()}) مع الصوت وجاهز للنشر على واتساب وستوري!`
+            : `Full ${durationSec}s Cinema Invitation Video (${ext.toUpperCase()}) rendered & downloaded!`
         );
       };
 
       recorder.start(250);
 
-      const totalMs = 6000;
+      const totalMs = loopDurationMs;
       const startAt = Date.now();
       const timer = setInterval(() => {
         const pct = Math.min(98, Math.round(((Date.now() - startAt) / totalMs) * 100));
@@ -779,7 +498,7 @@ export function VideoReelGenerator({
       audioBundle.stop();
       setIsRecording(false);
       setRecordNotice(
-        locale === "ar"
+        isAr
           ? "تعذر تسجيل الفيديو من المتصفح حالياً، يمكنك الاستمتاع بالمعاينة التفاعلية المباشرة."
           : "Could not encode video in this browser right now; enjoy the live interactive canvas."
       );
@@ -798,22 +517,24 @@ export function VideoReelGenerator({
     a.click();
     a.remove();
     setRecordNotice(
-      locale === "ar"
+      isAr
         ? "تم حفظ بطاقة الدعوة كصورة عالية الدقة PNG بنجاح!"
         : "High-resolution PNG invitation card saved!"
     );
   };
 
   const handleShareInvite = async () => {
-    const shareTitle = title || "دعوة مناسبة عبر إنفايليكس";
-    const shareText = [shareTitle, subtitle, dateStr, venue].filter(Boolean).join(" — ");
+    const shareTitle = script.title || "دعوة مناسبة عبر إنفايليكس";
+    const shareText = [script.title, script.subtitle, script.dateStr, script.venue].filter(Boolean).join(" — ");
 
     try {
       if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
         if (recordedBlobRef.current && typeof File !== "undefined") {
-          const videoFile = new File([recordedBlobRef.current], "invailix-invitation.webm", {
-            type: recordedBlobRef.current.type || "video/webm",
-          });
+          const videoFile = new File(
+            [recordedBlobRef.current],
+            `invailix-cinema-reel.${recordedExt}`,
+            { type: recordedBlobRef.current.type || (recordedExt === "mp4" ? "video/mp4" : "video/webm") }
+          );
           if (typeof navigator.canShare === "function" && navigator.canShare({ files: [videoFile] })) {
             await navigator.share({ title: shareTitle, text: shareText, files: [videoFile] });
             return;
@@ -827,7 +548,7 @@ export function VideoReelGenerator({
         return;
       }
     } catch {
-      // User dismissed or unsupported file share; fall back cleanly to WhatsApp URL
+      // Fallback smoothly to WhatsApp URL
     }
 
     if (typeof window !== "undefined") {
@@ -840,8 +561,24 @@ export function VideoReelGenerator({
     setAspect((prev) => (prev === "9:16" ? "1:1" : prev === "1:1" ? "16:9" : "9:16"));
   };
 
+  const cinemaThemesMeta: Array<{ id: CinemaThemeId; labelAr: string; labelEn: string }> = [
+    { id: "PRINCESS_PALACE", labelAr: "عالم الأميرات", labelEn: "Princess Palace" },
+    { id: "HAND_IN_HAND", labelAr: "يداً بيد الحريري", labelEn: "Silk Tulle" },
+    { id: "ROYAL_FIREWORKS", labelAr: "ألعاب نارية ملكية", labelEn: "Royal Fireworks" },
+    { id: "GARDEN_ARCH", labelAr: "قوس القاعة المضاء", labelEn: "Sunlit Arch" },
+  ];
+
+  const soundtracksMeta: Array<{ id: SoundtrackMood; labelAr: string; labelEn: string }> = [
+    { id: "ROMANTIC_HARP", labelAr: "هارب رومانسي", labelEn: "Romantic Harp" },
+    { id: "ROYAL_ZAFFA", labelAr: "لحن ملكي", labelEn: "Royal Swell" },
+    { id: "JOYFUL_CHIMES", labelAr: "أجراس الفرح", labelEn: "Festive Chimes" },
+  ];
+
   return (
-    <div className="w-full rounded-2xl border border-[#BC9368]/35 bg-[#121110]/95 p-4 sm:p-5 shadow-2xl space-y-4">
+    <div
+      data-testid="cinema-video-studio"
+      className="w-full rounded-2xl border border-[#BC9368]/35 bg-[#121110]/95 p-4 sm:p-5 shadow-2xl space-y-4"
+    >
       {/* Header Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
@@ -850,31 +587,31 @@ export function VideoReelGenerator({
           </div>
           <div>
             <h4 className="text-sm font-bold text-[#F5EFEA]">
-              {locale === "ar" ? "مولّد فيديو الدعوة المتحرك (Live Video Reel)" : "Live Animated Invitation Video Generator"}
+              {isAr ? "استوديو إخراج فيديو الدعوة السينمائي (Cinema Studio)" : "INVAILIX Pro Cinema Reel Studio"}
             </h4>
             <p className="text-[11px] text-[#D4D0CD]/75">
-              {locale === "ar"
-                ? "فيديو قصصي متحرك مع موسيقى احتفالية وجزيئات AI جاهز للواتساب والإنستغرام"
-                : "Instant motion reel with ambient chimes & occasion FX for WhatsApp & Social"}
+              {isAr
+                ? `إخراج سينمائي من ٣ مشاهد (${durationSec} ثانية) مع خط عربي وزجاج معشّق وموسيقى`
+                : `3-Act ${durationSec}s motion cinema invitation with calligraphy, soundtrack & HD export`}
             </p>
           </div>
         </div>
 
-        {/* Style + Aspect + Audio + Play/Pause */}
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Aspect + Style + Script Toggle + Play/Pause */}
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => setReelStyle(reelStyle === "storyboard" ? "classic" : "storyboard")}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#BC9368]/45 bg-[#1B1B1B] text-[11px] font-semibold text-[#E4D3C4] hover:border-[#BC9368] transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#BC9368]/45 bg-[#1B1B1B] text-[11px] font-semibold text-[#E4D3C4] hover:border-[#BC9368] transition cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5 text-[#BC9368]" />
             <span>
               {reelStyle === "storyboard"
-                ? locale === "ar"
-                  ? "مشهدان · إطار اللؤلؤ"
-                  : "2-Slide Pearl"
-                : locale === "ar"
-                ? "مشهد موحّد"
+                ? isAr
+                  ? "٣ مشاهد · لؤلؤي"
+                  : "3-Act Pearl"
+                : isAr
+                ? "مشهد واحد"
                 : "Classic Slide"}
             </span>
           </button>
@@ -882,7 +619,7 @@ export function VideoReelGenerator({
           <button
             type="button"
             onClick={cycleAspect}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#5A5759]/50 bg-[#1B1B1B] text-[11px] font-semibold text-[#E5E0DB] hover:border-[#BC9368] transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#5A5759]/50 bg-[#1B1B1B] text-[11px] font-semibold text-[#E5E0DB] hover:border-[#BC9368] transition cursor-pointer"
           >
             {aspect === "9:16" ? (
               <Smartphone className="w-3.5 h-3.5 text-[#BC9368]" />
@@ -891,44 +628,197 @@ export function VideoReelGenerator({
             ) : (
               <Monitor className="w-3.5 h-3.5 text-[#BC9368]" />
             )}
-            <span>
-              {aspect === "9:16" ? "9:16 Reels" : aspect === "1:1" ? "1:1 Square" : "16:9 Wide"}
-            </span>
+            <span>{aspect === "9:16" ? "9:16 Reels" : aspect === "1:1" ? "1:1 Square" : "16:9 Wide"}</span>
           </button>
 
           <button
             type="button"
-            onClick={() => setIncludeAudio((a) => !a)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[11px] font-semibold transition cursor-pointer ${
-              includeAudio
-                ? "border-[#BC9368]/60 bg-[#BC9368]/15 text-[#F4E8DB]"
-                : "border-[#5A5759]/40 bg-[#1B1B1B] text-[#A9A4A6]"
-            }`}
-            title={locale === "ar" ? "تضمين موسيقى احتفالية عند التصدير" : "Include ambient chimes on export"}
+            onClick={() => setDurationSec((d) => (d === 14 ? 10 : 14))}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#5A5759]/50 bg-[#1B1B1B] text-[11px] font-semibold text-[#D5B490] hover:border-[#BC9368] transition cursor-pointer"
           >
-            {includeAudio ? <Volume2 className="w-3.5 h-3.5 text-[#BC9368]" /> : <VolumeX className="w-3.5 h-3.5" />}
-            <span>{includeAudio ? (locale === "ar" ? "موسيقى مفعّلة" : "Music On") : (locale === "ar" ? "صامت" : "Muted")}</span>
+            <span>{durationSec}s</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowScriptEditor((s) => !s)}
+            data-testid="toggle-reel-script-editor"
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition cursor-pointer ${
+              showScriptEditor
+                ? "border-[#BC9368] bg-[#BC9368] text-[#0C0A0A]"
+                : "border-[#5A5759]/50 bg-[#1B1B1B] text-[#E5E0DB] hover:border-[#BC9368]"
+            }`}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span>{isAr ? "تعديل النصوص" : "Edit Script"}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setIsPlaying((p) => !p)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#BC9368]/40 bg-[#1B1B1B] text-[11px] font-semibold text-[#D5B490] hover:bg-[#BC9368]/15 transition cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#BC9368]/40 bg-[#1B1B1B] text-[11px] font-semibold text-[#D5B490] hover:bg-[#BC9368]/15 transition cursor-pointer"
           >
             {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-            <span>{isPlaying ? (locale === "ar" ? "إيقاف" : "Pause") : (locale === "ar" ? "تشغيل" : "Play")}</span>
+            <span>{isPlaying ? (isAr ? "إيقاف" : "Pause") : (isAr ? "تشغيل" : "Play")}</span>
           </button>
         </div>
       </div>
 
-      {/* Live Canvas Stage */}
-      <div className="relative flex flex-col items-center justify-center rounded-2xl bg-[#070606] border border-white/10 p-3 overflow-hidden">
+      {/* Cinema Scene Direction Presets + Custom Backdrop Photo + Soundtrack Mood */}
+      <div className="space-y-2 pt-1">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {cinemaThemesMeta.map((theme) => {
+            const active = cinemaTheme === theme.id;
+            return (
+              <button
+                key={theme.id}
+                type="button"
+                data-testid={`cinema-theme-${theme.id}`}
+                onClick={() => setCinemaTheme(theme.id)}
+                className={`px-3 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
+                  active
+                    ? "bg-[#BC9368] text-[#0C0A0A] border-[#FDE68A]"
+                    : "bg-[#1A1816] text-[#D4D0CD] border-white/10 hover:border-[#BC9368]/50 hover:text-white"
+                }`}
+              >
+                {isAr ? theme.labelAr : theme.labelEn}
+              </button>
+            );
+          })}
+
+          <label className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold border border-dashed border-[#BC9368]/50 bg-[#1A1816] text-[#D5B490] hover:border-[#BC9368] cursor-pointer">
+            <Upload className="w-3 h-3" />
+            <span>{isAr ? "خلفية خاصة" : "Custom Photo"}</span>
+            <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
+          </label>
+        </div>
+
+        {/* Music Soundtrack Mood Selector */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setIncludeAudio((a) => !a)}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition cursor-pointer ${
+              includeAudio
+                ? "border-[#BC9368]/60 bg-[#BC9368]/15 text-[#F4E8DB]"
+                : "border-[#5A5759]/40 bg-[#1B1B1B] text-[#A9A4A6]"
+            }`}
+          >
+            {includeAudio ? <Volume2 className="w-3.5 h-3.5 text-[#BC9368]" /> : <VolumeX className="w-3.5 h-3.5" />}
+            <span>{includeAudio ? (isAr ? "موسيقى مفعّلة" : "Audio On") : (isAr ? "صامت" : "Muted")}</span>
+          </button>
+
+          {includeAudio &&
+            soundtracksMeta.map((st) => (
+              <button
+                key={st.id}
+                type="button"
+                onClick={() => setSoundtrackMood(st.id)}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-medium transition cursor-pointer ${
+                  soundtrackMood === st.id
+                    ? "border-[#D5B490] bg-[#29221A] text-[#FDE68A]"
+                    : "border-white/10 bg-[#161412] text-[#A8A29E] hover:text-white"
+                }`}
+              >
+                <Music className="w-3 h-3" />
+                <span>{isAr ? st.labelAr : st.labelEn}</span>
+              </button>
+            ))}
+        </div>
+      </div>
+
+      {/* Inline Editable Script Drawer */}
+      {showScriptEditor && (
+        <div
+          data-testid="reel-script-editor-panel"
+          className="rounded-xl border border-[#BC9368]/35 bg-[#181512] p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs"
+        >
+          <div>
+            <label className="text-[10px] font-bold text-[#D5B490] block mb-1">
+              {isAr ? "الافتتاحية والبسملة:" : "Opening Blessing:"}
+            </label>
+            <input
+              type="text"
+              value={script.blessingText}
+              onChange={(e) => setScript((s) => ({ ...s, blessingText: e.target.value }))}
+              className="w-full rounded-lg bg-[#0C0A0A] border border-white/15 px-2.5 py-1.5 text-white text-xs"
+            />
+          </div>
+          <div>
+            <label className="text-[10px] font-bold text-[#D5B490] block mb-1">
+              {isAr ? "الداعون (تتشرف عائلتا...):" : "Hosts / Families Line:"}
+            </label>
+            <input
+              type="text"
+              value={script.hostsText}
+              onChange={(e) => setScript((s) => ({ ...s, hostsText: e.target.value }))}
+              className="w-full rounded-lg bg-[#0C0A0A] border border-white/15 px-2.5 py-1.5 text-white text-xs"
+            />
+          </div>
+          <div>
+            <label className="text-[10px] font-bold text-[#D5B490] block mb-1">
+              {isAr ? "أسماء أصحاب المناسبة (بخط كبير):" : "Spotlight Couple / Honoree:"}
+            </label>
+            <input
+              type="text"
+              value={script.title}
+              onChange={(e) => setScript((s) => ({ ...s, title: e.target.value }))}
+              className="w-full rounded-lg bg-[#0C0A0A] border border-white/15 px-2.5 py-1.5 text-white text-xs"
+            />
+          </div>
+          <div>
+            <label className="text-[10px] font-bold text-[#D5B490] block mb-1">
+              {isAr ? "التاريخ والوقت:" : "Date & Time:"}
+            </label>
+            <div className="flex gap-1.5">
+              <input
+                type="text"
+                value={script.dateStr}
+                onChange={(e) => setScript((s) => ({ ...s, dateStr: e.target.value }))}
+                className="flex-1 rounded-lg bg-[#0C0A0A] border border-white/15 px-2 py-1.5 text-white text-xs min-w-0"
+              />
+              <input
+                type="text"
+                value={script.timeStr}
+                onChange={(e) => setScript((s) => ({ ...s, timeStr: e.target.value }))}
+                className="w-28 rounded-lg bg-[#0C0A0A] border border-white/15 px-2 py-1.5 text-white text-xs"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="text-[10px] font-bold text-[#D5B490] block mb-1">
+              {isAr ? "اسم القاعة / المكان:" : "Venue Name:"}
+            </label>
+            <input
+              type="text"
+              value={script.venue}
+              onChange={(e) => setScript((s) => ({ ...s, venue: e.target.value }))}
+              className="w-full rounded-lg bg-[#0C0A0A] border border-white/15 px-2.5 py-1.5 text-white text-xs"
+            />
+          </div>
+          <div>
+            <label className="text-[10px] font-bold text-[#D5B490] block mb-1">
+              {isAr ? "ملاحظة التنظيم (مثل جنة الأطفال منازلهم):" : "Etiquette Note:"}
+            </label>
+            <input
+              type="text"
+              value={script.etiquetteText}
+              onChange={(e) => setScript((s) => ({ ...s, etiquetteText: e.target.value }))}
+              placeholder={isAr ? "مثال: جنة الأطفال منازلهم" : "e.g. Adults-only celebration"}
+              className="w-full rounded-lg bg-[#0C0A0A] border border-white/15 px-2.5 py-1.5 text-white text-xs"
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Live Canvas Cinema Stage */}
+      <div className="relative flex flex-col items-center justify-center rounded-2xl bg-[#070606] border border-white/10 p-3 overflow-hidden space-y-2.5">
         <div
           className={`relative rounded-xl overflow-hidden shadow-[0_12px_40px_rgba(0,0,0,0.85)] border border-[#BC9368]/30 ${
             aspect === "9:16"
               ? compact
-                ? "w-full max-w-[230px] aspect-[9/16]"
-                : "w-full max-w-[290px] aspect-[9/16]"
+                ? "w-full max-w-[235px] aspect-[9/16]"
+                : "w-full max-w-[295px] aspect-[9/16]"
               : aspect === "1:1"
               ? compact
                 ? "w-full max-w-[280px] aspect-square"
@@ -936,14 +826,9 @@ export function VideoReelGenerator({
               : "w-full max-w-[540px] aspect-[16/9]"
           }`}
         >
-          <canvas
-            ref={canvasRef}
-            width={width}
-            height={height}
-            className="w-full h-full block object-contain"
-          />
+          <canvas ref={canvasRef} width={width} height={height} className="w-full h-full block object-contain" />
 
-          {/* Subtle progress bar */}
+          {/* Progress bar */}
           <div className="absolute bottom-0 inset-x-0 h-1 bg-black/50">
             <div
               className="h-full bg-gradient-to-r from-[#BC9368] via-[#FDE68A] to-[#BC9368] transition-all duration-100"
@@ -951,33 +836,56 @@ export function VideoReelGenerator({
             />
           </div>
         </div>
+
+        {/* 3-Act Interactive Chapter Scrubber */}
+        <div className="flex flex-wrap items-center justify-center gap-1.5 text-[10px]">
+          {[
+            { ratio: 0.04, labelAr: "١. الافتتاحية والقصر", labelEn: "1. Grand Reveal" },
+            { ratio: 0.34, labelAr: "٢. الأسماء والجوهرة", labelEn: "2. Couple & Ring" },
+            { ratio: 0.68, labelAr: "٣. الموعد والقاعة", labelEn: "3. Venue & Details" },
+          ].map((act, idx) => (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => jumpToScene(act.ratio)}
+              className={`px-2.5 py-1 rounded-full border transition cursor-pointer ${
+                (idx === 0 && progressRatio < 0.25) ||
+                (idx === 1 && progressRatio >= 0.25 && progressRatio < 0.56) ||
+                (idx === 2 && progressRatio >= 0.56)
+                  ? "bg-[#BC9368]/25 border-[#BC9368] text-[#FDE68A] font-bold"
+                  : "bg-[#161412] border-white/10 text-[#A8A29E] hover:text-white"
+              }`}
+            >
+              {isAr ? act.labelAr : act.labelEn}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* Action Row: Export Video + Export PNG Card + Share WhatsApp */}
+      {/* Action Row: Render HD Video + Save PNG + Share WhatsApp */}
       <div className="flex flex-col gap-3">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
           <button
             type="button"
             onClick={handleGenerateAndDownload}
             disabled={isRecording}
+            data-testid="export-cinema-video-btn"
             className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#BC9368] via-[#D5B490] to-[#977351] text-[#0C0A0A] text-xs sm:text-sm font-bold shadow-[0_6px_25px_rgba(188,147,104,0.35)] hover:brightness-105 disabled:opacity-60 transition cursor-pointer"
           >
             {isRecording ? (
               <>
                 <Sparkles className="w-4 h-4 animate-spin" />
                 <span>
-                  {locale === "ar"
-                    ? `جارٍ توليد وتصدير الفيديو... ${recordProgress}%`
-                    : `Rendering HD Video... ${recordProgress}%`}
+                  {isAr ? `جارٍ تصدير المقطع السينمائي... ${recordProgress}%` : `Rendering Cinema Reel... ${recordProgress}%`}
                 </span>
               </>
             ) : (
               <>
                 <Download className="w-4 h-4" />
                 <span>
-                  {locale === "ar"
-                    ? "توليد وتحميل الفيديو (WebM)"
-                    : "Export Animated Video (WebM)"}
+                  {isAr
+                    ? `توليد وتحميل الفيديو (${durationSec} ثانية · HD)`
+                    : `Render & Download HD Video (${durationSec}s)`}
                 </span>
               </>
             )}
@@ -989,7 +897,7 @@ export function VideoReelGenerator({
             className="inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-xl border border-[#BC9368]/45 bg-[#1B1B1B] text-[#E4D3C4] hover:border-[#BC9368] hover:text-white text-xs font-bold transition cursor-pointer"
           >
             <ImageDown className="w-4 h-4 text-[#BC9368]" />
-            <span>{locale === "ar" ? "حفظ صورة PNG" : "Save PNG Card"}</span>
+            <span>{isAr ? "حفظ صورة PNG" : "Save PNG Card"}</span>
           </button>
 
           <button
@@ -998,13 +906,17 @@ export function VideoReelGenerator({
             className="inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-xl border border-emerald-500/40 bg-emerald-950/30 text-emerald-300 hover:bg-emerald-900/40 hover:text-white text-xs font-bold transition cursor-pointer"
           >
             <Share2 className="w-4 h-4" />
-            <span>{locale === "ar" ? "مشاركة واتساب" : "Share WhatsApp"}</span>
+            <span>{isAr ? "مشاركة واتساب" : "Share WhatsApp"}</span>
           </button>
         </div>
 
         <div className="text-[11px] text-[#D4D0CD]/75 flex items-center gap-1.5 justify-center">
           <Maximize2 className="w-3.5 h-3.5 text-[#BC9368]" />
-          <span>{locale === "ar" ? "يعمل فوراً من المتصفح بجودة 30fps مع دعم المقاسات المتعددة" : "Instant 30fps multi-aspect rendering"}</span>
+          <span>
+            {isAr
+              ? "يدعم التصدير التلقائي بصيغة MP4 أو WebM بسرعة 30fps مع صوت مدمج جاهز للواتساب والريلز"
+              : "Instant 30fps MP4/WebM rendering with embedded soundtrack ready for WhatsApp & Reels"}
+          </span>
         </div>
       </div>
 
@@ -1018,14 +930,11 @@ export function VideoReelGenerator({
       {recordedUrl && (
         <div className="rounded-xl border border-[#BC9368]/30 bg-black/50 p-3 space-y-2">
           <div className="text-xs font-bold text-[#D5B490]">
-            {locale === "ar" ? "الفيديو المُصدّر جاهز للمعاينة والمشاركة:" : "Exported Video Preview:"}
+            {isAr
+              ? `معاينة الفيديو المُصدّر (${recordedExt.toUpperCase()}):`
+              : `Exported Video Playback (${recordedExt.toUpperCase()}):`}
           </div>
-          <video
-            src={recordedUrl}
-            controls
-            loop
-            className="w-full max-h-[240px] rounded-lg bg-black"
-          />
+          <video src={recordedUrl} controls autoPlay loop playsInline className="w-full max-h-[280px] rounded-lg bg-black" />
         </div>
       )}
     </div>
