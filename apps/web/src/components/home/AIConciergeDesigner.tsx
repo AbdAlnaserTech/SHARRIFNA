@@ -18,6 +18,13 @@ import {
 import { InvitationOpeningExperience } from "@/components/invitation/InvitationOpeningExperience";
 import { VideoReelGenerator } from "@/components/invitation/VideoReelGenerator";
 import {
+  CINEMA_THEMES_META,
+  SOUNDTRACK_MOODS_META,
+  resolveDefaultCinemaPreset,
+  type CinemaThemeId,
+  type SoundtrackMood,
+} from "@/components/invitation/cinema-reel-renderer";
+import {
   Sparkles,
   Send,
   Wand2,
@@ -106,6 +113,32 @@ export function AIConciergeDesigner({
   const [cwLoading, setCwLoading] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
+  const initialCinemaPreset = useMemo(
+    () =>
+      resolveDefaultCinemaPreset({
+        openerVariant: initialWorld.defaultOpener,
+        particleMood: initialWorld.particleMood,
+        worldSlug: initialWorld.slug,
+      }),
+    [initialWorld]
+  );
+  const [cinemaTheme, setCinemaTheme] = useState<CinemaThemeId>(initialCinemaPreset.cinemaTheme);
+  const [soundtrackMood, setSoundtrackMood] = useState<SoundtrackMood>(initialCinemaPreset.soundtrackMood);
+
+  const syncCinemaPresetFromContext = (
+    nextSpec: ConciergeInvitationSpec,
+    nextStyle?: CopywritingStyle
+  ) => {
+    const resolved = resolveDefaultCinemaPreset({
+      openerVariant: nextSpec.openerVariant,
+      particleMood: nextSpec.particleMood,
+      worldSlug: nextSpec.worldSlug,
+      copyStyle: nextStyle,
+    });
+    setCinemaTheme(resolved.cinemaTheme);
+    setSoundtrackMood(resolved.soundtrackMood);
+  };
+
   const activeWorldObj = useMemo(
     () => resolveOccasionWorld(selectedWorld),
     [selectedWorld]
@@ -157,25 +190,27 @@ export function AIConciergeDesigner({
       const json = await res.json();
       const resolvedSpec = json?.data?.spec || json?.data;
       if (json?.success && resolvedSpec?.worldSlug) {
-        setSpec(resolvedSpec as ConciergeInvitationSpec);
-        setSelectedWorld(resolvedSpec.worldSlug as OccasionWorldSlug);
+        const nextSpec = resolvedSpec as ConciergeInvitationSpec;
+        setSpec(nextSpec);
+        setSelectedWorld(nextSpec.worldSlug as OccasionWorldSlug);
+        syncCinemaPresetFromContext(nextSpec, cwStyle);
       } else {
-        setSpec(
-          buildConciergeRecommendation({
-            prompt: cleanPrompt,
-            locale,
-            preferredWorld: worldOverride || selectedWorld,
-          })
-        );
-      }
-    } catch {
-      setSpec(
-        buildConciergeRecommendation({
+        const nextSpec = buildConciergeRecommendation({
           prompt: cleanPrompt,
           locale,
           preferredWorld: worldOverride || selectedWorld,
-        })
-      );
+        });
+        setSpec(nextSpec);
+        syncCinemaPresetFromContext(nextSpec, cwStyle);
+      }
+    } catch {
+      const nextSpec = buildConciergeRecommendation({
+        prompt: cleanPrompt,
+        locale,
+        preferredWorld: worldOverride || selectedWorld,
+      });
+      setSpec(nextSpec);
+      syncCinemaPresetFromContext(nextSpec, cwStyle);
     } finally {
       setIsLoading(false);
     }
@@ -235,6 +270,7 @@ export function AIConciergeDesigner({
       closingText: v.reelScript.act3Closing,
       etiquetteText: v.reelScript.act3Note,
     });
+    syncCinemaPresetFromContext(spec, v.style);
     setPreviewMode("video");
     setStudioStep(3);
   };
@@ -262,6 +298,14 @@ export function AIConciergeDesigner({
     const w = resolveOccasionWorld(slug);
     const sample = (isAr ? w.aiQuickPromptsAr[0] : w.aiQuickPromptsEn[0]) || "";
     setPrompt(sample);
+    const preset = resolveDefaultCinemaPreset({
+      openerVariant: w.defaultOpener,
+      particleMood: w.particleMood,
+      worldSlug: w.slug,
+      copyStyle: cwStyle,
+    });
+    setCinemaTheme(preset.cinemaTheme);
+    setSoundtrackMood(preset.soundtrackMood);
     runConcierge(sample, slug);
   };
 
@@ -573,7 +617,10 @@ export function AIConciergeDesigner({
                         <button
                           key={st.id}
                           type="button"
-                          onClick={() => setCwStyle(st.id)}
+                          onClick={() => {
+                            setCwStyle(st.id);
+                            syncCinemaPresetFromContext(spec, st.id);
+                          }}
                           className={`min-h-[38px] px-3 py-1.5 rounded-xl text-[11px] font-bold border transition cursor-pointer ${
                             cwStyle === st.id
                               ? "bg-[#BC9368]/25 border-[#BC9368] text-[#FDE68A]"
@@ -743,6 +790,44 @@ export function AIConciergeDesigner({
                       <span>{spec.dateHint}</span>
                     </span>
                   </div>
+
+                  {/* Quick Curated Cinematography Preset Sync */}
+                  <div className="pt-2 border-t border-white/10 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                      <span className="font-bold text-[#D5B490]">
+                        {isAr ? "أسلوب الإخراج السينمائي المتزامن:" : "Synced Cinema Direction:"}
+                      </span>
+                      <span className="text-[#ABA49D]">
+                        {(() => {
+                          const st = SOUNDTRACK_MOODS_META.find((m) => m.id === soundtrackMood);
+                          return st ? (isAr ? st.labelAr : st.labelEn) : "";
+                        })()}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {CINEMA_THEMES_META.slice(0, 4).map((preset) => {
+                        const active = cinemaTheme === preset.id;
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            data-testid={`studio-step3-preset-${preset.id}`}
+                            onClick={() => {
+                              setCinemaTheme(preset.id);
+                              setPreviewMode("video");
+                            }}
+                            className={`min-h-[34px] px-2.5 py-1 rounded-lg border text-[11px] font-bold transition cursor-pointer ${
+                              active
+                                ? "border-[#FDE68A] bg-[#BC9368] text-[#0C0A0A]"
+                                : "border-white/10 bg-[#1A1816] text-[#D4D0CD] hover:border-[#BC9368]/60 hover:text-white"
+                            }`}
+                          >
+                            {isAr ? preset.labelAr : preset.labelEn}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
 
                 <div className="flex items-center justify-between pt-2">
@@ -855,6 +940,10 @@ export function AIConciergeDesigner({
                 secondaryColor={spec.secondaryColor}
                 backgroundColor={spec.backgroundColor}
                 coverImageUrl={activeWorldObj.heroImage}
+                defaultCinemaTheme={cinemaTheme}
+                defaultSoundtrack={soundtrackMood}
+                onCinemaThemeChange={setCinemaTheme}
+                onSoundtrackChange={setSoundtrackMood}
                 locale={locale}
                 compact={compact}
               />

@@ -23,6 +23,9 @@ import {
 import type { ParticleMood } from "@sharrifna/shared";
 import {
   CINEMA_THEME_BACKDROPS,
+  CINEMA_THEMES_META,
+  SOUNDTRACK_MOODS_META,
+  createFestiveAudioTrack,
   resolveCinemaBackdrop,
   getMoodColors,
   renderCinemaFrame,
@@ -51,14 +54,17 @@ export interface VideoReelGeneratorProps {
   defaultAspect?: "9:16" | "16:9" | "1:1";
   defaultCinemaTheme?: CinemaThemeId;
   defaultSoundtrack?: SoundtrackMood;
+  onCinemaThemeChange?: (theme: CinemaThemeId) => void;
+  onSoundtrackChange?: (mood: SoundtrackMood) => void;
   locale?: "ar" | "en";
   onVideoReady?: (blobUrl: string) => void;
   compact?: boolean;
 }
 
-function createFestiveAudioTrack(
+function createManagedAudioStream(
   mood: SoundtrackMood = "ROMANTIC_HARP",
-  durationSec = 14
+  durationSec = 14,
+  previewOnSpeakers = false
 ): {
   stream: MediaStream | null;
   stop: () => void;
@@ -72,84 +78,12 @@ function createFestiveAudioTrack(
     if (!AudioCtx) return { stream: null, stop: () => {} };
 
     const audioCtx = new AudioCtx();
-    const dest = audioCtx.createMediaStreamDestination();
-    const masterGain = audioCtx.createGain();
-    masterGain.gain.value = 0.1;
-    masterGain.connect(dest);
-
-    const progressions: Record<SoundtrackMood, number[][]> = {
-      ROMANTIC_HARP: [
-        [220.0, 261.63, 329.63, 392.0, 493.88],
-        [174.61, 220.0, 261.63, 329.63, 440.0],
-        [261.63, 329.63, 392.0, 493.88, 523.25],
-        [196.0, 246.94, 293.66, 392.0, 440.0],
-      ],
-      ROYAL_ZAFFA: [
-        [196.0, 246.94, 293.66, 392.0, 587.33],
-        [220.0, 277.18, 329.63, 440.0, 659.25],
-        [246.94, 293.66, 369.99, 493.88, 587.33],
-        [196.0, 246.94, 293.66, 392.0, 783.99],
-      ],
-      JOYFUL_CHIMES: [
-        [261.63, 329.63, 392.0, 523.25, 659.25],
-        [293.66, 369.99, 440.0, 587.33, 739.99],
-        [329.63, 415.3, 493.88, 659.25, 783.99],
-        [261.63, 392.0, 523.25, 659.25, 783.99],
-      ],
-    };
-
-    const chords = progressions[mood] || progressions.ROMANTIC_HARP;
-    const now = audioCtx.currentTime;
-    const barLen = 1.85;
-    const numBars = Math.ceil(durationSec / barLen) + 1;
-
-    for (let bar = 0; bar < numBars; bar++) {
-      const notes = chords[bar % chords.length] || [];
-      const barStart = now + bar * barLen;
-
-      if (notes[0]) {
-        const padOsc = audioCtx.createOscillator();
-        const padGain = audioCtx.createGain();
-        padOsc.type = "sine";
-        padOsc.frequency.setValueAtTime(notes[0] * 0.5, barStart);
-        padGain.gain.setValueAtTime(0.0001, barStart);
-        padGain.gain.linearRampToValueAtTime(0.28, barStart + 0.35);
-        padGain.gain.exponentialRampToValueAtTime(0.0001, barStart + barLen);
-        padOsc.connect(padGain);
-        padGain.connect(masterGain);
-        padOsc.start(barStart);
-        padOsc.stop(barStart + barLen + 0.05);
-      }
-
-      notes.forEach((freq, idx) => {
-        const startAt = barStart + idx * 0.2;
-        if (startAt - now > durationSec + 0.5) return;
-        const osc = audioCtx.createOscillator();
-        const noteGain = audioCtx.createGain();
-        osc.type = idx % 2 === 0 ? "triangle" : "sine";
-        osc.frequency.setValueAtTime(freq, startAt);
-
-        noteGain.gain.setValueAtTime(0.0001, startAt);
-        noteGain.gain.exponentialRampToValueAtTime(0.38, startAt + 0.05);
-        noteGain.gain.exponentialRampToValueAtTime(0.0001, startAt + 1.55);
-
-        osc.connect(noteGain);
-        noteGain.connect(masterGain);
-        osc.start(startAt);
-        osc.stop(startAt + 1.6);
-      });
-    }
-
-    return {
-      stream: dest.stream,
-      stop: () => {
-        try {
-          if (audioCtx.state !== "closed") {
-            void audioCtx.close();
-          }
-        } catch {}
-      },
-    };
+    const destination = audioCtx.createMediaStreamDestination();
+    return createFestiveAudioTrack(mood, durationSec, {
+      audioCtx,
+      destination,
+      previewOnSpeakers,
+    });
   } catch {
     return { stream: null, stop: () => {} };
   }
@@ -174,6 +108,8 @@ export function VideoReelGenerator({
   defaultAspect = "9:16",
   defaultCinemaTheme,
   defaultSoundtrack = "ROMANTIC_HARP",
+  onCinemaThemeChange,
+  onSoundtrackChange,
   locale = "ar",
   onVideoReady,
   compact = false,
@@ -184,6 +120,7 @@ export function VideoReelGenerator({
   const particlesRef = useRef<ReelParticle[]>([]);
   const backdropImageRef = useRef<HTMLImageElement | null>(null);
   const recordedBlobRef = useRef<Blob | null>(null);
+  const audioPreviewRef = useRef<{ stop: () => void; timerId?: ReturnType<typeof setTimeout> } | null>(null);
 
   const resolvedDefaultCinemaTheme: CinemaThemeId =
     defaultCinemaTheme ||
@@ -199,6 +136,7 @@ export function VideoReelGenerator({
   const [soundtrackMood, setSoundtrackMood] = useState<SoundtrackMood>(defaultSoundtrack);
   const [durationSec, setDurationSec] = useState<10 | 14>(14);
   const [includeAudio, setIncludeAudio] = useState(true);
+  const [isPreviewingAudio, setIsPreviewingAudio] = useState(false);
   const [isPlaying, setIsPlaying] = useState(true);
   const [isRecording, setIsRecording] = useState(false);
   const [recordProgress, setRecordProgress] = useState(0);
@@ -209,6 +147,35 @@ export function VideoReelGenerator({
   const [showScriptEditor, setShowScriptEditor] = useState(false);
   const [showDirectorOptions, setShowDirectorOptions] = useState(false);
   const [customPhotoDataUrl, setCustomPhotoDataUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (defaultCinemaTheme) {
+      setCinemaTheme(defaultCinemaTheme);
+    }
+  }, [defaultCinemaTheme]);
+
+  useEffect(() => {
+    if (defaultSoundtrack) {
+      setSoundtrackMood(defaultSoundtrack);
+    }
+  }, [defaultSoundtrack]);
+
+  const stopAudioPreview = useCallback(() => {
+    if (audioPreviewRef.current) {
+      if (audioPreviewRef.current.timerId) {
+        clearTimeout(audioPreviewRef.current.timerId);
+      }
+      audioPreviewRef.current.stop();
+      audioPreviewRef.current = null;
+    }
+    setIsPreviewingAudio(false);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      stopAudioPreview();
+    };
+  }, [stopAudioPreview]);
 
   // Live Editable Cinema Scene Script synced cleanly with external AI/prop updates
   const [script, setScript] = useState<CinemaSceneScript>(() => ({
@@ -384,7 +351,7 @@ export function VideoReelGenerator({
     reader.onload = () => {
       if (typeof reader.result === "string") {
         setCustomPhotoDataUrl(reader.result);
-        setCinemaTheme("CUSTOM_PHOTO");
+        handleSelectCinemaTheme("CUSTOM_PHOTO");
       }
     };
     reader.readAsDataURL(file);
@@ -417,13 +384,14 @@ export function VideoReelGenerator({
     let audioBundle: { stream: MediaStream | null; stop: () => void } = { stream: null, stop: () => {} };
 
     try {
+      stopAudioPreview();
       setIsRecording(true);
       setIsPlaying(true);
       setRecordProgress(0);
       startTimeRef.current = Date.now();
 
       const canvasStream = (canvas as unknown as { captureStream: (fps?: number) => MediaStream }).captureStream(30);
-      audioBundle = includeAudio ? createFestiveAudioTrack(soundtrackMood, durationSec) : { stream: null, stop: () => {} };
+      audioBundle = includeAudio ? createManagedAudioStream(soundtrackMood, durationSec, false) : { stream: null, stop: () => {} };
 
       const combinedTracks = [
         ...canvasStream.getVideoTracks(),
@@ -563,18 +531,35 @@ export function VideoReelGenerator({
     setAspect((prev) => (prev === "9:16" ? "1:1" : prev === "1:1" ? "16:9" : "9:16"));
   };
 
-  const cinemaThemesMeta: Array<{ id: CinemaThemeId; labelAr: string; labelEn: string }> = [
-    { id: "PRINCESS_PALACE", labelAr: "عالم الأميرات", labelEn: "Princess Palace" },
-    { id: "HAND_IN_HAND", labelAr: "يداً بيد الحريري", labelEn: "Silk Tulle" },
-    { id: "ROYAL_FIREWORKS", labelAr: "ألعاب نارية ملكية", labelEn: "Royal Fireworks" },
-    { id: "GARDEN_ARCH", labelAr: "قوس القاعة المضاء", labelEn: "Sunlit Arch" },
-  ];
+  const handleSelectCinemaTheme = (id: CinemaThemeId) => {
+    setCinemaTheme(id);
+    onCinemaThemeChange?.(id);
+  };
 
-  const soundtracksMeta: Array<{ id: SoundtrackMood; labelAr: string; labelEn: string }> = [
-    { id: "ROMANTIC_HARP", labelAr: "هارب رومانسي", labelEn: "Romantic Harp" },
-    { id: "ROYAL_ZAFFA", labelAr: "لحن ملكي", labelEn: "Royal Swell" },
-    { id: "JOYFUL_CHIMES", labelAr: "أجراس الفرح", labelEn: "Festive Chimes" },
-  ];
+  const handleSelectSoundtrack = (id: SoundtrackMood) => {
+    setSoundtrackMood(id);
+    onSoundtrackChange?.(id);
+    if (isPreviewingAudio) {
+      stopAudioPreview();
+    }
+  };
+
+  const handleToggleAudioPreview = () => {
+    if (isPreviewingAudio) {
+      stopAudioPreview();
+      return;
+    }
+    const preview = createManagedAudioStream(soundtrackMood, 5, true);
+    if (!preview.stream) return;
+    const timerId = setTimeout(() => {
+      stopAudioPreview();
+    }, 4800);
+    audioPreviewRef.current = { stop: preview.stop, timerId };
+    setIsPreviewingAudio(true);
+  };
+
+  const activeThemeMeta =
+    CINEMA_THEMES_META.find((item) => item.id === cinemaTheme) ?? CINEMA_THEMES_META[0];
 
   return (
     <div
@@ -697,32 +682,43 @@ export function VideoReelGenerator({
       {/* Essential Cinema Scene Presets & Soundtrack Mood */}
       <div className="space-y-2 pt-1">
         <div className="flex flex-wrap items-center gap-1.5">
-          {cinemaThemesMeta.map((theme) => {
+          {CINEMA_THEMES_META.map((theme) => {
             const active = cinemaTheme === theme.id;
             return (
               <button
                 key={theme.id}
                 type="button"
                 data-testid={`cinema-theme-${theme.id}`}
-                onClick={() => setCinemaTheme(theme.id)}
-                className={`px-3 py-1.5 rounded-full text-[11px] font-bold border transition cursor-pointer ${
+                onClick={() => handleSelectCinemaTheme(theme.id)}
+                className={`min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold border transition cursor-pointer ${
                   active
-                    ? "bg-[#BC9368] text-[#0C0A0A] border-[#FDE68A]"
+                    ? "bg-[#BC9368] text-[#0C0A0A] border-[#FDE68A] shadow-[0_2px_12px_rgba(188,147,104,0.3)]"
                     : "bg-[#1A1816] text-[#D4D0CD] border-white/10 hover:border-[#BC9368]/50 hover:text-white"
                 }`}
               >
-                {isAr ? theme.labelAr : theme.labelEn}
+                <span>{isAr ? theme.labelAr : theme.labelEn}</span>
               </button>
             );
           })}
+          {cinemaTheme === "CUSTOM_PHOTO" && (
+            <span
+              data-testid="cinema-theme-CUSTOM_PHOTO"
+              className="min-h-[34px] inline-flex items-center px-3 py-1.5 rounded-full text-[11px] font-bold border bg-[#BC9368] text-[#0C0A0A] border-[#FDE68A]"
+            >
+              {isAr ? "خلفية خاصة" : "Custom Photo"}
+            </span>
+          )}
         </div>
 
         {/* Music Soundtrack Mood Selector */}
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
-            onClick={() => setIncludeAudio((a) => !a)}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition cursor-pointer ${
+            onClick={() => {
+              if (includeAudio && isPreviewingAudio) stopAudioPreview();
+              setIncludeAudio((a) => !a);
+            }}
+            className={`min-h-[32px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition cursor-pointer ${
               includeAudio
                 ? "border-[#BC9368]/60 bg-[#BC9368]/15 text-[#F4E8DB]"
                 : "border-[#5A5759]/40 bg-[#1B1B1B] text-[#A9A4A6]"
@@ -733,12 +729,13 @@ export function VideoReelGenerator({
           </button>
 
           {includeAudio &&
-            soundtracksMeta.map((st) => (
+            SOUNDTRACK_MOODS_META.map((st) => (
               <button
                 key={st.id}
                 type="button"
-                onClick={() => setSoundtrackMood(st.id)}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-medium transition cursor-pointer ${
+                data-testid={`soundtrack-mood-${st.id}`}
+                onClick={() => handleSelectSoundtrack(st.id)}
+                className={`min-h-[32px] inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-medium transition cursor-pointer ${
                   soundtrackMood === st.id
                     ? "border-[#D5B490] bg-[#29221A] text-[#FDE68A]"
                     : "border-white/10 bg-[#161412] text-[#A8A29E] hover:text-white"
@@ -748,6 +745,22 @@ export function VideoReelGenerator({
                 <span>{isAr ? st.labelAr : st.labelEn}</span>
               </button>
             ))}
+
+          {includeAudio && (
+            <button
+              type="button"
+              data-testid="preview-soundtrack-btn"
+              onClick={handleToggleAudioPreview}
+              className={`min-h-[32px] inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition cursor-pointer ${
+                isPreviewingAudio
+                  ? "border-emerald-400/60 bg-emerald-500/15 text-emerald-300"
+                  : "border-[#BC9368]/35 bg-[#1B1814] text-[#E4D3C4] hover:border-[#BC9368]"
+              }`}
+            >
+              {isPreviewingAudio ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+              <span>{isPreviewingAudio ? (isAr ? "إيقاف الصوت" : "Stop Preview") : (isAr ? "سماع العينة" : "Hear Sample")}</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -883,6 +896,11 @@ export function VideoReelGenerator({
               {isAr ? act.labelAr : act.labelEn}
             </button>
           ))}
+          {activeThemeMeta && cinemaTheme !== "CUSTOM_PHOTO" && (
+            <span className="px-2 py-1 rounded-full bg-black/50 border border-white/10 text-[#D5B490] font-semibold">
+              {isAr ? activeThemeMeta.badgeAr : activeThemeMeta.badgeEn}
+            </span>
+          )}
         </div>
       </div>
 
