@@ -5,8 +5,12 @@ import Link from "next/link";
 import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
 import { useDirection } from "@/providers/DirectionProvider";
-import { OCCASION_WORLDS } from "@sharrifna/shared";
+import {
+  OCCASION_WORLDS,
+  getOccasionRecommendedThemes,
+} from "@sharrifna/shared";
 import { AIConciergeDesigner } from "@/components/home/AIConciergeDesigner";
+import { OccasionOpenerPreviewCard } from "@/components/home/OccasionWorldsExplorer";
 import { AmbientParticlesCanvas } from "@/components/invitation/AmbientParticlesCanvas";
 import { ArrowLeft, ArrowRight, Sparkles, Film, Wand2 } from "lucide-react";
 
@@ -38,10 +42,10 @@ export default function OccasionsHubPage() {
                 : "Every celebration deserves its own world, animated reel & smart link"}
             </h1>
 
-            <p className="text-sm sm:text-base text-[#D4D0CD]/85 max-w-2xl mx-auto leading-relaxed">
+            <p className="text-sm sm:text-base text-[#D4D0CD] max-w-2xl mx-auto leading-relaxed">
               {isAr
-                ? "اختر نوع مناسبتك أدناه لاستعراض كروت الدعوة الفاخرة وتوليد فيديو متحرك فوري بالذكاء الاصطناعي."
-                : "Select your celebration category to explore bespoke animated cards and generate your instant motion reel."}
+                ? "اضغط على أي بطاقة معاينة أدناه لاختبار حركة فتحها واحتفاليتها الفورية، أو ادخل العالم لتوليد فيديو الريلز بالذكاء الاصطناعي."
+                : "Tap any preview card below to experience its live opening celebration flair, or enter a world to generate your instant motion reel."}
             </p>
           </div>
         </section>
@@ -50,81 +54,127 @@ export default function OccasionsHubPage() {
         <section className="py-12 sm:py-16">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {OCCASION_WORLDS.map((world) => (
-                <Link
-                  key={world.slug}
-                  href={`/occasions/${world.slug}`}
-                  className="group relative rounded-3xl overflow-hidden border border-[#BC9368]/25 bg-[#141210] hover:border-[#BC9368] transition-all duration-300 shadow-2xl flex flex-col justify-between min-h-[400px]"
-                >
-                  <div className="relative h-52 overflow-hidden">
-                    <img
-                      src={world.heroImage}
-                      alt={isAr ? world.nameAr : world.nameEn}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#141210] via-black/40 to-transparent" />
-                    <span
-                      className="absolute top-4 start-4 px-3 py-1 rounded-full text-[11px] font-bold border backdrop-blur-md"
-                      style={{
-                        color: world.accentColor,
-                        borderColor: `${world.accentColor}66`,
-                        backgroundColor: "rgba(12,10,10,0.75)",
-                      }}
-                    >
-                      {isAr ? `${world.cards.length} تصاميم + فيديو AI` : `${world.cards.length} Cards + Video Reel`}
-                    </span>
-                  </div>
-
-                  <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
-                    <div className="space-y-2">
-                      <h2 className="text-2xl font-black text-white group-hover:text-[#D5B490] transition">
-                        {isAr ? world.nameAr : world.nameEn}
-                      </h2>
-                      <p className="text-xs font-semibold" style={{ color: world.accentColor }}>
-                        {isAr ? world.taglineAr : world.taglineEn}
-                      </p>
-                      <p className="text-xs sm:text-sm text-[#D4D0CD]/80 leading-relaxed">
-                        {isAr ? world.descriptionAr : world.descriptionEn}
-                      </p>
-                    </div>
-
-                    <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs font-bold">
-                      <span className="inline-flex items-center gap-1.5 text-[#D4D0CD]">
-                        <Film className="w-3.5 h-3.5 text-[#BC9368]" />
-                        <span>{world.particleMood}</span>
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 text-[#BC9368] group-hover:translate-x-1 transition">
-                        <span>{isAr ? "ادخل العالم الآن" : "Enter World"}</span>
-                        <ArrowIcon className="w-4 h-4" />
+              {OCCASION_WORLDS.map((world) => {
+                const recommendedThemes = getOccasionRecommendedThemes(world).slice(0, 3);
+                return (
+                  <article
+                    key={world.slug}
+                    data-testid={`occasion-world-card-${world.slug}`}
+                    className="group relative rounded-3xl overflow-hidden border border-[#BC9368]/25 bg-[#141210] hover:border-[#BC9368]/70 transition-all duration-300 shadow-2xl flex flex-col justify-between min-w-0"
+                  >
+                    {/* Hero Strip */}
+                    <div className="relative h-44 overflow-hidden">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={world.heroImage}
+                        alt={isAr ? world.nameAr : world.nameEn}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 motion-reduce:transform-none"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#141210] via-black/45 to-transparent" />
+                      <span
+                        className="absolute top-3.5 start-3.5 px-3 py-1 rounded-full text-[11px] font-bold border backdrop-blur-md"
+                        style={{
+                          color: world.accentColor,
+                          borderColor: `${world.accentColor}66`,
+                          backgroundColor: "rgba(12,10,10,0.8)",
+                        }}
+                      >
+                        {isAr ? `${world.cards.length} تصاميم + فيديو AI` : `${world.cards.length} Cards + Video Reel`}
                       </span>
                     </div>
-                  </div>
-                </Link>
-              ))}
+
+                    <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between space-y-4">
+                      <div className="space-y-3">
+                        <div className="space-y-1.5">
+                          <h2 className="text-2xl font-black text-white">
+                            <Link
+                              href={`/occasions/${world.slug}`}
+                              className="hover:text-[#D5B490] transition inline-flex items-center gap-2"
+                            >
+                              <span>{isAr ? world.nameAr : world.nameEn}</span>
+                            </Link>
+                          </h2>
+                          <p className="text-xs font-semibold" style={{ color: world.accentColor }}>
+                            {isAr ? world.taglineAr : world.taglineEn}
+                          </p>
+                          <p className="text-xs sm:text-sm text-[#D4D0CD] leading-relaxed">
+                            {isAr ? world.descriptionAr : world.descriptionEn}
+                          </p>
+                        </div>
+
+                        {/* Interactive Tactile Opener Preview Card */}
+                        <OccasionOpenerPreviewCard
+                          world={world}
+                          card={world.cards[0]!}
+                          compact
+                          testIdPrefix="occasions-hub-opener"
+                        />
+
+                        {/* Synced Wave-1 Luxury Themes */}
+                        <div className="space-y-1.5 pt-1">
+                          <div className="text-[11px] font-bold text-[#D5B490]">
+                            {isAr ? "ثيمات مقترحة:" : "Synced Luxury Themes:"}
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {recommendedThemes.map((theme) => (
+                              <Link
+                                key={theme.slug}
+                                href={`/templates/${theme.slug}`}
+                                className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1B1815] border border-white/15 hover:border-[#BC9368] text-xs font-bold text-[#F5EFEA] transition"
+                              >
+                                <span
+                                  className="w-2.5 h-2.5 rounded-full border border-white/40 shrink-0"
+                                  style={{ backgroundColor: theme.palette.primary }}
+                                />
+                                <span>{isAr ? theme.nameAr : theme.nameEn}</span>
+                              </Link>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+                        <span className="inline-flex items-center gap-1.5 text-[#D4D0CD]">
+                          <Film className="w-3.5 h-3.5 text-[#BC9368]" />
+                          <span>{isAr ? world.flair.labelAr : world.flair.labelEn}</span>
+                        </span>
+                        <Link
+                          href={`/occasions/${world.slug}`}
+                          data-testid={`enter-world-link-${world.slug}`}
+                          className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#BC9368] text-[#0C0A0A] font-extrabold hover:brightness-105 transition"
+                        >
+                          <span>{isAr ? "ادخل العالم الآن" : "Enter World"}</span>
+                          <ArrowIcon className="w-4 h-4" />
+                        </Link>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
 
               {/* AI Custom Concierge Portal Card as 6th Grid Card for clean balanced 3-col layout */}
               <a
                 href="#ai-concierge"
-                className="group relative rounded-3xl overflow-hidden border border-[#BC9368]/45 bg-gradient-to-br from-[#231B13] via-[#15120F] to-[#0C0A0A] p-6 sm:p-8 flex flex-col justify-between min-h-[400px] shadow-2xl hover:border-[#E4D3C4] transition"
+                className="group relative rounded-3xl overflow-hidden border border-[#BC9368]/45 bg-gradient-to-br from-[#231B13] via-[#15120F] to-[#0C0A0A] p-6 sm:p-8 flex flex-col justify-between min-h-[400px] shadow-2xl hover:border-[#E4D3C4] transition min-w-0"
               >
                 <div className="space-y-4">
                   <div className="w-12 h-12 rounded-2xl bg-[#BC9368]/20 border border-[#BC9368]/50 flex items-center justify-center text-[#D5B490]">
                     <Wand2 className="w-6 h-6" />
                   </div>
-                  <span className="inline-block text-xs font-bold text-[#BC9368]">
+                  <span className="inline-block text-xs font-bold text-[#D5B490]">
                     INVAILIX AI CONCIERGE
                   </span>
                   <h2 className="text-2xl font-black text-white">
                     {isAr ? "محتار؟ صمّم بالذكاء الاصطناعي فوراً" : "Not sure? Let AI design it for you"}
                   </h2>
-                  <p className="text-sm text-[#D4D0CD]/85 leading-relaxed">
+                  <p className="text-sm text-[#D4D0CD] leading-relaxed">
                     {isAr
                       ? "اكتب اسم المناسبة أو اطلب مساعدة الـ AI ليقترح لك الكلمات والتصميم ويولّد لك الكرت والفيديو ورابط الدعوة."
                       : "Tell our AI assistant what you are celebrating and get a custom animated invitation card, video reel, and link in seconds."}
                   </p>
                 </div>
 
-                <div className="inline-flex items-center gap-2 text-sm font-black text-[#D5B490]">
+                <div className="min-h-[44px] inline-flex items-center gap-2 text-sm font-black text-[#D5B490]">
                   <span>{isAr ? "جرّب مهندس الذكاء الاصطناعي بالأسفل" : "Try AI Designer Below"}</span>
                   <ArrowIcon className="w-4 h-4" />
                 </div>
