@@ -62,6 +62,8 @@ import {
   Upload,
   Image as ImageIcon,
   Film,
+  Wand2,
+  Square,
 } from "lucide-react";
 import {
   PersonalizationTokens,
@@ -88,12 +90,224 @@ import {
   type ExportFormat,
   type ExportCapability,
   getStudioPlanCapabilities,
+  CURATED_WEDDING_THEMES,
+  GALLERY_WEDDING_THEMES,
+  findWeddingThemeOrNull,
+  resolveThemeReelPreset,
+  type CanonicalWeddingTheme,
 } from "@sharrifna/shared";
+import {
+  CINEMA_THEMES_META,
+  SOUNDTRACK_MOODS_META,
+  resolveDefaultCinemaPreset,
+  type CinemaThemeId,
+  type SoundtrackMood,
+} from "./invitation/cinema-reel-renderer";
 import { InvitationCanvasCard } from "./InvitationCanvasCard";
+
+export type StudioTabId =
+  | "templates"
+  | "brand"
+  | "layers"
+  | "content"
+  | "sections"
+  | "personalization"
+  | "ai"
+  | "preview"
+  | "video_reel"
+  | "publish";
 
 export interface InvitationStudioProps {
   eventId: string;
   event: any;
+  initialTab?: StudioTabId;
+  onNotify?: (message: string, type?: "success" | "error" | "info") => void;
+}
+
+const STUDIO_OPENER_OPTIONS: Array<{
+  id: string;
+  ar: string;
+  en: string;
+  tagAr: string;
+  tagEn: string;
+  descAr: string;
+  descEn: string;
+}> = [
+  {
+    id: "SILK_RIBBON",
+    ar: "شريط الحرير اللؤلؤي",
+    en: "Pearl Silk Ribbon",
+    tagAr: "المستحسن",
+    tagEn: "Featured",
+    descAr: "عقدة حريرية تفك بلمسة الختم",
+    descEn: "Unties silk bow & wax seal",
+  },
+  {
+    id: "FLORAL_ENVELOPE",
+    ar: "مظروف الزهور والختم",
+    en: "Botanical Envelope",
+    tagAr: "ورود",
+    tagEn: "Botanical",
+    descAr: "ظرف منقوش يفض بختم شمعي فاخر",
+    descEn: "Embossed envelope with wax seal",
+  },
+  {
+    id: "PALACE_DOORS",
+    ar: "بوابات القصر والدرعية 3D",
+    en: "3D Palace & Najdi Doors",
+    tagAr: "تراثي",
+    tagEn: "3D Arch",
+    descAr: "بوابات نجدية وأندلسية تفتح للخارج",
+    descEn: "Swinging 3D architectural doors",
+  },
+  {
+    id: "VELVET_POCKET",
+    ar: "الجيب المخملي والصورة",
+    en: "Velvet Pocket",
+    tagAr: "صورة",
+    tagEn: "Portrait",
+    descAr: "جيب مخملي يسحب صورة العروسين",
+    descEn: "Velvet pull-out portrait pocket",
+  },
+  {
+    id: "ROYAL_ENVELOPE",
+    ar: "الظرف الملكي المذهب",
+    en: "Royal Gold Foil",
+    tagAr: "ملكي",
+    tagEn: "Royal Foil",
+    descAr: "ظرف فاخر مذهب ببريق متوهج",
+    descEn: "Luxury gold foil flap reveal",
+  },
+  {
+    id: "SILK_CURTAINS",
+    ar: "ستائر الحرير والورود",
+    en: "Silk Curtains",
+    tagAr: "مسرحي",
+    tagEn: "Theatrical",
+    descAr: "ستائر حريرية تنزاح مع نثر الورود",
+    descEn: "Parting silk drapes & rose petals",
+  },
+  {
+    id: "GOLD_SCRATCH",
+    ar: "كشط الذهب التفاعلي",
+    en: "Interactive Gold Scratch",
+    tagAr: "تفاعلي",
+    tagEn: "Kinetic",
+    descAr: "غلاف ذهبي يُكشط باللمس لكشف الدعوة",
+    descEn: "Touch-to-scratch gold foil cover",
+  },
+  {
+    id: "ROYAL_SCROLL",
+    ar: "اللفافة الملكية",
+    en: "Royal Parchment Scroll",
+    tagAr: "مخطوطة",
+    tagEn: "Scroll",
+    descAr: "لفافة مذهبة تنفرد بعرض متدرج",
+    descEn: "Unrolling gilded royal scroll",
+  },
+];
+
+function resolveStudioCinemaPreset(params: {
+  themeSlug?: string | null;
+  openerVariant?: string | null;
+  eventType?: string | null;
+}): { cinemaTheme: CinemaThemeId; soundtrackMood: SoundtrackMood } {
+  const curated = findWeddingThemeOrNull(params.themeSlug);
+  const worldSpec = resolveOccasionWorld(params.eventType || "WEDDING");
+  const effectiveOpener = params.openerVariant || curated?.openerVariant;
+
+  if (curated?.slug === "diriyah-najdi" || curated?.slug === "palace-gates") {
+    return { cinemaTheme: "ZAFAF_GOLDEN_ARCH", soundtrackMood: "ROYAL_ZAFFA" };
+  }
+  if (curated?.slug === "pearl-zafaf") {
+    return { cinemaTheme: "DREAM_LIGHT_RAYS", soundtrackMood: "DREAM_STRINGS" };
+  }
+  if (curated?.slug === "saffron-mehfil" || curated?.slug === "celebration-joy") {
+    return { cinemaTheme: "ROYAL_FIREWORKS", soundtrackMood: "JOYFUL_CHIMES" };
+  }
+
+  return resolveDefaultCinemaPreset({
+    openerVariant: effectiveOpener || undefined,
+    particleMood: worldSpec.particleMood,
+    worldSlug: worldSpec.slug,
+  });
+}
+
+function buildCuratedStudioFallback(theme: CanonicalWeddingTheme) {
+  return {
+    id: theme.slug,
+    slug: theme.slug,
+    name: `${theme.nameAr} (${theme.nameEn})`,
+    nameAr: theme.nameAr,
+    nameEn: theme.nameEn,
+    category: theme.category,
+    description: theme.descAr,
+    descriptionAr: theme.descAr,
+    descriptionEn: theme.descEn,
+    thumbnailUrl: theme.coverSvg || theme.artSvg || null,
+    coverSvg: theme.coverSvg,
+    artSvg: theme.artSvg,
+    openerVariant: theme.openerVariant,
+    supportsCouplePhoto: theme.supportsCouplePhoto,
+    galleryCategory: theme.galleryCategory,
+    recommendedPlanCode: theme.recommendedPlanCode,
+    supportedEventTypes: theme.supportedEventTypes,
+    isPremium: theme.isLuxury,
+    animationProfile: theme.animationProfile,
+    themeProfile: {
+      primaryColor: theme.palette.primary,
+      secondaryColor: theme.palette.secondary,
+      accentColor: theme.palette.accent,
+      backgroundColor: theme.palette.background,
+      textColor: theme.palette.text,
+    },
+    styleSchema: {
+      primary: theme.palette.primary,
+      secondary: theme.palette.secondary,
+      accent: theme.palette.accent,
+      background: theme.palette.background,
+      text: theme.palette.text,
+    },
+    metadata: {
+      nameAr: theme.nameAr,
+      nameEn: theme.nameEn,
+      animationProfile: theme.animationProfile,
+      openerVariant: theme.openerVariant,
+    },
+    curatedTheme: theme,
+  };
+}
+
+function formatStudioUtcDate(dateVal?: string | Date | null, locale: string = "ar"): string {
+  if (!dateVal) return "";
+  const parsed = new Date(dateVal);
+  if (Number.isNaN(parsed.getTime())) return "";
+  try {
+    return new Intl.DateTimeFormat(locale === "ar" ? "ar-SA" : "en-US", {
+      weekday: "long",
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC",
+    }).format(parsed);
+  } catch {
+    return "";
+  }
+}
+
+function formatStudioUtcTime(dateVal?: string | Date | null, locale: string = "ar"): string {
+  if (!dateVal) return locale === "ar" ? "الساعة ٧:٣٠ مساءً" : "7:30 PM";
+  const parsed = new Date(dateVal);
+  if (Number.isNaN(parsed.getTime())) return locale === "ar" ? "الساعة ٧:٣٠ مساءً" : "7:30 PM";
+  try {
+    return new Intl.DateTimeFormat(locale === "ar" ? "ar-SA" : "en-US", {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "UTC",
+    }).format(parsed);
+  } catch {
+    return locale === "ar" ? "الساعة ٧:٣٠ مساءً" : "7:30 PM";
+  }
 }
 
 interface SectionConfigItem {
@@ -189,15 +403,28 @@ const DEFAULT_STUDIO_BRAND = {
   logoUrl: null,
 };
 
-export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
+export function InvitationStudio({ eventId, event, initialTab, onNotify }: InvitationStudioProps) {
   const { locale, direction } = useDirection();
   const searchParams = useSearchParams();
   const urlTemplateParam = searchParams?.get("templateId") || searchParams?.get("template");
+  const urlStudioTab = searchParams?.get("studioTab") as StudioTabId | null;
 
   // Navigation State - Core Studio Tabs
-  const [activeTab, setActiveTab] = useState<
-    "templates" | "brand" | "layers" | "content" | "sections" | "personalization" | "ai" | "preview" | "video_reel" | "publish"
-  >("templates");
+  const [activeTab, setActiveTab] = useState<StudioTabId>(
+    initialTab || urlStudioTab || "templates"
+  );
+  const prevInitialTabRef = useRef<StudioTabId | undefined>(initialTab);
+
+  useEffect(() => {
+    if (initialTab !== prevInitialTabRef.current) {
+      prevInitialTabRef.current = initialTab;
+      if (initialTab) {
+        setActiveTab(initialTab);
+      } else if (!urlStudioTab) {
+        setActiveTab("templates");
+      }
+    }
+  }, [initialTab, urlStudioTab]);
 
   // Brand State (defined before layerDoc to avoid temporal dead zone)
   const [brand, setBrand] = useState<any>(DEFAULT_STUDIO_BRAND);
@@ -258,6 +485,20 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
   const [editableEvent, setEditableEvent] = useState<any>(event);
   const [studioOpenerActive, setStudioOpenerActive] = useState<boolean>(false);
 
+  // Synced Cinema Video Reel Studio State
+  const initialReelPreset = useMemo(
+    () =>
+      resolveStudioCinemaPreset({
+        themeSlug: urlTemplateParam,
+        openerVariant: "SILK_RIBBON",
+        eventType: event?.eventType,
+      }),
+    [urlTemplateParam, event?.eventType]
+  );
+  const [cinemaTheme, setCinemaTheme] = useState<CinemaThemeId>(initialReelPreset.cinemaTheme);
+  const [soundtrackMood, setSoundtrackMood] = useState<SoundtrackMood>(initialReelPreset.soundtrackMood);
+  const [reelAspect, setReelAspect] = useState<"9:16" | "1:1" | "16:9">("9:16");
+
   // Personalization Test Personas & Host Info
   const [samplePersona, setSamplePersona] = useState<string>("VIP");
   const [customGuestName, setCustomGuestName] = useState<string>("");
@@ -313,15 +554,19 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
         ]);
 
         let activeSelectedId = selectedTemplateId;
+        let fetchedTemplates: any[] = [];
         if (tplRes.ok) {
           const tplJson = await tplRes.json();
           const list = tplJson.data || [];
+          fetchedTemplates = list;
           setTemplates(list);
           if (urlTemplateParam) {
+            const aliasTheme = findWeddingThemeOrNull(urlTemplateParam);
             const matched = list.find(
               (t: any) =>
                 t.id === urlTemplateParam ||
                 t.slug === urlTemplateParam ||
+                (aliasTheme && t.slug === aliasTheme.slug) ||
                 t.slug?.toLowerCase() === urlTemplateParam.toLowerCase() ||
                 (typeof t.name === "string" && t.name.toLowerCase().includes(urlTemplateParam.toLowerCase()))
             );
@@ -334,6 +579,24 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
               if (matched.openerVariant) {
                 setOpenerVariant(matched.openerVariant);
               }
+              const preset = resolveStudioCinemaPreset({
+                themeSlug: matched.slug,
+                openerVariant: matched.openerVariant,
+                eventType: event?.eventType,
+              });
+              setCinemaTheme(preset.cinemaTheme);
+              setSoundtrackMood(preset.soundtrackMood);
+            } else if (aliasTheme) {
+              activeSelectedId = aliasTheme.slug;
+              setSelectedTemplateId(aliasTheme.slug);
+              setOpenerVariant(aliasTheme.openerVariant);
+              const preset = resolveStudioCinemaPreset({
+                themeSlug: aliasTheme.slug,
+                openerVariant: aliasTheme.openerVariant,
+                eventType: event?.eventType,
+              });
+              setCinemaTheme(preset.cinemaTheme);
+              setSoundtrackMood(preset.soundtrackMood);
             }
           } else if (list.length > 0 && !activeSelectedId) {
             activeSelectedId = list[0].id;
@@ -381,9 +644,28 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
               setSections(merged);
             }
 
-            // Restore Wedding Details & Opener Variant if saved
+            // Restore Wedding Details, Opener Variant & Cinema Reel Preset if saved
             if (invJson.data?.layoutConfig?.openerVariant) {
               setOpenerVariant(invJson.data.layoutConfig.openerVariant);
+            }
+            if (invJson.data?.layoutConfig?.cinemaTheme) {
+              setCinemaTheme(invJson.data.layoutConfig.cinemaTheme as CinemaThemeId);
+            } else {
+              const matchedTpl = fetchedTemplates.find(
+                (t: any) => t.id === invJson.data.templateId || t.slug === invJson.data.templateId
+              );
+              const preset = resolveStudioCinemaPreset({
+                themeSlug: matchedTpl?.slug || invJson.data.templateSlug || urlTemplateParam,
+                openerVariant: invJson.data?.layoutConfig?.openerVariant || matchedTpl?.openerVariant,
+                eventType: event?.eventType,
+              });
+              setCinemaTheme(preset.cinemaTheme);
+              if (!invJson.data?.layoutConfig?.soundtrackMood) {
+                setSoundtrackMood(preset.soundtrackMood);
+              }
+            }
+            if (invJson.data?.layoutConfig?.soundtrackMood) {
+              setSoundtrackMood(invJson.data.layoutConfig.soundtrackMood as SoundtrackMood);
             }
             if (invJson.data?.layoutConfig?.weddingDetails) {
               setGroomName(invJson.data.layoutConfig.weddingDetails.groomName || "");
@@ -489,6 +771,8 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
           layoutConfig: {
             ...layerDoc,
             openerVariant,
+            cinemaTheme,
+            soundtrackMood,
             weddingDetails: {
               groomName,
               brideName,
@@ -557,21 +841,27 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
 
         if (failedErrors.length > 0) {
           setSaveStatus("unsaved");
-          setStatusMessage(failedErrors.join(" — "));
+          const errMsg = failedErrors.join(" — ");
+          setStatusMessage(errMsg);
+          onNotify?.(errMsg, "error");
           return;
         }
 
         const invJson = await invRes.json();
         setInvitation(invJson.data);
         setSaveStatus("saved");
-        setStatusMessage(locale === "ar" ? "تم حفظ التعديلات بنجاح" : "Changes saved successfully");
+        const okMsg = locale === "ar" ? "تم حفظ التعديلات بنجاح" : "Changes saved successfully";
+        setStatusMessage(okMsg);
+        onNotify?.(okMsg, "success");
         setTimeout(() => setStatusMessage(null), 3000);
       } catch (err: any) {
         setSaveStatus("unsaved");
-        setStatusMessage(err.message || (locale === "ar" ? "حدث خطأ غير متوقع أثناء الحفظ" : "Unexpected error during save"));
+        const errMsg = err.message || (locale === "ar" ? "حدث خطأ غير متوقع أثناء الحفظ" : "Unexpected error during save");
+        setStatusMessage(errMsg);
+        onNotify?.(errMsg, "error");
       }
     },
-    [brand, eventId, invitation, motionProfile, sections, selectedTemplateId, layerDoc, locale, event, groomName, brideName, weddingHostsText, couplePhotoUrl, openerVariant, editableEvent]
+    [brand, eventId, invitation, motionProfile, sections, selectedTemplateId, layerDoc, locale, event, groomName, brideName, weddingHostsText, couplePhotoUrl, openerVariant, cinemaTheme, soundtrackMood, editableEvent, onNotify]
   );
 
   // Section Reordering Controls
@@ -614,21 +904,25 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
       if (res.ok) {
         const json = await res.json();
         setInvitation(json.data);
-        setStatusMessage(
+        const pubMsg =
           locale === "ar"
             ? `تهانينا! تم نشر الدعوة التفاعلية بنجاح (الإصدار v${json.data.version})`
-            : `Congratulations! Invitation published successfully (v${json.data.version})`
-        );
+            : `Congratulations! Invitation published successfully (v${json.data.version})`;
+        setStatusMessage(pubMsg);
+        onNotify?.(pubMsg, "success");
         fetchValidation();
       } else {
         const errJson = await res.json().catch(() => ({}));
-        setStatusMessage(
+        const errMsg =
           errJson.error?.message ||
-            (locale === "ar" ? "تعذر النشر: يرجى استيفاء شروط النشر أولاً" : "Publishing conditions not met")
-        );
+            (locale === "ar" ? "تعذر النشر: يرجى استيفاء شروط النشر أولاً" : "Publishing conditions not met");
+        setStatusMessage(errMsg);
+        onNotify?.(errMsg, "error");
       }
     } catch (err: any) {
-      setStatusMessage(locale === "ar" ? "حدث خطأ أثناء محاولة النشر" : "Publishing error");
+      const errMsg = locale === "ar" ? "حدث خطأ أثناء محاولة النشر" : "Publishing error";
+      setStatusMessage(errMsg);
+      onNotify?.(errMsg, "error");
     } finally {
       setPublishing(false);
     }
@@ -925,14 +1219,223 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
       groomName: groomName || undefined,
       brideName: brideName || undefined,
     };
-  }, [samplePersona, customGuestName, aiHostName, event, locale]);
+  }, [samplePersona, customGuestName, aiHostName, weddingHostsText, editableEvent, groomName, brideName, event, locale]);
+
+  // Unified template library guaranteeing all 13 curated luxury themes + backend templates
+  const studioTemplates = useMemo(() => {
+    const bySlug = new Map<string, any>();
+
+    for (const tpl of templates) {
+      const curated = findWeddingThemeOrNull(tpl.slug);
+      bySlug.set(tpl.slug, {
+        ...tpl,
+        curatedTheme: curated,
+      });
+    }
+
+    for (const theme of GALLERY_WEDDING_THEMES) {
+      const existing = bySlug.get(theme.slug);
+      if (existing) {
+        bySlug.set(theme.slug, {
+          ...existing,
+          nameAr: existing.nameAr || theme.nameAr,
+          nameEn: existing.nameEn || theme.nameEn,
+          coverSvg: existing.coverSvg || theme.coverSvg,
+          artSvg: existing.artSvg || theme.artSvg,
+          openerVariant: existing.openerVariant || theme.openerVariant,
+          themeProfile: existing.themeProfile || {
+            primaryColor: theme.palette.primary,
+            secondaryColor: theme.palette.secondary,
+            accentColor: theme.palette.accent,
+            backgroundColor: theme.palette.background,
+            textColor: theme.palette.text,
+          },
+          curatedTheme: theme,
+        });
+      } else {
+        bySlug.set(theme.slug, buildCuratedStudioFallback(theme));
+      }
+    }
+
+    const merged = Array.from(bySlug.values());
+    // Place the 13 curated luxury gallery themes first in curated showcase order
+    const curatedIndex = new Map(GALLERY_WEDDING_THEMES.map((t, idx) => [t.slug, idx]));
+    return merged.sort((a, b) => {
+      const idxA = curatedIndex.get(a.slug);
+      const idxB = curatedIndex.get(b.slug);
+      if (idxA !== undefined && idxB !== undefined) return idxA - idxB;
+      if (idxA !== undefined) return -1;
+      if (idxB !== undefined) return 1;
+      return 0;
+    });
+  }, [templates]);
 
   const selectedTemplate =
-    templates.find((t) => t.id === selectedTemplateId || t.slug === selectedTemplateId) ||
-    templates[0];
-  const categories = Array.from(new Set(templates.map((t) => t.category))) as string[];
+    studioTemplates.find((t) => t.id === selectedTemplateId || t.slug === selectedTemplateId) ||
+    studioTemplates[0];
+  const activeCuratedTheme: CanonicalWeddingTheme | null =
+    selectedTemplate?.curatedTheme || findWeddingThemeOrNull(selectedTemplate?.slug);
+
+  const categories = Array.from(new Set(studioTemplates.map((t) => t.category).filter(Boolean))) as string[];
   const filteredTemplates =
-    selectedCategory === "ALL" ? templates : templates.filter((t) => t.category === selectedCategory);
+    selectedCategory === "ALL"
+      ? studioTemplates
+      : selectedCategory === "CURATED_13"
+      ? studioTemplates.filter((t) => Boolean(t.curatedTheme?.showInGallery))
+      : studioTemplates.filter((t) => t.category === selectedCategory);
+
+  const handleSelectTemplate = useCallback(
+    (tpl: any) => {
+      setSelectedTemplateId(tpl.id);
+      const meta = tpl.metadata || {};
+      const curated: CanonicalWeddingTheme | null = tpl.curatedTheme || findWeddingThemeOrNull(tpl.slug);
+      const nextOpener = tpl.openerVariant || meta.openerVariant || curated?.openerVariant;
+      if (nextOpener) {
+        setOpenerVariant(nextOpener);
+      }
+
+      const nextPrimary = tpl.themeProfile?.primaryColor || curated?.palette.primary || brand.primaryColor;
+      const nextSecondary = tpl.themeProfile?.secondaryColor || curated?.palette.secondary || brand.secondaryColor;
+      const nextAccent = tpl.themeProfile?.accentColor || curated?.palette.accent || brand.accentColor;
+      const nextBackground =
+        tpl.styleSchema?.backgroundColor ||
+        tpl.themeProfile?.backgroundColor ||
+        curated?.palette.background ||
+        brand.backgroundColor;
+      const nextText = tpl.themeProfile?.textColor || curated?.palette.text || brand.textColor;
+
+      setBrand((prev: any) => ({
+        ...prev,
+        primaryColor: nextPrimary,
+        secondaryColor: nextSecondary,
+        accentColor: nextAccent,
+        backgroundColor: nextBackground,
+        textColor: nextText,
+      }));
+
+      setLayerDoc((prev) => {
+        const updatedBg = updateCanvasBackground(prev, {
+          backgroundColor: nextBackground || prev.canvas.backgroundColor,
+          backgroundImageUrl: tpl.styleSchema?.backgroundImageUrl ?? prev.canvas.backgroundImageUrl,
+          backgroundType: tpl.styleSchema?.backgroundImageUrl ? "IMAGE_URL" : "COLOR",
+        });
+        return {
+          ...updatedBg,
+          meta: {
+            ...(prev.meta || {}),
+            themeSlug: tpl.slug,
+            primaryColor: nextPrimary,
+            accentColor: nextAccent,
+            motifKey: curated?.motifKey,
+          },
+        };
+      });
+
+      const preset = resolveStudioCinemaPreset({
+        themeSlug: tpl.slug,
+        openerVariant: nextOpener,
+        eventType: editableEvent?.eventType || event?.eventType,
+      });
+      setCinemaTheme(preset.cinemaTheme);
+      setSoundtrackMood(preset.soundtrackMood);
+      setSaveStatus("unsaved");
+    },
+    [brand, editableEvent?.eventType, event?.eventType]
+  );
+
+  const handleSelectCuratedThemePalette = useCallback(
+    (theme: CanonicalWeddingTheme) => {
+      const matchedTpl = studioTemplates.find((t) => t.slug === theme.slug);
+      if (matchedTpl) {
+        handleSelectTemplate(matchedTpl);
+      } else {
+        setOpenerVariant(theme.openerVariant);
+        setBrand((prev: any) => ({
+          ...prev,
+          primaryColor: theme.palette.primary,
+          secondaryColor: theme.palette.secondary,
+          accentColor: theme.palette.accent,
+          backgroundColor: theme.palette.background,
+          textColor: theme.palette.text,
+        }));
+        setLayerDoc((prev) => ({
+          ...updateCanvasBackground(prev, {
+            backgroundColor: theme.palette.background,
+            backgroundType: "COLOR",
+          }),
+          meta: {
+            ...(prev.meta || {}),
+            themeSlug: theme.slug,
+            primaryColor: theme.palette.primary,
+            accentColor: theme.palette.accent,
+            motifKey: theme.motifKey,
+          },
+        }));
+        const preset = resolveStudioCinemaPreset({
+          themeSlug: theme.slug,
+          openerVariant: theme.openerVariant,
+          eventType: editableEvent?.eventType || event?.eventType,
+        });
+        setCinemaTheme(preset.cinemaTheme);
+        setSoundtrackMood(preset.soundtrackMood);
+        setSaveStatus("unsaved");
+      }
+    },
+    [studioTemplates, handleSelectTemplate, editableEvent?.eventType, event?.eventType]
+  );
+
+  const handleSelectOpener = useCallback(
+    (nextOpener: string, activatePreview = false) => {
+      setOpenerVariant(nextOpener);
+      if (activatePreview) {
+        setStudioOpenerActive(true);
+      }
+      const preset = resolveStudioCinemaPreset({
+        themeSlug: selectedTemplate?.slug,
+        openerVariant: nextOpener,
+        eventType: editableEvent?.eventType || event?.eventType,
+      });
+      setCinemaTheme(preset.cinemaTheme);
+      setSoundtrackMood(preset.soundtrackMood);
+      setSaveStatus("unsaved");
+    },
+    [selectedTemplate?.slug, editableEvent?.eventType, event?.eventType]
+  );
+
+  const worldSpec = useMemo(
+    () => resolveOccasionWorld(editableEvent?.eventType || event?.eventType),
+    [editableEvent?.eventType, event?.eventType]
+  );
+
+  const renderOpenerSelectorGrid = (testIdPrefix: string, activatePreview: boolean) => (
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      {STUDIO_OPENER_OPTIONS.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          data-testid={`${testIdPrefix}-${item.id}`}
+          onClick={() => handleSelectOpener(item.id, activatePreview)}
+          className={`min-h-[44px] p-2.5 rounded-xl border text-start transition-all cursor-pointer ${
+            openerVariant === item.id
+              ? "bg-[#BC9368]/15 border-[#BC9368] text-white shadow-md ring-1 ring-[#BC9368]"
+              : "bg-[#1B1B1B] border-[#5A5759]/30 text-[#D4D0CD] hover:border-[#BC9368]/50"
+          }`}
+        >
+          <div className="flex items-center justify-between gap-1 text-[10px] mb-1">
+            <span className="font-semibold text-white truncate">
+              {locale === "ar" ? item.ar : item.en}
+            </span>
+            <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#0C0A0A] text-[#D5B490] border border-[#BC9368]/30 shrink-0">
+              {locale === "ar" ? item.tagAr : item.tagEn}
+            </span>
+          </div>
+          <div className="text-[9px] text-[#ABA49D] truncate">
+            {locale === "ar" ? item.descAr : item.descEn}
+          </div>
+        </button>
+      ))}
+    </div>
+  );
 
   return (
     <div className="space-y-6 text-start select-none" dir={direction}>
@@ -992,6 +1495,16 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
             <span className="font-bold text-[#BC9368]">{wallet.balance}</span>
           </div>
 
+          <Button
+            onClick={() => setActiveTab("video_reel")}
+            variant="outline"
+            data-testid="studio-open-video-reel-btn"
+            className="text-xs border-[#BC9368]/50 text-[#D5B490] hover:border-[#BC9368] hover:text-white"
+          >
+            <Film className="w-3.5 h-3.5 me-1.5 text-[#BC9368]" />
+            <span>{locale === "ar" ? "استوديو فيديو الدعوة" : "Video Reel Studio"}</span>
+          </Button>
+
           <Button onClick={() => handleSaveDraft()} variant="outline" className="text-xs border-[#5A5759]/40 hover:border-[#BC9368]">
             {locale === "ar" ? "حفظ التعديلات" : "Save Changes"}
           </Button>
@@ -1016,14 +1529,21 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
         </div>
       )}
 
-      {/* 8-Tab Navigation Bar */}
+      {/* Studio Tab Navigation Bar */}
       <div className="border-b border-[#5A5759]/30 pb-2">
         <Tabs
           activeTab={activeTab}
           onChange={(id) => setActiveTab(id as any)}
           variant="pill"
           tabs={[
-            { id: "templates", label: locale === "ar" ? "القوالب (14)" : "Templates (14)", icon: <Layout className="w-4 h-4" /> },
+            {
+              id: "templates",
+              label:
+                locale === "ar"
+                  ? `القوالب (${studioTemplates.length})`
+                  : `Templates (${studioTemplates.length})`,
+              icon: <Layout className="w-4 h-4" />,
+            },
             { id: "brand", label: locale === "ar" ? "الهوية والألوان" : "Brand & Colors", icon: <Palette className="w-4 h-4" /> },
             { id: "layers", label: locale === "ar" ? "الطبقات الفنية" : "Studio Layers", icon: <Layers className="w-4 h-4" /> },
             { id: "content", label: locale === "ar" ? "نصوص الدعوة" : "Content & Copy", icon: <Send className="w-4 h-4" /> },
@@ -1031,7 +1551,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
             { id: "personalization", label: locale === "ar" ? "تخصيص الضيوف" : "Personalization", icon: <UserCheck className="w-4 h-4" /> },
             { id: "ai", label: locale === "ar" ? "مساعد الذكاء الاصطناعي" : "AI Copywriter", icon: <Sparkles className="w-4 h-4" /> },
             { id: "preview", label: locale === "ar" ? "المعاينة الحية" : "Live Preview", icon: <Eye className="w-4 h-4" /> },
-            { id: "video_reel", label: locale === "ar" ? "فيديو الدعوة المتحرك" : "Video Reel", icon: <Film className="w-4 h-4" /> },
+            { id: "video_reel", label: locale === "ar" ? "استوديو فيديو الدعوة" : "Video Reel Studio", icon: <Film className="w-4 h-4" /> },
             { id: "publish", label: locale === "ar" ? "الجودة والنشر" : "Publish & Quality", icon: <CheckCircle2 className="w-4 h-4" /> },
           ]}
         />
@@ -1043,20 +1563,38 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-2">
               <button
+                type="button"
                 onClick={() => setSelectedCategory("ALL")}
-                className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors ${
+                className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
                   selectedCategory === "ALL"
                     ? "border-[#BC9368] text-[#BC9368] bg-[#BC9368]/10"
                     : "border-[#5A5759]/40 text-[#D4D0CD] hover:border-[#BC9368]/50"
                 }`}
               >
-                {locale === "ar" ? "جميع الفئات (14)" : "All Categories (14)"}
+                {locale === "ar"
+                  ? `جميع القوالب (${studioTemplates.length})`
+                  : `All Templates (${studioTemplates.length})`}
+              </button>
+              <button
+                type="button"
+                data-testid="studio-filter-curated-13"
+                onClick={() => setSelectedCategory("CURATED_13")}
+                className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-bold border transition-colors cursor-pointer ${
+                  selectedCategory === "CURATED_13"
+                    ? "border-[#BC9368] text-[#0C0A0A] bg-[#BC9368]"
+                    : "border-[#BC9368]/40 text-[#D5B490] bg-[#1B1B1B] hover:border-[#BC9368]"
+                }`}
+              >
+                {locale === "ar"
+                  ? `التصاميم الفاخرة المختارة (${GALLERY_WEDDING_THEMES.length})`
+                  : `Curated Luxury (${GALLERY_WEDDING_THEMES.length})`}
               </button>
               {categories.map((cat) => (
                 <button
                   key={cat}
+                  type="button"
                   onClick={() => setSelectedCategory(cat)}
-                  className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors ${
+                  className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
                     selectedCategory === cat
                       ? "border-[#BC9368] text-[#BC9368] bg-[#BC9368]/10"
                       : "border-[#5A5759]/40 text-[#D4D0CD] hover:border-[#BC9368]/50"
@@ -1073,41 +1611,33 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {filteredTemplates.map((tpl) => {
-              const isSelected = tpl.id === selectedTemplateId;
+              const isSelected = tpl.id === selectedTemplateId || tpl.slug === selectedTemplateId;
               const meta = tpl.metadata || {};
+              const curated: CanonicalWeddingTheme | null = tpl.curatedTheme || findWeddingThemeOrNull(tpl.slug);
+              const reelPreset = curated ? resolveThemeReelPreset(curated) : null;
+              const swatchColors = [
+                {
+                  key: "primary",
+                  label: locale === "ar" ? "أساسي" : "Primary",
+                  hex: tpl.themeProfile?.primaryColor || curated?.palette.primary || "#BC9368",
+                },
+                {
+                  key: "secondary",
+                  label: locale === "ar" ? "ثانوي" : "Secondary",
+                  hex: tpl.themeProfile?.secondaryColor || curated?.palette.secondary || "#252322",
+                },
+                {
+                  key: "accent",
+                  label: locale === "ar" ? "بريق" : "Accent",
+                  hex: tpl.themeProfile?.accentColor || curated?.palette.accent || "#D5B490",
+                },
+              ];
+
               return (
                 <div
                   key={tpl.id}
-                  onClick={() => {
-                    setSelectedTemplateId(tpl.id);
-                    const nextOpener = tpl.openerVariant || meta.openerVariant;
-                    if (nextOpener) {
-                      setOpenerVariant(nextOpener);
-                    }
-                    if (tpl.themeProfile) {
-                      setBrand((prev: any) => ({
-                        ...prev,
-                        primaryColor: tpl.themeProfile.primaryColor || prev.primaryColor,
-                        secondaryColor: tpl.themeProfile.secondaryColor || prev.secondaryColor,
-                        accentColor: tpl.themeProfile.accentColor || prev.accentColor,
-                        backgroundColor: tpl.themeProfile.backgroundColor || prev.backgroundColor,
-                        textColor: tpl.themeProfile.textColor || prev.textColor,
-                      }));
-                    }
-                    if (tpl.styleSchema?.backgroundColor || tpl.styleSchema?.backgroundImageUrl || tpl.themeProfile?.backgroundColor) {
-                      setLayerDoc((prev) =>
-                        updateCanvasBackground(prev, {
-                          backgroundColor:
-                            tpl.styleSchema?.backgroundColor ||
-                            tpl.themeProfile?.backgroundColor ||
-                            prev.canvas.backgroundColor,
-                          backgroundImageUrl: tpl.styleSchema?.backgroundImageUrl ?? prev.canvas.backgroundImageUrl,
-                          backgroundType: tpl.styleSchema?.backgroundImageUrl ? "IMAGE_URL" : "COLOR",
-                        })
-                      );
-                    }
-                    setSaveStatus("unsaved");
-                  }}
+                  data-testid={`studio-template-card-${tpl.slug}`}
+                  onClick={() => handleSelectTemplate(tpl)}
                   className={`p-5 rounded-2xl border cursor-pointer transition-all duration-300 relative group flex flex-col justify-between ${
                     isSelected
                       ? "border-[#BC9368] bg-[#252322] shadow-2xl ring-1 ring-[#BC9368]"
@@ -1116,7 +1646,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                 >
                   <div className="space-y-3">
                     {(tpl.coverSvg || tpl.thumbnailUrl) && (
-                      <div className="w-full h-36 rounded-xl overflow-hidden bg-[#161412] border border-[#BC9368]/25 flex items-center justify-center gap-2 p-2">
+                      <div className="w-full h-36 rounded-xl overflow-hidden bg-[#161412] border border-[#BC9368]/25 flex items-center justify-center gap-2 p-2 relative">
                         {tpl.artSvg && (
                           <img
                             src={tpl.artSvg}
@@ -1129,11 +1659,20 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                           alt={tpl.nameAr || tpl.name}
                           className="h-full w-auto object-contain rounded-lg shadow"
                         />
+                        {curated?.badgeAr && (
+                          <span className="absolute top-2 end-2 text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#0C0A0A]/85 border border-[#BC9368]/45 text-[#FDE68A]">
+                            {locale === "ar" ? curated.badgeAr : curated.badgeEn}
+                          </span>
+                        )}
                       </div>
                     )}
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
                       <span className="text-[10px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-full border border-[#BC9368]/40 bg-[#1B1B1B] text-[#D5B490]">
-                        {tpl.category}
+                        {curated
+                          ? locale === "ar"
+                            ? curated.categoryLabelAr
+                            : curated.categoryLabelEn
+                          : tpl.category}
                       </span>
                       {isSelected && (
                         <span className="flex items-center gap-1 text-[11px] font-bold text-[#BC9368]">
@@ -1148,22 +1687,56 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                         {locale === "ar" ? tpl.nameAr || tpl.name : tpl.nameEn || tpl.name}
                       </h3>
                       <p className="text-xs text-[#D4D0CD] mt-1 line-clamp-2 leading-relaxed">
-                        {tpl.description || (locale === "ar" ? "قالب فاخر متوافق مع كافة المناسبات" : "Luxury dark template")}
+                        {locale === "ar"
+                          ? tpl.descriptionAr || tpl.description || "قالب فاخر متوافق مع كافة المناسبات"
+                          : tpl.descriptionEn || tpl.description || "Luxury dark template"}
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-2 pt-2 border-t border-[#5A5759]/20">
-                      <span className="text-[10px] text-[#D4D0CD]">
-                        {locale === "ar" ? "حركة التصميم:" : "Motion Profile:"}
+                    {/* Clean Palette Swatches */}
+                    <div
+                      data-testid={`template-swatches-${tpl.slug}`}
+                      className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#5A5759]/20"
+                    >
+                      {swatchColors.map((sw) => (
+                        <span
+                          key={sw.key}
+                          className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-[#161412] border border-white/10 text-[10px]"
+                          title={`${sw.label}: ${sw.hex}`}
+                        >
+                          <span
+                            className="w-2.5 h-2.5 rounded-full border border-white/25 shrink-0"
+                            style={{ backgroundColor: sw.hex }}
+                          />
+                          <span dir="ltr" className="font-mono text-[#D4D0CD]">
+                            {sw.hex}
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+
+                    {/* Opener Style & Cinema Preset Badges */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 text-[10px]">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#1B1B1B] border border-[#BC9368]/30 text-[#E4D3C4]">
+                        <Wand2 className="w-3 h-3 text-[#BC9368]" />
+                        <span>
+                          {curated
+                            ? locale === "ar"
+                              ? curated.openerStyleLabelAr || tpl.openerVariant
+                              : curated.openerStyleLabelEn || tpl.openerVariant
+                            : tpl.openerVariant || "SILK_RIBBON"}
+                        </span>
                       </span>
-                      <span className="text-[10px] font-mono text-[#BC9368] bg-[#1B1B1B] px-2 py-0.5 rounded">
-                        {meta.animationProfile || "ELEGANT"}
+                      <span className="font-mono text-[#BC9368] bg-[#1B1B1B] px-2 py-0.5 rounded border border-white/10">
+                        {reelPreset ? reelPreset.cinemaTheme : meta.animationProfile || "ELEGANT"}
                       </span>
                     </div>
                   </div>
 
                   <div className="mt-4 pt-3 border-t border-[#5A5759]/20 flex items-center justify-between text-xs">
-                    <span className="text-[#D4D0CD] text-[11px]">{tpl.slug}</span>
+                    <span dir="ltr" className="text-[#D4D0CD] text-[11px] font-mono">
+                      {tpl.slug}
+                    </span>
                     <Button
                       size="sm"
                       variant={isSelected ? "primary" : "outline"}
@@ -1432,6 +2005,82 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
               </div>
             </CardContent>
           </Card>
+
+          {/* Curated 13 Luxury Theme Swatches & Interactive Opener Selector */}
+          <Card className="lg:col-span-2 bg-[#252322] border-[#BC9368]/35">
+            <CardHeader>
+              <CardTitle className="text-base text-white flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-[#BC9368]" />
+                <span>
+                  {locale === "ar"
+                    ? `لوحات الألوان الملكية المختارة (${GALLERY_WEDDING_THEMES.length} ثيم) وأسلوب الافتتاح`
+                    : `Curated Luxury Theme Swatches (${GALLERY_WEDDING_THEMES.length}) & Opener Style`}
+                </span>
+              </CardTitle>
+              <CardDescription className="text-xs text-[#D4D0CD]">
+                {locale === "ar"
+                  ? "تطبيق فوري لباليت الألوان وأسلوب الافتتاحية وإعدادات فيديو الدعوة لكل ثيم."
+                  : "One-click luxury palette, opener experience, and cinema reel preset sync."}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <div
+                data-testid="studio-brand-theme-swatches"
+                className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5"
+              >
+                {GALLERY_WEDDING_THEMES.map((theme) => {
+                  const active = selectedTemplate?.slug === theme.slug;
+                  return (
+                    <button
+                      key={theme.slug}
+                      type="button"
+                      data-testid={`brand-swatch-${theme.slug}`}
+                      onClick={() => handleSelectCuratedThemePalette(theme)}
+                      className={`min-h-[48px] p-3 rounded-xl border text-start transition-all cursor-pointer space-y-2 ${
+                        active
+                          ? "border-[#BC9368] bg-[#BC9368]/15 ring-1 ring-[#BC9368]"
+                          : "border-[#5A5759]/35 bg-[#1B1B1B] hover:border-[#BC9368]/60"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-white truncate">
+                          {locale === "ar" ? theme.nameAr : theme.nameEn}
+                        </span>
+                        <div className="flex items-center gap-1 shrink-0">
+                          {[theme.palette.primary, theme.palette.secondary, theme.palette.accent].map((hex, i) => (
+                            <span
+                              key={i}
+                              className="w-3 h-3 rounded-full border border-white/25"
+                              style={{ backgroundColor: hex }}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between text-[10px] text-[#D4D0CD]">
+                        <span className="truncate">
+                          {locale === "ar"
+                            ? theme.openerStyleLabelAr || theme.openerVariant
+                            : theme.openerStyleLabelEn || theme.openerVariant}
+                        </span>
+                        <span dir="ltr" className="font-mono text-[#D5B490]">
+                          {theme.palette.primary}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div data-testid="studio-opener-selector" className="pt-4 border-t border-[#5A5759]/30 space-y-2.5">
+                <label className="text-xs font-semibold text-[#D4D0CD] block">
+                  {locale === "ar"
+                    ? "نمط غلاف وافتتاحية الدعوة التفاعلية (Opener Experience)"
+                    : "Interactive Invitation Opener Style"}
+                </label>
+                {renderOpenerSelectorGrid("brand-opener", false)}
+              </div>
+            </CardContent>
+          </Card>
         </div>
       )}
 
@@ -1670,6 +2319,11 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                       selectedLayerId={selectedLayerId}
                       onSelectLayer={(id) => setSelectedLayerId(id)}
                       interactive={true}
+                      themeSlug={selectedTemplate?.slug || null}
+                      primaryColor={brand?.primaryColor}
+                      accentColor={brand?.accentColor}
+                      secondaryColor={brand?.secondaryColor}
+                      motifKey={activeCuratedTheme?.motifKey}
                     />
                   </div>
 
@@ -2585,46 +3239,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                     <label className="text-xs font-semibold text-[#D4D0CD] block mb-2">
                       {locale === "ar" ? "نمط غلاف وافتتاحية الدعوة التفاعلية (Opener Style)" : "Interactive Opener Experience"}
                     </label>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                      {[
-                        { id: "SILK_RIBBON", ar: "شريط الحرير العاجي", en: "Royal Silk Ribbon", tag: "المستحسن" },
-                        { id: "FLORAL_ENVELOPE", ar: "بستان الورد المنقوش", en: "Botanical Envelope", tag: "ورود" },
-                        { id: "PALACE_DOORS", ar: "بوابة محراب الملكية", en: "Islamic Palace Doors", tag: "تراثي" },
-                        { id: "VELVET_POCKET", ar: "مخمل أتيلييه مع صورة", en: "Velvet Pocket", tag: "صورة" },
-                        { id: "ROYAL_ENVELOPE", ar: "الظرف الملكي المذهب", en: "Gold Foil Envelope", tag: "كلاسيك" },
-                      ].map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => {
-                            setOpenerVariant(item.id);
-                            setStudioOpenerActive(true);
-                            setSaveStatus("unsaved");
-                          }}
-                          className={`p-2.5 rounded-xl border text-start transition-all cursor-pointer ${
-                            openerVariant === item.id
-                              ? "bg-[#BC9368]/15 border-[#BC9368] text-white shadow-md ring-1 ring-[#BC9368]"
-                              : "bg-[#1B1B1B] border-[#5A5759]/30 text-[#D4D0CD] hover:border-[#BC9368]/50"
-                          }`}
-                        >
-                          <div className="flex items-center justify-between text-[10px] mb-1">
-                            <span className="font-semibold text-white">
-                              {locale === "ar" ? item.ar : item.en}
-                            </span>
-                            <span className="text-[9px] px-1.5 py-0.2 rounded bg-[#0C0A0A] text-[#D5B490] border border-[#BC9368]/30">
-                              {item.tag}
-                            </span>
-                          </div>
-                          <div className="text-[9px] text-[#A8A4A0] truncate">
-                            {item.id === "SILK_RIBBON" && (locale === "ar" ? "عقدة حريرية تفك بلمسة الختم" : "Unties silk bow & seal")}
-                            {item.id === "FLORAL_ENVELOPE" && (locale === "ar" ? "ظرف منقوش يفض بختم أحمر" : "Embossed with wax seal")}
-                            {item.id === "PALACE_DOORS" && (locale === "ar" ? "بوابات أندلسية تفتح للخارج" : "Swinging 3D doors")}
-                            {item.id === "VELVET_POCKET" && (locale === "ar" ? "جيب مخملي يسحب صورة العروسين" : "Velvet pull-out card")}
-                            {item.id === "ROYAL_ENVELOPE" && (locale === "ar" ? "ظرف أسود مذهب ملكي" : "Luxury dark gold flap")}
-                          </div>
-                        </button>
-                      ))}
-                    </div>
+                    {renderOpenerSelectorGrid("content-opener", true)}
                   </div>
 
                   {(groomName || brideName) && (
@@ -3406,11 +4021,20 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
 
           {/* Live Invitation Frame */}
           <div className="rounded-3xl border border-[#BC9368]/30 overflow-hidden shadow-2xl bg-[#0C0A0A] p-2 sm:p-6 flex flex-col items-center">
-            <div className="w-full flex items-center justify-end pb-3">
+            <div className="w-full flex flex-wrap items-center justify-between gap-2 pb-3">
+              <button
+                type="button"
+                onClick={() => setActiveTab("video_reel")}
+                className="min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border border-[#BC9368]/40 bg-[#1B1B1B] text-[#D5B490] hover:border-[#BC9368] hover:text-white transition-all cursor-pointer"
+              >
+                <Film className="w-3.5 h-3.5 text-[#BC9368]" />
+                <span>{locale === "ar" ? "استوديو فيديو الدعوة" : "Open Video Reel Studio"}</span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => setStudioOpenerActive(!studioOpenerActive)}
-                className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                className={`min-h-[34px] flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
                   studioOpenerActive
                     ? "bg-[#BC9368] text-[#0C0A0A] border-[#BC9368]"
                     : "bg-[#1B1B1B] text-[#D5B490] border-[#BC9368]/40 hover:border-[#BC9368]"
@@ -3427,7 +4051,9 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
 
             {studioOpenerActive ? (
               <InvitationOpeningExperience
+                key={openerVariant}
                 variant={openerVariant}
+                particleMood={worldSpec.particleMood}
                 allowVariantSwitch={true}
                 recipientName={previewTokens.guestName}
                 hostsText={weddingHostsText || aiHostName}
@@ -3500,36 +4126,160 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
         </div>
       )}
 
-      {/* TAB 7B: LIVE ANIMATED VIDEO REEL GENERATOR */}
+      {/* TAB 7B: LIVE ANIMATED VIDEO REEL GENERATOR ("استوديو فيديو الدعوة") */}
       {activeTab === "video_reel" && (() => {
-        const worldSpec = resolveOccasionWorld(editableEvent?.eventType || event?.eventType);
-        const formattedDate = editableEvent?.startDateTime
-          ? new Date(editableEvent.startDateTime).toLocaleDateString(locale === "ar" ? "ar-SA" : "en-US", {
-              weekday: "long",
-              year: "numeric",
-              month: "short",
-              day: "numeric",
-            })
-          : "";
+        const formattedDate = formatStudioUtcDate(editableEvent?.startDateTime || event?.startDateTime, locale);
+        const formattedTime = formatStudioUtcTime(editableEvent?.startDateTime || event?.startDateTime, locale);
+        const syncedTitle =
+          groomName && brideName
+            ? `${groomName} & ${brideName}`
+            : invitation.headline || editableEvent?.name || event?.name || (locale === "ar" ? "دعوة فاخرة" : "Luxury Invitation");
+        const syncedVenue = editableEvent?.venueName || event?.venueName || "";
+        const syncedSubtitle = activeCuratedTheme
+          ? locale === "ar"
+            ? activeCuratedTheme.nameAr
+            : activeCuratedTheme.nameEn
+          : locale === "ar"
+          ? worldSpec.nameAr
+          : worldSpec.nameEn;
+        const syncedVerse =
+          invitation.subheadline ||
+          (locale === "ar" ? activeCuratedTheme?.poemAr : activeCuratedTheme?.poemEn) ||
+          invitation.body ||
+          editableEvent?.shortDescription ||
+          "";
+        const activeSoundMeta = SOUNDTRACK_MOODS_META.find((m) => m.id === soundtrackMood);
+
         return (
-          <VideoReelGenerator
-            title={
-              groomName && brideName
-                ? `${groomName} & ${brideName}`
-                : invitation.headline || editableEvent?.name || event?.name || "دعوة فاخرة"
-            }
-            subtitle={locale === "ar" ? worldSpec.nameAr : worldSpec.nameEn}
-            verse={invitation.subheadline || invitation.body || editableEvent?.shortDescription || ""}
-            venue={editableEvent?.venueName || event?.venueName || ""}
-            dateStr={formattedDate}
-            hostsText={weddingHostsText || aiHostName || ""}
-            particleMood={worldSpec.particleMood}
-            accentColor={brand?.primaryColor || worldSpec.accentColor}
-            secondaryColor={brand?.secondaryColor || worldSpec.gradientFrom}
-            backgroundColor={worldSpec.gradientTo}
-            coverImageUrl={couplePhotoUrl || selectedTemplate?.coverSvg || selectedTemplate?.thumbnailUrl || worldSpec.heroImage}
-            locale={locale}
-          />
+          <div data-testid="studio-video-reel-workspace" className="space-y-4">
+            {/* Synced Event & Curated Theme Summary Bar */}
+            <div className="rounded-2xl border border-[#BC9368]/35 bg-[#252322] p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#BC9368]/15 border border-[#BC9368]/40 text-xs font-bold text-[#FDE68A]">
+                    <Film className="w-3.5 h-3.5 text-[#BC9368]" />
+                    <span>{locale === "ar" ? "استوديو فيديو الدعوة" : "Invitation Video Studio"}</span>
+                  </span>
+                  {activeCuratedTheme && (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#1B1B1B] border border-white/10 text-[11px] text-[#E4D3C4]">
+                      <span
+                        className="w-2.5 h-2.5 rounded-full border border-white/30"
+                        style={{ backgroundColor: brand?.primaryColor || activeCuratedTheme.palette.primary }}
+                      />
+                      <span>{locale === "ar" ? activeCuratedTheme.nameAr : activeCuratedTheme.nameEn}</span>
+                    </span>
+                  )}
+                  {activeSoundMeta && (
+                    <span className="text-[11px] text-[#D4D0CD]">
+                      ♪ {locale === "ar" ? activeSoundMeta.labelAr : activeSoundMeta.labelEn}
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#D4D0CD]">
+                  <span className="font-bold text-white">{syncedTitle}</span>
+                  {syncedVenue && <span>• {syncedVenue}</span>}
+                  {formattedDate && <span>• {formattedDate}</span>}
+                </div>
+              </div>
+
+              {/* Quick Aspect (9:16 / 1:1) & Cinema Preset Sync Controls */}
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-1 bg-[#1B1B1B] p-1 rounded-xl border border-[#5A5759]/40">
+                  <button
+                    type="button"
+                    data-testid="studio-reel-aspect-9-16"
+                    onClick={() => setReelAspect("9:16")}
+                    className={`min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+                      reelAspect === "9:16" ? "bg-[#BC9368] text-[#0C0A0A]" : "text-[#D4D0CD] hover:text-white"
+                    }`}
+                  >
+                    <Smartphone className="w-3.5 h-3.5" />
+                    <span>9:16</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="studio-reel-aspect-1-1"
+                    onClick={() => setReelAspect("1:1")}
+                    className={`min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+                      reelAspect === "1:1" ? "bg-[#BC9368] text-[#0C0A0A]" : "text-[#D4D0CD] hover:text-white"
+                    }`}
+                  >
+                    <Square className="w-3.5 h-3.5" />
+                    <span>1:1</span>
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1">
+                  {CINEMA_THEMES_META.slice(0, 3).map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      data-testid={`studio-reel-preset-${preset.id}`}
+                      onClick={() => {
+                        setCinemaTheme(preset.id);
+                        setSaveStatus("unsaved");
+                      }}
+                      className={`min-h-[34px] px-2.5 py-1 rounded-lg border text-[11px] font-bold transition cursor-pointer ${
+                        cinemaTheme === preset.id
+                          ? "border-[#FDE68A] bg-[#BC9368] text-[#0C0A0A]"
+                          : "border-white/10 bg-[#1B1B1B] text-[#D4D0CD] hover:border-[#BC9368]/60 hover:text-white"
+                      }`}
+                    >
+                      {locale === "ar" ? preset.labelAr : preset.labelEn}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <VideoReelGenerator
+              key={`studio-reel-${reelAspect}`}
+              title={syncedTitle}
+              subtitle={syncedSubtitle}
+              verse={syncedVerse}
+              venue={syncedVenue}
+              dateStr={formattedDate}
+              timeStr={formattedTime}
+              hostsText={weddingHostsText || aiHostName || ""}
+              blessingText={
+                editableEvent?.eventType === "GRADUATION"
+                  ? locale === "ar"
+                    ? "تهانينا القلبية بالتخرج والتميز"
+                    : "Honoring Academic Excellence"
+                  : locale === "ar"
+                  ? "بارك الله لهما وبارك عليهما وجمع بينهما في خير"
+                  : "Cordial Celebration Invitation"
+              }
+              closingText={
+                locale === "ar"
+                  ? "وبحضوركم يتم لنا الفرح والسرور"
+                  : "With Your Presence, Our Joy Is Complete"
+              }
+              particleMood={worldSpec.particleMood}
+              accentColor={brand?.primaryColor || activeCuratedTheme?.palette.primary || worldSpec.accentColor}
+              secondaryColor={brand?.secondaryColor || activeCuratedTheme?.palette.secondary || worldSpec.gradientFrom}
+              backgroundColor={brand?.backgroundColor || activeCuratedTheme?.palette.background || worldSpec.gradientTo}
+              coverImageUrl={
+                couplePhotoUrl ||
+                selectedTemplate?.coverSvg ||
+                activeCuratedTheme?.coverSvg ||
+                selectedTemplate?.thumbnailUrl ||
+                worldSpec.heroImage
+              }
+              defaultAspect={reelAspect}
+              defaultCinemaTheme={cinemaTheme}
+              defaultSoundtrack={soundtrackMood}
+              onCinemaThemeChange={(nextTheme) => {
+                setCinemaTheme(nextTheme);
+                setSaveStatus("unsaved");
+              }}
+              onSoundtrackChange={(nextMood) => {
+                setSoundtrackMood(nextMood);
+                setSaveStatus("unsaved");
+              }}
+              locale={locale === "en" ? "en" : "ar"}
+            />
+          </div>
         );
       })()}
 

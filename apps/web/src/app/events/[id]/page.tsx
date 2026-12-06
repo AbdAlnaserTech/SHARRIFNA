@@ -51,6 +51,7 @@ import {
   Briefcase,
   LayoutGrid,
   SlidersHorizontal,
+  Film,
 } from "lucide-react";
 import {
   getSectorProfileByEventType,
@@ -214,6 +215,7 @@ function EventWorkspaceInner({ id }: { id: string }) {
     { id: "intelligence", labelAr: "العمليات والجاهزية", labelEn: "Intelligence & Ops", icon: ShieldAlert, active: true },
     { id: "guests", labelAr: "إدارة الضيوف وRSVP", labelEn: "Guests & RSVP", icon: Users, active: true },
     { id: "invitation", labelAr: "استوديو الدعوة", labelEn: "Invitations", icon: Sparkles, active: true },
+    { id: "video_reel", labelAr: "استوديو فيديو الدعوة", labelEn: "Video Reel Studio", icon: Film, active: true },
     { id: "tickets", labelAr: "التسجيل والتذاكر", labelEn: "Tickets & Orders", icon: Ticket, active: true },
     { id: "schedule", labelAr: "الجدول التشغيلي (Run of Show)", labelEn: "Run of Show", icon: Clock, active: true },
     { id: "tasks", labelAr: "المهام والجدول", labelEn: "Tasks & Milestones", icon: ClipboardList, active: true },
@@ -234,6 +236,7 @@ function EventWorkspaceInner({ id }: { id: string }) {
     return (
       showAllModules ||
       moduleConfig.activeModules.includes(tab.id as WorkspaceModuleId) ||
+      (tab.id === "video_reel" && moduleConfig.activeModules.includes("invitation")) ||
       activeTab === tab.id
     );
   });
@@ -296,6 +299,23 @@ function EventWorkspaceInner({ id }: { id: string }) {
                 : "flex items-center gap-2 flex-wrap"
             }
           >
+            {!isGateStaffOnly && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleTabSelect("video_reel")}
+                data-testid="workspace-video-reel-shortcut"
+                className={`text-xs ${
+                  activeTab === "video_reel"
+                    ? "border-[#BC9368] bg-[#BC9368]/15 text-[#FDE68A]"
+                    : "border-[#BC9368]/50"
+                }`}
+              >
+                <Film className="w-3.5 h-3.5 me-1.5 text-[#BC9368]" />
+                <span>{locale === "ar" ? "استوديو فيديو الدعوة" : "Video Reel Studio"}</span>
+              </Button>
+            )}
+
             {event.status === "PUBLISHED" && (
               <Link href={`/e/${event.slug}`} target="_blank">
                 <Button variant="outline" size="sm" className="border-[#BC9368]/50 text-xs">
@@ -384,9 +404,14 @@ function EventWorkspaceInner({ id }: { id: string }) {
           <GuestManager eventId={event.id} eventSlug={event.slug} />
         )}
 
-        {/* Tab 3: Invitation Studio */}
-        {activeTab === "invitation" && (
-          <InvitationStudio eventId={event.id} event={event} />
+        {/* Tab 3 & 3B: Invitation Studio & Integrated Video Reel Studio */}
+        {(activeTab === "invitation" || activeTab === "video_reel") && (
+          <InvitationStudio
+            eventId={event.id}
+            event={event}
+            initialTab={activeTab === "video_reel" ? "video_reel" : undefined}
+            onNotify={(message, type = "info") => setToast({ message, type })}
+          />
         )}
 
         {/* Tab 4: Tickets & Commerce */}
