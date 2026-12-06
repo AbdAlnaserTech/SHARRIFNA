@@ -24,6 +24,8 @@ import { BrandLogo } from "@/components/brand/BrandLogo";
 import { AttendeeSeatPicker } from "@/components/AttendeeSeatPicker";
 import { VideoReelGenerator } from "@/components/invitation/VideoReelGenerator";
 import { GuestbookWishesWall } from "@/components/invitation/GuestbookWishesWall";
+import { InvitationOpeningExperience } from "@/components/invitation/InvitationOpeningExperience";
+import { BotanicalBloomStage } from "@/components/invitation/BotanicalBloomStage";
 import { resolveOccasionWorld } from "@sharrifna/shared";
 
 interface PublicEventPageProps {
@@ -58,11 +60,12 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
   const [createdOrder, setCreatedOrder] = useState<any>(null);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
-  // Payment Execution State
+  // Payment Execution & Botanical Bloom Trigger State
   const [isPaying, setIsPaying] = useState(false);
   const [paymentSuccessOrder, setPaymentSuccessOrder] = useState<any>(null);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [showVideoStory, setShowVideoStory] = useState(false);
+  const [bloomTrigger, setBloomTrigger] = useState(0);
 
   useEffect(() => {
     async function loadEventData() {
@@ -235,11 +238,50 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
 
   const brandColor = event.brand?.primaryColor || "#BC9368";
   const selectedTicket = ticketTypes.find((t) => t.id === selectedTicketId);
+  const worldSpec = resolveOccasionWorld(event.eventType);
+  const effectiveInvitation = event.invitation || {
+    headline: event.name,
+    subheadline:
+      locale === "ar"
+        ? "في ليلةٍ تزدان بالورود والفرح، تتشرف العائلة بدعوتكم لمشاركتنا البهجة والسرور"
+        : "With joyful hearts, we invite you to share in an evening of elegance and celebration",
+    body:
+      event.shortDescription ||
+      (locale === "ar"
+        ? "يتشرف الداعون بدعوة سعادتكم لحضور حفلنا المبارك وتناول مأدبة العشاء، وبحضوركم الكريم يتم لنا الفرح والسرور."
+        : "We cordially invite you to honor us with your gracious presence on this unforgettable evening."),
+    template: {
+      slug: "silk-ribbon",
+      category: worldSpec.nameAr,
+      openerVariant: "SILK_CURTAINS",
+      artSvg: "/images/cinema/princess_palace_arch.jpg",
+      coverSvg: "/images/cinema/hand_in_hand_silk.jpg",
+    },
+    layoutConfig: {
+      openerVariant: "SILK_CURTAINS",
+      weddingDetails: {
+        hostsText:
+          locale === "ar"
+            ? "عائلة آل سعود وآل منصور الكرام"
+            : "The Honorable Hosting Families",
+      },
+    },
+  };
+  const resolvedOpenerVariant =
+    effectiveInvitation?.layoutConfig?.openerVariant ||
+    effectiveInvitation?.template?.openerVariant ||
+    "SILK_CURTAINS";
 
   return (
-    <div className="min-h-screen bg-[#1B1B1B] text-[#FFFFFF] flex flex-col selection:bg-[#BC9368]/30">
+    <div className="min-h-screen bg-[#110F0E] text-[#FFFFFF] flex flex-col selection:bg-[#BC9368]/30">
+      <BotanicalBloomStage
+        particleMood={worldSpec.particleMood}
+        accentColor={brandColor}
+        locale={locale === "en" ? "en" : "ar"}
+        bloomTrigger={bloomTrigger}
+      >
       {/* Top Navbar */}
-      <header className="w-full border-b border-[#5A5759]/30 bg-[#0C0A0A]/90 backdrop-blur-md sticky top-0 z-40">
+      <header className="w-full border-b border-[#5A5759]/30 bg-[#0C0A0A]/90 backdrop-blur-md sticky top-0 z-50">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <BrandLogo variant="horizontal" width={140} height={36} />
@@ -248,7 +290,7 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
           <div className="flex items-center gap-3">
             <button
               onClick={() => setLocale(locale === "ar" ? "en" : "ar")}
-              className="flex items-center gap-1 text-xs text-[#D4D0CD] bg-[#252322] border border-[#5A5759]/40 px-2.5 py-1 rounded-lg"
+              className="flex items-center gap-1 text-xs text-[#D4D0CD] bg-[#252322] border border-[#5A5759]/40 px-2.5 py-1 rounded-lg cursor-pointer hover:border-[#BC9368]"
             >
               <Globe className="w-3.5 h-3.5 text-[#BC9368]" />
               <span>{locale === "ar" ? "English" : "العربية"}</span>
@@ -258,58 +300,47 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
       </header>
 
       {/* Main Hero & Public Info */}
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-8 space-y-8 text-start">
-        {/* Interactive Invitation View if Published */}
-        {event.invitation ? (
-          <div className="rounded-3xl overflow-hidden border border-[#BC9368]/40 shadow-2xl">
+      <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-8 pb-28 space-y-8 text-start">
+        {/* Interactive Theatrical Opening + Royal Scrollable Experience */}
+        <div className="rounded-3xl overflow-hidden border border-[#BC9368]/45 shadow-[0_25px_75px_rgba(0,0,0,0.8)] bg-[#141210]/95">
+          <InvitationOpeningExperience
+            variant={resolvedOpenerVariant}
+            particleMood={worldSpec.particleMood}
+            showScratchDateReveal={true}
+            showFloatingDock={true}
+            allowVariantSwitch={true}
+            onTriggerBloom={() => setBloomTrigger((c) => c + 1)}
+            coupleNames={event.name}
+            hostsText={
+              effectiveInvitation?.layoutConfig?.weddingDetails?.hostsText ||
+              (locale === "ar"
+                ? "تتشرف العائلة بدعوتكم لحضور هذه الأمسية السعيدة"
+                : "Cordially invites you to celebrate with us")
+            }
+            coverImageUrl={
+              effectiveInvitation?.template?.coverSvg ||
+              "/images/cinema/hand_in_hand_silk.jpg"
+            }
+            headline={effectiveInvitation.headline || event.name}
+            eventDate={event.startDateTime}
+          >
             <InvitationRenderer
               event={event}
               brand={event.brand}
-              invitation={event.invitation}
+              invitation={effectiveInvitation}
               onRegisterClick={() => setShowRegModal(true)}
               onBuyTicketsClick={() => {
-                if (ticketTypes.length > 0) {
-                  setSelectedTicketId(ticketTypes[0].id);
-                  setShowCheckoutModal(true);
-                }
-              }}
-            />
-          </div>
-        ) : null}
-
-        {/* Event Header Banner Card */}
-        <div className="p-8 sm:p-10 rounded-3xl bg-[#252322] border border-[#BC9368]/40 shadow-xl space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="neutral">{event.eventType}</Badge>
-            <span className="text-xs font-mono text-[#BC9368]">{event.accessModel}</span>
+                  if (ticketTypes.length > 0) {
+                    setSelectedTicketId(ticketTypes[0].id);
+                    setShowCheckoutModal(true);
+                  }
+                }}
+              />
+            </InvitationOpeningExperience>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#FFFFFF] tracking-tight">{event.name}</h1>
-          {event.shortDescription && <p className="text-sm text-[#D4D0CD]">{event.shortDescription}</p>}
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[#5A5759]/30 text-xs">
-            <div className="flex items-start gap-2.5">
-              <Calendar className="w-4 h-4 text-[#BC9368] shrink-0 mt-0.5" />
-              <div>
-                <span className="text-[#5A5759] block">{locale === "ar" ? "التاريخ والوقت" : "Date & Time"}</span>
-                <span className="font-semibold text-[#FFFFFF]">
-                  {event.startDateTime ? new Date(event.startDateTime).toLocaleString() : "لم يحدد"}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-2.5">
-              <MapPin className="w-4 h-4 text-[#BC9368] shrink-0 mt-0.5" />
-              <div>
-                <span className="text-[#5A5759] block">{locale === "ar" ? "الموقع والقاعة" : "Venue Location"}</span>
-                <span className="font-semibold text-[#FFFFFF]">{event.venueName || "لم يحدد"}</span>
-                {event.address && <p className="text-[11px] text-[#D4D0CD]">{event.address}</p>}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Access CTA Bar depending on Access Model */}
+        {/* Access CTA Bar for Public Registration & Ticketed Events */}
+        {event.accessModel !== "PRIVATE_INVITATION" && (
         <div className="p-6 rounded-2xl bg-[#0C0A0A] border border-[#5A5759]/40 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div>
             <h3 className="text-base font-bold text-[#FFFFFF]">
@@ -364,6 +395,7 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
             )}
           </div>
         </div>
+        )}
 
         {/* Interactive Numbered Seat Map for Theatres, Conferences, Cinemas */}
         <AttendeeSeatPicker
@@ -757,6 +789,7 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
           </div>
         </div>
       )}
+      </BotanicalBloomStage>
     </div>
   );
 }

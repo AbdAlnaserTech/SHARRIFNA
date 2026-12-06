@@ -95,6 +95,17 @@ export const HeroContent: React.FC<HeroContentProps> = ({ onOpenDemo }) => {
                 <span>{isAr ? "تجربة تفاعلية حية" : "Interactive Demo"}</span>
               </button>
             )}
+
+            <Link href="/e/invailix-royal-wedding" className="inline-block w-full sm:w-auto">
+              <button
+                type="button"
+                data-testid="hero-live-wedding-cta"
+                className="w-full sm:w-auto whitespace-nowrap px-5 py-3.5 rounded-xl bg-[#2A191E]/85 hover:bg-[#3A2027] backdrop-blur-md border border-rose-400/45 text-[#FFE4E6] font-bold text-sm shadow-[0_4px_20px_rgba(244,63,94,0.2)] transition-all flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Sparkles className="w-4 h-4 text-[#FB7185] shrink-0" />
+                <span>{isAr ? "مشاهدة زفاف حي مباشر" : "Live Wedding Invite"}</span>
+              </button>
+            </Link>
           </div>
 
           {/* Micro Trust Badges matching multi-channel pass delivery */}

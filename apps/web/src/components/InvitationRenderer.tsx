@@ -30,6 +30,8 @@ import { ScrollRevealSection } from "./invitation/ScrollRevealSection";
 import { ScratchDateReveal } from "./invitation/ScratchDateReveal";
 import { MonthlyWeddingCalendar } from "./invitation/MonthlyWeddingCalendar";
 import { VenueRouteMapCard } from "./invitation/VenueRouteMapCard";
+import { RoyalMomentsAlbum } from "./invitation/RoyalMomentsAlbum";
+import { IslamicBlessingsBanner } from "./invitation/IslamicBlessingsBanner";
 
 export interface InvitationRendererProps {
   event: {
@@ -477,14 +479,20 @@ export function InvitationRenderer({
             case "message":
               return (
                 <ScrollRevealSection key="message" animation="slide-right" delayMs={100}>
-                  <div
-                    className={`p-6 sm:p-8 border shadow-xl backdrop-blur-md max-w-2xl mx-auto leading-relaxed whitespace-pre-line text-[#D4D0CD] font-arabic ${radius}`}
-                    style={{
-                      backgroundColor: secondary,
-                      borderColor: `${primary}45`,
-                    }}
-                  >
-                    <p className="text-sm sm:text-base leading-loose">{body}</p>
+                  <div className="space-y-6">
+                    <IslamicBlessingsBanner
+                      locale={locale === "en" ? "en" : "ar"}
+                      accentColor={primary}
+                    />
+                    <div
+                      className={`p-6 sm:p-8 border shadow-xl backdrop-blur-md max-w-2xl mx-auto leading-relaxed whitespace-pre-line text-[#D4D0CD] font-arabic ${radius}`}
+                      style={{
+                        backgroundColor: secondary,
+                        borderColor: `${primary}45`,
+                      }}
+                    >
+                      <p className="text-sm sm:text-base leading-loose">{body}</p>
+                    </div>
                   </div>
                 </ScrollRevealSection>
               );
@@ -917,6 +925,14 @@ export function InvitationRenderer({
               return null;
           }
         })}
+
+        {/* Royal Arched Moments Photo Album ("Our Moments") */}
+        <ScrollRevealSection animation="fade-up" delayMs={140}>
+          <RoyalMomentsAlbum
+            locale={locale === "en" ? "en" : "ar"}
+            accentColor={primary}
+          />
+        </ScrollRevealSection>
       </div>
     </div>
   );

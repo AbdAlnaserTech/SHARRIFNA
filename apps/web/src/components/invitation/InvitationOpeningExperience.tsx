@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { useDirection } from "@/providers/DirectionProvider";
-import { Sparkles, ArrowRight, ArrowLeft, RotateCcw, Heart, Eye, Volume2, VolumeX } from "lucide-react";
+import { Sparkles, ArrowRight, ArrowLeft, RotateCcw, Heart, Eye, Volume2, VolumeX, Wand2, Flower2 } from "lucide-react";
 import { BrandLogo } from "../brand/BrandLogo";
 import { ScratchDateReveal } from "./ScratchDateReveal";
 import type { ParticleMood } from "@sharrifna/shared";
@@ -31,6 +31,8 @@ export interface InvitationOpeningExperienceProps {
   allowVariantSwitch?: boolean;
   defaultOpened?: boolean;
   showScratchDateReveal?: boolean;
+  showFloatingDock?: boolean;
+  onTriggerBloom?: () => void;
   onOpen?: () => void;
   onSkip?: () => void;
 }
@@ -49,6 +51,8 @@ export function InvitationOpeningExperience({
   allowVariantSwitch = true,
   defaultOpened = false,
   showScratchDateReveal = false,
+  showFloatingDock = false,
+  onTriggerBloom,
   onOpen,
   onSkip,
 }: InvitationOpeningExperienceProps) {
@@ -58,12 +62,74 @@ export function InvitationOpeningExperience({
   const [isOpened, setIsOpened] = useState(defaultOpened);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [musicLoopActive, setMusicLoopActive] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const goldScratchCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const goldScratchDraggingRef = useRef(false);
   const goldScratchHitsRef = useRef(0);
+  const musicCtxRef = useRef<AudioContext | null>(null);
+  const musicIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [sparkles, setSparkles] = useState<
     Array<{ id: number; destX: number; destY: number; size: number; color: string; duration: number }>
   >([]);
+
+  // Gentle synthesized ambient wedding harp progression toggle
+  useEffect(() => {
+    if (!musicLoopActive || typeof window === "undefined") {
+      if (musicIntervalRef.current) {
+        clearInterval(musicIntervalRef.current);
+        musicIntervalRef.current = null;
+      }
+      if (musicCtxRef.current && musicCtxRef.current.state !== "closed") {
+        void musicCtxRef.current.close().catch(() => {});
+        musicCtxRef.current = null;
+      }
+      return;
+    }
+
+    const playArpeggio = () => {
+      try {
+        const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!musicCtxRef.current || musicCtxRef.current.state === "closed") {
+          musicCtxRef.current = new AudioCtx();
+        }
+        const ctx = musicCtxRef.current;
+        if (ctx.state === "suspended") void ctx.resume();
+        const chords = [
+          [261.63, 329.63, 392.0, 493.88, 523.25],
+          [220.0, 261.63, 329.63, 392.0, 440.0],
+          [174.61, 220.0, 261.63, 329.63, 440.0],
+          [196.0, 246.94, 293.66, 392.0, 440.0],
+        ];
+        const bar = Math.floor(Date.now() / 2200) % chords.length;
+        const notes = chords[bar] || chords[0]!;
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = i % 2 === 0 ? "triangle" : "sine";
+          const start = ctx.currentTime + i * 0.24;
+          osc.frequency.setValueAtTime(freq, start);
+          g.gain.setValueAtTime(0.0001, start);
+          g.gain.exponentialRampToValueAtTime(0.045, start + 0.05);
+          g.gain.exponentialRampToValueAtTime(0.0001, start + 1.8);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + 1.9);
+        });
+      } catch {}
+    };
+
+    playArpeggio();
+    musicIntervalRef.current = setInterval(playArpeggio, 2200);
+    return () => {
+      if (musicIntervalRef.current) clearInterval(musicIntervalRef.current);
+      if (musicCtxRef.current && musicCtxRef.current.state !== "closed") {
+        void musicCtxRef.current.close().catch(() => {});
+      }
+    };
+  }, [musicLoopActive]);
 
   // Synthesized Luxury Celestial Chime (Web Audio API)
   const playLuxuryChime = () => {
@@ -164,18 +230,16 @@ export function InvitationOpeningExperience({
     ctx.fillText(locale === "ar" ? "✦ امسح أو اكشط الغطاء الذهبي ✦" : "✦ Scratch gold foil to unlock ✦", w / 2, h / 2);
   }, [variant, isOpened, locale]);
 
-  // Check for prefers-reduced-motion
+  // Check for prefers-reduced-motion: honor reduced transitions on click without bypassing cover stage
   useEffect(() => {
     if (typeof window === "undefined") return;
     const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (mediaQuery.matches) {
       setReducedMotion(true);
-      setIsOpened(true);
     }
 
     const handleChange = (e: MediaQueryListEvent) => {
       setReducedMotion(e.matches);
-      if (e.matches) setIsOpened(true);
     };
 
     mediaQuery.addEventListener?.("change", handleChange);
@@ -185,9 +249,10 @@ export function InvitationOpeningExperience({
   const handleOpen = () => {
     if (isOpened || isOpening) return;
 
-    // Trigger luxury audio chime and gold particles
+    // Trigger luxury audio chime, gold particles & optional bloom shower
     playLuxuryChime();
     burstSparkles();
+    onTriggerBloom?.();
 
     // Trigger subtle haptic feedback on mobile if supported
     if (typeof window !== "undefined" && "vibrate" in navigator) {
@@ -224,8 +289,19 @@ export function InvitationOpeningExperience({
     setIsOpening(false);
   };
 
-  // If already opened, render the invitation with a subtle replay badge
+  // If already opened, render the invitation with replay badge & optional Koroty-style floating cinematic control dock
   if (isOpened) {
+    const openerChoices: Array<{ id: OpenerVariant; labelAr: string; labelEn: string }> = [
+      { id: "SILK_CURTAINS", labelAr: "ستائر الحرير والورود", labelEn: "Silk Curtains" },
+      { id: "PALACE_DOORS", labelAr: "بوابة القصر الملكي", labelEn: "Palace Doors" },
+      { id: "SILK_RIBBON", labelAr: "شريط الحرير اللؤلؤي", labelEn: "Silk Ribbon" },
+      { id: "FLORAL_ENVELOPE", labelAr: "بستان الورد القرمزي", labelEn: "Floral Wax Seal" },
+      { id: "VELVET_POCKET", labelAr: "مخمل أتيلييه", labelEn: "Velvet Pocket" },
+      { id: "ROYAL_ENVELOPE", labelAr: "الظرف المذهب", labelEn: "Gold Envelope" },
+      { id: "GOLD_SCRATCH", labelAr: "اكشط الغلاف الذهبي", labelEn: "Scratch Gold" },
+      { id: "ROYAL_SCROLL", labelAr: "اللفافة الملكية", labelEn: "Royal Scroll" },
+    ];
+
     return (
       <div className="relative w-full transition-opacity duration-700 animate-fadeIn">
         {/* Replay Opener Bar */}
@@ -237,6 +313,17 @@ export function InvitationOpeningExperience({
             </span>
           </div>
           <div className="flex items-center gap-2">
+            {onTriggerBloom && (
+              <button
+                type="button"
+                onClick={onTriggerBloom}
+                className="flex items-center gap-1 text-[11px] text-[#FDA4AF] hover:text-white transition-colors px-2.5 py-1 rounded-lg border border-rose-400/35 hover:border-rose-400/70 bg-[#1B1215] cursor-pointer"
+                title={locale === "ar" ? "نثر الورود والبركات" : "Scatter Roses"}
+              >
+                <Flower2 className="w-3 h-3" />
+                <span className="hidden sm:inline">{locale === "ar" ? "ورود وبركات" : "Rose Shower"}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setSoundEnabled((s) => !s)}
@@ -247,6 +334,7 @@ export function InvitationOpeningExperience({
             </button>
             <button
               onClick={handleReplay}
+              data-testid="replay-opener-btn"
               className="flex items-center gap-1.5 text-[11px] text-[#D4D0CD] hover:text-[#BC9368] transition-colors px-2.5 py-1 rounded-lg border border-[#5A5759]/40 hover:border-[#BC9368]/60 bg-[#121110] cursor-pointer"
               title={locale === "ar" ? "إعادة مشاهدة حركة فتح الدعوة" : "Replay opening animation"}
             >
@@ -261,6 +349,87 @@ export function InvitationOpeningExperience({
         {showScratchDateReveal && (
           <div className="p-4 sm:p-5 bg-[#0E0D0C] border-t border-[#BC9368]/25">
             <ScratchDateReveal eventDate={eventDate} locale={locale === "en" ? "en" : "ar"} />
+          </div>
+        )}
+
+        {/* Koroty-Inspired Floating Cinematic Control Dock */}
+        {showFloatingDock && (
+          <div
+            className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 flex flex-col items-center gap-2 max-w-[95vw]"
+            data-testid="floating-cinematic-dock"
+          >
+            {drawerOpen && allowVariantSwitch && (
+              <div className="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-[#110F0E]/95 border border-[#BC9368]/55 shadow-[0_18px_50px_rgba(0,0,0,0.85)] backdrop-blur-xl overflow-x-auto max-w-[92vw]">
+                {openerChoices.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      setVariant(opt.id);
+                      setDrawerOpen(false);
+                      setIsOpened(false);
+                      setIsOpening(false);
+                    }}
+                    className={`px-3 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap transition cursor-pointer ${
+                      variant === opt.id
+                        ? "bg-[#BC9368] text-[#0C0A0A] shadow"
+                        : "bg-[#221E1B] text-[#F4E8DB] hover:bg-[#322B26]"
+                    }`}
+                  >
+                    {locale === "ar" ? opt.labelAr : opt.labelEn}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="flex items-center gap-1.5 sm:gap-2 px-3 py-2 rounded-full bg-[#12100E]/92 border border-[#BC9368]/50 shadow-[0_12px_40px_rgba(0,0,0,0.8)] backdrop-blur-xl text-xs">
+              <button
+                type="button"
+                onClick={() => setMusicLoopActive((m) => !m)}
+                data-testid="dock-music-toggle"
+                className={`px-3 py-1.5 rounded-full font-bold inline-flex items-center gap-1.5 transition cursor-pointer ${
+                  musicLoopActive
+                    ? "bg-[#BC9368] text-[#0C0A0A]"
+                    : "bg-[#1F1C19] text-[#F4E8DB] hover:bg-[#2C2722]"
+                }`}
+              >
+                {musicLoopActive ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+                <span className="hidden sm:inline">
+                  {musicLoopActive
+                    ? locale === "ar"
+                      ? "إيقاف الموسيقى"
+                      : "Pause Music"
+                    : locale === "ar"
+                    ? "موسيقى الزفاف"
+                    : "Play Music"}
+                </span>
+              </button>
+
+              {allowVariantSwitch && (
+                <button
+                  type="button"
+                  onClick={() => setDrawerOpen((d) => !d)}
+                  data-testid="dock-cinematic-switcher"
+                  className="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#BC9368] to-[#D5B490] text-[#0C0A0A] font-extrabold inline-flex items-center gap-1.5 shadow cursor-pointer hover:opacity-95 transition"
+                >
+                  <Wand2 className="w-3.5 h-3.5" />
+                  <span>{locale === "ar" ? "جرّب افتتاحية سينمائية" : "Try Cinematic Opening"}</span>
+                  <span className="px-1.5 py-0.2 rounded-full bg-[#0C0A0A]/15 text-[9px] font-black">8</span>
+                </button>
+              )}
+
+              {onTriggerBloom && (
+                <button
+                  type="button"
+                  onClick={onTriggerBloom}
+                  data-testid="dock-rose-bloom-btn"
+                  className="px-3 py-1.5 rounded-full bg-[#2B151B] border border-rose-400/45 text-[#FDA4AF] hover:text-white font-bold inline-flex items-center gap-1.5 transition cursor-pointer"
+                >
+                  <Flower2 className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">{locale === "ar" ? "نثر الورود" : "Bloom"}</span>
+                </button>
+              )}
+            </div>
           </div>
         )}
       </div>
@@ -575,9 +744,18 @@ export function InvitationOpeningExperience({
             className="relative w-full max-w-[340px] aspect-[4/5] rounded-3xl overflow-hidden bg-[#161413] border-2 border-[#BC9368]/60 shadow-[0_20px_50px_rgba(0,0,0,0.9)] cursor-pointer group transition-transform duration-500 hover:scale-[1.02]"
             style={{ perspective: "1000px" }}
           >
-            {/* Background Inner Room preview */}
-            <div className="absolute inset-0 bg-gradient-to-b from-[#1E1B18] to-[#0A0A0A] flex flex-col items-center justify-center p-6 text-center">
-              <div className="w-12 h-12 rounded-full border border-[#BC9368] flex items-center justify-center mb-3 bg-[#0C0A0A]/80 shadow-lg">
+            {/* Background Inner Palace Ballroom preview */}
+            <div className="absolute inset-0 bg-gradient-to-b from-[#1E1B18] to-[#0A0A0A] flex flex-col items-center justify-center p-6 text-center overflow-hidden">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/cinema/princess_palace_arch.jpg"
+                alt=""
+                className={`absolute inset-0 w-full h-full object-cover transition-all duration-1000 ${
+                  isOpening ? "scale-105 opacity-75" : "scale-100 opacity-30"
+                }`}
+              />
+              <div className="relative z-10 flex flex-col items-center">
+                <div className="w-12 h-12 rounded-full border border-[#BC9368] flex items-center justify-center mb-3 bg-[#0C0A0A]/80 shadow-lg">
                 <BrandLogo variant="icon" width={26} height={32} />
               </div>
               <h3 className="text-base font-bold text-white font-arabic">
@@ -586,6 +764,7 @@ export function InvitationOpeningExperience({
               <p className="text-xs text-[#D5B490] mt-1 font-arabic">
                 {locale === "ar" ? "شرفتمونا بحضوركم الكريم" : "Honored by your gracious presence"}
               </p>
+              </div>
             </div>
 
             {/* Left Door Leaf */}
@@ -764,51 +943,64 @@ export function InvitationOpeningExperience({
         )}
 
         {/* ========================================================
-           VARIANT 6: SILK CURTAINS & FLORAL CLASP (ستائر الحرير والتول)
+           VARIANT 6: SILK CURTAINS & ROSE BOUQUET BLOOM (ستائر الحرير والورود)
            ======================================================== */}
         {variant === "SILK_CURTAINS" && (
           <div
             onClick={handleOpen}
-            className="relative w-full max-w-[340px] aspect-[4/3] rounded-2xl border-2 border-[#BC9368]/60 bg-[#16120F] shadow-[0_20px_50px_rgba(0,0,0,0.85)] cursor-pointer group overflow-hidden"
+            className="relative w-full max-w-[360px] aspect-[3/4] rounded-3xl border-2 border-[#BC9368]/70 bg-[#16120F] shadow-[0_24px_65px_rgba(0,0,0,0.9)] cursor-pointer group overflow-hidden"
           >
-            {/* Revealed Inner Invitation Card Underneath */}
-            <div className="absolute inset-3 rounded-xl bg-gradient-to-b from-[#FAF5EE] to-[#EFE6D8] border border-[#BC9368]/40 p-4 flex flex-col items-center justify-center text-center">
-              <Sparkles className="w-5 h-5 text-[#977351] mb-1" />
-              <div className="text-sm font-black text-[#1A1614] font-arabic line-clamp-1">
-                {coupleNames || headline || (locale === "ar" ? "دعوة فاخرة" : "Royal Celebration")}
-              </div>
-              {hostsText && (
-                <div className="text-[10px] text-stone-600 mt-1 line-clamp-1 font-arabic">
-                  {hostsText}
+            {/* Revealed Inner Film / Hand in Hand Scene turning from monochrome into color bloom */}
+            <div className="absolute inset-0">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={coverImageUrl || "/images/cinema/hand_in_hand_silk.jpg"}
+                alt={coupleNames || "Royal Invitation"}
+                className={`w-full h-full object-cover transition-all duration-1000 ${
+                  isOpening ? "grayscale-0 scale-105 brightness-110" : "grayscale brightness-75"
+                }`}
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/50 flex flex-col items-center justify-center p-5 text-center">
+                <Sparkles className="w-6 h-6 text-[#FDE68A] mb-2 animate-pulse" />
+                <div className="text-xl font-black text-white font-arabic line-clamp-1 drop-shadow-lg">
+                  {coupleNames || headline || (locale === "ar" ? "دعوة فاخرة" : "Royal Celebration")}
                 </div>
-              )}
+                {hostsText && (
+                  <div className="text-xs text-[#F4E8DB] mt-1.5 line-clamp-2 font-arabic drop-shadow">
+                    {hostsText}
+                  </div>
+                )}
+              </div>
             </div>
 
-            {/* Left Draped Silk Curtain */}
+            {/* Left Draped Sheer Tulle Silk Curtain with Pearl Border */}
             <div
-              className={`absolute inset-y-0 left-0 w-1/2 bg-[repeating-linear-gradient(90deg,#F5EFE6_0px,#E6DACB_14px,#FDFBF8_28px)] border-r border-[#BC9368]/60 shadow-2xl transition-transform duration-1000 ease-in-out z-10 ${
-                isOpening ? "-translate-x-full" : "translate-x-0"
+              className={`absolute inset-y-0 left-0 w-1/2 bg-[repeating-linear-gradient(90deg,rgba(253,251,247,0.92)_0px,rgba(235,223,204,0.92)_16px,rgba(255,255,255,0.96)_32px)] border-r-4 border-dotted border-[#D5B490] shadow-2xl transition-all duration-1000 ease-in-out z-10 ${
+                isOpening ? "-translate-x-full -rotate-3 opacity-20" : "translate-x-0"
               }`}
             />
 
-            {/* Right Draped Silk Curtain */}
+            {/* Right Draped Sheer Tulle Silk Curtain with Pearl Border */}
             <div
-              className={`absolute inset-y-0 right-0 w-1/2 bg-[repeating-linear-gradient(90deg,#FDFBF8_0px,#E6DACB_14px,#F5EFE6_28px)] border-l border-[#BC9368]/60 shadow-2xl transition-transform duration-1000 ease-in-out z-10 ${
-                isOpening ? "translate-x-full" : "translate-x-0"
+              className={`absolute inset-y-0 right-0 w-1/2 bg-[repeating-linear-gradient(90deg,rgba(255,255,255,0.96)_0px,rgba(235,223,204,0.92)_16px,rgba(253,251,247,0.92)_32px)] border-l-4 border-dotted border-[#D5B490] shadow-2xl transition-all duration-1000 ease-in-out z-10 ${
+                isOpening ? "translate-x-full rotate-3 opacity-20" : "translate-x-0"
               }`}
             />
 
-            {/* Center Bouquet / Pearl Tie Medallion */}
+            {/* Center Blooming Rose Bouquet & Pearl Clasp */}
             <div
-              className={`absolute inset-0 z-20 flex flex-col items-center justify-center pointer-events-none transition-all duration-500 ${
-                isOpening ? "scale-125 opacity-0" : "scale-100"
+              className={`absolute inset-0 z-20 flex flex-col items-center justify-center pointer-events-none transition-all duration-700 ${
+                isOpening ? "scale-150 opacity-0" : "scale-100 group-hover:scale-105"
               }`}
             >
-              <div className="w-20 h-20 rounded-full bg-white/95 border-2 border-[#BC9368] shadow-[0_10px_30px_rgba(188,147,104,0.65)] flex flex-col items-center justify-center p-2 text-center">
-                <Heart className="w-5 h-5 text-[#B55D78] fill-[#B55D78]/25 mb-0.5" />
-                <span className="text-[9px] font-bold text-[#3D2E20] font-arabic leading-tight">
-                  {locale === "ar" ? "افتح الستار" : "TOUCH"}
-                </span>
+              <div className="relative flex flex-col items-center">
+                <span className="absolute -inset-3 rounded-full border-2 border-[#FDA4AF]/60 animate-ping" />
+                <div className="w-24 h-24 rounded-full bg-gradient-to-br from-[#FFF9FA] via-[#FDE8EE] to-[#F3E2D2] border-2 border-[#BC9368] shadow-[0_14px_35px_rgba(188,147,104,0.7)] flex flex-col items-center justify-center p-2 text-center">
+                  <Flower2 className="w-7 h-7 text-[#BE123C] mb-1" />
+                  <span className="text-[10px] font-extrabold text-[#3D2E20] font-arabic leading-tight">
+                    {locale === "ar" ? "المس الباقة للفتح" : "TOUCH BOUQUET"}
+                  </span>
+                </div>
               </div>
             </div>
           </div>

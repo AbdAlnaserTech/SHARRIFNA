@@ -6,6 +6,7 @@ import { InvitationRenderer } from "@/components/InvitationRenderer";
 import { InvitationOpeningExperience } from "@/components/invitation/InvitationOpeningExperience";
 import { VideoReelGenerator } from "@/components/invitation/VideoReelGenerator";
 import { GuestbookWishesWall } from "@/components/invitation/GuestbookWishesWall";
+import { BotanicalBloomStage } from "@/components/invitation/BotanicalBloomStage";
 import { resolveOccasionWorld } from "@sharrifna/shared";
 import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent, Badge } from "@sharrifna/ui";
 import {
@@ -51,8 +52,9 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
   const [rsvpError, setRsvpError] = useState<string | null>(null);
   const [isCopied, setIsCopied] = useState(false);
 
-  // Guest Video Story toggle
+  // Guest Video Story & Rose Bloom trigger state
   const [showVideoStory, setShowVideoStory] = useState(false);
+  const [bloomTrigger, setBloomTrigger] = useState(0);
 
   useEffect(() => {
     async function loadInvitation() {
@@ -343,9 +345,15 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
   const isConfirmed = submittedRsvp ? submittedRsvp.status === "CONFIRMED" : guest.rsvpStatus === "CONFIRMED";
 
   return (
-    <div className="min-h-screen bg-[#1B1B1B] text-[#FFFFFF] flex flex-col selection:bg-[#BC9368]/30">
+    <div className="min-h-screen bg-[#110F0E] text-[#FFFFFF] flex flex-col selection:bg-[#BC9368]/30">
+      <BotanicalBloomStage
+        particleMood={resolveOccasionWorld(event.eventType).particleMood}
+        accentColor={brandColor}
+        locale={locale === "en" ? "en" : "ar"}
+        bloomTrigger={bloomTrigger}
+      >
       {/* Top Bar with Language Switcher */}
-      <header className="w-full border-b border-[#5A5759]/30 bg-[#0C0A0A]/80 backdrop-blur-md sticky top-0 z-40">
+      <header className="w-full border-b border-[#5A5759]/30 bg-[#0C0A0A]/80 backdrop-blur-md sticky top-0 z-50">
         <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: brandColor }} />
@@ -400,7 +408,9 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
                   variant={resolvedVariant}
                   particleMood={worldSpec.particleMood}
                   showScratchDateReveal={true}
+                  showFloatingDock={true}
                   allowVariantSwitch={true}
+                  onTriggerBloom={() => setBloomTrigger((c) => c + 1)}
                   recipientName={guest.name}
                   hostsText={effectiveInvitation?.layoutConfig?.weddingDetails?.hostsText}
                   coupleNames={weddingCouple}
@@ -964,6 +974,7 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
           />
         </div>
       </main>
+      </BotanicalBloomStage>
     </div>
   );
 }

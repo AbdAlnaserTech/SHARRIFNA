@@ -130,17 +130,42 @@ export function AmbientParticlesCanvas({
           ctx.fillStyle = p.color;
           ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size * 0.55);
         } else if (particleMood === "ROSE_PETALS") {
+          // True organic cupped botanical rose petal with flutter scale
+          const flutter = 0.55 + 0.45 * Math.abs(Math.cos(elapsedMs * 0.0022 + p.phase));
+          const s = p.size * 1.15;
+          ctx.scale(1, flutter);
           ctx.beginPath();
-          ctx.ellipse(0, 0, p.size * 0.8, p.size * 0.45, 0, 0, Math.PI * 2);
-          ctx.fillStyle = p.color;
+          ctx.moveTo(0, -s);
+          ctx.bezierCurveTo(s * 0.9, -s * 0.8, s * 1.1, s * 0.35, 0, s);
+          ctx.bezierCurveTo(-s * 1.1, s * 0.35, -s * 0.9, -s * 0.8, 0, -s);
+          const grad = ctx.createRadialGradient(-s * 0.2, -s * 0.2, 0, 0, 0, s * 1.2);
+          grad.addColorStop(0, "#FFF1F2");
+          grad.addColorStop(0.55, p.color);
+          grad.addColorStop(1, "#9F1239");
+          ctx.fillStyle = grad;
+          ctx.shadowBlur = 8;
+          ctx.shadowColor = "rgba(251,113,133,0.35)";
           ctx.fill();
         } else {
-          ctx.beginPath();
-          ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+          // Luminous stardust orb + alternating 4-point diamond flare
+          const isStar = Math.round(p.phase * 10) % 3 === 0;
           ctx.fillStyle = p.color;
-          ctx.shadowBlur = 10;
+          ctx.shadowBlur = 12;
           ctx.shadowColor = p.color;
-          ctx.fill();
+          if (isStar) {
+            const r = p.size * 1.65;
+            ctx.beginPath();
+            ctx.moveTo(0, -r);
+            ctx.quadraticCurveTo(0, 0, r, 0);
+            ctx.quadraticCurveTo(0, 0, 0, r);
+            ctx.quadraticCurveTo(0, 0, -r, 0);
+            ctx.quadraticCurveTo(0, 0, 0, -r);
+            ctx.fill();
+          } else {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
         ctx.restore();
       }

@@ -20,6 +20,7 @@ import { HeroContent } from "@/components/home/HeroContent";
 import { FeaturedEventCards } from "@/components/home/FeaturedEventCards";
 import { FeatureStrip } from "@/components/home/FeatureStrip";
 import { OccasionWorldsExplorer } from "@/components/home/OccasionWorldsExplorer";
+import { InteractiveOpenersSpotlight } from "@/components/home/InteractiveOpenersSpotlight";
 import { AIConciergeDesigner } from "@/components/home/AIConciergeDesigner";
 import { SmartEventCalculator } from "@/components/home/SmartEventCalculator";
 import { InteractiveDemoModal } from "@/components/home/InteractiveDemoModal";
@@ -126,6 +127,9 @@ export default function HomePage() {
 
       {/* 3. Luxury 4-Item Operational Feature Strip (Matching Reference Visual Architecture) */}
       <FeatureStrip />
+
+      {/* 3.5 Interactive 8-Style Cinema Openers Spotlight (Koroty / Zaffa Showcase) */}
+      <InteractiveOpenersSpotlight />
 
       {/* 3a. 5 Separate Dedicated Occasion Worlds (Weddings, Engagements, Graduations, Birthdays, Kids) + Video Reel Generator */}
       <OccasionWorldsExplorer />
