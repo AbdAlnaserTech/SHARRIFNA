@@ -132,6 +132,51 @@ const DEFAULT_SECTIONS: SectionItem[] = [
   { key: "cta", visible: true, order: 11 },
 ];
 
+function CalligraphicSectionDivider({
+  label,
+  primary,
+  surfaceBg,
+  accent,
+}: {
+  label?: string;
+  primary: string;
+  surfaceBg: string;
+  accent: string;
+}) {
+  return (
+    <div
+      className="w-full max-w-sm mx-auto flex items-center justify-center gap-2.5 py-0.5 select-none"
+      data-testid="calligraphic-section-divider"
+      aria-hidden={!label}
+    >
+      <span
+        className="h-px flex-1"
+        style={{ background: `linear-gradient(90deg, transparent 0%, ${primary}77 100%)` }}
+      />
+      <span
+        className="w-2 h-2 rotate-45 border shrink-0"
+        style={{ borderColor: primary, backgroundColor: surfaceBg }}
+      />
+      {label && (
+        <span
+          className="text-xs sm:text-sm font-bold font-amiri tracking-wide px-1 whitespace-nowrap"
+          style={{ color: accent }}
+        >
+          {label}
+        </span>
+      )}
+      <span
+        className="w-2 h-2 rotate-45 border shrink-0"
+        style={{ borderColor: primary, backgroundColor: surfaceBg }}
+      />
+      <span
+        className="h-px flex-1"
+        style={{ background: `linear-gradient(90deg, ${primary}77 0%, transparent 100%)` }}
+      />
+    </div>
+  );
+}
+
 export function InvitationRenderer({
   event,
   brand,
@@ -150,12 +195,12 @@ export function InvitationRenderer({
   const { locale, direction } = useDirection();
   const isIvory = paperMode === "ivory";
 
-  // Adaptive Luxury Surface Palette (Warm Ivory Stationery vs Dark Royal Gold)
+  // Adaptive Luxury Surface Palette (Warm Ivory Paper #FAF6EE vs Dark Luxury #16120F)
   const primary = brand?.primaryColor || (isIvory ? "#9A7341" : "#BC9368");
-  const secondary = isIvory ? "#FFFDF9" : brand?.secondaryColor || "#252322";
-  const nestedBg = isIvory ? "#F5EFE4" : "#1B1B1B";
+  const secondary = isIvory ? "#FFFDF9" : brand?.secondaryColor || "#221C18";
+  const nestedBg = isIvory ? "#F5EFE4" : "#16120F";
   const accent = isIvory ? "#7D582C" : brand?.accentColor || "#D5B490";
-  const bg = isIvory ? "#FAF6EE" : brand?.backgroundColor || "#1B1B1B";
+  const bg = isIvory ? "#FAF6EE" : brand?.backgroundColor || "#16120F";
   const text = isIvory ? "#3B2E22" : brand?.textColor || "#FFFFFF";
   const mutedTextClass = isIvory ? "text-[#6E5840]" : "text-[#D4D0CD]";
   const radius = brand?.borderRadiusPreset || "rounded-2xl";
@@ -165,6 +210,7 @@ export function InvitationRenderer({
     invitation?.styleConfig?.animationPreset ||
     invitation?.template?.animationProfile ||
     "ELEGANT";
+  const scrollEnabled = motionMode !== "NONE";
 
   // Personalization Tokens
   const effectiveTokens: PersonalizationTokens = useMemo(() => {
@@ -201,7 +247,7 @@ export function InvitationRenderer({
     return null;
   }, [invitation?.layoutConfig, event, brand, invitation]);
 
-  // Operational Date & Time
+  // Operational Date & Time (UTC-pinned for deterministic SSR hydration)
   const eventDate = new Date(event.startDateTime);
   const isValidDate = !isNaN(eventDate.getTime());
   const formattedDate = isValidDate
@@ -210,12 +256,14 @@ export function InvitationRenderer({
         year: "numeric",
         month: "long",
         day: "numeric",
+        timeZone: "UTC",
       })
     : "";
   const formattedTime = isValidDate
     ? eventDate.toLocaleTimeString(locale === "ar" ? "ar-SA" : "en-US", {
         hour: "2-digit",
         minute: "2-digit",
+        timeZone: "UTC",
       })
     : "";
 
@@ -285,14 +333,16 @@ export function InvitationRenderer({
 
   return (
     <div
-      className={`min-h-[600px] w-full flex flex-col items-center justify-start p-4 sm:p-8 transition-colors duration-300 select-none overflow-x-hidden ${viewportStyles}`}
+      data-testid="invitation-renderer"
+      data-paper-mode={paperMode}
+      className={`min-h-[600px] w-full max-w-full flex flex-col items-center justify-start p-4 sm:p-8 transition-colors duration-300 select-none overflow-x-hidden ${viewportStyles}`}
       style={{
         backgroundColor: bg,
         color: text,
       }}
       dir={direction}
     >
-      <div className="w-full space-y-8 text-center">
+      <div className="w-full min-w-0 space-y-8 text-center">
         {sectionsToRender.map((section) => {
           switch (section.key) {
             case "hero": {
@@ -307,7 +357,14 @@ export function InvitationRenderer({
                 null;
 
               return (
-                <ScrollRevealSection key="hero" animation="fade-up" delayMs={50}>
+                <ScrollRevealSection
+                  key="hero"
+                  animation="fade-up"
+                  delayMs={50}
+                  bidirectional={scrollEnabled}
+                  accentGlow={scrollEnabled}
+                  accentColor={primary}
+                >
                   <div className="space-y-6 pt-2">
                     {/* Luxury Emblem / Brand Monogram */}
                     <div className="flex flex-col items-center justify-center space-y-2">
@@ -391,12 +448,24 @@ export function InvitationRenderer({
                         {guest.rsvpStatus && guest.rsvpStatus !== "PENDING" && (
                           <div className="mt-2 flex items-center justify-center gap-1.5">
                             {guest.rsvpStatus === "CONFIRMED" ? (
-                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400 bg-emerald-950/60 border border-emerald-500/40 px-2.5 py-0.5 rounded-full">
+                              <span
+                                className={`inline-flex items-center gap-1 text-xs font-semibold border px-2.5 py-0.5 rounded-full ${
+                                  isIvory
+                                    ? "text-emerald-800 bg-emerald-50 border-emerald-300"
+                                    : "text-emerald-400 bg-emerald-950/60 border-emerald-500/40"
+                                }`}
+                              >
                                 <CheckCircle2 className="w-3.5 h-3.5" />
                                 <span>{locale === "ar" ? "تم تأكيد الحضور" : "RSVP Confirmed"}</span>
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-400 bg-red-950/60 border border-red-500/40 px-2.5 py-0.5 rounded-full">
+                              <span
+                                className={`inline-flex items-center gap-1 text-xs font-semibold border px-2.5 py-0.5 rounded-full ${
+                                  isIvory
+                                    ? "text-red-800 bg-red-50 border-red-300"
+                                    : "text-red-400 bg-red-950/60 border-red-500/40"
+                                }`}
+                              >
                                 <XCircle className="w-3.5 h-3.5" />
                                 <span>{locale === "ar" ? "تم الاعتذار عن الحضور" : "RSVP Declined"}</span>
                               </span>
@@ -451,7 +520,7 @@ export function InvitationRenderer({
                             {locale === "ar" ? "العروسان" : "The Couple"}
                           </span>
                           <div
-                            className="text-2xl sm:text-3xl md:text-4xl font-extrabold font-amiri font-arabic pt-1 drop-shadow-sm"
+                            className="text-2xl sm:text-3xl md:text-4xl font-extrabold font-amiri pt-1 drop-shadow-sm break-words"
                             style={{ color: accent }}
                           >
                             {invitation?.layoutConfig?.weddingDetails?.groomName || effectiveTokens.groomName} &{" "}
@@ -461,7 +530,7 @@ export function InvitationRenderer({
                       )}
 
                       <h1
-                        className="text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight leading-snug drop-shadow-sm font-amiri font-arabic"
+                        className="text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight leading-snug drop-shadow-sm font-amiri break-words"
                         style={{ color: text }}
                       >
                         {headline}
@@ -469,17 +538,15 @@ export function InvitationRenderer({
 
                       {subheadline && (
                         <h2
-                          className="text-base sm:text-xl font-medium tracking-wide max-w-2xl mx-auto font-arabic"
+                          className="text-base sm:text-xl font-medium tracking-wide max-w-2xl mx-auto font-amiri break-words"
                           style={{ color: accent }}
                         >
                           {subheadline}
                         </h2>
                       )}
 
-                      <div className="flex items-center justify-center gap-2 pt-1">
-                        <div className="w-12 sm:w-16 h-px" style={{ backgroundColor: primary }} />
-                        <div className="w-2 h-2 rotate-45 border" style={{ borderColor: primary, backgroundColor: secondary }} />
-                        <div className="w-12 sm:w-16 h-px" style={{ backgroundColor: primary }} />
+                      <div className="pt-1">
+                        <CalligraphicSectionDivider primary={primary} surfaceBg={bg} accent={accent} />
                       </div>
                     </div>
                   </div>
@@ -489,7 +556,14 @@ export function InvitationRenderer({
 
             case "message":
               return (
-                <ScrollRevealSection key="message" animation="slide-right" delayMs={100}>
+                <ScrollRevealSection
+                  key="message"
+                  animation="slide-right"
+                  delayMs={100}
+                  bidirectional={scrollEnabled}
+                  accentGlow={scrollEnabled}
+                  accentColor={primary}
+                >
                   <div className="space-y-6">
                     <IslamicBlessingsBanner
                       locale={locale === "en" ? "en" : "ar"}
@@ -497,13 +571,19 @@ export function InvitationRenderer({
                       variant={paperMode}
                     />
                     <div
-                      className={`p-6 sm:p-8 border shadow-xl backdrop-blur-md max-w-2xl mx-auto leading-relaxed whitespace-pre-line font-amiri font-arabic ${mutedTextClass} ${radius}`}
+                      className={`p-6 sm:p-8 border shadow-xl backdrop-blur-md max-w-2xl mx-auto leading-relaxed whitespace-pre-line font-amiri break-words ${mutedTextClass} ${radius}`}
                       style={{
                         backgroundColor: secondary,
                         borderColor: `${primary}45`,
                       }}
                     >
-                      <p className="text-sm sm:text-base leading-loose">{body}</p>
+                      <CalligraphicSectionDivider
+                        label={locale === "ar" ? "نص الدعوة" : "Invitation Word"}
+                        primary={primary}
+                        surfaceBg={secondary}
+                        accent={accent}
+                      />
+                      <p className="text-sm sm:text-base leading-loose mt-3">{body}</p>
                     </div>
                   </div>
                 </ScrollRevealSection>
@@ -511,7 +591,14 @@ export function InvitationRenderer({
 
             case "countdown":
               return (
-                <ScrollRevealSection key="countdown" animation="fade-up" delayMs={120}>
+                <ScrollRevealSection
+                  key="countdown"
+                  animation="fade-up"
+                  delayMs={120}
+                  bidirectional={scrollEnabled}
+                  accentGlow={scrollEnabled}
+                  accentColor={primary}
+                >
                   <div
                     className={`p-4 sm:p-6 border backdrop-blur-md mx-auto max-w-lg shadow-xl ${radius}`}
                     style={{
@@ -519,7 +606,13 @@ export function InvitationRenderer({
                       borderColor: `${primary}55`,
                     }}
                   >
-                    <p className={`text-[11px] uppercase tracking-wider font-semibold mb-3 ${mutedTextClass}`}>
+                    <CalligraphicSectionDivider
+                      label={locale === "ar" ? "حتى يومنا الكبير" : "The Countdown"}
+                      primary={primary}
+                      surfaceBg={secondary}
+                      accent={accent}
+                    />
+                    <p className={`text-[11px] uppercase tracking-wider font-semibold mt-2 mb-3 ${mutedTextClass}`}>
                       {timeLeft.isPast
                         ? locale === "ar"
                           ? "الفعالية جارية الآن أو انتهت"
@@ -537,17 +630,17 @@ export function InvitationRenderer({
                       ].map((unit, uIdx) => (
                         <div
                           key={uIdx}
-                          className={`p-2 sm:p-3 rounded-xl border shadow-inner ${
+                          className={`p-2 sm:p-3 rounded-xl border shadow-inner min-w-0 ${
                             isIvory
                               ? "bg-[#F5EFE4] border-[#D8C7AE]"
-                              : "bg-[#1B1B1B]/80 border-[#5A5759]/40"
+                              : "bg-[#16120F]/90 border-[#BC9368]/30"
                           }`}
                         >
                           <span
                             className="block text-lg sm:text-2xl font-black font-mono tabular-nums"
                             style={{ color: accent }}
                           >
-                            {unit.val}
+                            {String(unit.val).padStart(2, "0")}
                           </span>
                           <span className={`text-[10px] block mt-0.5 ${mutedTextClass}`}>
                             {locale === "ar" ? unit.ar : unit.en}
@@ -580,7 +673,14 @@ export function InvitationRenderer({
 
             case "details":
               return (
-                <ScrollRevealSection key="details" animation="slide-left" delayMs={140}>
+                <ScrollRevealSection
+                  key="details"
+                  animation="slide-left"
+                  delayMs={140}
+                  bidirectional={scrollEnabled}
+                  accentGlow={scrollEnabled}
+                  accentColor={primary}
+                >
                   <div
                     className={`p-6 sm:p-8 border shadow-2xl backdrop-blur-md text-start ${radius}`}
                     style={{
@@ -588,36 +688,44 @@ export function InvitationRenderer({
                       borderColor: primary,
                     }}
                   >
+                    <div className="mb-5">
+                      <CalligraphicSectionDivider
+                        label={locale === "ar" ? "تفاصيل الموعد والمكان" : "Date & Venue"}
+                        primary={primary}
+                        surfaceBg={secondary}
+                        accent={accent}
+                      />
+                    </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                      <div className="flex items-start gap-4">
+                      <div className="flex items-start gap-4 min-w-0">
                         <div
                           className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border shadow-md"
                           style={{ borderColor: primary, color: primary, backgroundColor: nestedBg }}
                         >
                           <Calendar className="w-5 h-5" />
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <span className={`text-xs block ${mutedTextClass}`}>
                             {locale === "ar" ? "التاريخ واليوم" : "Date & Day"}
                           </span>
-                          <span className="text-sm font-semibold block mt-0.5" style={{ color: text }}>
+                          <span className="text-sm font-semibold block mt-0.5 break-words" style={{ color: text }}>
                             {formattedDate || (locale === "ar" ? "يحدد لاحقاً" : "TBD")}
                           </span>
                         </div>
                       </div>
 
-                      <div className="flex items-start gap-4">
+                      <div className="flex items-start gap-4 min-w-0">
                         <div
                           className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border shadow-md"
                           style={{ borderColor: primary, color: primary, backgroundColor: nestedBg }}
                         >
                           <Clock className="w-5 h-5" />
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <span className={`text-xs block ${mutedTextClass}`}>
                             {locale === "ar" ? "الوقت والجدول" : "Time"}
                           </span>
-                          <span className="text-sm font-semibold block mt-0.5" style={{ color: text }}>
+                          <span className="text-sm font-semibold block mt-0.5 tabular-nums" style={{ color: text }}>
                             {formattedTime || (locale === "ar" ? "يحدد لاحقاً" : "TBD")}
                           </span>
                         </div>
@@ -625,7 +733,7 @@ export function InvitationRenderer({
 
                       {event.venueName && (
                         <div
-                          className={`flex items-start gap-4 sm:col-span-2 border-t pt-4 ${
+                          className={`flex items-start gap-4 sm:col-span-2 border-t pt-4 min-w-0 ${
                             isIvory ? "border-[#D8C7AE]/70" : "border-[#5A5759]/30"
                           }`}
                         >
@@ -635,15 +743,15 @@ export function InvitationRenderer({
                           >
                             <MapPin className="w-5 h-5" />
                           </div>
-                          <div>
+                          <div className="min-w-0">
                             <span className={`text-xs block ${mutedTextClass}`}>
                               {locale === "ar" ? "الموقع والقاعة" : "Venue & Location"}
                             </span>
-                            <span className="text-sm font-semibold block mt-0.5" style={{ color: text }}>
+                            <span className="text-sm font-semibold block mt-0.5 break-words" style={{ color: text }}>
                               {event.venueName}
                             </span>
                             {event.venueAddress && (
-                              <span className={`text-xs block mt-0.5 ${mutedTextClass}`}>
+                              <span className={`text-xs block mt-0.5 break-words ${mutedTextClass}`}>
                                 {event.venueAddress}
                               </span>
                             )}
@@ -674,7 +782,14 @@ export function InvitationRenderer({
             case "calendar":
               if (!isValidDate) return null;
               return (
-                <ScrollRevealSection key="calendar" animation="fade-up" delayMs={150}>
+                <ScrollRevealSection
+                  key="calendar"
+                  animation="fade-up"
+                  delayMs={150}
+                  bidirectional={scrollEnabled}
+                  accentGlow={scrollEnabled}
+                  accentColor={primary}
+                >
                   <div
                     className={`p-5 sm:p-6 border backdrop-blur-md text-center max-w-lg mx-auto space-y-3 shadow-xl ${radius}`}
                     style={{
@@ -706,7 +821,14 @@ export function InvitationRenderer({
             case "schedule":
               if (!event.schedules || event.schedules.length === 0) return null;
               return (
-                <ScrollRevealSection key="schedule" animation="slide-right" delayMs={160}>
+                <ScrollRevealSection
+                  key="schedule"
+                  animation="slide-right"
+                  delayMs={160}
+                  bidirectional={scrollEnabled}
+                  accentGlow={scrollEnabled}
+                  accentColor={primary}
+                >
                   <div
                     className={`p-6 border text-start space-y-4 shadow-xl ${radius}`}
                     style={{
@@ -714,33 +836,36 @@ export function InvitationRenderer({
                       borderColor: primary,
                     }}
                   >
-                    <h4 className="text-sm font-bold uppercase tracking-wider text-center" style={{ color: primary }}>
-                      {locale === "ar" ? "برنامج الحفل ومراسم الزفة" : "Program Agenda & Zaffa"}
-                    </h4>
+                    <CalligraphicSectionDivider
+                      label={locale === "ar" ? "برنامج الحفل ومراسم الزفة" : "Program Agenda & Zaffa"}
+                      primary={primary}
+                      surfaceBg={secondary}
+                      accent={accent}
+                    />
                     <div className="space-y-3">
                       {event.schedules.map((s, idx) => (
                         <div
                           key={s.id || idx}
-                          className={`flex items-center justify-between p-3 rounded-xl border text-xs shadow-sm ${
+                          className={`flex items-center justify-between gap-2 p-3 rounded-xl border text-xs shadow-sm min-w-0 ${
                             isIvory
                               ? "bg-[#F5EFE4] border-[#D8C7AE]"
-                              : "bg-[#1B1B1B]/70 border-[#5A5759]/30"
+                              : "bg-[#16120F]/85 border-[#BC9368]/25"
                           }`}
                         >
-                          <div>
-                            <div className="font-semibold" style={{ color: text }}>{s.title}</div>
+                          <div className="min-w-0">
+                            <div className="font-semibold break-words" style={{ color: text }}>{s.title}</div>
                             {s.description && (
-                              <div className={`text-[11px] mt-0.5 ${mutedTextClass}`}>{s.description}</div>
+                              <div className={`text-[11px] mt-0.5 break-words ${mutedTextClass}`}>{s.description}</div>
                             )}
                           </div>
                           <div
-                            className={`font-mono font-bold shrink-0 ltr:ml-2 rtl:mr-2 px-2.5 py-1 rounded-md border ${
+                            className={`font-mono font-bold tabular-nums shrink-0 ms-2 px-2.5 py-1 rounded-md border ${
                               isIvory
                                 ? "bg-[#FFFDF9] border-[#D8C7AE] text-[#7D582C]"
                                 : "bg-[#0C0A0A] border-[#BC9368]/30 text-[#BC9368]"
                             }`}
                           >
-                            {s.startTime}
+                            {s.startTime || (s as any).time}
                           </div>
                         </div>
                       ))}
@@ -751,7 +876,14 @@ export function InvitationRenderer({
 
             case "hosts":
               return (
-                <ScrollRevealSection key="hosts" animation="fade-up" delayMs={120}>
+                <ScrollRevealSection
+                  key="hosts"
+                  animation="fade-up"
+                  delayMs={120}
+                  bidirectional={scrollEnabled}
+                  accentGlow={scrollEnabled}
+                  accentColor={primary}
+                >
                   <div
                     className={`p-6 border text-center space-y-2 shadow-lg ${radius}`}
                     style={{
@@ -763,7 +895,7 @@ export function InvitationRenderer({
                     <h4 className={`text-xs font-semibold uppercase tracking-wider ${mutedTextClass}`}>
                       {locale === "ar" ? "الداعي والجهة المنظمة" : "Hosted & Organized By"}
                     </h4>
-                    <p className="text-base font-bold font-arabic" style={{ color: text }}>
+                    <p className="text-base sm:text-lg font-bold font-amiri break-words" style={{ color: text }}>
                       {effectiveTokens.hostName}
                     </p>
                   </div>
@@ -772,7 +904,14 @@ export function InvitationRenderer({
 
             case "dressCode":
               return (
-                <ScrollRevealSection key="dressCode" animation="slide-right" delayMs={140}>
+                <ScrollRevealSection
+                  key="dressCode"
+                  animation="slide-right"
+                  delayMs={140}
+                  bidirectional={scrollEnabled}
+                  accentGlow={scrollEnabled}
+                  accentColor={primary}
+                >
                   <div
                     className={`p-5 border flex items-center justify-center gap-3 text-start shadow-md ${radius}`}
                     style={{
@@ -786,11 +925,11 @@ export function InvitationRenderer({
                     >
                       <Shirt className="w-5 h-5" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <span className={`text-[11px] block ${mutedTextClass}`}>
                         {locale === "ar" ? "الزي والبروتوكول المعتمد" : "Dress Code & Attire"}
                       </span>
-                      <span className="text-xs font-semibold block mt-0.5" style={{ color: text }}>
+                      <span className="text-xs font-semibold block mt-0.5 break-words" style={{ color: text }}>
                         {locale === "ar" ? "الزي الوطني الرسمي / بدلة رسمية فاخرة" : "Formal National Attire / Black Tie"}
                       </span>
                     </div>
@@ -801,7 +940,14 @@ export function InvitationRenderer({
             case "location":
               if (!event.venueName && !event.venueAddress) return null;
               return (
-                <ScrollRevealSection key="location" animation="slide-left" delayMs={150}>
+                <ScrollRevealSection
+                  key="location"
+                  animation="slide-left"
+                  delayMs={150}
+                  bidirectional={scrollEnabled}
+                  accentGlow={scrollEnabled}
+                  accentColor={primary}
+                >
                   <div
                     className={`p-6 border text-center space-y-3 shadow-xl ${radius}`}
                     style={{
@@ -813,7 +959,7 @@ export function InvitationRenderer({
                     <h4 className={`text-xs font-semibold uppercase tracking-wider ${mutedTextClass}`}>
                       {locale === "ar" ? "الوصول والموقع الجغرافي" : "Venue Directions"}
                     </h4>
-                    <p className="text-sm font-medium max-w-md mx-auto" style={{ color: text }}>
+                    <p className="text-sm font-medium max-w-md mx-auto break-words" style={{ color: text }}>
                       {[event.venueName, event.venueAddress].filter(Boolean).join(" — ")}
                     </p>
                     <div className="pt-2">
@@ -823,16 +969,16 @@ export function InvitationRenderer({
                         )}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 text-xs font-bold px-5 py-2.5 rounded-xl border transition-all hover:opacity-90 shadow-md cursor-pointer"
+                        className="inline-flex max-w-full flex-wrap items-center justify-center gap-2 text-xs font-bold px-5 py-2.5 rounded-xl border transition-all hover:opacity-90 shadow-md cursor-pointer"
                         style={{
                           borderColor: primary,
                           color: accent,
                           backgroundColor: nestedBg,
                         }}
                       >
-                        <Navigation className="w-4 h-4" style={{ color: primary }} />
+                        <Navigation className="w-4 h-4 shrink-0" style={{ color: primary }} />
                         <span>{locale === "ar" ? "فتح في خرائط Google" : "Open in Google Maps"}</span>
-                        <ExternalLink className="w-3.5 h-3.5 opacity-70 ltr:ml-1 rtl:mr-1" />
+                        <ExternalLink className="w-3.5 h-3.5 opacity-70 ms-1 shrink-0" />
                       </a>
                     </div>
                   </div>
@@ -841,7 +987,14 @@ export function InvitationRenderer({
 
             case "notes":
               return (
-                <ScrollRevealSection key="notes" animation="fade-up" delayMs={120}>
+                <ScrollRevealSection
+                  key="notes"
+                  animation="fade-up"
+                  delayMs={120}
+                  bidirectional={scrollEnabled}
+                  accentGlow={scrollEnabled}
+                  accentColor={primary}
+                >
                   <div
                     className={`p-5 border text-start space-y-2 text-xs shadow-md ${mutedTextClass} ${radius}`}
                     style={{
@@ -850,7 +1003,7 @@ export function InvitationRenderer({
                     }}
                   >
                     <div className="flex items-center gap-2 font-semibold" style={{ color: text }}>
-                      <Info className="w-4 h-4" style={{ color: primary }} />
+                      <Info className="w-4 h-4 shrink-0" style={{ color: primary }} />
                       <span>{locale === "ar" ? "ملاحظات هامة للضيوف" : "Important Guest Notes"}</span>
                     </div>
                     <ul className={`list-disc list-inside space-y-1.5 text-[11px] leading-relaxed ${mutedTextClass}`}>
@@ -865,10 +1018,17 @@ export function InvitationRenderer({
             case "cta":
               if (previewMode) {
                 return (
-                  <ScrollRevealSection key="cta" animation="scale-up" delayMs={100}>
+                  <ScrollRevealSection
+                    key="cta"
+                    animation="scale-up"
+                    delayMs={100}
+                    bidirectional={scrollEnabled}
+                    accentGlow={scrollEnabled}
+                    accentColor={primary}
+                  >
                     <div className="pt-2">
                       <div
-                        className="px-6 py-3 rounded-xl border text-xs font-bold inline-block opacity-85 shadow-md"
+                        className="px-6 py-3 rounded-xl border text-xs font-bold inline-block opacity-85 shadow-md max-w-full"
                         style={{ borderColor: primary, color: accent, backgroundColor: secondary }}
                       >
                         {event.accessModel === "PRIVATE_INVITATION"
@@ -889,7 +1049,14 @@ export function InvitationRenderer({
               }
 
               return (
-                <ScrollRevealSection key="cta" animation="scale-up" delayMs={100}>
+                <ScrollRevealSection
+                  key="cta"
+                  animation="scale-up"
+                  delayMs={100}
+                  bidirectional={scrollEnabled}
+                  accentGlow={scrollEnabled}
+                  accentColor={primary}
+                >
                   <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
                     {event.accessModel === "PRIVATE_INVITATION" && (
                       <>
@@ -899,7 +1066,7 @@ export function InvitationRenderer({
                             className="w-full sm:w-auto px-8 py-3 text-sm font-extrabold shadow-2xl transition-transform hover:scale-105 active:scale-95 cursor-pointer"
                             style={{
                               backgroundColor: primary,
-                              color: "#0C0A0A",
+                              color: isIvory ? "#FFFDF9" : "#0C0A0A",
                             }}
                           >
                             <CheckCircle2 className="w-4 h-4 me-1.5 inline" />
@@ -959,12 +1126,26 @@ export function InvitationRenderer({
         })}
 
         {/* Royal Arched Moments Photo Album ("Our Moments") */}
-        <ScrollRevealSection animation="fade-up" delayMs={140}>
-          <RoyalMomentsAlbum
-            locale={locale === "en" ? "en" : "ar"}
-            accentColor={primary}
-            variant={paperMode}
-          />
+        <ScrollRevealSection
+          animation="fade-up"
+          delayMs={140}
+          bidirectional={scrollEnabled}
+          accentGlow={scrollEnabled}
+          accentColor={primary}
+        >
+          <div className="space-y-4">
+            <CalligraphicSectionDivider
+              label={locale === "ar" ? "ألبوم الذكريات" : "Our Moments"}
+              primary={primary}
+              surfaceBg={bg}
+              accent={accent}
+            />
+            <RoyalMomentsAlbum
+              locale={locale === "en" ? "en" : "ar"}
+              accentColor={primary}
+              variant={paperMode}
+            />
+          </div>
         </ScrollRevealSection>
       </div>
     </div>

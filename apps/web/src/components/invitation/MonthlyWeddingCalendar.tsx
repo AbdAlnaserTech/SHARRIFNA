@@ -61,12 +61,12 @@ export function MonthlyWeddingCalendar({
     const parsed = new Date(eventDate);
     const d = Number.isNaN(parsed.getTime()) ? new Date("2026-11-28T20:00:00Z") : parsed;
 
-    const year = d.getFullYear();
-    const monthIdx = d.getMonth();
-    const dayOfMonth = d.getDate();
+    const year = d.getUTCFullYear();
+    const monthIdx = d.getUTCMonth();
+    const dayOfMonth = d.getUTCDate();
 
-    const firstWeekday = new Date(year, monthIdx, 1).getDay();
-    const totalDays = new Date(year, monthIdx + 1, 0).getDate();
+    const firstWeekday = new Date(Date.UTC(year, monthIdx, 1)).getUTCDay();
+    const totalDays = new Date(Date.UTC(year, monthIdx + 1, 0)).getUTCDate();
 
     const grid: Array<number | null> = [];
     for (let i = 0; i < firstWeekday; i++) {
@@ -91,20 +91,35 @@ export function MonthlyWeddingCalendar({
 
   return (
     <div
-      className={`rounded-2xl p-4 sm:p-5 border transition-colors ${
+      className={`w-full max-w-full overflow-hidden rounded-2xl p-4 sm:p-5 border transition-colors ${
         isIvory
-          ? "bg-[#FAF6EE] border-[#D8C7AE]/80 text-[#3B2E22] shadow-sm"
-          : "bg-[#141520] border-[#BC9368]/35 text-[#F4EFE6] shadow-md"
+          ? "bg-[#FAF6EE] border-[#D8C7AE]/85 text-[#3B2E22] shadow-sm"
+          : "bg-[#16120F] border-[#BC9368]/40 text-[#F4EFE6] shadow-md"
       }`}
       data-testid="monthly-wedding-calendar"
     >
-      <div className="text-center mb-3">
+      <div className="text-center mb-3 space-y-2">
         <div
-          className={`text-sm font-bold font-arabic tracking-wide ${
+          className={`text-base font-bold font-amiri tracking-wide tabular-nums ${
             isIvory ? "text-[#5C4630]" : "text-[#D5B490]"
           }`}
         >
           {monthLabel} {yearNumber}
+        </div>
+        {/* Calligraphic Amiri Gold Hairline Divider */}
+        <div className="flex items-center justify-center gap-2" aria-hidden="true">
+          <span
+            className="w-12 h-px"
+            style={{ background: `linear-gradient(90deg, transparent, ${accentColor}88)` }}
+          />
+          <span
+            className="w-1.5 h-1.5 rotate-45 border"
+            style={{ borderColor: accentColor, backgroundColor: isIvory ? "#FAF6EE" : "#16120F" }}
+          />
+          <span
+            className="w-12 h-px"
+            style={{ background: `linear-gradient(90deg, ${accentColor}88, transparent)` }}
+          />
         </div>
       </div>
 
@@ -114,7 +129,7 @@ export function MonthlyWeddingCalendar({
           <div
             key={wd}
             className={`text-[10px] font-bold py-1 ${
-              isIvory ? "text-[#9A8570]" : "text-[#A8A29E]"
+              isIvory ? "text-[#8A745E]" : "text-[#ABA49D]"
             }`}
           >
             {wd}
@@ -134,11 +149,11 @@ export function MonthlyWeddingCalendar({
             <div key={`day-${day}`} className="h-8 flex items-center justify-center relative">
               {isTarget ? (
                 <div
-                  className="relative w-8 h-8 rounded-full flex items-center justify-center font-extrabold text-xs shadow-sm animate-pulse tabular-nums"
+                  className="relative w-8 h-8 rounded-full flex items-center justify-center font-extrabold text-xs shadow-sm motion-safe:animate-pulse tabular-nums"
                   style={{
                     backgroundColor: accentColor,
                     color: "#FFFFFF",
-                    boxShadow: `0 0 0 3px ${accentColor}33`,
+                    boxShadow: `0 0 0 3px ${accentColor}33, 0 0 14px ${accentColor}55`,
                   }}
                   aria-label={isAr ? `يوم الزفاف ${day}` : `Wedding day ${day}`}
                 >
