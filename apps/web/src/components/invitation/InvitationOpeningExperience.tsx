@@ -39,6 +39,70 @@ export interface InvitationOpeningExperienceProps {
   onSkip?: () => void;
 }
 
+const OPENER_SHIMMER_NODES = [
+  { id: 1, topPct: 16, leftPct: 12, sizePx: 4, delayS: 0.1 },
+  { id: 2, topPct: 24, leftPct: 86, sizePx: 5, delayS: 0.9 },
+  { id: 3, topPct: 68, leftPct: 14, sizePx: 3, delayS: 1.5 },
+  { id: 4, topPct: 74, leftPct: 84, sizePx: 4, delayS: 0.5 },
+  { id: 5, topPct: 44, leftPct: 8, sizePx: 3, delayS: 1.9 },
+  { id: 6, topPct: 48, leftPct: 91, sizePx: 4, delayS: 1.2 },
+] as const;
+
+const CURTAIN_FLORAL_FLECKS = [
+  { id: 1, side: "left", topPct: 18, offsetPct: 28, sizePx: 11, rotateDeg: -22, color: "#FDA4AF" },
+  { id: 2, side: "left", topPct: 38, offsetPct: 58, sizePx: 9, rotateDeg: 35, color: "#FDE68A" },
+  { id: 3, side: "left", topPct: 62, offsetPct: 34, sizePx: 12, rotateDeg: -40, color: "#FB7185" },
+  { id: 4, side: "left", topPct: 81, offsetPct: 64, sizePx: 10, rotateDeg: 18, color: "#E7D3BC" },
+  { id: 5, side: "right", topPct: 22, offsetPct: 32, sizePx: 11, rotateDeg: 28, color: "#FDA4AF" },
+  { id: 6, side: "right", topPct: 45, offsetPct: 62, sizePx: 9, rotateDeg: -30, color: "#FDE68A" },
+  { id: 7, side: "right", topPct: 67, offsetPct: 36, sizePx: 12, rotateDeg: 42, color: "#FB7185" },
+  { id: 8, side: "right", topPct: 84, offsetPct: 58, sizePx: 10, rotateDeg: -16, color: "#E7D3BC" },
+] as const;
+
+function formatStageEventDate(eventDate?: string, locale?: string): string {
+  if (!eventDate) return "May 18, 2027";
+  const parsed = new Date(eventDate);
+  if (Number.isNaN(parsed.getTime())) return "May 18, 2027";
+  try {
+    return new Intl.DateTimeFormat(locale === "ar" ? "ar-SA" : "en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(parsed);
+  } catch {
+    return "May 18, 2027";
+  }
+}
+
+function CalligraphicEntranceMotif({
+  expanded = false,
+  tone = "gold",
+}: {
+  expanded?: boolean;
+  tone?: "gold" | "dark";
+}) {
+  const lineColor = tone === "dark" ? "bg-[#92400E]/45" : "bg-[#D5B490]/65";
+  const diamondColor = tone === "dark" ? "border-[#92400E]/70 bg-[#BC9368]/30" : "border-[#FDE68A]/80 bg-[#BC9368]/40";
+  const wingWidth = expanded ? "w-14 sm:w-16" : "w-7 sm:w-9";
+  return (
+    <div className="flex items-center justify-center gap-2 my-1 pointer-events-none" aria-hidden="true">
+      <span className={`h-px ${wingWidth} ${lineColor} transition-all duration-700`} />
+      <span className={`w-2 h-2 rotate-45 border ${diamondColor} transition-transform duration-700 ${expanded ? "scale-125" : "scale-100"}`} />
+      <span className={`h-px ${wingWidth} ${lineColor} transition-all duration-700`} />
+    </div>
+  );
+}
+
+function WaxSealSpecSweep() {
+  return (
+    <span
+      className="invailix-foil-sweep pointer-events-none absolute inset-0 rounded-full"
+      aria-hidden="true"
+    />
+  );
+}
+
 export function InvitationOpeningExperience({
   variant: initialVariant = "SILK_RIBBON",
   particleMood = "GOLD_DUST",
@@ -179,18 +243,18 @@ export function InvitationOpeningExperience({
     const colors = paletteMap[particleMood] || paletteMap.GOLD_DUST;
     const count = particleMood === "FIREWORKS_SPARKS" || particleMood === "GOLD_CONFETTI" ? 44 : 32;
     const newSparkles = Array.from({ length: count }, (_, i) => {
-      const angle = Math.random() * Math.PI * 2;
-      const distance = 35 + Math.random() * 125;
+      const angle = ((i * 137.5) % 360) * (Math.PI / 180);
+      const distance = 38 + ((i * 31) % 120);
       return {
-        id: Date.now() + i,
+        id: 1000 + i,
         destX: Math.cos(angle) * distance,
         destY:
           particleMood === "FLOATING_BALLOONS"
-            ? -(45 + Math.random() * 130)
-            : Math.sin(angle) * distance - (15 + Math.random() * 35),
-        size: particleMood === "FLOATING_BALLOONS" ? 10 + Math.random() * 12 : 4 + Math.random() * 7,
-        color: colors[Math.floor(Math.random() * colors.length)] || "#D8AE7F",
-        duration: particleMood === "FLOATING_BALLOONS" ? 0.9 + Math.random() * 0.6 : 0.55 + Math.random() * 0.5,
+            ? -(45 + ((i * 23) % 125))
+            : Math.sin(angle) * distance - (15 + ((i * 11) % 35)),
+        size: particleMood === "FLOATING_BALLOONS" ? 10 + (i % 6) * 2 : 4 + (i % 5) * 1.4,
+        color: colors[i % colors.length] || "#D8AE7F",
+        duration: particleMood === "FLOATING_BALLOONS" ? 0.9 + (i % 5) * 0.12 : 0.55 + (i % 5) * 0.1,
       };
     });
     setSparkles(newSparkles);
@@ -521,7 +585,7 @@ export function InvitationOpeningExperience({
                     }}
                     data-testid="dock-minimize-btn"
                     aria-label={locale === "ar" ? "تصغير الشريط" : "Minimize dock"}
-                    className="min-w-[34px] min-h-[34px] rounded-full bg-white/5 hover:bg-white/15 text-[#D4D0CD] hover:text-white flex items-center justify-center transition cursor-pointer shrink-0"
+                    className="min-w-[36px] min-h-[36px] rounded-full bg-white/5 hover:bg-white/15 text-[#D4D0CD] hover:text-white flex items-center justify-center transition cursor-pointer shrink-0"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -666,6 +730,23 @@ export function InvitationOpeningExperience({
 
       {/* Central Visual Stage */}
       <div className="w-full flex-1 flex flex-col items-center justify-center my-4 z-10 relative">
+        {/* Deterministic Ambient Stardust Nodes framing the stage */}
+        {OPENER_SHIMMER_NODES.map((node) => (
+          <span
+            key={node.id}
+            aria-hidden="true"
+            className="invailix-stage-spark pointer-events-none absolute rounded-full bg-[#FDE68A]/75"
+            style={{
+              top: `${node.topPct}%`,
+              left: `${node.leftPct}%`,
+              width: `${node.sizePx}px`,
+              height: `${node.sizePx}px`,
+              boxShadow: "0 0 8px rgba(213,180,144,0.8)",
+              animationDelay: `${node.delayS}s`,
+            }}
+          />
+        ))}
+
         {/* Render Golden Sparkles Burst */}
         {sparkles.map((p) => (
           <div
@@ -704,10 +785,11 @@ export function InvitationOpeningExperience({
                 isOpening ? "-translate-y-8 shadow-xl" : "translate-y-0"
               }`}
             >
-              <span className="text-[10px] tracking-widest text-[#92400E] uppercase font-bold font-arabic mb-1">
+              <span className="text-[10px] tracking-widest text-[#92400E] uppercase font-bold font-arabic">
                 {locale === "ar" ? "دعوة زفاف مبارك" : "Royal Wedding Invitation"}
               </span>
-              <div className="text-sm font-bold text-[#1F2937] font-arabic line-clamp-1">
+              <CalligraphicEntranceMotif expanded={isOpening} tone="dark" />
+              <div className="text-sm sm:text-base font-bold text-[#1F2937] font-amiri font-arabic line-clamp-1">
                 {coupleNames || headline || (locale === "ar" ? "ليلى & عمر" : "Layla & Omar")}
               </div>
               {recipientName && (
@@ -747,19 +829,21 @@ export function InvitationOpeningExperience({
               />
             </div>
 
-            {/* Silk Bow & Ivory Wax Seal Medallion in Center */}
+            {/* Silk Bow & Ivory Wax Seal Medallion in Center with Specular Foil Sweep */}
             <div className="absolute inset-0 flex items-center justify-center z-30 pointer-events-none">
               <div
                 className={`relative w-20 h-20 rounded-full transition-all duration-500 flex items-center justify-center ${
                   isOpening ? "scale-0 opacity-0 rotate-45" : "scale-100 group-hover:scale-105"
                 }`}
               >
-                {/* Simulated Silk Ribbon Knot tails */}
+                {/* Filigree Halo Ring */}
+                <div className="absolute -inset-2.5 rounded-full border border-[#D5B490]/60 pointer-events-none" />
                 <div className="absolute -inset-2 bg-gradient-to-b from-[#F5EFE6] to-[#E3D3BA] rounded-full blur-[1px] opacity-70" />
 
                 {/* Wax Seal Body */}
-                <div className="relative w-16 h-16 rounded-full bg-gradient-to-br from-[#FAF7F2] via-[#E8DEC8] to-[#D5CBB5] p-1 shadow-[0_8px_20px_rgba(188,147,104,0.45)] border border-[#CDBE9F] flex items-center justify-center">
-                  <div className="w-full h-full rounded-full border-2 border-dashed border-[#B8A484]/70 flex flex-col items-center justify-center p-1 text-center bg-[#FDFBF7]">
+                <div className="relative w-16 h-16 rounded-full overflow-hidden bg-gradient-to-br from-[#FAF7F2] via-[#E8DEC8] to-[#D5CBB5] p-1 shadow-[0_8px_20px_rgba(188,147,104,0.45)] border border-[#CDBE9F] flex items-center justify-center">
+                  <WaxSealSpecSweep />
+                  <div className="relative z-10 w-full h-full rounded-full border-2 border-dashed border-[#B8A484]/70 flex flex-col items-center justify-center p-1 text-center bg-[#FDFBF7]">
                     <BrandLogo variant="icon" width={18} height={22} />
                     <span className="text-[7px] font-black text-[#92400E] mt-0.5 tracking-tight font-arabic">
                       {locale === "ar" ? "إنفايليكس" : "INVAILIX"}
@@ -797,7 +881,8 @@ export function InvitationOpeningExperience({
               <span className="text-[10px] text-[#065F46] font-bold uppercase font-arabic">
                 {locale === "ar" ? "بستان الورد والياسمين" : "Botanical Romance"}
               </span>
-              <div className="text-sm font-bold text-[#1F2937] font-arabic mt-1">
+              <CalligraphicEntranceMotif expanded={isOpening} tone="dark" />
+              <div className="text-sm sm:text-base font-bold text-[#1F2937] font-amiri font-arabic">
                 {coupleNames || headline || (locale === "ar" ? "ليلى & عمر" : "Layla & Omar")}
               </div>
             </div>
@@ -815,14 +900,16 @@ export function InvitationOpeningExperience({
               }}
             />
 
-            {/* Crimson Wax Seal Medallion */}
+            {/* Crimson Wax Seal Medallion with Filigree Halo & Specular Foil Sweep */}
             <div className="absolute inset-0 flex items-center justify-center z-30 pointer-events-none">
               <div
-                className={`w-16 h-16 rounded-full bg-gradient-to-br from-[#A82B3E] via-[#851E2E] to-[#59101C] p-1 shadow-[0_8px_25px_rgba(133,30,46,0.55)] flex items-center justify-center transition-all duration-500 ${
+                className={`relative w-16 h-16 rounded-full overflow-hidden bg-gradient-to-br from-[#A82B3E] via-[#851E2E] to-[#59101C] p-1 shadow-[0_8px_25px_rgba(133,30,46,0.55)] flex items-center justify-center transition-all duration-500 ${
                   isOpening ? "scale-0 opacity-0 rotate-90" : "scale-100 group-hover:scale-105"
                 }`}
               >
-                <div className="w-full h-full rounded-full border border-[#D97706]/60 flex flex-col items-center justify-center p-1 text-center bg-[#721523]">
+                <span className="pointer-events-none absolute -inset-1 rounded-full border border-[#D5B490]/55" />
+                <WaxSealSpecSweep />
+                <div className="relative z-10 w-full h-full rounded-full border border-[#D97706]/60 flex flex-col items-center justify-center p-1 text-center bg-[#721523]">
                   <Heart className="w-4 h-4 text-[#FDE68A] fill-[#FDE68A]" />
                   <span className="text-[7px] font-bold text-[#FDE68A] mt-0.5 font-arabic">
                     {locale === "ar" ? "مختومة بالحب" : "WITH LOVE"}
@@ -842,7 +929,7 @@ export function InvitationOpeningExperience({
             className="relative w-full max-w-[340px] aspect-[4/5] rounded-3xl overflow-hidden bg-[#161413] border-2 border-[#BC9368]/60 shadow-[0_20px_50px_rgba(0,0,0,0.9)] cursor-pointer group transition-transform duration-500 hover:scale-[1.02]"
             style={{ perspective: "1000px" }}
           >
-            {/* Background Inner Palace Ballroom preview */}
+            {/* Background Inner Palace Ballroom preview with Arabesque Arch Silhouette */}
             <div className="absolute inset-0 bg-gradient-to-b from-[#1E1B18] to-[#0A0A0A] flex flex-col items-center justify-center p-6 text-center overflow-hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -852,18 +939,52 @@ export function InvitationOpeningExperience({
                   isOpening ? "scale-105 opacity-75" : "scale-100 opacity-30"
                 }`}
               />
+              {/* Arabesque Pointed Arch Filigree Silhouette */}
+              <svg
+                viewBox="0 0 280 340"
+                className="pointer-events-none absolute inset-4 w-[calc(100%-2rem)] h-[calc(100%-2rem)] opacity-75"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M24 328 V142 C24 84 82 32 140 16 C198 32 256 84 256 142 V328"
+                  stroke="#D5B490"
+                  strokeWidth="1.5"
+                  strokeOpacity="0.65"
+                />
+                <path
+                  d="M34 320 V146 C34 94 86 46 140 30 C194 46 246 94 246 146 V320"
+                  stroke="#BC9368"
+                  strokeWidth="1"
+                  strokeDasharray="4 4"
+                  strokeOpacity="0.55"
+                />
+              </svg>
               <div className="relative z-10 flex flex-col items-center">
-                <div className="w-12 h-12 rounded-full border border-[#BC9368] flex items-center justify-center mb-3 bg-[#0C0A0A]/80 shadow-lg">
-                <BrandLogo variant="icon" width={26} height={32} />
-              </div>
-              <h3 className="text-base font-bold text-white font-arabic">
-                {coupleNames || headline || (locale === "ar" ? "أهلاً ومرحباً بكم" : "Welcome to the Celebration")}
-              </h3>
-              <p className="text-xs text-[#D5B490] mt-1 font-arabic">
-                {locale === "ar" ? "شرفتمونا بحضوركم الكريم" : "Honored by your gracious presence"}
-              </p>
+                <div className="w-12 h-12 rounded-full border border-[#BC9368] flex items-center justify-center mb-2.5 bg-[#0C0A0A]/80 shadow-lg">
+                  <BrandLogo variant="icon" width={26} height={32} />
+                </div>
+                <CalligraphicEntranceMotif expanded={isOpening} tone="gold" />
+                <h3 className="text-base sm:text-lg font-bold text-white font-amiri font-arabic">
+                  {coupleNames || headline || (locale === "ar" ? "أهلاً ومرحباً بكم" : "Welcome to the Celebration")}
+                </h3>
+                <p className="text-xs text-[#D5B490] mt-1 font-arabic">
+                  {locale === "ar" ? "شرفتمونا بحضوركم الكريم" : "Honored by your gracious presence"}
+                </p>
               </div>
             </div>
+
+            {/* Volumetric Warm Gold Light Leak widening between Palace Doors */}
+            <div
+              className={`pointer-events-none absolute inset-y-4 left-1/2 -translate-x-1/2 z-[15] blur-md transition-all duration-900 ${
+                isOpening ? "w-32 opacity-95" : "w-1.5 opacity-45 group-hover:w-3 group-hover:opacity-75"
+              }`}
+              style={{
+                background:
+                  "linear-gradient(180deg, rgba(253,230,138,0) 0%, rgba(253,230,138,0.8) 50%, rgba(253,230,138,0) 100%)",
+              }}
+              aria-hidden="true"
+            />
 
             {/* Left Door Leaf */}
             <div
@@ -872,10 +993,11 @@ export function InvitationOpeningExperience({
               }`}
               style={{ transformStyle: "preserve-3d" }}
             >
-              <div className="w-full h-full rounded-tl-2xl border border-[#BC9368]/30 p-2 flex flex-col justify-center items-end relative overflow-hidden">
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_right,_var(--tw-gradient-stops))] from-[#BC9368]/15 via-transparent to-transparent pointer-events-none" />
+              <div className="w-full h-full rounded-tl-2xl border border-[#BC9368]/35 p-2 flex flex-col justify-center items-end relative overflow-hidden">
+                <div className="absolute inset-2 rounded-tl-xl border border-dashed border-[#D5B490]/25 pointer-events-none" />
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_right,_var(--tw-gradient-stops))] from-[#BC9368]/20 via-transparent to-transparent pointer-events-none" />
                 {/* Left Door Ring Handle */}
-                <div className="w-6 h-10 rounded-full border-2 border-[#BC9368] shadow-md my-auto mr-0.5 bg-[#0C0A0A] flex items-center justify-center">
+                <div className="w-6 h-10 rounded-full border-2 border-[#BC9368] shadow-md my-auto mr-0.5 bg-[#0C0A0A] flex items-center justify-center relative z-10">
                   <div className="w-2 h-4 rounded-full bg-[#BC9368]/60" />
                 </div>
               </div>
@@ -888,10 +1010,11 @@ export function InvitationOpeningExperience({
               }`}
               style={{ transformStyle: "preserve-3d" }}
             >
-              <div className="w-full h-full rounded-tr-2xl border border-[#BC9368]/30 p-2 flex flex-col justify-center items-start relative overflow-hidden">
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_left,_var(--tw-gradient-stops))] from-[#BC9368]/15 via-transparent to-transparent pointer-events-none" />
+              <div className="w-full h-full rounded-tr-2xl border border-[#BC9368]/35 p-2 flex flex-col justify-center items-start relative overflow-hidden">
+                <div className="absolute inset-2 rounded-tr-xl border border-dashed border-[#D5B490]/25 pointer-events-none" />
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_left,_var(--tw-gradient-stops))] from-[#BC9368]/20 via-transparent to-transparent pointer-events-none" />
                 {/* Right Door Ring Handle */}
-                <div className="w-6 h-10 rounded-full border-2 border-[#BC9368] shadow-md my-auto ml-0.5 bg-[#0C0A0A] flex items-center justify-center">
+                <div className="w-6 h-10 rounded-full border-2 border-[#BC9368] shadow-md my-auto ml-0.5 bg-[#0C0A0A] flex items-center justify-center relative z-10">
                   <div className="w-2 h-4 rounded-full bg-[#BC9368]/60" />
                 </div>
               </div>
@@ -914,35 +1037,37 @@ export function InvitationOpeningExperience({
 
             {/* Couple Polaroid Photo Tucked Inside */}
             <div
-              className={`absolute inset-x-8 top-8 h-56 rounded-xl bg-white p-3 shadow-2xl flex flex-col items-center justify-between transition-all duration-700 ${
-                isOpening ? "-translate-y-16 scale-105" : "translate-y-0"
+              className={`absolute inset-x-8 top-8 h-56 rounded-xl bg-white p-3 shadow-[0_18px_40px_rgba(0,0,0,0.75)] flex flex-col items-center justify-between transition-all duration-700 ${
+                isOpening ? "-translate-y-16 scale-105 shadow-[0_26px_55px_rgba(0,0,0,0.9)]" : "translate-y-0"
               }`}
             >
               <div className="w-full flex-1 rounded-lg bg-gradient-to-b from-[#FAF7F2] to-[#EBE4D5] border border-[#DDD5C5] flex flex-col items-center justify-center p-2 text-center overflow-hidden relative">
                 {couplePhotoUrl ? (
                   <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={couplePhotoUrl}
                       alt={coupleNames || (locale === "ar" ? "صورة العروسين" : "Couple Portrait")}
                       className="absolute inset-0 w-full h-full object-cover"
                     />
                     <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent p-2 text-center">
-                      <span className="text-xs font-bold text-white font-arabic block drop-shadow">
+                      <span className="text-xs font-bold text-white font-amiri font-arabic block drop-shadow">
                         {coupleNames || headline || (locale === "ar" ? "ليلى & عمر" : "Layla & Omar")}
                       </span>
                       <span className="text-[9px] text-[#FDE68A] block">
-                        {eventDate ? new Date(eventDate).toLocaleDateString() : "May 18, 2027"}
+                        {formatStageEventDate(eventDate, locale)}
                       </span>
                     </div>
                   </>
                 ) : (
                   <>
-                    <Heart className="w-8 h-8 text-[#92400E]/70 mb-1" />
-                    <span className="text-xs font-bold text-[#111827] font-arabic">
+                    <Heart className="w-7 h-7 text-[#92400E]/70 mb-1" />
+                    <CalligraphicEntranceMotif expanded={isOpening} tone="dark" />
+                    <span className="text-xs font-bold text-[#111827] font-amiri font-arabic">
                       {coupleNames || headline || (locale === "ar" ? "ليلى & عمر" : "Layla & Omar")}
                     </span>
                     <span className="text-[9px] text-[#6B7280] mt-0.5">
-                      {eventDate ? new Date(eventDate).toLocaleDateString() : "May 18, 2027"}
+                      {formatStageEventDate(eventDate, locale)}
                     </span>
                   </>
                 )}
@@ -952,8 +1077,15 @@ export function InvitationOpeningExperience({
               </div>
             </div>
 
-            {/* Velvet Pocket Hem (Bottom half that holds the photo) */}
-            <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#1F070C] via-[#2D0B12] to-[#3B0E17] border-t-2 border-[#D8AE7F] shadow-[0_-8px_20px_rgba(0,0,0,0.6)] flex flex-col items-center justify-end p-4 z-10">
+            {/* Velvet Pocket Hem with Gold Foil Stamped Crest Line */}
+            <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#1F070C] via-[#2D0B12] to-[#3B0E17] border-t-2 border-[#D8AE7F] shadow-[0_-8px_20px_rgba(0,0,0,0.6)] flex flex-col items-center justify-end p-4 z-10 overflow-hidden">
+              <div className="absolute top-3 inset-x-6 flex items-center justify-center gap-2 pointer-events-none">
+                <span className="h-px flex-1 bg-gradient-to-r from-transparent via-[#D8AE7F]/70 to-[#FDE68A]" />
+                <span className="text-[9px] font-mono tracking-[0.22em] text-[#FDE68A]/90 uppercase">
+                  ◇ ATELIER ◇
+                </span>
+                <span className="h-px flex-1 bg-gradient-to-l from-transparent via-[#D8AE7F]/70 to-[#FDE68A]" />
+              </div>
               <span className="text-[11px] font-bold text-[#D8AE7F] font-arabic tracking-wider uppercase">
                 {locale === "ar" ? "مخمل أتيلييه الفاخر" : "Velvet Atelier Edition"}
               </span>
@@ -970,11 +1102,11 @@ export function InvitationOpeningExperience({
         {variant === "ROYAL_ENVELOPE" && (
           <div
             onClick={handleOpen}
-            className={`relative w-full max-w-[340px] aspect-[4/3] rounded-2xl bg-[#161413] border-2 border-[#BC9368]/60 shadow-[0_20px_50px_rgba(0,0,0,0.9)] cursor-pointer group transition-transform duration-500 hover:scale-[1.02] ${
+            className={`relative w-full max-w-[340px] aspect-[4/3] rounded-2xl bg-[#161413] border-2 border-[#BC9368]/60 shadow-[0_20px_50px_rgba(0,0,0,0.9)] cursor-pointer group transition-transform duration-500 hover:scale-[1.02] overflow-hidden ${
               isOpening ? "scale-[0.98]" : ""
             }`}
           >
-            <div className="absolute inset-2 rounded-xl border border-[#BC9368]/20 pointer-events-none" />
+            <div className="absolute inset-2 rounded-xl border border-[#BC9368]/25 pointer-events-none" />
 
             {/* Envelope Flap (Top triangular fold) */}
             <div
@@ -985,7 +1117,7 @@ export function InvitationOpeningExperience({
                 transformStyle: "preserve-3d",
                 clipPath: "polygon(0 0, 100% 0, 50% 100%)",
                 background: "linear-gradient(180deg, #25221F 0%, #161413 100%)",
-                borderBottom: "1px solid rgba(188,147,104,0.4)",
+                borderBottom: "1px solid rgba(188,147,104,0.45)",
               }}
             />
 
@@ -1003,15 +1135,17 @@ export function InvitationOpeningExperience({
 
             {/* Inner Card Preview */}
             <div
-              className={`absolute inset-x-4 bottom-4 top-14 rounded-xl bg-gradient-to-b from-[#211E1B] to-[#121110] border border-[#BC9368]/40 p-4 flex flex-col items-center justify-center text-center transition-all duration-700 ${
+              className={`absolute inset-x-4 bottom-4 top-14 rounded-xl bg-gradient-to-b from-[#211E1B] to-[#121110] border border-[#BC9368]/45 p-4 flex flex-col items-center justify-center text-center transition-all duration-700 ${
                 isOpening ? "-translate-y-10 shadow-2xl" : "translate-y-0"
               }`}
             >
-              <div className="w-10 h-10 rounded-full border border-[#BC9368]/50 flex items-center justify-center mb-2 bg-[#0C0A0A]">
+              <div className="w-10 h-10 rounded-full border border-[#BC9368]/50 flex items-center justify-center mb-1.5 bg-[#0C0A0A]">
                 <BrandLogo variant="icon" width={22} height={28} />
               </div>
 
-              <div className="text-[11px] text-[#D5B490] font-arabic line-clamp-1">
+              <CalligraphicEntranceMotif expanded={isOpening} tone="gold" />
+
+              <div className="text-xs font-bold text-[#F4E8DB] font-amiri font-arabic line-clamp-1">
                 {coupleNames || headline || (locale === "ar" ? "حفل زفاف مبارك وميمون" : "Bespoke Celebration")}
               </div>
 
@@ -1022,14 +1156,16 @@ export function InvitationOpeningExperience({
               )}
             </div>
 
-            {/* Wax Seal Medallion in Center */}
+            {/* Wax Seal Medallion in Center with Filigree Halo & Specular Foil Sweep */}
             <div className="absolute inset-0 flex items-center justify-center z-20 pointer-events-none">
               <div
-                className={`w-18 h-18 sm:w-20 sm:h-20 rounded-full bg-gradient-to-tr from-[#977351] via-[#BC9368] to-[#E4D3C4] p-1 shadow-[0_6px_25px_rgba(188,147,104,0.6)] flex items-center justify-center transition-all duration-500 ${
+                className={`relative w-[72px] h-[72px] sm:w-20 sm:h-20 rounded-full overflow-hidden bg-gradient-to-tr from-[#977351] via-[#BC9368] to-[#E4D3C4] p-1 shadow-[0_6px_25px_rgba(188,147,104,0.6)] flex items-center justify-center transition-all duration-500 ${
                   isOpening ? "scale-0 opacity-0" : "scale-100 group-hover:scale-110"
                 }`}
               >
-                <div className="w-full h-full rounded-full bg-[#161413] border border-[#BC9368] flex flex-col items-center justify-center p-2 text-center shadow-inner">
+                <span className="pointer-events-none absolute -inset-1 rounded-full border border-[#FDE68A]/50" />
+                <WaxSealSpecSweep />
+                <div className="relative z-10 w-full h-full rounded-full bg-[#161413] border border-[#BC9368] flex flex-col items-center justify-center p-2 text-center shadow-inner">
                   <Sparkles className="w-3.5 h-3.5 text-[#BC9368]" />
                   <span className="text-[8px] font-bold text-[#D5B490] mt-1 font-arabic">
                     {locale === "ar" ? "ختم إنفايليكس" : "SEAL"}
@@ -1059,8 +1195,9 @@ export function InvitationOpeningExperience({
                 }`}
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/50 flex flex-col items-center justify-center p-5 text-center">
-                <Sparkles className="w-6 h-6 text-[#FDE68A] mb-2 animate-pulse" />
-                <div className="text-xl font-black text-white font-arabic line-clamp-1 drop-shadow-lg">
+                <Sparkles className="w-6 h-6 text-[#FDE68A] mb-1.5 animate-pulse" />
+                <CalligraphicEntranceMotif expanded={isOpening} tone="gold" />
+                <div className="text-xl font-black text-white font-amiri font-arabic line-clamp-1 drop-shadow-lg">
                   {coupleNames || headline || (locale === "ar" ? "دعوة فاخرة" : "Royal Celebration")}
                 </div>
                 {hostsText && (
@@ -1071,19 +1208,59 @@ export function InvitationOpeningExperience({
               </div>
             </div>
 
-            {/* Left Draped Sheer Tulle Silk Curtain with Pearl Border */}
+            {/* Left Draped Sheer Tulle Silk Curtain + Translucent Secondary Organza Layer */}
             <div
-              className={`absolute inset-y-0 left-0 w-1/2 bg-[repeating-linear-gradient(90deg,rgba(253,251,247,0.92)_0px,rgba(235,223,204,0.92)_16px,rgba(255,255,255,0.96)_32px)] border-r-4 border-dotted border-[#D5B490] shadow-2xl transition-all duration-1000 ease-in-out z-10 ${
+              className={`absolute inset-y-0 left-0 w-1/2 bg-[repeating-linear-gradient(90deg,rgba(253,251,247,0.92)_0px,rgba(235,223,204,0.92)_16px,rgba(255,255,255,0.96)_32px)] border-r-4 border-dotted border-[#D5B490] shadow-2xl transition-all duration-1000 ease-in-out z-10 overflow-hidden ${
                 isOpening ? "-translate-x-full -rotate-3 opacity-20" : "translate-x-0"
               }`}
-            />
+            >
+              <div className="absolute inset-0 bg-[linear-gradient(125deg,rgba(255,255,255,0.5)_0%,transparent_45%,rgba(213,180,144,0.28)_100%)] backdrop-blur-[1px] pointer-events-none" />
+              {CURTAIN_FLORAL_FLECKS.filter((f) => f.side === "left").map((fleck) => (
+                <svg
+                  key={fleck.id}
+                  viewBox="0 0 24 28"
+                  aria-hidden="true"
+                  className="invailix-curtain-float pointer-events-none absolute opacity-75"
+                  style={{
+                    top: `${fleck.topPct}%`,
+                    left: `${fleck.offsetPct}%`,
+                    width: `${fleck.sizePx}px`,
+                    height: `${fleck.sizePx * 1.15}px`,
+                    color: fleck.color,
+                    transform: `rotate(${fleck.rotateDeg}deg)`,
+                  }}
+                >
+                  <path d="M12 2 C19 4, 22 14, 12 26 C2 14, 5 4, 12 2 Z" fill="currentColor" />
+                </svg>
+              ))}
+            </div>
 
-            {/* Right Draped Sheer Tulle Silk Curtain with Pearl Border */}
+            {/* Right Draped Sheer Tulle Silk Curtain + Translucent Secondary Organza Layer */}
             <div
-              className={`absolute inset-y-0 right-0 w-1/2 bg-[repeating-linear-gradient(90deg,rgba(255,255,255,0.96)_0px,rgba(235,223,204,0.92)_16px,rgba(253,251,247,0.92)_32px)] border-l-4 border-dotted border-[#D5B490] shadow-2xl transition-all duration-1000 ease-in-out z-10 ${
+              className={`absolute inset-y-0 right-0 w-1/2 bg-[repeating-linear-gradient(90deg,rgba(255,255,255,0.96)_0px,rgba(235,223,204,0.92)_16px,rgba(253,251,247,0.92)_32px)] border-l-4 border-dotted border-[#D5B490] shadow-2xl transition-all duration-1000 ease-in-out z-10 overflow-hidden ${
                 isOpening ? "translate-x-full rotate-3 opacity-20" : "translate-x-0"
               }`}
-            />
+            >
+              <div className="absolute inset-0 bg-[linear-gradient(235deg,rgba(255,255,255,0.5)_0%,transparent_45%,rgba(213,180,144,0.28)_100%)] backdrop-blur-[1px] pointer-events-none" />
+              {CURTAIN_FLORAL_FLECKS.filter((f) => f.side === "right").map((fleck) => (
+                <svg
+                  key={fleck.id}
+                  viewBox="0 0 24 28"
+                  aria-hidden="true"
+                  className="invailix-curtain-float pointer-events-none absolute opacity-75"
+                  style={{
+                    top: `${fleck.topPct}%`,
+                    right: `${fleck.offsetPct}%`,
+                    width: `${fleck.sizePx}px`,
+                    height: `${fleck.sizePx * 1.15}px`,
+                    color: fleck.color,
+                    transform: `rotate(${fleck.rotateDeg}deg)`,
+                  }}
+                >
+                  <path d="M12 2 C19 4, 22 14, 12 26 C2 14, 5 4, 12 2 Z" fill="currentColor" />
+                </svg>
+              ))}
+            </div>
 
             {/* Center Blooming Rose Bouquet & Pearl Clasp */}
             <div
@@ -1100,9 +1277,10 @@ export function InvitationOpeningExperience({
                 className="relative flex flex-col items-center cursor-pointer focus:outline-none"
               >
                 <span className="pointer-events-none absolute -inset-3 rounded-full border-2 border-[#FDA4AF]/60 animate-ping" />
-                <div className="w-24 h-24 rounded-full bg-gradient-to-br from-[#FFF9FA] via-[#FDE8EE] to-[#F3E2D2] border-2 border-[#BC9368] shadow-[0_14px_35px_rgba(188,147,104,0.7)] flex flex-col items-center justify-center p-2 text-center">
-                  <Flower2 className="w-7 h-7 text-[#BE123C] mb-1" />
-                  <span className="text-[10px] font-extrabold text-[#3D2E20] font-arabic leading-tight">
+                <div className="relative overflow-hidden w-24 h-24 rounded-full bg-gradient-to-br from-[#FFF9FA] via-[#FDE8EE] to-[#F3E2D2] border-2 border-[#BC9368] shadow-[0_14px_35px_rgba(188,147,104,0.7)] flex flex-col items-center justify-center p-2 text-center">
+                  <WaxSealSpecSweep />
+                  <Flower2 className="relative z-10 w-7 h-7 text-[#BE123C] mb-1" />
+                  <span className="relative z-10 text-[10px] font-extrabold text-[#3D2E20] font-arabic leading-tight">
                     {locale === "ar" ? "المس الباقة للفتح" : "TOUCH BOUQUET"}
                   </span>
                 </div>
@@ -1118,8 +1296,9 @@ export function InvitationOpeningExperience({
           <div className="relative w-full max-w-[340px] aspect-[4/3] rounded-2xl border-2 border-[#BC9368]/65 bg-[#12100E] shadow-[0_20px_50px_rgba(0,0,0,0.85)] overflow-hidden">
             {/* Hidden Gold Typography Underneath Foil */}
             <div className="absolute inset-0 p-5 flex flex-col items-center justify-center text-center bg-[radial-gradient(circle_at_center,#2A2117,#0D0B0A)]">
-              <Sparkles className="w-6 h-6 text-[#FDE68A] mb-2 animate-pulse" />
-              <div className="text-base font-black text-white font-arabic line-clamp-1">
+              <Sparkles className="w-6 h-6 text-[#FDE68A] mb-1 animate-pulse" />
+              <CalligraphicEntranceMotif expanded={isOpening} tone="gold" />
+              <div className="text-base font-black text-white font-amiri font-arabic line-clamp-1">
                 {coupleNames || headline || (locale === "ar" ? "دعوتكم جاهزة" : "Your Invitation Awaits")}
               </div>
               {recipientName && (
@@ -1191,8 +1370,9 @@ export function InvitationOpeningExperience({
                 isOpening ? "h-[165px]" : "h-[108px]"
               }`}
             >
-              <Sparkles className="w-4 h-4 text-[#977351] mb-1" />
-              <div className="text-xs font-black text-[#1E1914] font-arabic line-clamp-1">
+              <Sparkles className="w-4 h-4 text-[#977351]" />
+              <CalligraphicEntranceMotif expanded={isOpening} tone="dark" />
+              <div className="text-xs sm:text-sm font-black text-[#1E1914] font-amiri font-arabic line-clamp-1">
                 {coupleNames || headline || (locale === "ar" ? "مرسوم دعوة ملكي" : "Royal Scroll")}
               </div>
               {recipientName && (
@@ -1269,6 +1449,59 @@ export function InvitationOpeningExperience({
         <span>•</span>
         <span>{locale === "ar" ? "تجربة دعوات زفاف رقمية متكاملة" : "Digital Wedding Experience"}</span>
       </div>
+
+      <style jsx>{`
+        @keyframes invailixSealFoilSweep {
+          0% {
+            transform: translateX(-140%) rotate(25deg);
+          }
+          45%, 100% {
+            transform: translateX(160%) rotate(25deg);
+          }
+        }
+        @keyframes invailixCurtainFloat {
+          0%, 100% {
+            transform: translateY(0px);
+            opacity: 0.68;
+          }
+          50% {
+            transform: translateY(-5px);
+            opacity: 0.95;
+          }
+        }
+        @keyframes invailixStageSpark {
+          0%, 100% {
+            opacity: 0.25;
+            transform: scale(0.8);
+          }
+          50% {
+            opacity: 0.9;
+            transform: scale(1.25);
+          }
+        }
+        :global(.invailix-foil-sweep) {
+          background: linear-gradient(
+            115deg,
+            transparent 30%,
+            rgba(255, 248, 230, 0.65) 50%,
+            transparent 70%
+          );
+          animation: invailixSealFoilSweep 3.8s ease-in-out infinite;
+        }
+        .invailix-curtain-float {
+          animation: invailixCurtainFloat 5.2s ease-in-out infinite;
+        }
+        .invailix-stage-spark {
+          animation: invailixStageSpark 4.2s ease-in-out infinite;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          :global(.invailix-foil-sweep),
+          .invailix-curtain-float,
+          .invailix-stage-spark {
+            animation: none !important;
+          }
+        }
+      `}</style>
     </div>
   );
 }

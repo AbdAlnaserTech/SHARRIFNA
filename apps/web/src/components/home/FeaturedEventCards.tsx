@@ -53,19 +53,33 @@ export const FeaturedEventCards: React.FC<FeaturedEventCardsProps> = ({ onSelect
                 key={cat.id}
                 href={cat.href}
                 onClick={() => onSelectCategory && onSelectCategory(cat.id as any)}
-                className="group relative block rounded-2xl overflow-hidden shadow-[0_10px_28px_rgba(32,24,18,0.12)] hover:shadow-[0_18px_40px_rgba(32,24,18,0.22)] transition-all duration-300 hover:-translate-y-1 bg-[#141211] aspect-[16/9]"
+                className="group relative block rounded-2xl overflow-hidden border border-[#D8C7AE]/50 hover:border-[#BC9368] shadow-[0_10px_28px_rgba(32,24,18,0.12)] hover:shadow-[0_18px_40px_rgba(32,24,18,0.22)] transition-all duration-300 hover:-translate-y-1 bg-gradient-to-br from-[#2B2219] via-[#211A14] to-[#17120E] aspect-[16/9]"
               >
                 <Image
                   src={cat.image}
                   alt={title}
                   fill
+                  priority
+                  decoding="sync"
                   sizes="(max-width: 768px) 100vw, 33vw"
-                  quality={95}
+                  quality={85}
                   className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
                 />
 
+                {/* Subtle luxury specular foil sweep on hover */}
+                <div
+                  className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out bg-gradient-to-r from-transparent via-white/15 to-transparent"
+                  aria-hidden="true"
+                />
+
                 {/* Warm dark gradient along bottom matching editorial fold */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
+
+                {/* Fine champagne foil hairline framing */}
+                <div
+                  className="pointer-events-none absolute inset-2 rounded-xl border border-[#F4E8DB]/20 group-hover:border-[#D5B490]/55 transition-colors duration-300 z-[5]"
+                  aria-hidden="true"
+                />
 
                 <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 flex items-end justify-between z-10">
                   <h3 className="font-amiri font-serif text-xl sm:text-2xl font-bold text-white tracking-wide group-hover:text-[#EAD8BE] transition-colors leading-tight drop-shadow">

@@ -22,13 +22,25 @@ interface BloomPetal {
   sizePx: number;
   rotateDeg: number;
   color: string;
+  isGoldFleck: boolean;
 }
+
+const STAGE_SHIMMER_FLECKS = [
+  { id: 1, topPct: 14, leftPct: 12, sizePx: 4, delayS: 0.2, durationS: 4.4 },
+  { id: 2, topPct: 26, leftPct: 84, sizePx: 5, delayS: 1.1, durationS: 5.2 },
+  { id: 3, topPct: 42, leftPct: 22, sizePx: 3, delayS: 2.0, durationS: 4.8 },
+  { id: 4, topPct: 58, leftPct: 91, sizePx: 4, delayS: 0.7, durationS: 5.6 },
+  { id: 5, topPct: 71, leftPct: 10, sizePx: 5, delayS: 1.8, durationS: 4.9 },
+  { id: 6, topPct: 33, leftPct: 68, sizePx: 3, delayS: 2.5, durationS: 5.4 },
+  { id: 7, topPct: 82, leftPct: 76, sizePx: 4, delayS: 0.5, durationS: 4.6 },
+  { id: 8, topPct: 19, leftPct: 48, sizePx: 3, delayS: 1.4, durationS: 5.1 },
+] as const;
 
 /**
  * Full-viewport enchanted celebration backdrop providing:
- * 1) Continuous drifting botanical rose petals & gold stardust behind scroll flow
+ * 1) Continuous drifting botanical rose petals, luminous light-ray aura & gold stardust behind scroll flow
  * 2) Scroll-linked golden reading ribbon along top viewport
- * 3) Interactive rose & blessing burst whenever triggered by unsealing or the dock button
+ * 3) Interactive rose & gold-leaf blessing burst whenever triggered by unsealing or the dock button
  */
 export function BotanicalBloomStage({
   particleMood = "ROSE_PETALS",
@@ -61,19 +73,26 @@ export function BotanicalBloomStage({
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Celebratory Rose Petal & Barakah Burst whenever bloomTrigger increments
+  // Celebratory Rose Petal, Gold Leaf & Barakah Burst whenever bloomTrigger increments
   useEffect(() => {
     if (bloomTrigger <= 0) return;
-    const palette = ["#FB7185", "#FDA4AF", "#F43F5E", "#FDE68A", "#FECDD3", accentColor];
-    const petals: BloomPetal[] = Array.from({ length: 28 }, (_, idx) => ({
-      id: Date.now() + idx,
-      leftPct: 4 + ((idx * 3.4) % 92),
-      delayMs: (idx % 7) * 90,
-      durationMs: 2200 + (idx % 5) * 420,
-      sizePx: 14 + (idx % 4) * 5,
-      rotateDeg: -140 + idx * 27,
-      color: palette[idx % palette.length] || "#FB7185",
-    }));
+    const rosePalette = ["#FB7185", "#FDA4AF", "#F43F5E", "#FECDD3", accentColor];
+    const goldPalette = ["#FDE68A", "#D4AF37", "#F5D08A", accentColor];
+    const petals: BloomPetal[] = Array.from({ length: 32 }, (_, idx) => {
+      const isGoldFleck = idx % 4 === 1;
+      return {
+        id: bloomTrigger * 100 + idx,
+        leftPct: 3 + ((idx * 3.1) % 93),
+        delayMs: (idx % 8) * 85,
+        durationMs: 2200 + (idx % 5) * 400,
+        sizePx: isGoldFleck ? 10 + (idx % 3) * 3 : 14 + (idx % 4) * 5,
+        rotateDeg: -140 + idx * 27,
+        color: isGoldFleck
+          ? goldPalette[idx % goldPalette.length] || "#FDE68A"
+          : rosePalette[idx % rosePalette.length] || "#FB7185",
+        isGoldFleck,
+      };
+    });
     setActiveBloom(petals);
     setShowBlessingToast(true);
 
@@ -101,19 +120,52 @@ export function BotanicalBloomStage({
         />
       </div>
 
-      {/* Persistent Drifting Rose Petals & Stardust Ambient Canvas */}
+      {/* Persistent Drifting Rose Petals, Luminous Light-Ray Aura & Stardust Ambient Canvas */}
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
         <AmbientParticlesCanvas
           particleMood={particleMood}
           accentColor={accentColor}
           density={42}
         />
+        {/* Deterministic Dream-Visuals Volumetric Diagonal Light-Ray Aura */}
+        <div
+          className="invailix-light-ray absolute -top-32 left-[14%] w-48 sm:w-72 h-[135vh] -rotate-[18deg] origin-top blur-2xl opacity-60"
+          style={{
+            background: `linear-gradient(180deg, ${accentColor}1C 0%, rgba(253,230,138,0.07) 45%, transparent 90%)`,
+          }}
+          aria-hidden="true"
+        />
+        <div
+          className="invailix-light-ray-alt absolute -top-24 right-[16%] w-40 sm:w-64 h-[125vh] rotate-[16deg] origin-top blur-2xl opacity-50"
+          style={{
+            background: "linear-gradient(180deg, rgba(253,230,138,0.09) 0%, rgba(251,113,133,0.03) 50%, transparent 92%)",
+          }}
+          aria-hidden="true"
+        />
+        {/* Deterministic Ambient Starlight Flecks */}
+        {STAGE_SHIMMER_FLECKS.map((fleck) => (
+          <span
+            key={fleck.id}
+            aria-hidden="true"
+            className="invailix-fleck-pulse absolute rounded-full"
+            style={{
+              top: `${fleck.topPct}%`,
+              left: `${fleck.leftPct}%`,
+              width: `${fleck.sizePx}px`,
+              height: `${fleck.sizePx}px`,
+              backgroundColor: "#FDE68A",
+              boxShadow: `0 0 10px ${accentColor}`,
+              animationDelay: `${fleck.delayS}s`,
+              animationDuration: `${fleck.durationS}s`,
+            }}
+          />
+        ))}
         {/* Ambient Radial Warm Lighting Corners */}
         <div className="absolute -top-28 -right-28 w-96 h-96 rounded-full bg-[#BC9368]/10 blur-3xl" />
         <div className="absolute bottom-10 -left-24 w-80 h-80 rounded-full bg-[#FB7185]/10 blur-3xl" />
       </div>
 
-      {/* Celebratory Unseal Rose Petal Rain */}
+      {/* Celebratory Unseal Rose Petal & Gold Leaf Rain */}
       {activeBloom.length > 0 && (
         <div
           className="fixed inset-0 pointer-events-none z-50 overflow-hidden"
@@ -131,25 +183,31 @@ export function BotanicalBloomStage({
                 width: `${p.sizePx}px`,
                 height: `${p.sizePx * 1.15}px`,
                 color: p.color,
-                filter: "drop-shadow(0 4px 8px rgba(0,0,0,0.35))",
+                filter: p.isGoldFleck
+                  ? "drop-shadow(0 0 8px rgba(253,230,138,0.65))"
+                  : "drop-shadow(0 4px 8px rgba(0,0,0,0.35))",
                 animation: `invailixPetalFall ${p.durationMs}ms cubic-bezier(0.25, 0.46, 0.45, 0.94) ${p.delayMs}ms forwards`,
                 transform: `rotate(${p.rotateDeg}deg)`,
               }}
             >
-              <path
-                d="M12 2 C19 4, 22 14, 12 26 C2 14, 5 4, 12 2 Z"
-                fill="currentColor"
-                opacity="0.92"
-              />
+              {p.isGoldFleck ? (
+                <polygon points="12,2 21,14 12,26 3,14" fill="currentColor" opacity="0.9" />
+              ) : (
+                <path
+                  d="M12 2 C19 4, 22 14, 12 26 C2 14, 5 4, 12 2 Z"
+                  fill="currentColor"
+                  opacity="0.92"
+                />
+              )}
             </svg>
           ))}
         </div>
       )}
 
-      {/* Floating Arabic Blessing Pill ("البركة والتبريك") positioned cleanly without overlapping top nav/replay */}
+      {/* Floating Arabic Blessing Pill ("البركة والتبريك") positioned safely above dock without overlapping top nav */}
       {showBlessingToast && (
         <div
-          className="fixed bottom-20 left-1/2 -translate-x-1/2 z-40 max-w-[92vw] px-3.5 sm:px-5 py-2 rounded-full bg-[#181411]/95 border border-[#BC9368]/70 shadow-[0_12px_36px_rgba(0,0,0,0.8)] backdrop-blur-md flex items-center gap-2 text-[11px] sm:text-sm font-bold text-[#FDE68A] font-arabic animate-fadeIn pointer-events-auto"
+          className="fixed bottom-24 sm:bottom-20 left-1/2 -translate-x-1/2 z-40 max-w-[92vw] px-3.5 sm:px-5 py-2 rounded-full bg-[#181411]/95 border border-[#D5B490]/75 shadow-[0_12px_36px_rgba(0,0,0,0.8)] backdrop-blur-md flex items-center gap-2 text-[11px] sm:text-sm font-bold text-[#FDE68A] font-arabic animate-fadeIn pointer-events-auto"
           data-testid="blessing-bloom-toast"
         >
           <Sparkles className="w-3.5 h-3.5 text-[#FB7185] shrink-0" />
@@ -189,6 +247,52 @@ export function BotanicalBloomStage({
           100% {
             opacity: 0;
             transform: translateY(104vh) translateX(-18px) rotate(360deg) scale(0.75);
+          }
+        }
+        @keyframes invailixLightRayDrift {
+          0%, 100% {
+            opacity: 0.42;
+            transform: translateY(0) scaleX(1) rotate(-18deg);
+          }
+          50% {
+            opacity: 0.72;
+            transform: translateY(10px) scaleX(1.08) rotate(-16deg);
+          }
+        }
+        @keyframes invailixLightRayDriftAlt {
+          0%, 100% {
+            opacity: 0.36;
+            transform: translateY(0) scaleX(1) rotate(16deg);
+          }
+          50% {
+            opacity: 0.62;
+            transform: translateY(-8px) scaleX(1.06) rotate(14deg);
+          }
+        }
+        @keyframes invailixFleckPulse {
+          0%, 100% {
+            opacity: 0.15;
+            transform: scale(0.75);
+          }
+          50% {
+            opacity: 0.8;
+            transform: scale(1.25);
+          }
+        }
+        .invailix-light-ray {
+          animation: invailixLightRayDrift 9s ease-in-out infinite;
+        }
+        .invailix-light-ray-alt {
+          animation: invailixLightRayDriftAlt 11s ease-in-out infinite;
+        }
+        .invailix-fleck-pulse {
+          animation: invailixFleckPulse 4.8s ease-in-out infinite;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .invailix-light-ray,
+          .invailix-light-ray-alt,
+          .invailix-fleck-pulse {
+            animation: none !important;
           }
         }
       `}</style>
