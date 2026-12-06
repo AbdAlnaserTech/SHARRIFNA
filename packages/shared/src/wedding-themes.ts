@@ -12,6 +12,21 @@ export type GalleryFilterCategory =
   | "blossom"
   | "occasions";
 
+export type ThemeMotifKey =
+  | "silk"
+  | "botanical"
+  | "rose"
+  | "velvet"
+  | "olive"
+  | "palace"
+  | "lilac"
+  | "emerald"
+  | "najdi"
+  | "pearl-noir"
+  | "saffron"
+  | "gala"
+  | "honors";
+
 export interface CanonicalThemePalette {
   primary: string;
   secondary: string;
@@ -42,6 +57,13 @@ export interface CanonicalWeddingTheme {
   isLuxury: boolean;
   badgeAr?: string;
   badgeEn?: string;
+  openerStyleLabelAr?: string;
+  openerStyleLabelEn?: string;
+  inspirationTagAr?: string;
+  inspirationTagEn?: string;
+  poemAr?: string;
+  poemEn?: string;
+  motifKey?: ThemeMotifKey;
   sampleCoupleAr: string;
   sampleCoupleEn: string;
   sampleGroomAr: string;
@@ -79,6 +101,13 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     isLuxury: true,
     badgeAr: "الأكثر طلباً",
     badgeEn: "Bestseller",
+    openerStyleLabelAr: "شريط حرير لؤلؤي",
+    openerStyleLabelEn: "Pearl Silk Ribbon",
+    inspirationTagAr: "زفّة كلاسيك",
+    inspirationTagEn: "Zafaf Silk",
+    poemAr: "«شَرِّفونا بحضوركم يكتمل سرورنا، وفي ليلة البهجة نلتقي بكم»",
+    poemEn: "Honored by your distinguished presence as our joy becomes complete.",
+    motifKey: "silk",
     sampleCoupleAr: "ليلى وعمر",
     sampleCoupleEn: "Layla & Omar",
     sampleGroomAr: "عمر",
@@ -121,6 +150,13 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     isLuxury: true,
     badgeAr: "تصميم نباتي",
     badgeEn: "Botanical",
+    openerStyleLabelAr: "مظروف بختم قرمزي",
+    openerStyleLabelEn: "Crimson Wax Seal",
+    inspirationTagAr: "حدائق زفّة",
+    inspirationTagEn: "Botanical Foil",
+    poemAr: "«فرحتنا تكتمل بلقياكم، شرفونا بحضوركم في بستان الفرح والبهجة»",
+    poemEn: "Our celebration blossoms in your presence inside our botanical garden.",
+    motifKey: "botanical",
     sampleCoupleAr: "سارة وخالد",
     sampleCoupleEn: "Sara & Khalid",
     sampleGroomAr: "خالد",
@@ -163,6 +199,13 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     isLuxury: true,
     badgeAr: "رومانسي",
     badgeEn: "Romantic",
+    openerStyleLabelAr: "خيط ذهبي وورد",
+    openerStyleLabelEn: "Rose Gold Seal",
+    inspirationTagAr: "بطاقة شاعرية",
+    inspirationTagEn: "Dream Rose",
+    poemAr: "«بارك الله لهما وجمع بينهما في خير، مرحباً بكم في ليلة الورد والمسرات»",
+    poemEn: "May blessings grace this union on a night of fragrant blossoms.",
+    motifKey: "rose",
     sampleCoupleAr: "نورة وفيصل",
     sampleCoupleEn: "Noura & Faisal",
     sampleGroomAr: "فيصل",
@@ -205,6 +248,13 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     isLuxury: true,
     badgeAr: "إطار صورة",
     badgeEn: "Portrait Frame",
+    openerStyleLabelAr: "جيب مخملي منزلق",
+    openerStyleLabelEn: "Velvet Pocket Tuck",
+    inspirationTagAr: "أونبوكسنغ مخملي",
+    inspirationTagEn: "Couture Velvet",
+    poemAr: "«حكايتنا بدأت وحضوركم يزين فصولها، شرفونا في ليلة لا تُنسى»",
+    poemEn: "Our story begins, honored by your presence on an unforgettable night.",
+    motifKey: "velvet",
     sampleCoupleAr: "مها وسلطان",
     sampleCoupleEn: "Maha & Sultan",
     sampleGroomAr: "سلطان",
@@ -247,6 +297,13 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     isLuxury: true,
     badgeAr: "أناقة طبيعية",
     badgeEn: "Botanical",
+    openerStyleLabelAr: "مظروف زيتوني بارز",
+    openerStyleLabelEn: "Embossed Olive Seal",
+    inspirationTagAr: "فناء هادئ",
+    inspirationTagEn: "Courtyard Craft",
+    poemAr: "«بقلوب تغمرها البهجة والسرور نتشرف بدعوتكم لمشاركتنا فرحة الزفاف»",
+    poemEn: "With joyful hearts we invite you to share the blessing of our wedding.",
+    motifKey: "olive",
     sampleCoupleAr: "دانا وطلال",
     sampleCoupleEn: "Dana & Talal",
     sampleGroomAr: "طلال",
@@ -289,6 +346,13 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     isLuxury: true,
     badgeAr: "بوابة ملكية",
     badgeEn: "Palace Doors",
+    openerStyleLabelAr: "بوابات قصر 3D",
+    openerStyleLabelEn: "3D Palace Gates",
+    inspirationTagAr: "مشربية أندلسية",
+    inspirationTagEn: "Zafaf Arch",
+    poemAr: "«بارك الله لهما وبارك عليهما وجمع بينهما في خير ومسرة»",
+    poemEn: "May blessings grace their sacred union with everlasting joy.",
+    motifKey: "palace",
     sampleCoupleAr: "العنود ومحمد",
     sampleCoupleEn: "Al-Anoud & Mohammed",
     sampleGroomAr: "محمد",
@@ -331,6 +395,13 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     isLuxury: true,
     badgeAr: "شاعري",
     badgeEn: "Dreamy",
+    openerStyleLabelAr: "نوافذ خزامى متحركة",
+    openerStyleLabelEn: "Lavender Shutters",
+    inspirationTagAr: "إضاءة حالمة",
+    inspirationTagEn: "Dream Garden",
+    poemAr: "«عطر الفرح يفوح بحضوركم، ونسائم الخزامى ترحب بكم في ليلتنا الغالية»",
+    poemEn: "Fragrant lavender breezes welcome you to our unforgettable evening.",
+    motifKey: "lilac",
     sampleCoupleAr: "ريم وسعد",
     sampleCoupleEn: "Reem & Saad",
     sampleGroomAr: "سعد",
@@ -373,6 +444,13 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     isLuxury: true,
     badgeAr: "إصدار حصري",
     badgeEn: "Exclusive",
+    openerStyleLabelAr: "صندوق زمرد بمشبك",
+    openerStyleLabelEn: "Emerald Velvet Clasp",
+    inspirationTagAr: "مجوهرات القصر",
+    inspirationTagEn: "Écrin Jewel",
+    poemAr: "«في ليلة تزهو بوجودكم ويزينها حضوركم الغالي، يسعدنا لقاؤكم»",
+    poemEn: "In a night made radiant by your presence, we rejoice in your company.",
+    motifKey: "emerald",
     sampleCoupleAr: "ياسمين وطارق",
     sampleCoupleEn: "Yasmine & Tariq",
     sampleGroomAr: "طارق",
@@ -415,6 +493,13 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     isLuxury: true,
     badgeAr: "توقيع إنفايليكس",
     badgeEn: "Signature",
+    openerStyleLabelAr: "ظرف ملكي مذهّب",
+    openerStyleLabelEn: "Royal Gold Foil Seal",
+    inspirationTagAr: "فخامة ملكية",
+    inspirationTagEn: "INVAILIX Signature",
+    poemAr: "«شَرِّفونا بحضوركم يكتمل سرورنا، وفي ليلة البهجة نلتقي بكم»",
+    poemEn: "Honored by your distinguished presence as our joy becomes complete.",
+    motifKey: "silk",
     sampleCoupleAr: "عبدالرحمن ونورة",
     sampleCoupleEn: "Abdulrahman & Noura",
     sampleGroomAr: "عبدالرحمن",
@@ -455,6 +540,13 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     supportsCouplePhoto: true,
     recommendedPlanCode: "B2C_PRO",
     isLuxury: true,
+    openerStyleLabelAr: "شريط ذهبي كلاسيك",
+    openerStyleLabelEn: "Champagne Silk Ribbon",
+    inspirationTagAr: "أسلوب مينيمال",
+    inspirationTagEn: "Editorial Foil",
+    poemAr: "«فرحتنا تكتمل بلقياكم، شرفونا بحضوركم الغالي»",
+    poemEn: "Our celebration is elevated by your esteemed presence.",
+    motifKey: "silk",
     sampleCoupleAr: "وليد وهند",
     sampleCoupleEn: "Walid & Hind",
     sampleGroomAr: "وليد",
@@ -495,6 +587,15 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     supportsCouplePhoto: true,
     recommendedPlanCode: "B2C_PRO",
     isLuxury: false,
+    badgeAr: "احتفالات مميزة",
+    badgeEn: "Gala Night",
+    openerStyleLabelAr: "ظرف احتفالي لامع",
+    openerStyleLabelEn: "Sparkle Gala Envelope",
+    inspirationTagAr: "إيقاع Pacewalk",
+    inspirationTagEn: "Pacewalk Spark",
+    poemAr: "«أهلاً بكم في ليلة الفرح والمسرات، تزدان بكم محافلنا وتكتمل أوقاتنا»",
+    poemEn: "Welcome to a night of joy and celebration, honored by your presence.",
+    motifKey: "gala",
     sampleCoupleAr: "أمسية الشرف الذهبية",
     sampleCoupleEn: "Golden Gala Evening",
     sampleGroomAr: "فيصل",
@@ -535,6 +636,15 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     supportsCouplePhoto: false,
     recommendedPlanCode: "B2C_BASIC",
     isLuxury: false,
+    badgeAr: "تتويج التخرج",
+    badgeEn: "Honors Crest",
+    openerStyleLabelAr: "ختم أكاديمي مذهب",
+    openerStyleLabelEn: "Gold Crest Seal",
+    inspirationTagAr: "مراسم الشرف",
+    inspirationTagEn: "Pacewalk Honors",
+    poemAr: "«حصاد السنين وفرحة الإنجاز تكتمل بوجودكم معنا في يوم التتويج»",
+    poemEn: "Years of dedication crowned with honor, celebrated in your presence.",
+    motifKey: "honors",
     sampleCoupleAr: "حفل تخرج دفعة 2026",
     sampleCoupleEn: "Class of 2026 Honors",
     sampleGroomAr: "فهد",
@@ -552,6 +662,153 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
       accent: "#E4D3C4",
       background: "#0F1520",
       text: "#FFFFFF",
+      isLightBackground: false,
+    },
+    showInGallery: true,
+  },
+  {
+    slug: "diriyah-najdi",
+    aliases: ["najdi", "diriyah"],
+    nameAr: "ليالي الدرعية",
+    nameEn: "Diriyah Najdi Gold",
+    descAr: "بوابة نجدية محفورة بنقوش السدو والمثلثات الطينية المذهّبة تنفتح من المنتصف بروح التراث السعودي الأصيل.",
+    descEn: "Carved Najdi architectural archway with desert gold geometric filigree parting into a royal heritage courtyard.",
+    category: "WEDDING",
+    supportedEventTypes: ["WEDDING", "ENGAGEMENT", "CULTURAL"],
+    galleryCategory: "islamic",
+    categoryLabelAr: "تصاميم إسلامية",
+    categoryLabelEn: "Islamic Design",
+    openerVariant: "PALACE_DOORS",
+    animationProfile: "ELEGANT",
+    coverSvg: "/branding/wedding_templates/theme_cover_doors.svg",
+    artSvg: "/branding/wedding_templates/theme_art_mihrab.svg",
+    supportsCouplePhoto: true,
+    recommendedPlanCode: "B2C_PRO",
+    isLuxury: true,
+    badgeAr: "تراث الدرعية",
+    badgeEn: "Najdi Heritage",
+    openerStyleLabelAr: "بوابة نجدية 3D",
+    openerStyleLabelEn: "Najdi Palace Arch",
+    inspirationTagAr: "طراز زفّة السعودي",
+    inspirationTagEn: "Zafaf Heritage",
+    poemAr: "«على أصالة نجد وكرم الضيافة نلتقي بكم، لتكتمل ليلة العمر فرحاً وسروراً»",
+    poemEn: "Rooted in Najdi grace and timeless hospitality, we welcome you to our joyous evening.",
+    motifKey: "najdi",
+    sampleCoupleAr: "بدر والشيهانة",
+    sampleCoupleEn: "Badr & Al-Shihana",
+    sampleGroomAr: "بدر",
+    sampleBrideAr: "الشيهانة",
+    sampleGroomEn: "Badr",
+    sampleBrideEn: "Al-Shihana",
+    sampleHostsAr: "عائلة آل سعود وعائلة آل رشيد الكرام",
+    sampleHostsEn: "Al-Saud & Al-Rashid Families",
+    sampleVenueAr: "قصر البجيري التراثي · الدرعية",
+    sampleVenueEn: "Al-Bujairi Heritage Pavilion · Diriyah",
+    sampleDateStr: "14 يناير 2027",
+    palette: {
+      primary: "#D4AF37",
+      secondary: "#2D1E12",
+      accent: "#F5DFB0",
+      background: "#160F09",
+      text: "#FFFDF7",
+      isLightBackground: false,
+    },
+    showInGallery: true,
+  },
+  {
+    slug: "pearl-zafaf",
+    aliases: ["pearl-noir", "dream-pearl"],
+    nameAr: "لؤلؤة الزفة",
+    nameEn: "Pearl Zafaf Noir",
+    descAr: "مظروف لؤلؤي ومخمل ليلي ببريق الشامبانيا وهالة أشعة ضوئية حالمة وإطار خط عربي متوهج.",
+    descEn: "Obsidian & champagne pearl foil stationery with volumetric dream light rays and sculpted wax crest.",
+    category: "WEDDING",
+    supportedEventTypes: ["WEDDING", "ENGAGEMENT", "GENERAL_GALA"],
+    galleryCategory: "wax-sealed",
+    categoryLabelAr: "مختومة بالحب",
+    categoryLabelEn: "Sealed with Love",
+    openerVariant: "ROYAL_ENVELOPE",
+    animationProfile: "ELEGANT",
+    coverSvg: "/branding/wedding_templates/theme_cover_silk.svg",
+    artSvg: "/branding/wedding_templates/theme_art_silk_ribbon.svg",
+    supportsCouplePhoto: true,
+    recommendedPlanCode: "B2C_PRO",
+    isLuxury: true,
+    badgeAr: "بريق اللؤلؤ",
+    badgeEn: "Dream Foil",
+    openerStyleLabelAr: "ختم لؤلؤي مضيء",
+    openerStyleLabelEn: "Pearl Noir Seal",
+    inspirationTagAr: "أشعة Dream Visuals",
+    inspirationTagEn: "Dream Visuals Foil",
+    poemAr: "«بين سحر اللؤلؤ وبريق الليل ننسج فرحة العمر، وبحضوركم تضيء القلوب»",
+    poemEn: "Woven in pearl light and midnight radiance, our celebration shines brightest with you.",
+    motifKey: "pearl-noir",
+    sampleCoupleAr: "تركي ولمى",
+    sampleCoupleEn: "Turki & Lama",
+    sampleGroomAr: "تركي",
+    sampleBrideAr: "لمى",
+    sampleGroomEn: "Turki",
+    sampleBrideEn: "Lama",
+    sampleHostsAr: "أسرتا التميمي والمنصور الكريمتان",
+    sampleHostsEn: "Al-Tamimi & Al-Mansour Families",
+    sampleVenueAr: "فندق سانت ريجيس · الرياض",
+    sampleVenueEn: "The St. Regis Grand Ballroom · Riyadh",
+    sampleDateStr: "4 فبراير 2027",
+    palette: {
+      primary: "#E5C794",
+      secondary: "#1D1B22",
+      accent: "#FDF4E3",
+      background: "#0E0D11",
+      text: "#FFFFFF",
+      isLightBackground: false,
+    },
+    showInGallery: true,
+  },
+  {
+    slug: "saffron-mehfil",
+    aliases: ["saffron", "saffron-gala"],
+    nameAr: "إشراقة الفرح",
+    nameEn: "Saffron Gala",
+    descAr: "بطاقة احتفالية دافئة بنقوش الزعفران والياسمين الذهبية مستوحاة من بطاقات Pacewalk للخطوبة وليالي الفرح.",
+    descEn: "Warm saffron-gold floral card inspired by Pacewalk festive e-cards for engagements, henna nights, and family galas.",
+    category: "GENERAL_GALA",
+    supportedEventTypes: ["ENGAGEMENT", "GENERAL_GALA", "WEDDING", "BIRTHDAY_GALA"],
+    galleryCategory: "occasions",
+    categoryLabelAr: "مناسبات واحتفالات",
+    categoryLabelEn: "Galas & Occasions",
+    openerVariant: "FLORAL_ENVELOPE",
+    animationProfile: "ELEGANT",
+    coverSvg: "/branding/wedding_templates/theme_cover_bustan.svg",
+    artSvg: "/branding/wedding_templates/theme_art_bustan.svg",
+    supportsCouplePhoto: true,
+    recommendedPlanCode: "B2C_PRO",
+    isLuxury: true,
+    badgeAr: "ليلة بهجة",
+    badgeEn: "Festive Gala",
+    openerStyleLabelAr: "مظروف زعفران وزهور",
+    openerStyleLabelEn: "Saffron Floral Seal",
+    inspirationTagAr: "إبداعات Pacewalk",
+    inspirationTagEn: "Pacewalk E-Card",
+    poemAr: "«أشرقت أنوار الفرح وتفتّحت أزهار الأنس، أهلاً بكم في أمسية تفيض بهجةً ووداً»",
+    poemEn: "Golden lanterns and saffron blossoms glow as we welcome loved ones to celebrate together.",
+    motifKey: "saffron",
+    sampleCoupleAr: "نايف والجوري",
+    sampleCoupleEn: "Naif & Al-Jouri",
+    sampleGroomAr: "نايف",
+    sampleBrideAr: "الجوري",
+    sampleGroomEn: "Naif",
+    sampleBrideEn: "Al-Jouri",
+    sampleHostsAr: "عائلة القحطاني وعائلة السبيعي",
+    sampleHostsEn: "Al-Qahtani & Al-Subaie Families",
+    sampleVenueAr: "تراس قصر الياسمين · جدة",
+    sampleVenueEn: "Yasmin Palace Terrace · Jeddah",
+    sampleDateStr: "19 مارس 2027",
+    palette: {
+      primary: "#E6A845",
+      secondary: "#2A1914",
+      accent: "#FDE68A",
+      background: "#170D0A",
+      text: "#FFFBF2",
       isLightBackground: false,
     },
     showInGallery: true,
@@ -578,4 +835,32 @@ export function findWeddingThemeOrNull(slugOrId?: string | null): CanonicalWeddi
       (t) => t.slug === clean || t.aliases.includes(clean)
     ) || null
   );
+}
+
+export interface ThemeReelPreset {
+  cinemaTheme: "PRINCESS_PALACE" | "HAND_IN_HAND" | "ROYAL_FIREWORKS" | "GARDEN_ARCH";
+  soundtrack: "ROMANTIC_HARP" | "ROYAL_ZAFFA" | "JOYFUL_CHIMES";
+}
+
+/**
+ * Deterministically maps a curated wedding/event theme to its matching video reel backdrop & soundtrack mood.
+ */
+export function resolveThemeReelPreset(theme: CanonicalWeddingTheme): ThemeReelPreset {
+  if (theme.openerVariant === "PALACE_DOORS" || theme.galleryCategory === "islamic") {
+    return { cinemaTheme: "PRINCESS_PALACE", soundtrack: "ROYAL_ZAFFA" };
+  }
+  if (
+    theme.galleryCategory === "occasions" ||
+    theme.category === "GRADUATION" ||
+    theme.category === "GENERAL_GALA"
+  ) {
+    return { cinemaTheme: "ROYAL_FIREWORKS", soundtrack: "JOYFUL_CHIMES" };
+  }
+  if (theme.openerVariant === "FLORAL_ENVELOPE" || theme.galleryCategory === "blossom") {
+    return { cinemaTheme: "GARDEN_ARCH", soundtrack: "ROMANTIC_HARP" };
+  }
+  return {
+    cinemaTheme: "HAND_IN_HAND",
+    soundtrack: theme.openerVariant === "ROYAL_ENVELOPE" ? "ROYAL_ZAFFA" : "ROMANTIC_HARP",
+  };
 }

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useDirection } from "@/providers/DirectionProvider";
 import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
-import { DEFAULT_PLANS, resolveWeddingTheme, GALLERY_WEDDING_THEMES, resolveOccasionWorld } from "@sharrifna/shared";
+import { DEFAULT_PLANS, resolveWeddingTheme, GALLERY_WEDDING_THEMES, resolveOccasionWorld, resolveThemeReelPreset } from "@sharrifna/shared";
 import { RoyalPhoneEnvelopeShowcase } from "@/components/invitation/RoyalPhoneEnvelopeShowcase";
 import {
   CheckCircle2,
@@ -16,6 +16,10 @@ import {
   ArrowLeft,
   X,
   Film,
+  RotateCcw,
+  Wand2,
+  Palette,
+  Sparkles,
 } from "lucide-react";
 import { ScratchDateReveal } from "@/components/invitation/ScratchDateReveal";
 import { VideoReelGenerator } from "@/components/invitation/VideoReelGenerator";
@@ -515,6 +519,120 @@ const TEMPLATE_CATALOG: Record<
     suitePreviewImg: "/branding/wedding_templates/template_5_graduation_suite.png",
     isFullySupported: true,
   },
+  "diriyah-najdi": {
+    id: "tpl-diriyah-najdi",
+    slug: "diriyah-najdi",
+    titleAr: "ليالي الدرعية — التراث النجدي الملكي",
+    titleEn: "Diriyah Najdi Gold Heritage",
+    category: "WEDDING",
+    categoryTitleAr: "تصاميم إسلامية • التراث النجدي",
+    categoryTitleEn: "Islamic Heritage • Najdi Gold Arch",
+    badgeAr: "تراث الدرعية",
+    badgeEn: "Najdi Heritage",
+    taglineAr: "بوابة نجدية محفورة بنقش السدو والمثلثات الطينية المذهّبة تنفتح نحو الفناء التراثي",
+    taglineEn: "Carved Najdi geometric archway with desert gold filigree parting into a royal courtyard",
+    poemAr: "«على أصالة نجد وكرم الضيافة نلتقي بكم، لتكتمل ليلة العمر فرحاً وسروراً»",
+    poemEn: "Rooted in Najdi grace and timeless hospitality, we welcome you to our joyous evening.",
+    descAr:
+      "تصميم مستوحى من بوابات الدرعية التاريخية ومهابة قصور زفّة السعودية: نقوش هندسية نجدية مذهّبة تنفتح من المنتصف لتكشف تفاصيل الدعوة والعد التنازلي وخريطة الوصول.",
+    descEn:
+      "Inspired by historic Diriyah architecture and Gulf Zafaf palaces: sculpted Najdi geometric doors parting cleanly to reveal venue route, calendar, and instant QR pass.",
+    groomNameAr: "بدر بن سعود",
+    brideNameAr: "الشيهانة بنت رشيد",
+    groomNameEn: "Badr bin Saud",
+    brideNameEn: "Al-Shihana bint Rashid",
+    hostsAr: "عائلة آل سعود وعائلة آل رشيد الكرام",
+    hostsEn: "The Al-Saud & Al-Rashid Families",
+    venueAr: "قصر البجيري التراثي — الدرعية",
+    venueEn: "Al-Bujairi Heritage Pavilion — Diriyah",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2027-01-14T19:30:00",
+    hijriDateAr: "الخميس، 14 يناير 2027 م",
+    openerType: "PALACE_DOORS",
+    themeColor: "#D4AF37",
+    accentColor: "#F5DFB0",
+    secondaryColor: "#2D1E12",
+    bgImage: "/branding/wedding_templates/theme_art_mihrab.svg",
+    coverPreviewImg: "/branding/wedding_templates/theme_cover_doors.svg",
+    isFullySupported: true,
+  },
+  "pearl-zafaf": {
+    id: "tpl-pearl-zafaf",
+    slug: "pearl-zafaf",
+    titleAr: "لؤلؤة الزفة — الفخامة اللؤلؤية الداكنة",
+    titleEn: "Pearl Zafaf Noir & Dream Foil",
+    category: "WEDDING",
+    categoryTitleAr: "مختومة بالحب • بريق اللؤلؤ",
+    categoryTitleEn: "Sealed with Love • Dream Foil Noir",
+    badgeAr: "بريق اللؤلؤ",
+    badgeEn: "Dream Foil",
+    taglineAr: "مظروف ليلي فخم بختم لؤلؤي مذهب وهالة أشعة ضوئية حالمة",
+    taglineEn: "Obsidian evening envelope sealed with champagne pearl foil and radiant dream rays",
+    poemAr: "«بين سحر اللؤلؤ وبريق الليل ننسج فرحة العمر، وبحضوركم تضيء القلوب»",
+    poemEn: "Woven in pearl light and midnight radiance, our celebration shines brightest with you.",
+    descAr:
+      "تصميم يجمع بين فخامة الأسود المخملي وبريق اللؤلؤ الشامباني المستوحى من ريلز Dream Visuals، مع حركة فتح انسيابية وأبيات ترحيبية بخط أميري الأصيل.",
+    descEn:
+      "An opulent midnight obsidian and champagne-pearl suite inspired by Dream Visuals luminous reels, paired with Amiri calligraphy and instant RSVP.",
+    groomNameAr: "تركي بن خالد",
+    brideNameAr: "لمى بنت منصور",
+    groomNameEn: "Turki bin Khalid",
+    brideNameEn: "Lama bint Mansour",
+    hostsAr: "أسرتا التميمي والمنصور الكريمتان",
+    hostsEn: "The Al-Tamimi & Al-Mansour Families",
+    venueAr: "فندق سانت ريجيس — قاعة النخيل",
+    venueEn: "The St. Regis — Al-Nakheel Grand Ballroom",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2027-02-04T20:00:00",
+    hijriDateAr: "الخميس، 4 فبراير 2027 م",
+    openerType: "ROYAL_ENVELOPE",
+    themeColor: "#E5C794",
+    accentColor: "#FDF4E3",
+    secondaryColor: "#1D1B22",
+    bgImage: "/branding/wedding_templates/theme_art_silk_ribbon.svg",
+    coverPreviewImg: "/branding/wedding_templates/theme_cover_silk.svg",
+    isFullySupported: true,
+  },
+  "saffron-mehfil": {
+    id: "tpl-saffron-mehfil",
+    slug: "saffron-mehfil",
+    titleAr: "إشراقة الفرح — حفلات الخطوبة والبهجة",
+    titleEn: "Saffron Gala & Festive E-Card",
+    category: "CELEBRATION",
+    categoryTitleAr: "مناسبات واحتفالات • طابع Pacewalk",
+    categoryTitleEn: "Galas & Occasions • Pacewalk Festive",
+    badgeAr: "ليلة بهجة",
+    badgeEn: "Festive Gala",
+    taglineAr: "مظروف زعفران دافئ مزين بالياسمين الذهبي لحفلات الخطوبة والغمرة والسهرات العائلية",
+    taglineEn: "Warm saffron-gold floral card inspired by Pacewalk festive e-cards for engagements and galas",
+    poemAr: "«أشرقت أنوار الفرح وتفتّحت أزهار الأنس، أهلاً بكم في أمسية تفيض بهجةً ووداً»",
+    poemEn: "Golden lanterns and saffron blossoms glow as we welcome loved ones to celebrate together.",
+    descAr:
+      "بطاقة احتفالية نابضة بالحياة بألوان الزعفران والعنبر وزهور الياسمين، مصممة لليالي الخطوبة والملكة والغمرة واللقاءات العائلية مع فيديو ريلز احتفالي جاهز.",
+    descEn:
+      "Vibrant saffron-and-amber floral invitation crafted for engagements, henna nights, and milestone galas with instant animated video reel support.",
+    groomNameAr: "نايف بن سعد",
+    brideNameAr: "الجوري بنت فهد",
+    groomNameEn: "Naif bin Saad",
+    brideNameEn: "Al-Jouri bint Fahad",
+    hostsAr: "عائلة القحطاني وعائلة السبيعي الكرام",
+    hostsEn: "The Al-Qahtani & Al-Subaie Families",
+    venueAr: "تراس قصر الياسمين — جدة",
+    venueEn: "Yasmin Palace Terrace — Jeddah",
+    cityAr: "جدة، المملكة العربية السعودية",
+    cityEn: "Jeddah, Saudi Arabia",
+    eventDate: "2027-03-19T19:30:00",
+    hijriDateAr: "الجمعة، 19 مارس 2027 م",
+    openerType: "ROYAL_ENVELOPE",
+    themeColor: "#E6A845",
+    accentColor: "#FDE68A",
+    secondaryColor: "#2A1914",
+    bgImage: "/branding/wedding_templates/theme_art_bustan.svg",
+    coverPreviewImg: "/branding/wedding_templates/theme_cover_bustan.svg",
+    isFullySupported: true,
+  },
 };
 
 interface TemplateDetailPageProps {
@@ -547,8 +665,8 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
       badgeEn: curatedTheme.badgeEn || "Luxury Theme",
       taglineAr: curatedTheme.descAr,
       taglineEn: curatedTheme.descEn,
-      poemAr: legacy?.poemAr || "«شَرِّفونا بحضوركم يكتمل سرورنا، وفي ليلة البهجة نلتقي بكم»",
-      poemEn: legacy?.poemEn || "Honored by your distinguished presence as our joy becomes complete.",
+      poemAr: curatedTheme.poemAr || legacy?.poemAr || "«شَرِّفونا بحضوركم يكتمل سرورنا، وفي ليلة البهجة نلتقي بكم»",
+      poemEn: curatedTheme.poemEn || legacy?.poemEn || "Honored by your distinguished presence as our joy becomes complete.",
       descAr: curatedTheme.descAr,
       descEn: curatedTheme.descEn,
       groomNameAr: curatedTheme.sampleGroomAr,
@@ -579,10 +697,12 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
     };
   }, [slug, curatedTheme]);
 
-  const relatedThemes = useMemo(
-    () => GALLERY_WEDDING_THEMES.filter((t) => t.slug !== template.slug).slice(0, 4),
-    [template.slug]
-  );
+  const relatedThemes = useMemo(() => {
+    const others = GALLERY_WEDDING_THEMES.filter((t) => t.slug !== template.slug);
+    const sameCategory = others.filter((t) => t.galleryCategory === curatedTheme.galleryCategory);
+    const remaining = others.filter((t) => t.galleryCategory !== curatedTheme.galleryCategory);
+    return [...sameCategory, ...remaining].slice(0, 4);
+  }, [template.slug, curatedTheme.galleryCategory]);
 
   const [selectedPlanCode, setSelectedPlanCode] = useState<"B2C_PRO" | "B2C_LUXURY">("B2C_PRO");
   const proPlan = useMemo(() => DEFAULT_PLANS.find((p) => p.code === "B2C_PRO"), []);
@@ -594,9 +714,18 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
   // Interactive Viewport State: "mobile" (390px) or "tablet" (768px) & Simulator Mode
   const [viewportMode, setViewportMode] = useState<"mobile" | "tablet">("mobile");
   const [simulatorMode, setSimulatorMode] = useState<"device" | "video">("device");
+  const [simulatorResetKey, setSimulatorResetKey] = useState(0);
   const templateWorld = useMemo(
     () => resolveOccasionWorld(template.category),
     [template.category]
+  );
+  const reelPreset = useMemo(() => resolveThemeReelPreset(curatedTheme), [curatedTheme]);
+  const quickCompareThemes = useMemo(
+    () =>
+      GALLERY_WEDDING_THEMES.filter((t) =>
+        ["silk-ribbon", "diriyah-najdi", "pearl-zafaf", "saffron-mehfil", "palace-gates"].includes(t.slug)
+      ).slice(0, 5),
+    []
   );
 
   // Interactive RSVP toast state
@@ -668,7 +797,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                 <button
                   type="button"
                   onClick={() => setViewportMode("mobile")}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                  className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
                     viewportMode === "mobile"
                       ? "bg-[#BC9368] text-[#0C0A0A] shadow-md"
                       : "text-[#D4D0CD] hover:text-[#FFFFFF] bg-transparent"
@@ -680,7 +809,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                 <button
                   type="button"
                   onClick={() => setViewportMode("tablet")}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                  className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
                     viewportMode === "tablet"
                       ? "bg-[#BC9368] text-[#0C0A0A] shadow-md"
                       : "text-[#D4D0CD] hover:text-[#FFFFFF] bg-transparent"
@@ -692,10 +821,21 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
+                {simulatorMode === "device" && (
+                  <button
+                    type="button"
+                    onClick={() => setSimulatorResetKey((k) => k + 1)}
+                    data-testid="replay-template-simulator-btn"
+                    className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition-all cursor-pointer border bg-[#141211] text-[#D4D0CD] border-[#5A5759]/45 hover:border-[#BC9368] hover:text-[#FFFFFF]"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5 text-[#BC9368]" />
+                    <span>{locale === "ar" ? "إعادة الختم" : "Replay Seal"}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setSimulatorMode(simulatorMode === "video" ? "device" : "video")}
-                  className={`px-3 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition-all cursor-pointer border ${
+                  className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition-all cursor-pointer border ${
                     simulatorMode === "video"
                       ? "bg-[#BC9368] text-[#0C0A0A] border-[#BC9368] shadow-[0_2px_12px_rgba(188,147,104,0.35)]"
                       : "bg-[#252322] text-[#D5B490] border-[#BC9368]/40 hover:border-[#BC9368] hover:text-[#FFFFFF]"
@@ -716,6 +856,36 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
               </div>
             </div>
 
+            {/* Tactile Quick Theme Switcher Strip */}
+            <div className="w-full flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-[#141211] border border-[#5A5759]/25">
+              <span className="text-[11px] font-bold text-[#ABA49D] inline-flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-[#BC9368]" />
+                <span>{locale === "ar" ? "معاينة سريعة لقوالب فاخرة:" : "Quick Theme Switch:"}</span>
+              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {quickCompareThemes.map((qt) => {
+                  const isCurrent = qt.slug === template.slug;
+                  return (
+                    <Link
+                      key={qt.slug}
+                      href={`/templates/${qt.slug}`}
+                      className={`min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-xl text-[11px] font-bold inline-flex items-center gap-1.5 border transition-colors ${
+                        isCurrent
+                          ? "bg-[#BC9368]/20 border-[#BC9368] text-[#F5DFB0]"
+                          : "bg-[#1B1B1B] border-[#5A5759]/35 text-[#D4D0CD] hover:border-[#BC9368]/60 hover:text-white"
+                      }`}
+                    >
+                      <span
+                        className="w-2.5 h-2.5 rounded-full border border-white/30 shrink-0"
+                        style={{ backgroundColor: qt.palette.primary }}
+                      />
+                      <span className="font-arabic">{locale === "ar" ? qt.nameAr : qt.nameEn}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+
             {simulatorMode === "video" && (
               <div className="w-full max-w-[660px] rounded-3xl bg-[#1B1B1B] border border-[#BC9368]/35 p-4 sm:p-6 shadow-2xl space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#5A5759]/25">
@@ -732,7 +902,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                   <button
                     type="button"
                     onClick={() => setSimulatorMode("device")}
-                    className="px-3 py-1.5 rounded-xl bg-[#0C0A0A] border border-[#5A5759]/40 text-xs text-[#D5B490] hover:text-[#FFFFFF] hover:border-[#BC9368] transition-colors cursor-pointer"
+                    className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl bg-[#0C0A0A] border border-[#5A5759]/40 text-xs text-[#D5B490] hover:text-[#FFFFFF] hover:border-[#BC9368] transition-colors cursor-pointer"
                   >
                     {locale === "ar" ? "العودة للمحاكي التفاعلي" : "Back to Simulator"}
                   </button>
@@ -742,9 +912,11 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                   subtitle={locale === "ar" ? template.titleAr : template.titleEn}
                   verse={locale === "ar" ? template.poemAr : template.poemEn || template.poemAr}
                   venue={locale === "ar" ? template.venueAr : template.venueEn || template.venueAr}
-                  dateStr={locale === "ar" ? (template.hijriDateAr || template.eventDate.split("T")[0]) : new Date(template.eventDate).toLocaleDateString("en-US", { dateStyle: "long" })}
+                  dateStr={locale === "ar" ? (template.hijriDateAr || template.eventDate.split("T")[0]) : new Date(template.eventDate).toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" })}
                   hostsText={locale === "ar" ? template.hostsAr : template.hostsEn || template.hostsAr}
                   particleMood={templateWorld.particleMood}
+                  defaultCinemaTheme={reelPreset.cinemaTheme}
+                  defaultSoundtrack={reelPreset.soundtrack}
                   accentColor={template.themeColor}
                   secondaryColor={template.accentColor || "#F4E8DB"}
                   backgroundColor={template.secondaryColor || "#0B0B0F"}
@@ -761,6 +933,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
               }`}
             >
               <RoyalPhoneEnvelopeShowcase
+                key={`${template.slug}-${simulatorResetKey}`}
                 slug={template.slug}
                 titleAr={template.titleAr}
                 titleEn={template.titleEn}
@@ -781,6 +954,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                   month: "long",
                   day: "numeric",
                   year: "numeric",
+                  timeZone: "UTC",
                 })}
                 openerVariant={curatedTheme.openerVariant}
                 accentColor={template.themeColor || "#BC9368"}
@@ -808,7 +982,12 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                   <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                   <span>{rsvpToast}</span>
                 </div>
-                <button onClick={() => setRsvpToast(null)} className="text-emerald-400 hover:text-white">
+                <button
+                  type="button"
+                  onClick={() => setRsvpToast(null)}
+                  className="min-w-[44px] min-h-[44px] sm:min-w-[32px] sm:min-h-[32px] flex items-center justify-center rounded-lg text-emerald-400 hover:text-white cursor-pointer"
+                  aria-label="Close RSVP notification"
+                >
                   <X className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -838,12 +1017,67 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                 </p>
               </div>
 
+              {/* Palette & Opener Choreography Craft Strip */}
+              <div
+                className="rounded-2xl bg-[#181615] border border-[#5A5759]/35 p-3.5 space-y-2.5"
+                data-testid="theme-design-dna"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#D5B490]">
+                    <Palette className="w-3.5 h-3.5 text-[#BC9368]" />
+                    <span>{locale === "ar" ? "لوحة الألوان وأسلوب الافتتاح" : "Palette & Opener Craft"}</span>
+                  </div>
+                  {(curatedTheme.inspirationTagAr || curatedTheme.inspirationTagEn) && (
+                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#BC9368]/15 border border-[#BC9368]/35 text-[#F5DFB0]">
+                      {locale === "ar" ? curatedTheme.inspirationTagAr : curatedTheme.inspirationTagEn}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    {[
+                      { label: locale === "ar" ? "أساسي" : "Primary", hex: curatedTheme.palette.primary },
+                      { label: locale === "ar" ? "ثانوي" : "Secondary", hex: curatedTheme.palette.secondary },
+                      { label: locale === "ar" ? "بريق" : "Accent", hex: curatedTheme.palette.accent },
+                    ].map((sw) => (
+                      <div
+                        key={sw.label}
+                        className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[#11100F] border border-white/10 text-[10px]"
+                      >
+                        <span
+                          className="w-3 h-3 rounded-full border border-white/25 shrink-0"
+                          style={{ backgroundColor: sw.hex }}
+                        />
+                        <span className="font-mono text-[#D4D0CD]">{sw.hex}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSimulatorMode("device");
+                      setSimulatorResetKey((k) => k + 1);
+                    }}
+                    className="min-h-[44px] sm:min-h-[32px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#252322] hover:bg-[#BC9368] text-[#D5B490] hover:text-[#0C0A0A] border border-[#BC9368]/40 text-[11px] font-bold transition-colors cursor-pointer"
+                  >
+                    <Wand2 className="w-3 h-3" />
+                    <span>
+                      {locale === "ar"
+                        ? (curatedTheme.openerStyleLabelAr || "معاينة الختم")
+                        : (curatedTheme.openerStyleLabelEn || "Test Opener")}
+                    </span>
+                  </button>
+                </div>
+              </div>
+
               {/* Approved Bundle Inclusion Banner */}
               <div className="bg-[#1B1B1B] border border-[#BC9368]/35 rounded-2xl p-4 text-xs text-[#D4D0CD] leading-relaxed">
                 <strong className="block text-[#D5B490] font-bold text-sm mb-1">
                   {locale === "ar"
-                    ? "✓ دفعة واحدة لكل مناسبة تفتح جميع القوالب الملكية الثمانية"
-                    : "✓ One payment per event unlocks all 8 luxury themes"}
+                    ? `✓ دفعة واحدة لكل مناسبة تفتح جميع القوالب الفاخرة (${GALLERY_WEDDING_THEMES.length} تصميماً)`
+                    : `✓ One payment per event unlocks all ${GALLERY_WEDDING_THEMES.length} curated themes`}
                 </strong>
                 {locale === "ar"
                   ? "اختاروا الباقة المعتمدة بالريال السعودي، خصّصوا الأسماء والصور في استوديو إنفايليكس، وتابعوا الردود وتفويج الضيوف في مكان واحد."
@@ -889,8 +1123,8 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                   </div>
                   <p className="text-[11px] text-[#D4D0CD]/85 mt-2 leading-relaxed">
                     {locale === "ar"
-                      ? "تفتح جميع القوالب الفاخرة الثمانية، حتى 400 ضيف، دعوات واتساب، وتنسيق الجلوس."
-                      : "Unlocks all 8 luxury themes, up to 400 guests, WhatsApp invites & smart seating."}
+                      ? `تفتح كافة القوالب الفاخرة (${GALLERY_WEDDING_THEMES.length} تصميماً)، حتى 400 ضيف، دعوات واتساب، وتنسيق الجلوس.`
+                      : `Unlocks all ${GALLERY_WEDDING_THEMES.length} curated themes, up to 400 guests, WhatsApp invites & smart seating.`}
                   </p>
                 </button>
 
@@ -982,7 +1216,11 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
                 <div className="p-3 rounded-xl border border-[#5A5759]/35 bg-[#1B1B1B] text-xs font-bold text-[#D4D0CD] flex items-center gap-2">
                   <span className="text-[#BC9368] font-black">✓</span>
-                  <span>{locale === "ar" ? "جميع القوالب الملكية الثمانية مشمولة" : "All 8 curated luxury themes included"}</span>
+                  <span>
+                    {locale === "ar"
+                      ? `جميع القوالب المعتمدة (${GALLERY_WEDDING_THEMES.length} تصميماً) مشمولة`
+                      : `All ${GALLERY_WEDDING_THEMES.length} curated luxury themes included`}
+                  </span>
                 </div>
                 <div className="p-3 rounded-xl border border-[#5A5759]/35 bg-[#1B1B1B] text-xs font-bold text-[#D4D0CD] flex items-center gap-2">
                   <span className="text-[#BC9368] font-black">✓</span>
@@ -1063,9 +1301,12 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                   <Link
                     key={rel.slug}
                     href={`/templates/${rel.slug}`}
-                    className="group rounded-2xl bg-[#141211] border border-[#5A5759]/35 hover:border-[#BC9368] p-2 text-center space-y-1.5 transition"
+                    className="group min-h-[44px] rounded-2xl bg-[#141211] border border-[#5A5759]/35 hover:border-[#BC9368] p-2 text-center space-y-1.5 transition relative overflow-hidden"
                   >
-                    <div className="h-24 rounded-xl overflow-hidden bg-[#FAF6EE] border border-[#D8C7AE]/50 relative">
+                    <div
+                      className="h-24 rounded-xl overflow-hidden bg-[#FAF6EE] border relative"
+                      style={{ borderColor: `${rel.palette.primary}66` }}
+                    >
                       {rel.coverSvg && (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -1074,10 +1315,16 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                       )}
+                      <div className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-[#FFF8E6]/40 to-transparent skew-x-[-20deg] -translate-x-full group-hover:translate-x-[300%] transition-transform duration-700" />
                     </div>
                     <div className="text-[11px] font-bold text-[#FFFFFF] group-hover:text-[#D5B490] truncate font-arabic">
                       {locale === "ar" ? rel.nameAr : rel.nameEn}
                     </div>
+                    {rel.openerStyleLabelAr && (
+                      <div className="text-[9px] text-[#ABA49D] truncate">
+                        {locale === "ar" ? rel.openerStyleLabelAr : rel.openerStyleLabelEn}
+                      </div>
+                    )}
                   </Link>
                 ))}
               </div>

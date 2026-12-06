@@ -12,6 +12,7 @@ import { VideoReelGenerator } from "@/components/invitation/VideoReelGenerator";
 import {
   GALLERY_WEDDING_THEMES,
   resolveOccasionWorld,
+  resolveThemeReelPreset,
   type CanonicalWeddingTheme,
 } from "@sharrifna/shared";
 import {
@@ -23,9 +24,134 @@ import {
   X,
   Film,
   MailOpen,
+  Wand2,
 } from "lucide-react";
 
 type FilterCategory = "all" | "wax-sealed" | "illustrated" | "islamic" | "blossom" | "occasions";
+
+function getOpenerChipLabel(item: CanonicalWeddingTheme, isAr: boolean): string {
+  if (isAr && item.openerStyleLabelAr) return item.openerStyleLabelAr;
+  if (!isAr && item.openerStyleLabelEn) return item.openerStyleLabelEn;
+  switch (item.openerVariant) {
+    case "PALACE_DOORS":
+      return isAr ? "بوابات قصر" : "Palace Doors";
+    case "VELVET_POCKET":
+      return isAr ? "مخمل" : "Velvet Pocket";
+    case "FLORAL_ENVELOPE":
+      return isAr ? "مظروف أزهار" : "Floral Seal";
+    case "SILK_RIBBON":
+      return isAr ? "شريط حرير" : "Silk Ribbon";
+    default:
+      return isAr ? "ختم شمعي" : "Royal Seal";
+  }
+}
+
+/**
+ * Deterministic inline SVG foil & architectural arch overlay tailored to each theme motif
+ * (Najdi stepped geometric arch, Dream Pearl halo rays, Pacewalk saffron garland, etc.).
+ */
+function ThemeCoverFoilOverlay({ item }: { item: CanonicalWeddingTheme }) {
+  const motif = item.motifKey;
+  const foil = item.palette.primary;
+  const accent = item.palette.accent;
+
+  if (motif === "najdi") {
+    return (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 110 206"
+        className="pointer-events-none absolute inset-0 w-full h-full z-10 opacity-85"
+      >
+        {/* Najdi stepped crenellation top & geometric Sadu diamond */}
+        <path
+          d="M12 28 L12 18 L24 18 L24 12 L36 12 L36 18 L74 18 L74 12 L86 12 L86 18 L98 18 L98 28"
+          fill="none"
+          stroke={accent}
+          strokeWidth="1.2"
+          strokeOpacity="0.85"
+        />
+        <rect
+          x="8"
+          y="10"
+          width="94"
+          height="186"
+          rx="14"
+          fill="none"
+          stroke={foil}
+          strokeWidth="1"
+          strokeDasharray="3 2"
+          strokeOpacity="0.65"
+        />
+        <polygon
+          points="55,154 64,163 55,172 46,163"
+          fill="none"
+          stroke={accent}
+          strokeWidth="1.1"
+          strokeOpacity="0.9"
+        />
+      </svg>
+    );
+  }
+
+  if (motif === "pearl-noir") {
+    return (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 110 206"
+        className="pointer-events-none absolute inset-0 w-full h-full z-10"
+      >
+        {/* Dream Visuals obsidian veil + champagne pearl double-ring halo */}
+        <rect x="0" y="0" width="110" height="206" fill="#0E0D11" fillOpacity="0.34" />
+        <polygon points="0,0 52,0 110,145 110,206 42,206 0,72" fill={accent} fillOpacity="0.09" />
+        <circle cx="55" cy="103" r="31" fill="none" stroke={accent} strokeWidth="1" strokeOpacity="0.7" />
+        <circle cx="55" cy="103" r="36" fill="none" stroke={foil} strokeWidth="0.75" strokeDasharray="2 3" strokeOpacity="0.75" />
+      </svg>
+    );
+  }
+
+  if (motif === "saffron") {
+    return (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 110 206"
+        className="pointer-events-none absolute inset-0 w-full h-full z-10"
+      >
+        <rect x="0" y="0" width="110" height="206" fill="#E6A845" fillOpacity="0.1" />
+        <path
+          d="M16 176 Q55 152 94 176"
+          fill="none"
+          stroke={foil}
+          strokeWidth="1.2"
+          strokeOpacity="0.85"
+        />
+        <circle cx="55" cy="162" r="3.5" fill={accent} fillOpacity="0.9" />
+        <circle cx="38" cy="167" r="2.2" fill={foil} fillOpacity="0.85" />
+        <circle cx="72" cy="167" r="2.2" fill={foil} fillOpacity="0.85" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 110 206"
+      className="pointer-events-none absolute inset-0 w-full h-full z-10 opacity-75"
+    >
+      <path
+        d="M12 192 L12 36 Q55 10 98 36 L98 192"
+        fill="none"
+        stroke={foil}
+        strokeWidth="0.9"
+        strokeOpacity="0.65"
+      />
+      <polygon
+        points="55,14 58,18 55,22 52,18"
+        fill={accent}
+        fillOpacity="0.8"
+      />
+    </svg>
+  );
+}
 
 function DualPhoneCard({
   item,
@@ -40,27 +166,46 @@ function DualPhoneCard({
 }) {
   const ArrowIcon = isRtl ? ArrowLeft : ArrowRight;
   const isBasicPlan = item.recommendedPlanCode === "B2C_BASIC";
+  const openerChip = getOpenerChipLabel(item, locale === "ar");
+  const inspirationTag = locale === "ar" ? item.inspirationTagAr : item.inspirationTagEn;
 
   return (
-    <div className="group bg-[#252322] rounded-2xl border border-[#5A5759]/40 hover:border-[#BC9368] overflow-hidden shadow-lg hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col">
+    <div
+      className="group bg-[#252322] rounded-2xl border border-[#5A5759]/40 hover:border-[#BC9368] overflow-hidden shadow-lg hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col"
+      data-testid={`template-card-${item.slug}`}
+    >
       {/* Phone Stage Preview Container (Zaffa Dual Tactile Phones + Hover Curtain/Flap Peek) */}
       <Link
         href={`/templates/${item.slug}`}
-        className="bg-gradient-to-b from-[#171411] via-[#1C1814] to-[#131110] relative h-[282px] sm:h-[290px] flex flex-col items-center justify-center p-4 pb-9 overflow-hidden select-none cursor-pointer border-b border-[#5A5759]/30"
+        className="bg-gradient-to-b from-[#171411] via-[#1C1814] to-[#131110] relative h-[288px] sm:h-[296px] flex flex-col items-center justify-center p-4 pb-10 overflow-hidden select-none cursor-pointer border-b border-[#5A5759]/30"
       >
-        {/* Subtle studio glow */}
+        {/* Subtle studio glow tinted to theme palette */}
         <div
-          className="absolute inset-x-10 top-6 bottom-6 rounded-full blur-2xl opacity-20 pointer-events-none group-hover:opacity-35 transition-opacity duration-500"
+          className="absolute inset-x-10 top-6 bottom-6 rounded-full blur-2xl opacity-25 pointer-events-none group-hover:opacity-40 transition-opacity duration-500"
           style={{ backgroundColor: item.palette.primary }}
         />
 
         <div className="relative flex items-center justify-center">
           {/* Left Phone (Opened Ivory Royal Stationery View) */}
-          <div className="w-[108px] h-[202px] bg-[#141211] rounded-[24px] p-[3.5px] shadow-[0_14px_30px_rgba(0,0,0,0.65)] border border-[#BC9368]/35 -rotate-3 translate-x-2.5 translate-y-1 z-0 transition-transform duration-500 group-hover:-translate-y-1 group-hover:-rotate-6 group-hover:translate-x-3.5">
-            <div className="w-full h-full bg-[#FAF6EE] rounded-[20px] overflow-hidden flex flex-col relative border border-[#D8C7AE]">
+          <div
+            className="w-[108px] h-[202px] bg-[#141211] rounded-[24px] p-[3.5px] shadow-[0_14px_30px_rgba(0,0,0,0.65)] border -rotate-3 translate-x-2.5 translate-y-1 z-0 transition-transform duration-500 group-hover:-translate-y-1 group-hover:-rotate-6 group-hover:translate-x-3.5"
+            style={{ borderColor: `${item.palette.primary}66` }}
+          >
+            <div
+              className="w-full h-full bg-[#FAF6EE] rounded-[20px] overflow-hidden flex flex-col relative border"
+              style={{ borderColor: `${item.palette.primary}55` }}
+            >
+              {/* Delicate Foil Arch Hairline inside Left Phone */}
+              <div
+                className="pointer-events-none absolute inset-1.5 rounded-[15px] border opacity-35"
+                style={{ borderColor: item.palette.primary }}
+              />
               <div className="w-9 h-2.5 bg-[#0C0A0A] rounded-full mx-auto mt-1.5 z-20" />
-              <div className="px-2 pt-2 pb-1 text-center space-y-0.5">
-                <div className="text-[5.5px] tracking-widest uppercase font-bold text-[#8C6E4E]">
+              <div className="px-2 pt-2 pb-1 text-center space-y-0.5 relative z-10">
+                <div
+                  className="text-[5.5px] tracking-widest uppercase font-bold"
+                  style={{ color: item.palette.secondary === "#252322" ? "#8C6E4E" : "#7A5B3A" }}
+                >
                   {locale === "ar" ? "يسعدنا حضوركم" : "INVITATION"}
                 </div>
                 <div className="font-amiri font-arabic text-[10.5px] font-extrabold text-[#3B2E22] leading-tight line-clamp-1">
@@ -69,12 +214,18 @@ function DualPhoneCard({
                 <div className="text-[6px] text-[#8C6436] font-semibold">
                   {item.sampleDateStr}
                 </div>
-                <div className="text-[5.5px] bg-[#EFE6D7] border border-[#D5C3A5] text-[#4A3825] rounded-full px-1.5 py-0.5 inline-block font-bold">
+                <div
+                  className="text-[5.5px] bg-[#EFE6D7] border text-[#4A3825] rounded-full px-1.5 py-0.5 inline-block font-bold"
+                  style={{ borderColor: `${item.palette.primary}88` }}
+                >
                   {locale === "ar" ? "تأكيد الحضور" : "Confirm RSVP"}
                 </div>
               </div>
 
-              <div className="mt-auto mx-1.5 mb-1.5 h-[92px] rounded-t-[48px] rounded-b-lg relative overflow-hidden border border-[#D8C7AE] bg-[#F1E9DA]">
+              <div
+                className="mt-auto mx-1.5 mb-1.5 h-[92px] rounded-t-[48px] rounded-b-lg relative overflow-hidden border bg-[#F1E9DA]"
+                style={{ borderColor: `${item.palette.primary}66` }}
+              >
                 {item.artSvg && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -83,14 +234,24 @@ function DualPhoneCard({
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                 )}
+                <div
+                  className="absolute inset-0 opacity-20 mix-blend-multiply pointer-events-none"
+                  style={{ background: `linear-gradient(to top, ${item.palette.primary}, transparent)` }}
+                />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#3B2E22]/15 via-transparent to-transparent" />
               </div>
             </div>
           </div>
 
-          {/* Right Phone (Tactile Sealed Envelope + Hover Curtain/Flap Peek) */}
-          <div className="w-[110px] h-[206px] bg-[#141211] rounded-[24px] p-[3.5px] shadow-[0_18px_38px_rgba(0,0,0,0.75)] border border-[#BC9368]/55 rotate-3 -translate-x-2.5 -translate-y-1 z-10 transition-transform duration-500 group-hover:-translate-y-2.5 group-hover:rotate-6 group-hover:-translate-x-3.5">
-            <div className="w-full h-full rounded-[20px] overflow-hidden relative bg-[#F8F3EA] border border-[#D6C3A5] flex flex-col items-center justify-center">
+          {/* Right Phone (Tactile Sealed Envelope + Hover Curtain/Flap Peek + Specular Foil Sweep) */}
+          <div
+            className="w-[110px] h-[206px] bg-[#141211] rounded-[24px] p-[3.5px] shadow-[0_18px_38px_rgba(0,0,0,0.75)] border rotate-3 -translate-x-2.5 -translate-y-1 z-10 transition-transform duration-500 group-hover:-translate-y-2.5 group-hover:rotate-6 group-hover:-translate-x-3.5"
+            style={{ borderColor: `${item.palette.primary}99` }}
+          >
+            <div
+              className="w-full h-full rounded-[20px] overflow-hidden relative bg-[#F8F3EA] border flex flex-col items-center justify-center"
+              style={{ borderColor: `${item.palette.accent}AA` }}
+            >
               <div className="w-9 h-2.5 bg-[#0C0A0A] rounded-full mx-auto absolute top-1.5 left-1/2 -translate-x-1/2 z-30" />
               {item.coverSvg && (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -100,6 +261,9 @@ function DualPhoneCard({
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                 />
               )}
+              <ThemeCoverFoilOverlay item={item} />
+              {/* Diagonal Metallic Foil Specular Sweep */}
+              <div className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-[#FFF8E6]/45 to-transparent skew-x-[-20deg] -translate-x-full group-hover:translate-x-[320%] transition-transform duration-700 ease-out z-20" />
               {/* Hover Curtain/Flap Peek Sheens */}
               <div className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-[#FAF6EE]/30 to-transparent -translate-x-full group-hover:translate-x-0 transition-transform duration-500 z-20" />
               <div className="pointer-events-none absolute inset-y-0 right-0 w-1/3 bg-gradient-to-l from-[#FAF6EE]/30 to-transparent translate-x-full group-hover:translate-x-0 transition-transform duration-500 z-20" />
@@ -139,19 +303,27 @@ function DualPhoneCard({
           {locale === "ar" ? item.descAr : item.descEn}
         </p>
 
-        {/* Koroty-style Palette Swatch Dots */}
-        <div className="flex items-center gap-1.5 pt-0.5">
-          {[item.palette.primary, item.palette.secondary, item.palette.accent].map((hex, sIdx) => (
-            <span
-              key={sIdx}
-              className="w-3.5 h-3.5 rounded-full border border-white/25 shadow-sm"
-              style={{ backgroundColor: hex }}
-              title={hex}
-            />
-          ))}
-          <span className="text-[10px] text-[#A8A29E] ms-1">
-            {locale === "ar" ? "فيديو تفاعلي + فتح سينمائي" : "Interactive Motion + Reel"}
-          </span>
+        {/* Opener Mode Chip + Inspiration Badge + Palette Swatch Dots */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+          <div className="flex items-center gap-1.5">
+            {[item.palette.primary, item.palette.secondary, item.palette.accent].map((hex, sIdx) => (
+              <span
+                key={sIdx}
+                className="w-3.5 h-3.5 rounded-full border border-white/25 shadow-sm"
+                style={{ backgroundColor: hex }}
+                title={hex}
+              />
+            ))}
+            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#191716] border border-[#5A5759]/45 text-[#E4D3C4] inline-flex items-center gap-1">
+              <Wand2 className="w-2.5 h-2.5 text-[#BC9368]" />
+              <span>{openerChip}</span>
+            </span>
+          </div>
+          {inspirationTag && (
+            <span className="text-[9.5px] font-bold text-[#ABA49D]">
+              {inspirationTag}
+            </span>
+          )}
         </div>
 
         <div className="pt-2.5 border-t border-[#5A5759]/30 space-y-2.5">
@@ -189,7 +361,7 @@ function DualPhoneCard({
             </div>
             <Link
               href={`/templates/${item.slug}`}
-              className="min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1 text-xs font-bold text-[#BC9368] hover:text-[#D5B490] transition-colors"
+              className="min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1 text-xs font-bold text-[#BC9368] hover:text-[#D5B490] transition-colors px-1"
             >
               <span>{locale === "ar" ? "شاهدوا التصميم" : "Details"}</span>
               <ArrowIcon className="w-3.5 h-3.5" />
@@ -279,8 +451,8 @@ function TemplatesContent() {
           <Sparkles className="w-3.5 h-3.5 text-[#BC9368]" />
           <span>
             {locale === "ar"
-              ? "مكتبة تصاميم إنفايليكس المعتمدة — 8 تصاميم زفاف ملكية + قوالب مناسبات مشمولة في باقة B2C Pro (449 ر.س شاملة الضريبة)"
-              : "INVAILIX Curated Suite — All 8 Luxury Wedding Themes Included in B2C Pro (449 SAR VAT incl.)"}
+              ? `مكتبة تصاميم إنفايليكس المعتمدة — ${GALLERY_WEDDING_THEMES.length} تصميماً فاخراً للزفاف والمناسبات مشمولة في باقة B2C Pro (449 ر.س شاملة الضريبة)`
+              : `INVAILIX Curated Suite — All ${GALLERY_WEDDING_THEMES.length} Luxury Themes Included in B2C Pro (449 SAR VAT incl.)`}
           </span>
         </div>
 
@@ -298,8 +470,8 @@ function TemplatesContent() {
               <Check className="w-4 h-4 stroke-[3] text-[#BC9368]" />
               <span>
                 {locale === "ar"
-                  ? "باقة البرو (449 ر.س شاملة الضريبة) تفتح كافة القوالب الملكية الثمانية"
-                  : "B2C Pro Plan (449 SAR VAT incl.) Unlocks All 8 Luxury Themes"}
+                  ? `باقة البرو (449 ر.س شاملة الضريبة) تفتح كافة القوالب (${GALLERY_WEDDING_THEMES.length} تصميماً معتمداً)`
+                  : `B2C Pro Plan (449 SAR VAT incl.) Unlocks All ${GALLERY_WEDDING_THEMES.length} Curated Themes`}
               </span>
             </div>
             <p className="text-xs sm:text-sm text-[#D4D0CD] mt-1.5 leading-relaxed">
@@ -326,7 +498,7 @@ function TemplatesContent() {
               <button
                 key={cat.id}
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`px-4 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${
+                className={`min-h-[44px] sm:min-h-[40px] px-4 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${
                   isActive
                     ? "bg-[#BC9368] text-[#0C0A0A] shadow-md shadow-[#BC9368]/20 border border-[#BC9368]"
                     : "bg-[#252322] text-[#D4D0CD] border border-[#5A5759]/40 hover:border-[#BC9368] hover:text-[#FFFFFF]"
@@ -421,7 +593,7 @@ function TemplatesContent() {
               <button
                 type="button"
                 onClick={() => setPreviewingTemplate(null)}
-                className="p-2 rounded-full hover:bg-white/10 text-[#D4D0CD] hover:text-white cursor-pointer"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full hover:bg-white/10 text-[#D4D0CD] hover:text-white cursor-pointer"
                 aria-label="Close preview"
               >
                 <X className="w-5 h-5" />
@@ -433,7 +605,7 @@ function TemplatesContent() {
               <button
                 type="button"
                 onClick={() => setPreviewTab("card")}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                className={`min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
                   previewTab === "card"
                     ? "bg-[#BC9368] text-[#0C0A0A]"
                     : "text-[#D4D0CD] hover:text-white bg-[#1B1B1B] border border-white/10"
@@ -445,7 +617,7 @@ function TemplatesContent() {
               <button
                 type="button"
                 onClick={() => setPreviewTab("video")}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                className={`min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
                   previewTab === "video"
                     ? "bg-[#BC9368] text-[#0C0A0A]"
                     : "text-[#D4D0CD] hover:text-white bg-[#1B1B1B] border border-white/10"
@@ -511,11 +683,13 @@ function TemplatesContent() {
                 <VideoReelGenerator
                   title={locale === "ar" ? previewingTemplate.sampleCoupleAr : previewingTemplate.sampleCoupleEn}
                   subtitle={locale === "ar" ? previewingTemplate.nameAr : previewingTemplate.nameEn}
-                  verse={locale === "ar" ? previewingTemplate.descAr : previewingTemplate.descEn}
+                  verse={locale === "ar" ? (previewingTemplate.poemAr || previewingTemplate.descAr) : (previewingTemplate.poemEn || previewingTemplate.descEn)}
                   venue={locale === "ar" ? previewingTemplate.sampleVenueAr : previewingTemplate.sampleVenueEn}
                   dateStr={previewingTemplate.sampleDateStr}
                   hostsText={locale === "ar" ? previewingTemplate.sampleHostsAr : previewingTemplate.sampleHostsEn}
                   particleMood={resolveOccasionWorld(previewingTemplate.category).particleMood}
+                  defaultCinemaTheme={resolveThemeReelPreset(previewingTemplate).cinemaTheme}
+                  defaultSoundtrack={resolveThemeReelPreset(previewingTemplate).soundtrack}
                   accentColor={previewingTemplate.palette.primary}
                   secondaryColor={previewingTemplate.palette.secondary}
                   backgroundColor={previewingTemplate.palette.background}
@@ -528,14 +702,14 @@ function TemplatesContent() {
             <div className="px-5 py-4 border-t border-[#5A5759]/30 flex flex-wrap items-center justify-between gap-3 bg-[#1B1B1B]">
               <Link
                 href={`/templates/${previewingTemplate.slug}`}
-                className="text-xs font-bold text-[#D5B490] hover:underline"
+                className="min-h-[44px] inline-flex items-center text-xs font-bold text-[#D5B490] hover:underline"
               >
                 {locale === "ar" ? "فتح المحاكي الكامل والباقات ←" : "Open Full Simulator →"}
               </Link>
               <button
                 type="button"
                 onClick={() => handleUseTemplate(previewingTemplate)}
-                className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#BC9368] to-[#977351] hover:opacity-95 text-[#0C0A0A] font-bold text-xs cursor-pointer"
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-gradient-to-r from-[#BC9368] to-[#977351] hover:opacity-95 text-[#0C0A0A] font-bold text-xs cursor-pointer"
               >
                 {locale === "ar" ? "اختيار القالب والمتابعة" : "Select & Continue"}
               </button>
