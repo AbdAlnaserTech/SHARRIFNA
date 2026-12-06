@@ -1,0 +1,893 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import {
+  Sparkles,
+  Calendar,
+  Clock,
+  CheckCircle2,
+  QrCode,
+  Volume2,
+  VolumeX,
+  RotateCcw,
+  Sun,
+  Moon,
+  Heart,
+  ArrowLeft,
+  ArrowRight,
+  ChevronDown,
+} from "lucide-react";
+import { AddToCalendar } from "@/components/invitation/AddToCalendar";
+import { ScrollRevealSection } from "@/components/invitation/ScrollRevealSection";
+import { ScratchDateReveal } from "@/components/invitation/ScratchDateReveal";
+import { MonthlyWeddingCalendar } from "@/components/invitation/MonthlyWeddingCalendar";
+import { VenueRouteMapCard } from "@/components/invitation/VenueRouteMapCard";
+
+export interface RoyalPhoneEnvelopeShowcaseProps {
+  slug: string;
+  titleAr: string;
+  titleEn: string;
+  coupleAr: string;
+  coupleEn: string;
+  hostsAr: string;
+  hostsEn: string;
+  poemAr: string;
+  poemEn: string;
+  venueAr: string;
+  venueEn: string;
+  cityAr?: string;
+  cityEn?: string;
+  eventDate: string;
+  hijriDateAr?: string;
+  dateStrAr?: string;
+  dateStrEn?: string;
+  openerVariant?: "SILK_RIBBON" | "FLORAL_ENVELOPE" | "PALACE_DOORS" | "VELVET_POCKET" | "ROYAL_ENVELOPE";
+  accentColor?: string;
+  secondaryColor?: string;
+  artImageUrl?: string | null;
+  coverImageUrl?: string | null;
+  defaultOpened?: boolean;
+  defaultPaperMode?: "ivory" | "dark";
+  locale?: "ar" | "en";
+  viewportMode?: "mobile" | "tablet";
+  onToggleLocale?: (nextLocale: "ar" | "en") => void;
+  onRsvpConfirm?: () => void;
+}
+
+/**
+ * High-realism interactive smartphone simulator housing a tactile 3D silk/wax envelope
+ * that unseals into a scrollable luxury invitation with live countdown, monthly heart calendar,
+ * Quranic blessing, venue map route ("Open in Google Maps"), and instant RSVP gate pass.
+ */
+export function RoyalPhoneEnvelopeShowcase({
+  slug,
+  titleAr,
+  titleEn,
+  coupleAr,
+  coupleEn,
+  hostsAr,
+  hostsEn,
+  poemAr,
+  poemEn,
+  venueAr,
+  venueEn,
+  cityAr = "المملكة العربية السعودية",
+  cityEn = "Saudi Arabia",
+  eventDate,
+  hijriDateAr = "",
+  dateStrAr = "مايو 29, 2026",
+  dateStrEn = "May 29, 2026",
+  openerVariant = "SILK_RIBBON",
+  accentColor = "#BC9368",
+  artImageUrl,
+  coverImageUrl,
+  defaultOpened = false,
+  defaultPaperMode = "ivory",
+  locale = "ar",
+  viewportMode = "mobile",
+  onToggleLocale,
+  onRsvpConfirm,
+}: RoyalPhoneEnvelopeShowcaseProps) {
+  const isAr = locale === "ar";
+  const ArrowIcon = isAr ? ArrowLeft : ArrowRight;
+
+  const [paperMode, setPaperMode] = useState<"ivory" | "dark">(defaultPaperMode);
+  const [isOpened, setIsOpened] = useState(defaultOpened);
+  const [isOpening, setIsOpening] = useState(false);
+  const [waxBroken, setWaxBroken] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [rsvpStatus, setRsvpStatus] = useState<"PENDING" | "CONFIRMED" | "DECLINED">("PENDING");
+  const [companionCount] = useState(1);
+
+  const [countdown, setCountdown] = useState({
+    days: 0,
+    hours: 0,
+    minutes: 0,
+    seconds: 0,
+  });
+
+  useEffect(() => {
+    setIsOpened(defaultOpened);
+    setIsOpening(false);
+    setWaxBroken(false);
+  }, [slug, defaultOpened]);
+
+  useEffect(() => {
+    const targetMs = new Date(eventDate).getTime();
+    function tick() {
+      const now = Date.now();
+      const diff = Number.isNaN(targetMs) ? 0 : Math.max(0, targetMs - now);
+      setCountdown({
+        days: Math.floor(diff / (1000 * 60 * 60 * 24)),
+        hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
+        minutes: Math.floor((diff / (1000 * 60)) % 60),
+        seconds: Math.floor((diff / 1000) % 60),
+      });
+    }
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [eventDate]);
+
+  const playChime = () => {
+    if (!soundEnabled || typeof window === "undefined") return;
+    try {
+      const AudioCtx =
+        window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      if (ctx.state === "suspended") void ctx.resume();
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((f, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        const t = ctx.currentTime + idx * 0.08;
+        osc.frequency.setValueAtTime(f, t);
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.linearRampToValueAtTime(0.07, t + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.75);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.8);
+      });
+    } catch {}
+  };
+
+  const handleOpenEnvelope = () => {
+    if (isOpening || isOpened) return;
+    setWaxBroken(true);
+    setIsOpening(true);
+    playChime();
+    setTimeout(() => {
+      setIsOpened(true);
+      setIsOpening(false);
+    }, 900);
+  };
+
+  const handleReset = () => {
+    setIsOpened(false);
+    setIsOpening(false);
+    setWaxBroken(false);
+  };
+
+  const isIvory = paperMode === "ivory";
+  const isSilkRibbon = openerVariant === "SILK_RIBBON" || openerVariant === "ROYAL_ENVELOPE";
+  const isFloralSeal = openerVariant === "FLORAL_ENVELOPE" || openerVariant === "VELVET_POCKET";
+
+  const fullCouple = isAr ? coupleAr : coupleEn;
+  const sealMonogram = React.useMemo(() => {
+    const clean = fullCouple.trim();
+    if (clean.length <= 13) return clean;
+    const parts = clean.split(/[&و]/).map((s) => s.trim()).filter(Boolean);
+    const firstPart = parts[0] ?? "";
+    const secondPart = parts[1] ?? "";
+    if (firstPart && secondPart) {
+      return `${firstPart.charAt(0)} & ${secondPart.charAt(0)}`;
+    }
+    return clean.slice(0, 10);
+  }, [fullCouple]);
+
+  const scrollToRsvpInsidePhone = () => {
+    const el = document.getElementById("phone-rsvp-section");
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
+  const activeHeroImage = artImageUrl || "/images/cinema/princess_palace_arch.jpg";
+
+  return (
+    <div className="w-full flex flex-col items-center space-y-4" data-testid="royal-phone-showcase">
+      {/* Compact Controls Strip Above Phone */}
+      <div className="w-full flex flex-wrap items-center justify-between gap-2 bg-[#1B1B1B] border border-[#5A5759]/30 rounded-2xl px-3 py-2 text-xs">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setPaperMode("ivory")}
+            data-testid="paper-mode-ivory-btn"
+            className={`px-2.5 py-1.5 rounded-xl font-bold inline-flex items-center gap-1.5 transition cursor-pointer ${
+              isIvory ? "bg-[#FBF6EE] text-[#3B2E22] shadow-sm" : "text-[#D4D0CD] hover:text-white"
+            }`}
+          >
+            <Sun className="w-3.5 h-3.5 text-[#BC9368]" />
+            <span>{isAr ? "ورقي عاجي" : "Ivory Suite"}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setPaperMode("dark")}
+            data-testid="paper-mode-dark-btn"
+            className={`px-2.5 py-1.5 rounded-xl font-bold inline-flex items-center gap-1.5 transition cursor-pointer ${
+              !isIvory ? "bg-[#BC9368] text-[#0C0A0A] shadow-sm" : "text-[#D4D0CD] hover:text-white"
+            }`}
+          >
+            <Moon className="w-3.5 h-3.5" />
+            <span>{isAr ? "ليلي ملكي" : "Royal Night"}</span>
+          </button>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          {onToggleLocale && (
+            <button
+              type="button"
+              onClick={() => onToggleLocale(isAr ? "en" : "ar")}
+              data-testid="phone-locale-toggle"
+              className="px-2.5 py-1.5 rounded-xl bg-[#252322] border border-[#BC9368]/30 text-[#D5B490] font-bold hover:border-[#BC9368] transition cursor-pointer"
+            >
+              {isAr ? "EN" : "العربية"}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setSoundEnabled((prev) => !prev)}
+            className="p-1.5 rounded-xl bg-[#252322] border border-[#5A5759]/40 text-[#D4D0CD] hover:text-white cursor-pointer"
+            title={isAr ? "تشغيل/كتم الصوت" : "Toggle Sound"}
+          >
+            {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-[#BC9368]" /> : <VolumeX className="w-3.5 h-3.5" />}
+          </button>
+          {isOpened && (
+            <button
+              type="button"
+              onClick={handleReset}
+              data-testid="phone-replay-envelope-btn"
+              className="px-2.5 py-1.5 rounded-xl bg-[#252322] border border-[#BC9368]/40 text-[#D5B490] font-bold inline-flex items-center gap-1 hover:bg-[#BC9368]/15 transition cursor-pointer"
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span>{isAr ? "إغلاق الظرف" : "Replay Seal"}</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Physical Phone Hardware Frame */}
+      <div
+        className={`relative rounded-[44px] bg-[#141211] p-[11px] shadow-[0_28px_70px_rgba(0,0,0,0.85)] border-[3px] border-[#38332E] transition-all duration-500 w-full ${
+          viewportMode === "tablet" ? "max-w-[540px]" : "max-w-[392px]"
+        }`}
+      >
+        <div
+          className={`relative w-full rounded-[33px] overflow-hidden border ${
+            isIvory ? "bg-[#FAF6EE] border-[#DFD2BC]" : "bg-[#0C0A0A] border-[#2C2723]"
+          }`}
+        >
+          {/* Phone Notch */}
+          <div className="relative z-20 flex items-center justify-center pt-2 pb-1 bg-transparent">
+            <div className="w-24 h-5 bg-[#0C0A0A] rounded-full flex items-center justify-center shadow-inner">
+              <div className="w-2 h-2 rounded-full bg-[#1F2937] mr-2" />
+              <div className="w-8 h-1 rounded-full bg-[#27272A]" />
+            </div>
+          </div>
+
+          {/* Scrollable Viewport */}
+          <div
+            className={`relative w-full h-[640px] overflow-y-auto overflow-x-hidden scrollbar-thin ${
+              isIvory ? "bg-[#FAF6EE] text-[#3B2E22]" : "bg-[#0C0A0A] text-[#FFFFFF]"
+            }`}
+          >
+            {!isOpened ? (
+              /* ======================================================= */
+              /* STATE A: TACTILE WAX SEAL / SILK RIBBON ENVELOPE        */
+              /* ======================================================= */
+              <div
+                onClick={handleOpenEnvelope}
+                data-testid="phone-sealed-envelope"
+                className={`min-h-[640px] relative flex flex-col items-center justify-between p-5 cursor-pointer select-none overflow-hidden transition-colors ${
+                  isIvory
+                    ? "bg-gradient-to-b from-[#FBF8F1] via-[#F4ECE0] to-[#EAE0CF]"
+                    : "bg-gradient-to-b from-[#161419] via-[#0E0D11] to-[#1A1612]"
+                }`}
+              >
+                {/* Delicate Cotton-Paper Texture Overlay */}
+                <div
+                  className="absolute inset-0 pointer-events-none opacity-25"
+                  style={{
+                    backgroundImage:
+                      "radial-gradient(rgba(160,130,95,0.18) 1px, transparent 1px)",
+                    backgroundSize: "16px 16px",
+                  }}
+                />
+
+                {/* Top Monogram Header */}
+                <div className="z-10 text-center space-y-1 pt-2">
+                  <span
+                    className={`inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-[10px] font-bold border ${
+                      isIvory
+                        ? "bg-white/80 border-[#D8C7AE] text-[#8C6436]"
+                        : "bg-[#BC9368]/15 border-[#BC9368]/35 text-[#D5B490]"
+                    }`}
+                  >
+                    <Sparkles className="w-3 h-3 text-[#BC9368]" />
+                    <span>{isAr ? titleAr : titleEn}</span>
+                  </span>
+                  <div
+                    className={`text-xs font-arabic pt-1 ${
+                      isIvory ? "text-[#6D5B4B]" : "text-[#D4D0CD]"
+                    }`}
+                  >
+                    {isAr ? "دعوة خاصة إلى ضيفنا الكريم" : "Personal Royal Invitation"}
+                  </div>
+                </div>
+
+                {/* Central 3D Envelope Card */}
+                <div
+                  className={`relative z-10 w-[290px] sm:w-[308px] h-[410px] rounded-3xl shadow-[0_24px_60px_rgba(30,20,10,0.3)] border-2 transition-all duration-700 overflow-hidden flex flex-col items-center justify-center group ${
+                    isOpening ? "scale-[1.03]" : "hover:scale-[1.02]"
+                  } ${
+                    isIvory
+                      ? "bg-[#FDFBF7] border-[#D6C3A5]"
+                      : "bg-gradient-to-b from-[#201D24] to-[#141218] border-[#BC9368]/55"
+                  }`}
+                >
+                  {/* Optional Subtle Photo Texture */}
+                  {coverImageUrl && coverImageUrl.endsWith(".jpg") && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={coverImageUrl}
+                      alt=""
+                      className="absolute inset-0 w-full h-full object-cover opacity-20 pointer-events-none"
+                    />
+                  )}
+
+                  {/* Stitched Inner Gold Frame */}
+                  <div
+                    className="absolute inset-3 rounded-2xl border border-dashed pointer-events-none"
+                    style={{ borderColor: `${accentColor}88` }}
+                  />
+
+                  {/* Animated 3D Hinged Top V-Flap */}
+                  <div
+                    className={`absolute top-0 inset-x-0 h-44 origin-top transition-transform duration-700 z-20 pointer-events-none ${
+                      isOpening ? "[transform:perspective(900px)_rotateX(-165deg)] opacity-75" : ""
+                    }`}
+                  >
+                    <div
+                      className={`w-full h-full [clip-path:polygon(0_0,100%_0,50%_100%)] shadow-md ${
+                        isIvory
+                          ? "bg-gradient-to-b from-[#EFE6D7] via-[#F7F1E6] to-[#E6D9C3]"
+                          : "bg-gradient-to-b from-[#2C2832] to-[#1B1821]"
+                      }`}
+                    />
+                    <svg
+                      viewBox="0 0 300 170"
+                      className="absolute inset-0 w-full h-full"
+                      preserveAspectRatio="none"
+                    >
+                      <path
+                        d="M0 0 L150 168 L300 0"
+                        fill="none"
+                        stroke={accentColor}
+                        strokeWidth="1.5"
+                        opacity="0.7"
+                      />
+                    </svg>
+                  </div>
+
+                  {/* Tactile Silk Satin Ribbon Band OR Botanical Sprig */}
+                  {isSilkRibbon && (
+                    <div
+                      className={`absolute inset-x-0 top-1/2 -translate-y-1/2 h-14 z-20 transition-all duration-700 ${
+                        waxBroken ? "opacity-0 scale-x-125" : "opacity-100"
+                      } ${
+                        isIvory
+                          ? "bg-gradient-to-b from-white via-[#F6F0E4] to-[#E8DEC8] border-y border-[#D8C5A6]"
+                          : "bg-gradient-to-b from-[#D5B490]/30 via-[#BC9368]/45 to-[#977351]/30 border-y border-[#BC9368]/50"
+                      }`}
+                    >
+                      {/* Satin Bow Loops Left & Right */}
+                      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-44 h-12 flex items-center justify-between px-1 pointer-events-none">
+                        <div
+                          className={`w-14 h-9 rounded-full border shadow-sm -rotate-12 ${
+                            isIvory
+                              ? "bg-gradient-to-r from-[#F9F5EC] to-[#E6D8C0] border-[#D2BFA0]"
+                              : "bg-[#BC9368]/40 border-[#D5B490]"
+                          }`}
+                        />
+                        <div
+                          className={`w-14 h-9 rounded-full border shadow-sm rotate-12 ${
+                            isIvory
+                              ? "bg-gradient-to-l from-[#F9F5EC] to-[#E6D8C0] border-[#D2BFA0]"
+                              : "bg-[#BC9368]/40 border-[#D5B490]"
+                          }`}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {isFloralSeal && (
+                    <div
+                      className={`absolute inset-0 flex items-center justify-center pointer-events-none transition-opacity duration-500 ${
+                        waxBroken ? "opacity-20" : "opacity-80"
+                      }`}
+                    >
+                      {/* Delicate Botanical Stem Accent */}
+                      <svg width="240" height="240" viewBox="0 0 240 240" fill="none">
+                        <path
+                          d="M45 165 Q 115 120 195 75"
+                          stroke={isIvory ? "#7A8C6E" : "#BC9368"}
+                          strokeWidth="1.5"
+                          strokeDasharray="3 3"
+                          opacity="0.65"
+                        />
+                        <ellipse cx="78" cy="142" rx="14" ry="6" transform="rotate(-35 78 142)" fill={isIvory ? "#A3B18A" : "#BC9368"} opacity="0.4" />
+                        <ellipse cx="162" cy="96" rx="14" ry="6" transform="rotate(20 162 96)" fill={isIvory ? "#A3B18A" : "#BC9368"} opacity="0.4" />
+                      </svg>
+                    </div>
+                  )}
+
+                  {/* Sculpted 3D Wax Seal Centerpiece */}
+                  <div
+                    className={`relative z-30 flex flex-col items-center transition-all duration-700 ${
+                      waxBroken ? "scale-125 -translate-y-4 opacity-0" : "group-hover:scale-105"
+                    }`}
+                  >
+                    <div className="relative w-24 h-24 rounded-full flex items-center justify-center shadow-[0_12px_28px_rgba(0,0,0,0.28)]">
+                      {/* Pulsing Halo */}
+                      <span
+                        className="absolute inset-0 rounded-full animate-ping opacity-30"
+                        style={{ backgroundColor: accentColor }}
+                      />
+                      {/* Wax Drip Organic Circle */}
+                      <div
+                        className={`w-24 h-24 rounded-full flex items-center justify-center border-2 ${
+                          isFloralSeal
+                            ? "bg-gradient-to-br from-[#881D29] via-[#66121C] to-[#420910] border-[#D9AE73]"
+                            : isIvory
+                            ? "bg-gradient-to-br from-[#FFFDF9] via-[#F2E9D8] to-[#DFCFAF] border-[#C5A46D]"
+                            : "bg-gradient-to-br from-[#D5B490] via-[#BC9368] to-[#7C5A34] border-[#F8E7CF]"
+                        }`}
+                      >
+                        <div
+                          className="w-[78px] h-[78px] rounded-full border border-dashed flex flex-col items-center justify-center text-center px-1"
+                          style={{
+                            borderColor: isFloralSeal || !isIvory ? "rgba(255,248,235,0.55)" : "rgba(140,100,54,0.45)",
+                          }}
+                        >
+                          <span
+                            className={`text-xs font-extrabold font-arabic leading-tight ${
+                              isFloralSeal || !isIvory ? "text-[#FFFDF8]" : "text-[#6D4C25]"
+                            }`}
+                          >
+                            {sealMonogram}
+                          </span>
+                          <span
+                            className={`text-[8px] font-mono tracking-widest mt-0.5 ${
+                              isFloralSeal || !isIvory ? "text-[#F5E0C2]" : "text-[#8C6436]"
+                            }`}
+                          >
+                            INVAILIX
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Subtle Bottom Monogram on Envelope */}
+                  <div className="absolute bottom-5 inset-x-4 text-center z-20 space-y-1">
+                    <div
+                      className={`text-[11px] font-bold font-arabic line-clamp-1 ${
+                        isIvory ? "text-[#5C4630]" : "text-[#D5B490]"
+                      }`}
+                    >
+                      {isAr ? hostsAr : hostsEn}
+                    </div>
+                    <div
+                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold shadow-sm ${
+                        isIvory
+                          ? "bg-[#3B2E22] text-[#FAF6EE]"
+                          : "bg-[#BC9368] text-[#0C0A0A]"
+                      }`}
+                    >
+                      <Sparkles className="w-3 h-3" />
+                      <span>{isAr ? "اضغطوا لفتح الدعوة" : "Tap Seal to Open"}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Bottom Date Hint & Button */}
+                <div className="z-10 w-full text-center space-y-2 pb-1">
+                  <button
+                    type="button"
+                    onClick={handleOpenEnvelope}
+                    disabled={isOpening}
+                    data-testid="phone-open-envelope-btn"
+                    className={`w-full max-w-[300px] mx-auto py-3 rounded-2xl font-bold text-xs shadow-lg inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                      isIvory
+                        ? "bg-[#3B2E22] hover:bg-[#52402F] text-[#FAF6EE]"
+                        : "bg-gradient-to-r from-[#BC9368] to-[#977351] text-[#0C0A0A]"
+                    }`}
+                  >
+                    <span>
+                      {isOpening
+                        ? isAr
+                          ? "جارٍ فك الشريط وفتح الظرف..."
+                          : "Opening Silk Seal..."
+                        : isAr
+                        ? "افتحوا الدعوة التفاعلية"
+                        : "Open Interactive Invitation"}
+                    </span>
+                    <ArrowIcon className="w-3.5 h-3.5" />
+                  </button>
+                  <p
+                    className={`text-[10px] font-medium ${
+                      isIvory ? "text-[#8A755F]" : "text-[#A8A29E]"
+                    }`}
+                  >
+                    {isAr ? `${dateStrAr} · معاينة مطابقة لهاتف الضيف` : `${dateStrEn} · Authentic Guest Mobile View`}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              /* ======================================================= */
+              /* STATE B: OPENED SCROLLABLE ROYAL WEDDING SUITE          */
+              /* ======================================================= */
+              <div
+                className="relative pb-28 space-y-6 animate-fadeIn"
+                data-testid="phone-opened-invitation"
+              >
+                {/* 1. HERO SECTION (Couple Names + Quick RSVP + Botanical/Palace Arch Art) */}
+                <section className="px-5 pt-4 text-center space-y-3">
+                  <div
+                    className={`text-[10px] font-bold uppercase tracking-[0.22em] ${
+                      isIvory ? "text-[#9A8570]" : "text-[#BC9368]"
+                    }`}
+                  >
+                    {isAr ? "يسعدنا حضوركم لحفل زفافنا" : "Together With Our Families"}
+                  </div>
+
+                  <h2
+                    className={`text-3xl font-extrabold font-arabic leading-snug ${
+                      isIvory ? "text-[#3B2E22]" : "text-[#FFFFFF]"
+                    }`}
+                  >
+                    {isAr ? coupleAr : coupleEn}
+                  </h2>
+
+                  <div
+                    className={`text-xs font-semibold font-arabic ${
+                      isIvory ? "text-[#7A634C]" : "text-[#D5B490]"
+                    }`}
+                  >
+                    {isAr ? dateStrAr : dateStrEn}
+                    {isAr && hijriDateAr ? ` · ${hijriDateAr}` : ""}
+                  </div>
+
+                  <div>
+                    <button
+                      type="button"
+                      onClick={scrollToRsvpInsidePhone}
+                      className={`px-6 py-2 rounded-full text-xs font-bold shadow-sm transition cursor-pointer inline-flex items-center gap-1.5 ${
+                        isIvory
+                          ? "bg-[#F1E8D8] hover:bg-[#E7DAC3] text-[#4A3825] border border-[#CDBB9E]"
+                          : "bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A]"
+                      }`}
+                    >
+                      <span>{isAr ? "تأكيد الحضور" : "Confirm Attendance"}</span>
+                      <ChevronDown className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  {/* Arched Botanical / Palace Watercolor Backdrop */}
+                  <div
+                    className={`mt-3 mx-auto w-full h-56 rounded-t-[140px] rounded-b-3xl overflow-hidden border-2 relative shadow-md ${
+                      isIvory ? "border-[#D8C7AE]" : "border-[#BC9368]/45"
+                    }`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={activeHeroImage}
+                      alt={isAr ? coupleAr : coupleEn}
+                      className="w-full h-full object-cover"
+                    />
+                    <div
+                      className={`absolute inset-0 bg-gradient-to-t ${
+                        isIvory ? "from-[#FAF6EE]/35 via-transparent" : "from-[#0C0A0A]/55 via-transparent"
+                      }`}
+                    />
+                  </div>
+                </section>
+
+                {/* 2. QURANIC VERSE & BLESSING */}
+                <ScrollRevealSection animation="fade-up" delayMs={60}>
+                  <section className="px-6 text-center space-y-2.5">
+                    <div
+                      className={`text-sm font-bold font-arabic ${
+                        isIvory ? "text-[#5C4630]" : "text-[#D5B490]"
+                      }`}
+                    >
+                      بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+                    </div>
+                    <p
+                      className={`text-xs font-arabic leading-loose ${
+                        isIvory ? "text-[#4A3825]" : "text-[#E7E2DC]"
+                      }`}
+                    >
+                      «وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً»
+                    </p>
+                    <div
+                      className={`text-[10px] font-semibold ${
+                        isIvory ? "text-[#9A8570]" : "text-[#A8A29E]"
+                      }`}
+                    >
+                      {isAr ? "سورة الروم · آية ٢١" : "Surah Ar-Rum · Verse 21"}
+                    </div>
+                    <div className="flex items-center justify-center gap-2 pt-1">
+                      <span className="w-10 h-px bg-[#BC9368]/40" />
+                      <Heart className="w-3 h-3 text-[#BC9368] fill-[#BC9368]/30" />
+                      <span className="w-10 h-px bg-[#BC9368]/40" />
+                    </div>
+                  </section>
+                </ScrollRevealSection>
+
+                {/* 3. COUNTDOWN TO THE BIG DAY ("حتى يومنا الكبير") */}
+                <ScrollRevealSection animation="fade-up" delayMs={100}>
+                  <section className="px-4 space-y-2.5 text-center">
+                    <div
+                      className={`text-[10px] font-bold uppercase tracking-[0.2em] ${
+                        isIvory ? "text-[#9A8570]" : "text-[#BC9368]"
+                      }`}
+                    >
+                      {isAr ? "العد التنازلي" : "Countdown"}
+                    </div>
+                    <h3
+                      className={`text-lg font-extrabold font-arabic ${
+                        isIvory ? "text-[#3B2E22]" : "text-[#FFFFFF]"
+                      }`}
+                    >
+                      {isAr ? "حتى يومنا الكبير" : "Until Our Big Day"}
+                    </h3>
+
+                    <div className="grid grid-cols-4 gap-2">
+                      {[
+                        { val: countdown.days, label: isAr ? "الأيام" : "Days" },
+                        { val: countdown.hours, label: isAr ? "الساعات" : "Hours" },
+                        { val: countdown.minutes, label: isAr ? "الدقائق" : "Mins" },
+                        { val: countdown.seconds, label: isAr ? "الثواني" : "Secs" },
+                      ].map((box) => (
+                        <div
+                          key={box.label}
+                          className={`rounded-2xl py-2.5 px-1 border ${
+                            isIvory
+                              ? "bg-white border-[#D8C7AE] text-[#3B2E22] shadow-sm"
+                              : "bg-[#141520] border-[#BC9368]/35 text-[#D5B490]"
+                          }`}
+                        >
+                          <div className="text-lg font-black font-mono leading-none">
+                            {String(box.val).padStart(2, "0")}
+                          </div>
+                          <div
+                            className={`text-[10px] mt-1 font-medium ${
+                              isIvory ? "text-[#7A634C]" : "text-[#D4D0CD]"
+                            }`}
+                          >
+                            {box.label}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                </ScrollRevealSection>
+
+                {/* 4. MONTHLY WEDDING CALENDAR GRID + HEART DATE MARKER */}
+                <ScrollRevealSection animation="scale-up" delayMs={120}>
+                  <section className="px-4 space-y-3">
+                    <MonthlyWeddingCalendar
+                      eventDate={eventDate}
+                      locale={isAr ? "ar" : "en"}
+                      variant={isIvory ? "ivory" : "dark"}
+                      accentColor={accentColor}
+                    />
+                    <div className="text-center">
+                      <AddToCalendar
+                        title={isAr ? `حفل زفاف ${coupleAr}` : `${coupleEn} Wedding`}
+                        description={isAr ? poemAr : poemEn}
+                        location={isAr ? venueAr : venueEn}
+                        startDateTime={eventDate}
+                        primaryColor={accentColor}
+                      />
+                    </div>
+                  </section>
+                </ScrollRevealSection>
+
+                {/* 5. INTERACTIVE GOLD SCRATCH-TO-REVEAL DATE SURPRISE */}
+                <ScrollRevealSection animation="scale-up" delayMs={140}>
+                  <section className="px-4">
+                    <ScratchDateReveal
+                      eventDate={eventDate}
+                      accentColor={accentColor}
+                      locale={isAr ? "ar" : "en"}
+                    />
+                  </section>
+                </ScrollRevealSection>
+
+                {/* 6. WELCOME WORDS & PROGRAM TIMELINE ("أهلاً بكم — بكل الحب نستقبلكم") */}
+                <ScrollRevealSection animation="fade-up" delayMs={160}>
+                  <section className="px-5 text-center space-y-3">
+                    <div
+                      className={`text-[10px] font-bold uppercase tracking-[0.2em] ${
+                        isIvory ? "text-[#9A8570]" : "text-[#BC9368]"
+                      }`}
+                    >
+                      {isAr ? "أهلاً بكم" : "Welcome"}
+                    </div>
+                    <h3
+                      className={`text-lg font-extrabold font-arabic ${
+                        isIvory ? "text-[#3B2E22]" : "text-[#FFFFFF]"
+                      }`}
+                    >
+                      {isAr ? "بكل الحب نستقبلكم" : "With All Our Love, We Welcome You"}
+                    </h3>
+                    <p
+                      className={`text-xs font-arabic leading-relaxed ${
+                        isIvory ? "text-[#5C4630]" : "text-[#D4D0CD]"
+                      }`}
+                    >
+                      {isAr ? poemAr : poemEn}
+                    </p>
+
+                    <div
+                      className={`p-3.5 rounded-2xl border space-y-2 text-xs text-start ${
+                        isIvory
+                          ? "bg-white/90 border-[#D8C7AE]"
+                          : "bg-[#141520] border-[#5A5759]/35"
+                      }`}
+                    >
+                      <div className="flex items-center gap-1.5 font-bold pb-1 border-b border-current/10">
+                        <Clock className="w-3.5 h-3.5 text-[#BC9368]" />
+                        <span>{isAr ? "جدول الأمسية السعيدة" : "Evening Program"}</span>
+                      </div>
+                      {[
+                        { time: "07:30 م", labelAr: "استقبال الضيوف والقهوة العربية", labelEn: "Guest Reception" },
+                        { time: "09:30 م", labelAr: "مراسم الزفة ودخول العروسين", labelEn: "Royal Entrance" },
+                        { time: "11:00 م", labelAr: "مأدبة العشاء الاحتفالية", labelEn: "Gala Dinner" },
+                      ].map((row) => (
+                        <div key={row.time} className="flex items-center justify-between py-1">
+                          <span>{isAr ? row.labelAr : row.labelEn}</span>
+                          <span className="font-mono font-bold text-[#BC9368]">{row.time}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                </ScrollRevealSection>
+
+                {/* 7. VENUE LOCATION & GOOGLE MAPS ROUTE CARD ("الطريق إلينا") */}
+                <ScrollRevealSection animation="fade-up" delayMs={180}>
+                  <section className="px-4">
+                    <VenueRouteMapCard
+                      venueName={isAr ? venueAr : venueEn}
+                      cityName={isAr ? cityAr : cityEn}
+                      locale={isAr ? "ar" : "en"}
+                      variant={isIvory ? "ivory" : "dark"}
+                      accentColor={accentColor}
+                    />
+                  </section>
+                </ScrollRevealSection>
+
+                {/* 8. INSTANT RSVP SECTION INSIDE PHONE */}
+                <section id="phone-rsvp-section" className="px-4">
+                  <div
+                    className={`p-4 rounded-2xl border text-center space-y-3 ${
+                      isIvory
+                        ? "bg-white border-[#D8C7AE] shadow-sm"
+                        : "bg-[#141520] border-[#BC9368]/45"
+                    }`}
+                  >
+                    <div className="flex items-center justify-center gap-1.5 text-xs font-extrabold">
+                      <Calendar className="w-4 h-4 text-[#BC9368]" />
+                      <span>{isAr ? "تأكيد الحضور (RSVP)" : "RSVP Confirmation"}</span>
+                    </div>
+
+                    {rsvpStatus === "CONFIRMED" ? (
+                      <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40 space-y-2">
+                        <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                          <CheckCircle2 className="w-4 h-4" />
+                          <span>{isAr ? "تم تأكيد حضوركم بنجاح" : "Attendance Confirmed!"}</span>
+                        </div>
+                        <div className="text-[11px] opacity-80">
+                          {isAr ? `عدد المقاعد: ${companionCount + 1}` : `Seats Reserved: ${companionCount + 1}`}
+                        </div>
+                        <div className="p-2 rounded-lg bg-[#0C0A0A] text-[#D5B490] flex items-center justify-between text-[10px] font-mono">
+                          <span>PASS · INVAILIX-QR</span>
+                          <QrCode className="w-4 h-4 text-[#BC9368]" />
+                        </div>
+                      </div>
+                    ) : rsvpStatus === "DECLINED" ? (
+                      <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs">
+                        {isAr ? "نشكركم على إبلاغنا، مع خالص التمنيات بالسعادة." : "Thank you for responding."}
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRsvpStatus("CONFIRMED");
+                            onRsvpConfirm?.();
+                          }}
+                          data-testid="phone-confirm-rsvp-btn"
+                          className="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs cursor-pointer transition"
+                        >
+                          {isAr ? "أؤكد الحضور" : "Attending"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setRsvpStatus("DECLINED")}
+                          className={`py-2.5 rounded-xl border font-bold text-xs cursor-pointer transition ${
+                            isIvory
+                              ? "border-[#D8C7AE] text-[#6D5B4B] hover:bg-[#FAF6EE]"
+                              : "border-[#5A5759] text-[#D4D0CD] hover:text-white"
+                          }`}
+                        >
+                          {isAr ? "أعتذر" : "Unable"}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </section>
+              </div>
+            )}
+          </div>
+
+          {/* Sticky Bottom Confirm Bar inside Opened Phone */}
+          {isOpened && (
+            <div
+              className={`absolute bottom-7 inset-x-3 z-30 p-1.5 rounded-2xl backdrop-blur-md border shadow-xl flex items-center justify-between gap-2 ${
+                isIvory
+                  ? "bg-white/95 border-[#D8C7AE]"
+                  : "bg-[#161412]/95 border-[#BC9368]/45"
+              }`}
+            >
+              <span
+                className={`text-[11px] font-bold px-2 truncate ${
+                  isIvory ? "text-[#3B2E22]" : "text-[#F4EFE6]"
+                }`}
+              >
+                {isAr ? coupleAr : coupleEn}
+              </span>
+              <button
+                type="button"
+                onClick={scrollToRsvpInsidePhone}
+                className="px-4 py-1.5 rounded-xl text-[11px] font-extrabold text-white shrink-0 cursor-pointer transition"
+                style={{ backgroundColor: rsvpStatus === "CONFIRMED" ? "#059669" : accentColor }}
+              >
+                {rsvpStatus === "CONFIRMED"
+                  ? isAr
+                    ? "تم التأكيد ✓"
+                    : "Confirmed ✓"
+                  : isAr
+                  ? "تأكيد الحضور"
+                  : "Confirm RSVP"}
+              </button>
+            </div>
+          )}
+
+          {/* Home Pill Indicator */}
+          <div className="py-2 flex items-center justify-center bg-transparent">
+            <div
+              className={`w-28 h-1 rounded-full ${
+                isIvory ? "bg-[#3B2E22]/25" : "bg-white/25"
+              }`}
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

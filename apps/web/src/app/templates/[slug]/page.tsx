@@ -6,41 +6,19 @@ import { useRouter } from "next/navigation";
 import { useDirection } from "@/providers/DirectionProvider";
 import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
-import { Button, Badge } from "@sharrifna/ui";
-import { DEFAULT_PLANS, resolveWeddingTheme } from "@sharrifna/shared";
+import { DEFAULT_PLANS, resolveWeddingTheme, GALLERY_WEDDING_THEMES, resolveOccasionWorld } from "@sharrifna/shared";
+import { RoyalPhoneEnvelopeShowcase } from "@/components/invitation/RoyalPhoneEnvelopeShowcase";
 import {
-  Sparkles,
-  Heart,
-  Calendar,
-  Clock,
-  MapPin,
   CheckCircle2,
-  Share2,
-  RotateCcw,
   Smartphone,
   Tablet,
   ArrowRight,
   ArrowLeft,
-  Eye,
-  AlertCircle,
-  ExternalLink,
-  ShieldCheck,
-  ChevronRight,
-  ChevronLeft,
   X,
-  Volume2,
-  VolumeX,
-  Check,
-  Copy,
-  QrCode,
   Film,
 } from "lucide-react";
-import { AddToCalendar } from "@/components/invitation/AddToCalendar";
-import { BrandLogo } from "@/components/brand/BrandLogo";
-import { ScrollRevealSection } from "@/components/invitation/ScrollRevealSection";
 import { ScratchDateReveal } from "@/components/invitation/ScratchDateReveal";
 import { VideoReelGenerator } from "@/components/invitation/VideoReelGenerator";
-import { resolveOccasionWorld } from "@sharrifna/shared";
 
 // Curated Template Catalog Metadata
 const TEMPLATE_CATALOG: Record<
@@ -112,8 +90,8 @@ const TEMPLATE_CATALOG: Record<
     venueEn: "Al-Khozama Grand Ballroom — The Ritz-Carlton",
     cityAr: "الرياض، المملكة العربية السعودية",
     cityEn: "Riyadh, Saudi Arabia",
-    eventDate: "2026-10-17T19:30:00",
-    hijriDateAr: "السبت، 6 ربيع الآخر 1448 هـ",
+    eventDate: "2027-05-29T19:30:00",
+    hijriDateAr: "السبت، 29 مايو 2027 م",
     openerType: "SILK_RIBBON",
     themeColor: "#D8AE7F",
     accentColor: "#F4E8DB",
@@ -226,8 +204,8 @@ const TEMPLATE_CATALOG: Record<
     venueEn: "Nishan Luxury Banquet Hall",
     cityAr: "الخبر، المملكة العربية السعودية",
     cityEn: "Al Khobar, Saudi Arabia",
-    eventDate: "2026-11-22T20:00:00",
-    hijriDateAr: "الأحد، 13 جمادى الأولى 1448 هـ",
+    eventDate: "2027-06-18T20:00:00",
+    hijriDateAr: "الجمعة، 18 يونيو 2027 م",
     openerType: "ROYAL_ENVELOPE",
     themeColor: "#851E2E",
     accentColor: "#D8AE7F",
@@ -264,8 +242,8 @@ const TEMPLATE_CATALOG: Record<
     venueEn: "Al-Liwan Royal Estate",
     cityAr: "الرياض، المملكة العربية السعودية",
     cityEn: "Riyadh, Saudi Arabia",
-    eventDate: "2026-09-15T19:30:00",
-    hijriDateAr: "الثلاثاء، 4 ربيع الأول 1448 هـ",
+    eventDate: "2027-04-16T19:30:00",
+    hijriDateAr: "الجمعة، 16 أبريل 2027 م",
     openerType: "ROYAL_ENVELOPE",
     themeColor: "#166534",
     accentColor: "#991B1B",
@@ -339,8 +317,8 @@ const TEMPLATE_CATALOG: Record<
     venueEn: "Al-Thuraya Grand Royal Palace",
     cityAr: "جدة، المملكة العربية السعودية",
     cityEn: "Jeddah, Saudi Arabia",
-    eventDate: "2026-12-12T20:30:00",
-    hijriDateAr: "السبت، 3 رجب 1448 هـ",
+    eventDate: "2027-03-19T20:30:00",
+    hijriDateAr: "الجمعة، 19 مارس 2027 م",
     openerType: "ROYAL_ENVELOPE",
     themeColor: "#065F46",
     accentColor: "#D8AE7F",
@@ -376,8 +354,8 @@ const TEMPLATE_CATALOG: Record<
     venueEn: "Al-Khozama Grand Ballroom — The Ritz-Carlton",
     cityAr: "الرياض، المملكة العربية السعودية",
     cityEn: "Riyadh, Saudi Arabia",
-    eventDate: "2026-11-28T19:30:00",
-    hijriDateAr: "السبت، 19 جمادى الأولى 1448 هـ",
+    eventDate: "2027-05-21T19:30:00",
+    hijriDateAr: "الجمعة، 21 مايو 2027 م",
     openerType: "ROYAL_ENVELOPE",
     themeColor: "#BC9368",
     accentColor: "#D5B490",
@@ -415,8 +393,8 @@ const TEMPLATE_CATALOG: Record<
     venueEn: "Al-Thuraya Grand Royal Palace",
     cityAr: "جدة، المملكة العربية السعودية",
     cityEn: "Jeddah, Saudi Arabia",
-    eventDate: "2026-12-15T20:00:00",
-    hijriDateAr: "الخميس، 6 رجب 1448 هـ",
+    eventDate: "2027-07-09T20:00:00",
+    hijriDateAr: "الجمعة، 9 يوليو 2027 م",
     openerType: "PALACE_DOORS",
     themeColor: "#E5C396",
     accentColor: "#C28D4E",
@@ -454,8 +432,8 @@ const TEMPLATE_CATALOG: Record<
     venueEn: "Nishan Luxury Banquet Hall",
     cityAr: "الخبر، المملكة العربية السعودية",
     cityEn: "Al Khobar, Saudi Arabia",
-    eventDate: "2026-12-25T19:00:00",
-    hijriDateAr: "الجمعة، 16 رجب 1448 هـ",
+    eventDate: "2027-04-23T19:00:00",
+    hijriDateAr: "الجمعة، 23 أبريل 2027 م",
     openerType: "SILK_RIBBON",
     themeColor: "#D8AE7F",
     accentColor: "#F4E8DB",
@@ -491,8 +469,8 @@ const TEMPLATE_CATALOG: Record<
     venueEn: "Al-Waha Private Celebrations Resort",
     cityAr: "الرياض، المملكة العربية السعودية",
     cityEn: "Riyadh, Saudi Arabia",
-    eventDate: "2026-11-30T19:00:00",
-    hijriDateAr: "الاثنين، 21 جمادى الأولى 1448 هـ",
+    eventDate: "2027-02-26T19:00:00",
+    hijriDateAr: "الجمعة، 26 فبراير 2027 م",
     openerType: "ROYAL_ENVELOPE",
     themeColor: "#F3C77D",
     accentColor: "#6366F1",
@@ -528,8 +506,8 @@ const TEMPLATE_CATALOG: Record<
     venueEn: "King Fahd Cultural Convention Center",
     cityAr: "الرياض، المملكة العربية السعودية",
     cityEn: "Riyadh, Saudi Arabia",
-    eventDate: "2026-12-05T18:00:00",
-    hijriDateAr: "السبت، 26 جمادى الأولى 1448 هـ",
+    eventDate: "2027-06-04T18:00:00",
+    hijriDateAr: "الجمعة، 4 يونيو 2027 م",
     openerType: "ROYAL_ENVELOPE",
     themeColor: "#D8AE7F",
     accentColor: "#3B82F6",
@@ -546,19 +524,65 @@ interface TemplateDetailPageProps {
 export default function TemplateDetailPage({ params }: TemplateDetailPageProps) {
   const { slug } = use(params);
   const router = useRouter();
-  const { locale, direction } = useDirection();
+  const { locale, setLocale, direction } = useDirection();
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
   const BackArrowIcon = direction === "rtl" ? ArrowRight : ArrowLeft;
 
-  // Resolve template by slug or alias or fallback to signature-elegance
+  // Resolve curated theme dynamically first so every gallery slug renders accurate couple/art/cover
+  const curatedTheme = useMemo(() => resolveWeddingTheme(slug), [slug]);
+
   const template = useMemo(() => {
-    const resolvedAlias = resolveWeddingTheme(slug).slug;
-    return (
-      TEMPLATE_CATALOG[slug] ||
-      TEMPLATE_CATALOG[resolvedAlias] ||
-      TEMPLATE_CATALOG["signature-elegance"]
-    )!;
-  }, [slug]);
+    const legacy = TEMPLATE_CATALOG[slug] || TEMPLATE_CATALOG[curatedTheme.slug];
+    if (legacy && legacy.slug === slug) return legacy;
+
+    return {
+      id: curatedTheme.slug,
+      slug: curatedTheme.slug,
+      titleAr: curatedTheme.nameAr,
+      titleEn: curatedTheme.nameEn,
+      category: (curatedTheme.category as "WEDDING") || "WEDDING",
+      categoryTitleAr: curatedTheme.categoryLabelAr,
+      categoryTitleEn: curatedTheme.categoryLabelEn,
+      badgeAr: curatedTheme.badgeAr || "تصميم فاخر",
+      badgeEn: curatedTheme.badgeEn || "Luxury Theme",
+      taglineAr: curatedTheme.descAr,
+      taglineEn: curatedTheme.descEn,
+      poemAr: legacy?.poemAr || "«شَرِّفونا بحضوركم يكتمل سرورنا، وفي ليلة البهجة نلتقي بكم»",
+      poemEn: legacy?.poemEn || "Honored by your distinguished presence as our joy becomes complete.",
+      descAr: curatedTheme.descAr,
+      descEn: curatedTheme.descEn,
+      groomNameAr: curatedTheme.sampleGroomAr,
+      brideNameAr: curatedTheme.sampleBrideAr,
+      groomNameEn: curatedTheme.sampleGroomEn,
+      brideNameEn: curatedTheme.sampleBrideEn,
+      hostsAr: curatedTheme.sampleHostsAr,
+      hostsEn: curatedTheme.sampleHostsEn,
+      venueAr: curatedTheme.sampleVenueAr,
+      venueEn: curatedTheme.sampleVenueEn,
+      cityAr: "المملكة العربية السعودية",
+      cityEn: "Saudi Arabia",
+      eventDate: legacy?.eventDate || "2027-05-29T20:00:00",
+      hijriDateAr: legacy?.hijriDateAr || curatedTheme.sampleDateStr,
+      openerType: (curatedTheme.openerVariant === "PALACE_DOORS"
+        ? "PALACE_DOORS"
+        : curatedTheme.openerVariant === "SILK_RIBBON"
+        ? "SILK_RIBBON"
+        : "ROYAL_ENVELOPE") as "ROYAL_ENVELOPE" | "PALACE_DOORS" | "SILK_RIBBON",
+      themeColor: curatedTheme.palette.primary,
+      accentColor: curatedTheme.palette.accent,
+      secondaryColor: curatedTheme.palette.secondary,
+      bgImage: curatedTheme.artSvg || legacy?.bgImage,
+      coverPreviewImg: curatedTheme.coverSvg || legacy?.coverPreviewImg,
+      openedPreviewImg: curatedTheme.artSvg || legacy?.openedPreviewImg,
+      suitePreviewImg: legacy?.suitePreviewImg,
+      isFullySupported: true,
+    };
+  }, [slug, curatedTheme]);
+
+  const relatedThemes = useMemo(
+    () => GALLERY_WEDDING_THEMES.filter((t) => t.slug !== template.slug).slice(0, 4),
+    [template.slug]
+  );
 
   const [selectedPlanCode, setSelectedPlanCode] = useState<"B2C_PRO" | "B2C_LUXURY">("B2C_PRO");
   const proPlan = useMemo(() => DEFAULT_PLANS.find((p) => p.code === "B2C_PRO"), []);
@@ -575,119 +599,8 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
     [template.category]
   );
 
-  // Opener State: Closed (Cover) vs Opening vs Opened (Inside Invitation)
-  const [isOpened, setIsOpened] = useState(false);
-  const [isOpening, setIsOpening] = useState(false);
-  const [waxBroken, setWaxBroken] = useState(false);
-  const [soundEnabled, setSoundEnabled] = useState(false);
-
-  // Guest RSVP Interactive Demo State
-  const [rsvpStatus, setRsvpStatus] = useState<"PENDING" | "CONFIRMED" | "DECLINED">("PENDING");
-  const [companionCount, setCompanionCount] = useState(1);
-  const [showRsvpModal, setShowRsvpModal] = useState(false);
+  // Interactive RSVP toast state
   const [rsvpToast, setRsvpToast] = useState<string | null>(null);
-
-  // Live Real-Time Countdown State
-  const [countdown, setCountdown] = useState({
-    days: 0,
-    hours: 0,
-    minutes: 0,
-    seconds: 0,
-    isPast: false,
-  });
-
-  useEffect(() => {
-    const targetDate = new Date(template.eventDate).getTime();
-    function tick() {
-      const now = Date.now();
-      const diff = targetDate - now;
-      if (diff <= 0) {
-        setCountdown({ days: 0, hours: 0, minutes: 0, seconds: 0, isPast: true });
-        return;
-      }
-      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-      const minutes = Math.floor((diff / (1000 * 60)) % 60);
-      const seconds = Math.floor((diff / 1000) % 60);
-      setCountdown({ days, hours, minutes, seconds, isPast: false });
-    }
-    tick();
-    const interval = setInterval(tick, 1000);
-    return () => clearInterval(interval);
-  }, [template.eventDate]);
-
-  // Synthesized Luxury Celestial Chime (Web Audio API)
-  const playLuxuryChime = () => {
-    if (typeof window === "undefined") return;
-    try {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
-      if (ctx.state === "suspended") ctx.resume();
-
-      const freqs = [523.25, 659.25, 783.99, 987.77, 1046.50, 1318.51];
-      freqs.forEach((freq, i) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.06);
-
-        gain.gain.setValueAtTime(0, ctx.currentTime + i * 0.06);
-        gain.gain.linearRampToValueAtTime(0.08 / (i + 1), ctx.currentTime + i * 0.06 + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.06 + 0.7);
-
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-
-        osc.start(ctx.currentTime + i * 0.06);
-        osc.stop(ctx.currentTime + i * 0.06 + 0.75);
-      });
-    } catch (e) {
-      // Safe fallback
-    }
-  };
-
-  const [sparkles, setSparkles] = useState<
-    Array<{ id: number; destX: number; destY: number; size: number; color: string; duration: number }>
-  >([]);
-
-  const burstSparkles = () => {
-    const colors = ["#D8AE7F", "#FDE68A", "#FFFFFF", "#F59E0B", "#F4E8DB"];
-    const newSparkles = Array.from({ length: 32 }, (_, i) => {
-      const angle = Math.random() * Math.PI * 2;
-      const distance = 35 + Math.random() * 110;
-      return {
-        id: Date.now() + i,
-        destX: Math.cos(angle) * distance,
-        destY: Math.sin(angle) * distance - (15 + Math.random() * 35),
-        size: 3 + Math.random() * 6,
-        color: colors[Math.floor(Math.random() * colors.length)] || "#D8AE7F",
-        duration: 0.6 + Math.random() * 0.5,
-      };
-    });
-    setSparkles(newSparkles);
-    setTimeout(() => setSparkles([]), 1200);
-  };
-
-  // Trigger Interactive Opener
-  const handleOpenInvitation = () => {
-    if (isOpened || isOpening) return;
-    playLuxuryChime();
-    burstSparkles();
-    setWaxBroken(true);
-    setIsOpening(true);
-    setTimeout(() => {
-      setIsOpened(true);
-      setIsOpening(false);
-    }, 950);
-  };
-
-  // Replay Animation
-  const handleResetOpener = () => {
-    setIsOpened(false);
-    setIsOpening(false);
-    setWaxBroken(false);
-  };
 
   // "Use this template" action with state preservation (Wizard)
   const handleSelectTemplate = () => {
@@ -718,7 +631,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
       <Navigation />
 
       {/* Breadcrumb Navigation & Top Summary Bar */}
-      <div className="w-full border-b border-[#5A5759]/25 bg-[#1B1B1B]/95 backdrop-blur-md sticky top-16 sm:top-18 lg:top-20 mt-16 sm:mt-18 lg:mt-20 z-30">
+      <div className="w-full border-b border-[#5A5759]/25 bg-[#1B1B1B]/95 backdrop-blur-md sticky top-16 sm:top-18 lg:top-20 mt-16 sm:mt-18 lg:mt-20 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2 text-[#D4D0CD]">
             <Link href="/templates" className="hover:text-[#BC9368] transition-colors flex items-center gap-1 font-medium">
@@ -795,22 +708,10 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                       : (locale === "ar" ? "فيديو القالب المتحرك" : "Animated Video Reel")}
                   </span>
                 </button>
-                {simulatorMode === "device" && isOpened && (
-                  <button
-                    type="button"
-                    onClick={handleResetOpener}
-                    className="px-2.5 py-1 rounded-lg border border-[#BC9368]/40 text-[#D5B490] hover:text-[#FFFFFF] hover:border-[#BC9368] text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer"
-                  >
-                    <RotateCcw className="w-3 h-3" />
-                    <span>{locale === "ar" ? "إعادة إغلاق الغلاف" : "Replay"}</span>
-                  </button>
-                )}
                 <span className="text-[11px] text-[#5A5759] hidden sm:inline">
                   {simulatorMode === "video"
                     ? (locale === "ar" ? "استوديو الريلز المتحرك" : "Motion Video Reel Studio")
-                    : isOpened
-                    ? (locale === "ar" ? "الدعوة مفتوحة • اسحب للتمرير" : "Opened • Scroll down")
-                    : (locale === "ar" ? "انقر على الختم لفتح الدعوة" : "Click seal to open")}
+                    : (locale === "ar" ? "انقروا على الختم لفتح الدعوة" : "Click seal to open")}
                 </span>
               </div>
             </div>
@@ -853,356 +754,51 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
               </div>
             )}
 
-            {/* Mobile / Tablet Device Mockup Container */}
+            {/* Mobile / Tablet Tactile Phone Envelope Experience (Zaffa Flow) */}
             <div
               className={`relative transition-all duration-500 ease-out justify-center w-full ${
                 simulatorMode === "video" ? "hidden" : "flex"
-              } ${
-                viewportMode === "mobile" ? "max-w-[400px]" : "max-w-[720px]"
               }`}
             >
-              {/* Device Physical Bezel Frame */}
-              <div className="w-full bg-[#111218] border-[6px] border-[#2A2D3E] rounded-[48px] shadow-[0_25px_80px_rgba(0,0,0,0.9)] overflow-hidden flex flex-col relative ring-1 ring-[#BC9368]/20">
-                
-                {/* Device Speaker & Dynamic Island Top Header */}
-                <div className="w-full bg-[#0B0B0F] pt-3 pb-2 px-6 flex items-center justify-between z-20 border-b border-[#232638]">
-                  <span className="text-[11px] font-mono text-[#D4D0CD]/70">09:41</span>
-                  {/* Dynamic Island */}
-                  <div className="w-24 h-4 bg-black rounded-full flex items-center justify-center gap-1.5 border border-white/5">
-                    <div className="w-2 h-2 rounded-full bg-[#BC9368]/40" />
-                  </div>
-                  <div className="flex items-center gap-1 text-[10px] text-[#D4D0CD]/70 font-mono">
-                    <span>5G</span>
-                    <span className="w-3 h-2 bg-[#D4D0CD]/70 rounded-[1px] inline-block" />
-                  </div>
-                </div>
-
-                {/* Device Screen Body */}
-                <div className="relative w-full max-h-[700px] min-h-[640px] overflow-y-auto bg-[#0B0B0F] text-[#FFFFFF] select-none scrollbar-thin scrollbar-thumb-[#BC9368]/30">
-                  
-                  {/* ======================================================== */}
-                  {/* STATE A: UNOPENED COVER (ROYAL ENVELOPE / PALACE DOORS)   */}
-                  {/* ======================================================== */}
-                  {!isOpened ? (
-                    <div className="min-h-[640px] flex flex-col items-center justify-between p-6 relative overflow-hidden bg-gradient-to-b from-[#141520] via-[#0B0B0F] to-[#141520]">
-                      {/* Ambient Golden Glow */}
-                      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-[#BC9368]/15 rounded-full blur-3xl pointer-events-none" />
-
-                      {/* Header Crest */}
-                      <div className="text-center pt-4 z-10 space-y-1.5">
-                        <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[#BC9368]/10 border border-[#BC9368]/30 text-[#D5B490] text-[10px] font-bold">
-                          <Sparkles className="w-3 h-3 text-[#BC9368]" />
-                          <span>{locale === "ar" ? "دعوة زفاف ملكية مشفرة" : "Royal Tokenized Invitation"}</span>
-                        </div>
-                        <h4 className="text-xs text-[#D4D0CD]">
-                          {locale === "ar" ? "دعوة خاصة ومميزة موجهة إلى:" : "Personalized Invitation for:"}
-                        </h4>
-                        <div className="text-base font-bold text-[#FFFFFF] font-arabic">
-                          {locale === "ar" ? "سعادة الدكتور أحمد المنصور" : "H.E. Dr. Ahmed Al-Mansoor"}
-                        </div>
-                        <div className="text-[11px] font-semibold text-[#D5B490] font-arabic pt-0.5">
-                          {locale === "ar" ? template.hostsAr : template.hostsEn}
-                        </div>
-                      </div>
-
-                      {/* Central Animated Envelope / Wax Seal Card */}
-                      <div className="my-auto relative flex flex-col items-center justify-center cursor-pointer group z-10" onClick={handleOpenInvitation}>
-                        {template.coverPreviewImg ? (
-                          <div className="w-[280px] sm:w-[310px] h-[390px] rounded-3xl overflow-hidden shadow-[0_22px_55px_rgba(0,0,0,0.75)] relative border-2 border-[#BC9368]/60 transition-all duration-500 group-hover:scale-[1.03]">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={template.coverPreviewImg}
-                              alt={template.titleAr}
-                              className="w-full h-full object-cover"
-                            />
-                            {/* Subtle Shimmer Beam */}
-                            <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/20 to-transparent pointer-events-none -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
-                            {/* Animated Breathing Halo Ring */}
-                            <div className="absolute top-[50%] left-[50%] -translate-x-1/2 -translate-y-1/2 w-24 h-24 rounded-full border-2 border-amber-300/60 animate-ping pointer-events-none" />
-                            {/* Tap Hint */}
-                            <div className="absolute bottom-5 inset-x-0 mx-auto w-fit px-4 py-1.5 rounded-full bg-black/85 backdrop-blur-md border border-[#BC9368]/60 text-white font-bold text-[11px] shadow-lg flex items-center gap-1.5 animate-pulse">
-                              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                              <span>{locale === "ar" ? "المسوا الختم لفتح الدعوة الملكية" : "Tap Seal to Open Royal Invitation"}</span>
-                            </div>
-                          </div>
-                        ) : (
-                          /* Fallback Realistic Envelope Body */
-                          <div className="w-[280px] sm:w-[310px] h-[370px] rounded-3xl bg-gradient-to-b from-[#222436] to-[#151624] border-2 border-[#BC9368]/50 shadow-[0_20px_50px_rgba(0,0,0,0.8)] relative flex flex-col items-center justify-between p-5 overflow-hidden transition-transform duration-300 group-hover:scale-[1.02]">
-                            <div className="absolute top-0 inset-x-0 h-28 bg-gradient-to-b from-[#2E3149] to-[#1C1E2E] [clip-path:polygon(0_0,100%_0,50%_100%)] border-b border-[#BC9368]/30 shadow-md" />
-                            <div className="z-10 pt-2 flex flex-col items-center">
-                              <span className="text-[10px] uppercase tracking-widest text-[#D5B490]/70 font-mono">INVAILIX LUXURY</span>
-                            </div>
-                            <div className="z-20 my-auto flex flex-col items-center">
-                              <div className={`relative w-20 h-20 rounded-full flex items-center justify-center transition-transform duration-500 ${
-                                waxBroken ? "scale-125 rotate-12 opacity-80" : "group-hover:scale-110 shadow-[0_0_35px_rgba(188,147,104,0.6)]"
-                              }`}>
-                                <div className="absolute inset-0 rounded-full bg-gradient-to-br from-[#8A1C1C] via-[#630E0E] to-[#3B0707] border-2 border-[#D4AF37]/50 shadow-inner" />
-                                <div className="absolute inset-1.5 rounded-full border border-[#D4AF37]/40 border-dashed" />
-                                <div className="relative z-10 text-center">
-                                  <span className="block text-lg font-bold font-serif text-[#F4E8DB] drop-shadow-md">ع & ن</span>
-                                  <span className="block text-[8px] font-mono tracking-widest text-[#D5B490]">2026</span>
-                                </div>
-                              </div>
-                              <span className="text-[11px] font-bold text-[#D5B490] mt-3 group-hover:text-white transition-colors flex items-center gap-1.5 animate-pulse">
-                                <Sparkles className="w-3.5 h-3.5 text-[#BC9368]" />
-                                <span>{locale === "ar" ? "المس الختم لفتح الدعوة" : "Tap Seal to Open"}</span>
-                              </span>
-                            </div>
-                            <div className="z-10 w-full pt-3 border-t border-[#BC9368]/20 flex items-center justify-between text-[11px] text-[#D4D0CD]">
-                              <span>{locale === "ar" ? template.hostsAr : template.hostsEn}</span>
-                              <span className="font-mono text-[#BC9368]">{countdown.days} {locale === "ar" ? "يوم متبقي" : "days left"}</span>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Bottom Quick Open Button */}
-                      <div className="w-full text-center pb-2 z-10 space-y-2">
-                        <Button
-                          onClick={handleOpenInvitation}
-                          disabled={isOpening}
-                          className="w-full max-w-xs mx-auto bg-gradient-to-r from-[#BC9368] to-[#977351] hover:from-[#D5B490] hover:to-[#BC9368] text-[#0C0A0A] font-bold text-xs shadow-xl cursor-pointer"
-                        >
-                          {isOpening
-                            ? (locale === "ar" ? "جاري كسر الختم وفتح الدعوة..." : "Breaking Seal & Opening...")
-                            : (locale === "ar" ? "افتح الدعوة الملكية الآن" : "Open Royal Invitation")}
-                          <ArrowIcon className="w-3.5 h-3.5 ms-1.5" />
-                        </Button>
-                        <p className="text-[10px] text-[#D4D0CD]/60">
-                          {locale === "ar" ? "تجربة تفاعلية متطابقة تماماً لما سيشاهده ضيوفك على هواتفهم" : "Exact guest-facing mobile experience"}
-                        </p>
-                      </div>
-                    </div>
-                  ) : (
-                    /* ======================================================== */
-                    /* STATE B: OPENED INVITATION (FULL DETAILS, COUNTDOWN, MAP) */
-                    /* ======================================================== */
-                    <div className="p-5 sm:p-6 space-y-6 animate-fadeIn transition-opacity duration-700">
-                      
-                      {/* Top Scene Artwork Header */}
-                      {template.bgImage && (
-                        <div className="w-full h-44 rounded-2xl overflow-hidden shadow-lg border border-[#BC9368]/30 relative mb-4">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={template.bgImage}
-                            alt={template.titleAr}
-                            className="w-full h-full object-cover"
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-[#0B0B0F] via-transparent to-black/10" />
-                        </div>
-                      )}
-
-                      {/* Top Islamic Blessing */}
-                      <ScrollRevealSection animation="fade-up" delayMs={50}>
-                        <div className="text-center pt-2 space-y-2">
-                          <p className="text-xs text-[#D5B490] font-arabic font-semibold">
-                            بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
-                          </p>
-                          <div className="text-xs text-[#D4D0CD] font-arabic leading-relaxed italic px-2">
-                            «وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً»
-                          </div>
-                          <div className="w-20 h-px bg-[#BC9368]/40 mx-auto mt-2" />
-                        </div>
-                      </ScrollRevealSection>
-
-                      {/* Couple Names Hero */}
-                      <ScrollRevealSection animation="scale-up" delayMs={100}>
-                        <div className="text-center space-y-3 py-2">
-                          <span className="text-[10px] font-bold uppercase tracking-widest text-[#BC9368] px-3 py-1 rounded-full bg-[#BC9368]/10 border border-[#BC9368]/30 inline-block">
-                            {locale === "ar" ? "دعوة حفل زفاف" : "Wedding Invitation"}
-                          </span>
-                          
-                          <div className="space-y-1">
-                            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#FFFFFF] font-arabic leading-relaxed text-transparent bg-clip-text bg-gradient-to-r from-[#FFFFFF] via-[#F4E8DB] to-[#D5B490]">
-                              {locale === "ar" ? `${template.groomNameAr} & ${template.brideNameAr}` : `${template.groomNameEn} & ${template.brideNameEn}`}
-                            </h1>
-                          </div>
-
-                          <p className="text-xs text-[#D4D0CD] font-arabic max-w-sm mx-auto leading-relaxed">
-                            {locale === "ar" ? template.poemAr : template.poemEn}
-                          </p>
-                        </div>
-                      </ScrollRevealSection>
-
-                      {/* Live Ticking Countdown Box */}
-                      <ScrollRevealSection animation="fade-up" delayMs={120}>
-                        <div className="p-4 rounded-2xl bg-[#141520] border border-[#BC9368]/40 text-center space-y-2.5 shadow-md">
-                          <div className="flex items-center justify-center gap-1.5 text-xs text-[#D5B490] font-semibold">
-                            <Clock className="w-3.5 h-3.5 text-[#BC9368]" />
-                            <span>{locale === "ar" ? "المتبقي على انطلاق ليلة العمر" : "Countdown to Wedding Night"}</span>
-                          </div>
-
-                          <div className="grid grid-cols-4 gap-2">
-                            <div className="p-2 rounded-xl bg-[#0B0B0F] border border-[#232638] text-center">
-                              <span className="block text-lg font-mono font-black text-[#D5B490]">{countdown.days}</span>
-                              <span className="text-[10px] text-[#D4D0CD]">{locale === "ar" ? "يوم" : "Days"}</span>
-                            </div>
-                            <div className="p-2 rounded-xl bg-[#0B0B0F] border border-[#232638] text-center">
-                              <span className="block text-lg font-mono font-black text-[#D5B490]">{countdown.hours}</span>
-                              <span className="text-[10px] text-[#D4D0CD]">{locale === "ar" ? "ساعة" : "Hours"}</span>
-                            </div>
-                            <div className="p-2 rounded-xl bg-[#0B0B0F] border border-[#232638] text-center">
-                              <span className="block text-lg font-mono font-black text-[#D5B490]">{countdown.minutes}</span>
-                              <span className="text-[10px] text-[#D4D0CD]">{locale === "ar" ? "دقيقة" : "Mins"}</span>
-                            </div>
-                            <div className="p-2 rounded-xl bg-[#0B0B0F] border border-[#232638] text-center">
-                              <span className="block text-lg font-mono font-black text-[#D5B490]">{countdown.seconds}</span>
-                              <span className="text-[10px] text-[#D4D0CD]">{locale === "ar" ? "ثانية" : "Secs"}</span>
-                            </div>
-                          </div>
-                        </div>
-                      </ScrollRevealSection>
-
-                      {/* Interactive Gold Scratch-to-Reveal Date Card */}
-                      <ScrollRevealSection animation="scale-up" delayMs={110}>
-                        <ScratchDateReveal
-                          eventDate={template.eventDate}
-                          accentColor={template.themeColor}
-                          locale={locale === "en" ? "en" : "ar"}
-                        />
-                      </ScrollRevealSection>
-
-                      {/* Date, Time & Venue Card */}
-                      <ScrollRevealSection animation="slide-left" delayMs={140}>
-                        <div className="p-4 rounded-2xl bg-[#141520] border border-[#5A5759]/30 space-y-3.5 text-xs">
-                          <div className="flex items-start gap-3">
-                            <Calendar className="w-4 h-4 text-[#BC9368] shrink-0 mt-0.5" />
-                            <div>
-                              <span className="text-[#5A5759] block">{locale === "ar" ? "الموعد والتاريخ" : "Date & Day"}</span>
-                              <span className="font-bold text-white block mt-0.5">{template.hijriDateAr}</span>
-                              <span className="text-[11px] text-[#D4D0CD] block">الموافق 28 نوفمبر 2026 م • الساعة 07:30 مساءً</span>
-                            </div>
-                          </div>
-
-                          <div className="flex items-start gap-3 border-t border-[#232638] pt-3">
-                            <MapPin className="w-4 h-4 text-[#BC9368] shrink-0 mt-0.5" />
-                            <div className="flex-1">
-                              <span className="text-[#5A5759] block">{locale === "ar" ? "المقر والقاعة" : "Venue Location"}</span>
-                              <span className="font-bold text-white block mt-0.5">{locale === "ar" ? template.venueAr : template.venueEn}</span>
-                              <span className="text-[11px] text-[#D4D0CD] block">{locale === "ar" ? template.cityAr : template.cityEn}</span>
-                            </div>
-                            <a
-                              href={`https://maps.google.com/?q=${encodeURIComponent(template.venueAr)}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="px-2.5 py-1 rounded-lg bg-[#BC9368]/15 border border-[#BC9368]/30 text-[#D5B490] text-[11px] font-bold hover:bg-[#BC9368]/25 transition-colors shrink-0 flex items-center gap-1"
-                            >
-                              <span>{locale === "ar" ? "الخريطة" : "Map"}</span>
-                              <ExternalLink className="w-3 h-3" />
-                            </a>
-                          </div>
-                        </div>
-                      </ScrollRevealSection>
-
-                      {/* Add to Calendar Section */}
-                      <ScrollRevealSection animation="fade-up" delayMs={150}>
-                        <div className="p-4 rounded-2xl bg-[#141520] border border-[#BC9368]/30 text-center space-y-2">
-                          <span className="text-xs font-semibold text-[#D5B490] block">
-                            {locale === "ar" ? "حفظ الموعد في تقويم هاتفك" : "Save Date to Calendar"}
-                          </span>
-                          <AddToCalendar
-                            title={`حفل زفاف ${template.groomNameAr} & ${template.brideNameAr}`}
-                            description={template.poemAr}
-                            location={template.venueAr}
-                            startDateTime={template.eventDate}
-                            primaryColor="#BC9368"
-                          />
-                        </div>
-                      </ScrollRevealSection>
-
-                      {/* Wedding Timeline & Schedule */}
-                      <ScrollRevealSection animation="slide-right" delayMs={160}>
-                        <div className="p-4 rounded-2xl bg-[#141520] border border-[#5A5759]/30 space-y-3">
-                          <span className="text-xs font-bold text-[#BC9368] block">
-                            {locale === "ar" ? "برنامج ليلة العمر" : "Wedding Program Agenda"}
-                          </span>
-                          <div className="space-y-2 text-xs">
-                            <div className="flex justify-between items-center p-2 rounded-lg bg-[#0B0B0F] border border-[#232638]">
-                              <span className="text-white">{locale === "ar" ? "استقبال الضيوف والترحيب" : "Guest Reception & Welcome"}</span>
-                              <span className="font-mono text-[#D5B490] font-bold">07:30 م</span>
-                            </div>
-                            <div className="flex justify-between items-center p-2 rounded-lg bg-[#0B0B0F] border border-[#232638]">
-                              <span className="text-white">{locale === "ar" ? "مراسم الزفة والاحتفال" : "Royal Wedding March"}</span>
-                              <span className="font-mono text-[#D5B490] font-bold">09:30 م</span>
-                            </div>
-                            <div className="flex justify-between items-center p-2 rounded-lg bg-[#0B0B0F] border border-[#232638]">
-                              <span className="text-white">{locale === "ar" ? "مأدبة العشاء الفاخرة" : "Gourmet Dinner Buffet"}</span>
-                              <span className="font-mono text-[#D5B490] font-bold">11:00 م</span>
-                            </div>
-                          </div>
-                        </div>
-                      </ScrollRevealSection>
-
-                      {/* Dedicated RSVP Interactive Action */}
-                      <ScrollRevealSection animation="scale-up" delayMs={180}>
-                        <div className="p-4 rounded-2xl bg-gradient-to-b from-[#1C1E2E] to-[#141520] border border-[#BC9368]/50 space-y-3 text-center">
-                          <div>
-                            <span className="text-xs font-bold text-white block">
-                              {locale === "ar" ? "تأكيد حضور الضيف (RSVP)" : "Guest RSVP Response"}
-                            </span>
-                            <p className="text-[11px] text-[#D4D0CD] mt-0.5">
-                              {locale === "ar"
-                                ? "يسعدنا تأكيد حضوركم لمساعدتنا في ترتيب مقاعدكم والضيافة"
-                                : "Please confirm your attendance to secure your assigned seating"}
-                            </p>
-                          </div>
-
-                          {rsvpStatus === "CONFIRMED" ? (
-                            <div className="p-3 rounded-xl bg-emerald-950/60 border border-emerald-500/40 space-y-1.5">
-                              <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-emerald-400">
-                                <CheckCircle2 className="w-4 h-4" />
-                                <span>{locale === "ar" ? "شَرَّفْتَنا! تم تأكيد حضورك بنجاح" : "RSVP Confirmed! Welcome"}</span>
-                              </div>
-                              <span className="text-[11px] text-[#D4D0CD] block">
-                                {locale === "ar" ? `عدد المقاعد المحجوزة: ${companionCount + 1}` : `Reserved Seats: ${companionCount + 1}`}
-                              </span>
-                              {/* Gate Pass Badge */}
-                              <div className="mt-2 p-2 rounded-lg bg-[#0C0A0A] border border-[#BC9368]/40 flex items-center justify-between text-[11px]">
-                                <span className="font-mono text-[#D5B490]">GATE-PASS: CRED-9CD842</span>
-                                <QrCode className="w-4 h-4 text-[#BC9368]" />
-                              </div>
-                            </div>
-                          ) : rsvpStatus === "DECLINED" ? (
-                            <div className="p-3 rounded-xl bg-red-950/40 border border-red-500/30 text-xs text-red-300">
-                              {locale === "ar" ? "شكراً لتواصلك، نأسف لعدم تمكنك من الحضور." : "Thank you for letting us know."}
-                            </div>
-                          ) : (
-                            <div className="grid grid-cols-2 gap-2 pt-1">
-                              <Button
-                                onClick={() => {
-                                  setRsvpStatus("CONFIRMED");
-                                  setRsvpToast(locale === "ar" ? "تمت محاكاة تأكيد الحضور وإصدار تصريح الدخول بنجاح!" : "Simulated RSVP confirmation!");
-                                }}
-                                className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2"
-                              >
-                                {locale === "ar" ? "أؤكد الحضور" : "Confirm Attendance"}
-                              </Button>
-                              <Button
-                                onClick={() => {
-                                  setRsvpStatus("DECLINED");
-                                  setRsvpToast(locale === "ar" ? "تم تسجيل اعتذارك بلطف." : "RSVP declined.");
-                                }}
-                                variant="outline"
-                                className="border-[#5A5759] text-[#D4D0CD] hover:text-white text-xs py-2"
-                              >
-                                {locale === "ar" ? "أعتذر عن الحضور" : "Decline"}
-                              </Button>
-                            </div>
-                          )}
-                        </div>
-                      </ScrollRevealSection>
-
-                    </div>
-                  )}
-
-                </div>
-
-                {/* Device Home Bar */}
-                <div className="w-full bg-[#0B0B0F] py-2 flex items-center justify-center border-t border-[#232638]">
-                  <div className="w-32 h-1 bg-white/20 rounded-full" />
-                </div>
-
-              </div>
+              <RoyalPhoneEnvelopeShowcase
+                slug={template.slug}
+                titleAr={template.titleAr}
+                titleEn={template.titleEn}
+                coupleAr={`${template.groomNameAr} & ${template.brideNameAr}`}
+                coupleEn={`${template.groomNameEn || template.groomNameAr} & ${template.brideNameEn || template.brideNameAr}`}
+                hostsAr={template.hostsAr}
+                hostsEn={template.hostsEn || template.hostsAr}
+                poemAr={template.poemAr}
+                poemEn={template.poemEn || template.poemAr}
+                venueAr={template.venueAr}
+                venueEn={template.venueEn || template.venueAr}
+                cityAr={template.cityAr || "المملكة العربية السعودية"}
+                cityEn={template.cityEn || "Saudi Arabia"}
+                eventDate={template.eventDate}
+                hijriDateAr={template.hijriDateAr}
+                dateStrAr={template.hijriDateAr || curatedTheme.sampleDateStr}
+                dateStrEn={new Date(template.eventDate).toLocaleDateString("en-US", {
+                  month: "long",
+                  day: "numeric",
+                  year: "numeric",
+                })}
+                openerVariant={curatedTheme.openerVariant}
+                accentColor={template.themeColor || "#BC9368"}
+                secondaryColor={template.secondaryColor || "#252322"}
+                artImageUrl={template.bgImage || curatedTheme.artSvg}
+                coverImageUrl={template.coverPreviewImg || curatedTheme.coverSvg}
+                defaultPaperMode="ivory"
+                locale={locale === "en" ? "en" : "ar"}
+                viewportMode={viewportMode}
+                onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                onRsvpConfirm={() => {
+                  setRsvpToast(
+                    locale === "ar"
+                      ? "تمت محاكاة تأكيد الحضور وإصدار تصريح الدخول بنجاح!"
+                      : "Simulated RSVP confirmation!"
+                  );
+                }}
+              />
             </div>
 
             {/* Simulated RSVP Toast */}
@@ -1400,6 +996,90 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                   <span className="text-[#BC9368] font-black">✓</span>
                   <span>{locale === "ar" ? "تأكيد الحضور والجلوس والبوابات في مكان واحد" : "RSVP, seating & QR gates in one place"}</span>
                 </div>
+              </div>
+            </div>
+
+            {/* How It Works (3-Step Zaffa Clarity Guide) */}
+            <div className="p-5 rounded-3xl bg-[#1B1B1B] border border-[#5A5759]/35 space-y-3">
+              <h3 className="text-sm font-extrabold text-[#FFFFFF] font-arabic">
+                {locale === "ar" ? "كيف تعمل دعوتك الرقمية في ٣ خطوات" : "How It Works in 3 Steps"}
+              </h3>
+              <div className="space-y-2.5 text-xs">
+                {[
+                  {
+                    step: "01",
+                    titleAr: "اختاروا التصميم وصمّموه فوراً",
+                    titleEn: "Pick & Preview Live Theme",
+                    descAr: "افتحوا الظرف باللون العاجي أو الليلي أو حوّلوه لفيديو ريلز بالصوت.",
+                    descEn: "Open the seal in Ivory or Night mode, or render a cinema video reel.",
+                  },
+                  {
+                    step: "02",
+                    titleAr: "خصّصوا الأسماء والتاريخ والموسيقى",
+                    titleEn: "Personalize Names, Map & Music",
+                    descAr: "أدخلوا تفاصيل القاعة، الخريطة، والعد التنازلي بالعربية أو الإنجليزية.",
+                    descEn: "Customize couple names, Google Maps route & calendar in AR or EN.",
+                  },
+                  {
+                    step: "03",
+                    titleAr: "أرسلوا رابط الواتساب ورمز QR لكل ضيف",
+                    titleEn: "Send WhatsApp Invites & QR Passes",
+                    descAr: "يتلقى كل ضيف بطاقته الشخصية مع تصريح الدخول وتأكيد الحضور المباشر.",
+                    descEn: "Every guest receives a personal URL, instant RSVP & smart gate pass.",
+                  },
+                ].map((s) => (
+                  <div key={s.step} className="flex items-start gap-3 p-3 rounded-2xl bg-[#141211] border border-[#5A5759]/25">
+                    <span className="w-7 h-7 rounded-xl bg-[#BC9368]/15 border border-[#BC9368]/40 text-[#D5B490] font-mono font-bold text-xs flex items-center justify-center shrink-0">
+                      {s.step}
+                    </span>
+                    <div>
+                      <div className="font-bold text-[#FFFFFF]">{locale === "ar" ? s.titleAr : s.titleEn}</div>
+                      <div className="text-[11px] text-[#D4D0CD]/80 mt-0.5">{locale === "ar" ? s.descAr : s.descEn}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Interactive Scratch Date VIP Widget Preview */}
+            <ScratchDateReveal
+              eventDate={template.eventDate}
+              accentColor={template.themeColor}
+              locale={locale === "en" ? "en" : "ar"}
+            />
+
+            {/* Related Themes Showcase ("قد يعجبك أيضاً") */}
+            <div className="p-5 rounded-3xl bg-[#1B1B1B] border border-[#5A5759]/35 space-y-3" data-testid="related-themes-strip">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-extrabold text-[#FFFFFF] font-arabic">
+                  {locale === "ar" ? "قد يعجبك أيضاً" : "You May Also Like"}
+                </h3>
+                <Link href="/templates" className="text-[11px] font-bold text-[#BC9368] hover:underline">
+                  {locale === "ar" ? "عرض الكل ←" : "View All →"}
+                </Link>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {relatedThemes.map((rel) => (
+                  <Link
+                    key={rel.slug}
+                    href={`/templates/${rel.slug}`}
+                    className="group rounded-2xl bg-[#141211] border border-[#5A5759]/35 hover:border-[#BC9368] p-2 text-center space-y-1.5 transition"
+                  >
+                    <div className="h-24 rounded-xl overflow-hidden bg-[#FAF6EE] border border-[#D8C7AE]/50 relative">
+                      {rel.coverSvg && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={rel.coverSvg}
+                          alt={locale === "ar" ? rel.nameAr : rel.nameEn}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                      )}
+                    </div>
+                    <div className="text-[11px] font-bold text-[#FFFFFF] group-hover:text-[#D5B490] truncate font-arabic">
+                      {locale === "ar" ? rel.nameAr : rel.nameEn}
+                    </div>
+                  </Link>
+                ))}
               </div>
             </div>
 

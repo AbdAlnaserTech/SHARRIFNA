@@ -28,6 +28,8 @@ import { InvitationCanvasCard } from "./InvitationCanvasCard";
 import { AddToCalendar } from "./invitation/AddToCalendar";
 import { ScrollRevealSection } from "./invitation/ScrollRevealSection";
 import { ScratchDateReveal } from "./invitation/ScratchDateReveal";
+import { MonthlyWeddingCalendar } from "./invitation/MonthlyWeddingCalendar";
+import { VenueRouteMapCard } from "./invitation/VenueRouteMapCard";
 
 export interface InvitationRendererProps {
   event: {
@@ -541,11 +543,17 @@ export function InvitationRenderer({
                       </div>
                     </div>
 
-                    <div className="mt-4 pt-3 border-t border-white/10">
+                    <div className="mt-4 pt-3 border-t border-white/10 space-y-4">
                       <ScratchDateReveal
                         eventDate={event?.startDateTime}
                         accentColor={primary}
                         locale={locale === "en" ? "en" : "ar"}
+                      />
+                      <MonthlyWeddingCalendar
+                        eventDate={event?.startDateTime}
+                        locale={locale === "en" ? "en" : "ar"}
+                        variant="dark"
+                        accentColor={primary}
                       />
                     </div>
                   </div>
@@ -621,6 +629,18 @@ export function InvitationRenderer({
                         </div>
                       )}
                     </div>
+
+                    {event.venueName && (
+                      <div className="mt-5 pt-4 border-t border-[#5A5759]/30">
+                        <VenueRouteMapCard
+                          venueName={event.venueName}
+                          cityName={event.venueAddress || ""}
+                          locale={locale === "en" ? "en" : "ar"}
+                          variant="dark"
+                          accentColor={primary}
+                        />
+                      </div>
+                    )}
                   </div>
                 </ScrollRevealSection>
               );

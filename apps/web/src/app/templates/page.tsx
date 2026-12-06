@@ -43,31 +43,37 @@ function DualPhoneCard({
 
   return (
     <div className="group bg-[#252322] rounded-2xl border border-[#5A5759]/40 hover:border-[#BC9368] overflow-hidden shadow-lg hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col">
-      {/* Phone Stage Preview Container */}
+      {/* Phone Stage Preview Container (Zaffa Dual Tactile Phones) */}
       <Link
         href={`/templates/${item.slug}`}
-        className="bg-gradient-to-b from-[#141211] to-[#1B1B1B] relative h-[250px] sm:h-[260px] flex items-center justify-center p-4 overflow-hidden select-none cursor-pointer border-b border-[#5A5759]/30"
+        className="bg-gradient-to-b from-[#171411] via-[#1C1814] to-[#131110] relative h-[265px] sm:h-[275px] flex items-center justify-center p-4 overflow-hidden select-none cursor-pointer border-b border-[#5A5759]/30"
       >
-        {/* Left Phone (Opened Invitation View) */}
-        <div className="w-[105px] h-[195px] bg-[#0C0A0A] rounded-[22px] p-[3px] shadow-[0_12px_28px_rgba(0,0,0,0.6)] border border-[#BC9368]/30 -rotate-3 translate-x-2 translate-y-1 z-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:-rotate-4">
-          <div className="w-full h-full bg-white rounded-[19px] overflow-hidden flex flex-col relative border border-stone-200/50">
-            <div className="w-9 h-2.5 bg-black rounded-full mx-auto mt-1 z-20" />
-            <div className="p-2 text-center mt-0.5 space-y-0.5">
-              <div className="text-[6px] tracking-widest uppercase font-bold text-stone-400">
-                {locale === "ar" ? "دعوة احتفال" : "INVITATION"}
+        {/* Subtle studio glow */}
+        <div
+          className="absolute inset-x-10 top-6 bottom-6 rounded-full blur-2xl opacity-20 pointer-events-none"
+          style={{ backgroundColor: item.palette.primary }}
+        />
+
+        {/* Left Phone (Opened Ivory Royal Stationery View) */}
+        <div className="w-[110px] h-[206px] bg-[#141211] rounded-[24px] p-[3.5px] shadow-[0_14px_30px_rgba(0,0,0,0.65)] border border-[#BC9368]/35 -rotate-3 translate-x-2.5 translate-y-1.5 z-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:-rotate-4">
+          <div className="w-full h-full bg-[#FAF6EE] rounded-[20px] overflow-hidden flex flex-col relative border border-[#D8C7AE]">
+            <div className="w-9 h-2.5 bg-[#0C0A0A] rounded-full mx-auto mt-1.5 z-20" />
+            <div className="px-2 pt-2 pb-1 text-center space-y-0.5">
+              <div className="text-[5.5px] tracking-widest uppercase font-bold text-[#9A8570]">
+                {locale === "ar" ? "يسعدنا حضوركم" : "INVITATION"}
               </div>
-              <div className="font-serif text-[10px] font-bold text-stone-900 leading-tight line-clamp-1">
+              <div className="font-arabic text-[10.5px] font-extrabold text-[#3B2E22] leading-tight line-clamp-1">
                 {locale === "ar" ? item.sampleCoupleAr : item.sampleCoupleEn}
               </div>
-              <div className="text-[6px] text-amber-700 font-semibold tracking-wide">
+              <div className="text-[6px] text-[#926D41] font-semibold">
                 {item.sampleDateStr}
               </div>
-              <div className="text-[5.5px] bg-stone-100 text-stone-600 rounded px-1 py-0.5 inline-block font-medium">
-                {locale === "ar" ? "تأكيد الحضور" : "CONFIRM RSVP"}
+              <div className="text-[5.5px] bg-[#EFE6D7] border border-[#D5C3A5] text-[#4A3825] rounded-full px-1.5 py-0.5 inline-block font-bold">
+                {locale === "ar" ? "تأكيد الحضور" : "Confirm RSVP"}
               </div>
             </div>
 
-            <div className="mt-auto w-full h-[85px] relative overflow-hidden bg-stone-100">
+            <div className="mt-auto mx-1.5 mb-1.5 h-[96px] rounded-t-[48px] rounded-b-lg relative overflow-hidden border border-[#D8C7AE] bg-[#F1E9DA]">
               {item.artSvg && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -76,32 +82,29 @@ function DualPhoneCard({
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                 />
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-white/10" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#3B2E22]/15 via-transparent to-transparent" />
             </div>
           </div>
         </div>
 
-        {/* Right Phone (Closed Opener View) */}
-        <div className="w-[105px] h-[195px] bg-[#0C0A0A] rounded-[22px] p-[3px] shadow-[0_16px_34px_rgba(0,0,0,0.7)] border border-[#BC9368]/45 rotate-3 -translate-x-2 -translate-y-1 z-10 transition-transform duration-300 group-hover:-translate-y-2 group-hover:rotate-4">
-          <div className="w-full h-full rounded-[19px] overflow-hidden relative bg-white border border-stone-300/40">
-            <div className="w-9 h-2.5 bg-black rounded-full mx-auto absolute top-1 left-1/2 -translate-x-1/2 z-20" />
-            {item.coverSvg ? (
+        {/* Right Phone (Tactile Sealed Envelope + Silk Ribbon / Wax Seal) */}
+        <div className="w-[112px] h-[210px] bg-[#141211] rounded-[24px] p-[3.5px] shadow-[0_18px_38px_rgba(0,0,0,0.75)] border border-[#BC9368]/55 rotate-3 -translate-x-2.5 -translate-y-1 z-10 transition-transform duration-300 group-hover:-translate-y-2 group-hover:rotate-4">
+          <div className="w-full h-full rounded-[20px] overflow-hidden relative bg-[#F8F3EA] border border-[#D6C3A5] flex flex-col items-center justify-center">
+            <div className="w-9 h-2.5 bg-[#0C0A0A] rounded-full mx-auto absolute top-1.5 left-1/2 -translate-x-1/2 z-30" />
+            {item.coverSvg && (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={item.coverSvg}
                 alt={locale === "ar" ? item.nameAr : item.nameEn}
                 className="w-full h-full object-cover"
               />
-            ) : (
-              <div
-                className="w-full h-full flex flex-col items-center justify-center p-2.5"
-                style={{ backgroundColor: item.palette.secondary }}
-              >
-                <span className="text-[9px] font-bold text-white text-center font-arabic">
-                  {locale === "ar" ? item.sampleCoupleAr : item.sampleCoupleEn}
-                </span>
-              </div>
             )}
+            {/* Subtle V-Flap crease sheen + Tap Pill */}
+            <div className="absolute inset-x-0 bottom-2 flex justify-center z-20 pointer-events-none">
+              <span className="px-2 py-0.5 rounded-full bg-[#3B2E22]/90 text-[#FAF6EE] text-[5.5px] font-bold shadow">
+                {locale === "ar" ? "اضغطوا لفتح الدعوة" : "Tap to Open"}
+              </span>
+            </div>
           </div>
         </div>
       </Link>
