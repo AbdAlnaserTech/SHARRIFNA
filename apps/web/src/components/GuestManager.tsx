@@ -538,7 +538,7 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
         <Card className="p-4 bg-[#252322] border-[#5A5759]/40">
           <div className="text-[11px] text-[#D4D0CD] mb-1">{locale === "ar" ? "إجمالي المدعوين" : "Total Guests"}</div>
           <div className="text-2xl font-bold text-[#FFFFFF]">{metrics?.totalGuests || 0}</div>
-          <div className="text-[10px] text-[#5A5759] mt-0.5">
+          <div className="text-[10px] text-[#ABA49D] mt-0.5">
             {metrics?.responseRatePercentage || 0}% {locale === "ar" ? "نسبة الاستجابة" : "Responded"}
           </div>
         </Card>
@@ -570,7 +570,7 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
             <span>{locale === "ar" ? "المعتذرون" : "Declined"}</span>
           </div>
           <div className="text-2xl font-bold text-[#FFFFFF]">{metrics?.declinedGuests || 0}</div>
-          <div className="text-[10px] text-[#5A5759] mt-0.5">{locale === "ar" ? "اعتذار رسمي" : "Declined RSVP"}</div>
+          <div className="text-[10px] text-[#ABA49D] mt-0.5">{locale === "ar" ? "اعتذار رسمي" : "Declined RSVP"}</div>
         </Card>
 
         <Card className="p-4 bg-[#252322] border-[#5A5759]/40 col-span-2 lg:col-span-1">
@@ -579,7 +579,7 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
             <span>{locale === "ar" ? "بانتظار الرد" : "Pending"}</span>
           </div>
           <div className="text-2xl font-bold text-[#FFFFFF]">{metrics?.pendingGuests || 0}</div>
-          <div className="text-[10px] text-[#5A5759] mt-0.5">{locale === "ar" ? "لم يؤكدوا بعد" : "Awaiting RSVP"}</div>
+          <div className="text-[10px] text-[#ABA49D] mt-0.5">{locale === "ar" ? "لم يؤكدوا بعد" : "Awaiting RSVP"}</div>
         </Card>
       </div>
 
@@ -632,7 +632,7 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-[#252322] p-4 rounded-xl border border-[#5A5759]/30">
         <div className="flex items-center gap-2 flex-1">
           <div className="relative flex-1 max-w-xs">
-            <Search className="w-4 h-4 text-[#5A5759] absolute start-3 top-1/2 -translate-y-1/2 z-10 pointer-events-none" />
+            <Search className="w-4 h-4 text-[#ABA49D] absolute start-3 top-1/2 -translate-y-1/2 z-10 pointer-events-none" />
             <Input
               type="text"
               value={searchQuery}
@@ -845,7 +845,7 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
             <tbody className="divide-y divide-[#5A5759]/20">
               {filteredGuests.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-12 text-center text-[#5A5759]">
+                  <td colSpan={9} className="py-12 text-center text-[#ABA49D]">
                     {locale === "ar"
                       ? "لا يوجد ضيوف مضافين في هذه القائمة حتى الآن"
                       : "No guests found in this list yet"}
@@ -877,12 +877,12 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
                             {guest.group.name}
                           </span>
                         ) : (
-                          <span className="text-[#5A5759]">—</span>
+                          <span className="text-[#ABA49D]">—</span>
                         )}
                       </td>
                       <td className="py-3 px-4 text-[#D4D0CD]">
                         <div>{guest.mobile || "—"}</div>
-                        {guest.email && <div className="text-[10px] text-[#5A5759]">{guest.email}</div>}
+                        {guest.email && <div className="text-[10px] text-[#ABA49D]">{guest.email}</div>}
                       </td>
                       <td className="py-3 px-4">
                         <span
@@ -899,7 +899,7 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
                       </td>
                       <td className="py-3 px-4">
                         <span className="text-[#FFFFFF] font-medium">{guest.companionsConfirmed}</span>
-                        <span className="text-[#5A5759]"> / {guest.companionsAllowed}</span>
+                        <span className="text-[#ABA49D]"> / {guest.companionsAllowed}</span>
                       </td>
                       <td className="py-3 px-4">
                         <Badge
@@ -1290,7 +1290,7 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
                   {locale === "ar" ? "حفظ التصفية الحالية كشريحة ذكية" : "Save as Smart Segment"}
                 </h3>
               </div>
-              <button onClick={() => setShowSaveSegmentModal(false)} className="text-[#5A5759] hover:text-[#FFFFFF]">
+              <button onClick={() => setShowSaveSegmentModal(false)} className="text-[#ABA49D] hover:text-[#FFFFFF]">
                 <XCircle className="w-5 h-5" />
               </button>
             </div>

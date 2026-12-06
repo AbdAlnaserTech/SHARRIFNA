@@ -14,24 +14,25 @@ export interface RoyalMomentsAlbumProps {
   photos?: RoyalMomentPhoto[];
   locale?: "ar" | "en";
   accentColor?: string;
+  variant?: "ivory" | "dark";
 }
 
 const DEFAULT_ROYAL_MOMENTS: RoyalMomentPhoto[] = [
   {
     id: "m1",
-    src: "/images/cinema/hand_in_hand_silk.jpg",
+    src: "/images/cinema/hand_in_hand_silk.webp",
     captionAr: "يداً بيد نحو فصلٍ جديد من السعادة",
     captionEn: "Hand in hand into our forever story",
   },
   {
     id: "m2",
-    src: "/images/cinema/princess_palace_arch.jpg",
+    src: "/images/cinema/princess_palace_arch.webp",
     captionAr: "تحت أقواس النور والثريات الكريستالية",
     captionEn: "Beneath crystal chandeliers and ivory arches",
   },
   {
     id: "m3",
-    src: "/images/cinema/royal_gala_fireworks.jpg",
+    src: "/images/cinema/royal_gala_fireworks.webp",
     captionAr: "ليلةُ احتفاء تضيء سماء الفرح",
     captionEn: "A radiant night celebrating with loved ones",
   },
@@ -50,25 +51,41 @@ export function RoyalMomentsAlbum({
   photos,
   locale = "ar",
   accentColor = "#BC9368",
+  variant = "dark",
 }: RoyalMomentsAlbumProps) {
   const isAr = locale === "ar";
+  const isIvory = variant === "ivory";
   const items = photos && photos.length > 0 ? photos : DEFAULT_ROYAL_MOMENTS;
   const [selected, setSelected] = useState<RoyalMomentPhoto | null>(null);
 
   return (
     <div
-      className="rounded-3xl p-5 sm:p-7 border border-[#BC9368]/35 bg-[#161311]/90 backdrop-blur-md space-y-5 shadow-xl"
+      className={`rounded-3xl p-5 sm:p-7 border backdrop-blur-md space-y-5 shadow-xl transition-colors ${
+        isIvory
+          ? "border-[#D8C7AE] bg-[#FAF6EE]"
+          : "border-[#BC9368]/35 bg-[#161311]/90"
+      }`}
       data-testid="royal-moments-album"
     >
       <div className="text-center space-y-1.5">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#BC9368]/15 border border-[#BC9368]/35 text-[10px] font-bold text-[#D5B490]">
+        <div
+          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[10px] font-bold ${
+            isIvory
+              ? "bg-[#EFE6D7] border-[#D8C7AE] text-[#8C6436]"
+              : "bg-[#BC9368]/15 border-[#BC9368]/35 text-[#D5B490]"
+          }`}
+        >
           <Camera className="w-3 h-3 text-[#BC9368]" />
           <span>{isAr ? "لحظاتنا الخالدة" : "OUR MOMENTS"}</span>
         </div>
-        <h3 className="text-xl sm:text-2xl font-extrabold font-arabic text-[#FFFFFF]">
+        <h3
+          className={`text-xl sm:text-2xl font-extrabold font-arabic ${
+            isIvory ? "text-[#3B2E22]" : "text-[#FFFFFF]"
+          }`}
+        >
           {isAr ? "من ألبوم الفرح والذكريات" : "From Our Royal Album"}
         </h3>
-        <p className="text-xs text-[#D4D0CD]/80 font-arabic">
+        <p className={`text-xs font-arabic ${isIvory ? "text-[#6E5840]" : "text-[#D4D0CD]/85"}`}>
           {isAr
             ? "انقر على أي إطار لاستعراض اللقطة بالحجم الكامل"
             : "Tap any arched frame to view full screen"}

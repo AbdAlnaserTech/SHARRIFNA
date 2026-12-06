@@ -7,6 +7,7 @@ import { InvitationOpeningExperience } from "@/components/invitation/InvitationO
 import { VideoReelGenerator } from "@/components/invitation/VideoReelGenerator";
 import { GuestbookWishesWall } from "@/components/invitation/GuestbookWishesWall";
 import { BotanicalBloomStage } from "@/components/invitation/BotanicalBloomStage";
+import { RoyalInvitationSkeleton, PaperModeTogglePill } from "@/components/invitation/RoyalInvitationSkeleton";
 import { resolveOccasionWorld } from "@sharrifna/shared";
 import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent, Badge } from "@sharrifna/ui";
 import {
@@ -55,6 +56,7 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
   // Guest Video Story & Rose Bloom trigger state
   const [showVideoStory, setShowVideoStory] = useState(false);
   const [bloomTrigger, setBloomTrigger] = useState(0);
+  const [paperMode, setPaperMode] = useState<"ivory" | "dark">("ivory");
 
   useEffect(() => {
     async function loadInvitation() {
@@ -311,16 +313,7 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
   };
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen bg-[#1B1B1B] text-[#FFFFFF] flex items-center justify-center">
-        <div className="text-center space-y-3">
-          <Sparkles className="w-8 h-8 text-[#BC9368] animate-spin mx-auto" />
-          <p className="text-xs text-[#D4D0CD]">
-            {locale === "ar" ? "جارٍ تحضير بطاقة دعوتكم الفاخرة..." : "Loading Your Invitation..."}
-          </p>
-        </div>
-      </div>
-    );
+    return <RoyalInvitationSkeleton locale={locale === "en" ? "en" : "ar"} />;
   }
 
   if (error || !invitationData) {
@@ -354,19 +347,28 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
       >
       {/* Top Bar with Language Switcher */}
       <header className="w-full border-b border-[#5A5759]/30 bg-[#0C0A0A]/80 backdrop-blur-md sticky top-0 z-50">
-        <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: brandColor }} />
-            <span className="text-xs font-bold tracking-widest text-[#FFFFFF]">إنفايليكس | INVAILIX</span>
+        <div className="max-w-4xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: brandColor }} />
+            <span className="text-[11px] sm:text-xs font-bold tracking-widest text-[#FFFFFF] truncate">
+              <span className="sm:hidden">INVAILIX</span>
+              <span className="hidden sm:inline">إنفايليكس | INVAILIX</span>
+            </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <PaperModeTogglePill
+              paperMode={paperMode}
+              onChange={setPaperMode}
+              locale={locale === "en" ? "en" : "ar"}
+            />
             <button
               onClick={() => setLocale(locale === "ar" ? "en" : "ar")}
-              className="flex items-center gap-1.5 text-xs text-[#D4D0CD] hover:text-[#FFFFFF] bg-[#252322] border border-[#5A5759]/40 px-2.5 py-1 rounded-lg transition-colors"
+              className="min-h-[34px] flex items-center gap-1 text-xs text-[#D4D0CD] hover:text-[#FFFFFF] bg-[#252322] border border-[#5A5759]/40 px-2 sm:px-2.5 py-1 rounded-lg transition-colors whitespace-nowrap"
             >
-              <Globe className="w-3.5 h-3.5 text-[#BC9368]" />
-              <span>{locale === "ar" ? "English" : "العربية"}</span>
+              <Globe className="w-3.5 h-3.5 text-[#BC9368] shrink-0" />
+              <span className="sm:hidden">{locale === "ar" ? "EN" : "ع"}</span>
+              <span className="hidden sm:inline">{locale === "ar" ? "English" : "العربية"}</span>
             </button>
           </div>
         </div>
@@ -410,6 +412,8 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
                   showScratchDateReveal={true}
                   showFloatingDock={true}
                   allowVariantSwitch={true}
+                  paperMode={paperMode}
+                  onPaperModeChange={setPaperMode}
                   onTriggerBloom={() => setBloomTrigger((c) => c + 1)}
                   recipientName={guest.name}
                   hostsText={effectiveInvitation?.layoutConfig?.weddingDetails?.hostsText}
@@ -427,6 +431,7 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
                     event={event}
                     brand={event.brand}
                     invitation={effectiveInvitation}
+                    paperMode={paperMode}
                     guest={{
                       ...guest,
                       seating: seating || null,
@@ -521,7 +526,7 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
               <div className="p-4 rounded-2xl bg-[#1B1B1B] border border-[#5A5759]/30 flex items-start gap-3">
                 <Calendar className="w-4 h-4 text-[#BC9368] shrink-0 mt-0.5" />
                 <div>
-                  <span className="text-[#5A5759] block">{locale === "ar" ? "الموعد" : "Date & Time"}</span>
+                  <span className="text-[#ABA49D] block">{locale === "ar" ? "الموعد" : "Date & Time"}</span>
                   <span className="font-semibold text-[#FFFFFF]">
                     {event.startDateTime ? new Date(event.startDateTime).toLocaleString() : "لم يحدد"}
                   </span>
@@ -531,7 +536,7 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
               <div className="p-4 rounded-2xl bg-[#1B1B1B] border border-[#5A5759]/30 flex items-start gap-3">
                 <MapPin className="w-4 h-4 text-[#BC9368] shrink-0 mt-0.5" />
                 <div>
-                  <span className="text-[#5A5759] block">{locale === "ar" ? "المكان" : "Venue"}</span>
+                  <span className="text-[#ABA49D] block">{locale === "ar" ? "المكان" : "Venue"}</span>
                   <span className="font-semibold text-[#FFFFFF]">{event.venueName || "لم يحدد"}</span>
                   {event.address && <p className="text-[11px] text-[#D4D0CD] mt-0.5">{event.address}</p>}
                 </div>
@@ -557,7 +562,7 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
                   <div className="space-y-2.5 pt-1">
                     <div className="grid grid-cols-3 gap-2.5">
                       <div className="p-3 rounded-xl bg-[#252322] border border-[#5A5759]/30">
-                        <span className="text-[10px] text-[#5A5759] block uppercase tracking-wider">
+                        <span className="text-[10px] text-[#ABA49D] block uppercase tracking-wider">
                           {locale === "ar" ? "المقصورة / القطاع" : "Section / Tier"}
                         </span>
                         <span className="text-xs font-bold text-[#FFFFFF] line-clamp-1 mt-0.5">
@@ -566,7 +571,7 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
                       </div>
 
                       <div className="p-3 rounded-xl bg-[#252322] border border-[#5A5759]/30">
-                        <span className="text-[10px] text-[#5A5759] block uppercase tracking-wider">
+                        <span className="text-[10px] text-[#ABA49D] block uppercase tracking-wider">
                           {locale === "ar" ? "الصف" : "Row"}
                         </span>
                         <span className="text-sm font-bold text-[#FFFFFF] mt-0.5 block">
@@ -594,7 +599,7 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
                 ) : (
                   <div className="grid grid-cols-2 gap-3 pt-1">
                     <div className="p-3.5 rounded-xl bg-[#252322] border border-[#5A5759]/30">
-                      <span className="text-[10px] text-[#5A5759] block uppercase tracking-wider">
+                      <span className="text-[10px] text-[#ABA49D] block uppercase tracking-wider">
                         {locale === "ar" ? "الطاولة" : "Table"}
                       </span>
                       <span className="text-sm font-bold text-[#FFFFFF]">
@@ -606,7 +611,7 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
                     </div>
 
                     <div className="p-3.5 rounded-xl bg-[#252322] border border-[#5A5759]/30">
-                      <span className="text-[10px] text-[#5A5759] block uppercase tracking-wider">
+                      <span className="text-[10px] text-[#ABA49D] block uppercase tracking-wider">
                         {locale === "ar" ? "المقعد" : "Seat"}
                       </span>
                       <span className="text-sm font-bold text-[#FFFFFF]">
@@ -823,7 +828,7 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
                     >
                       <CheckCircle
                         className={`w-5 h-5 ${
-                          statusDecision === "CONFIRMED" ? "text-[#34C759]" : "text-[#5A5759]"
+                          statusDecision === "CONFIRMED" ? "text-[#34C759]" : "text-[#ABA49D]"
                         }`}
                       />
                       <span className="font-bold">{locale === "ar" ? "يشرفني الحضور" : "Accept with Pleasure"}</span>
@@ -841,7 +846,7 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
                     >
                       <XCircle
                         className={`w-5 h-5 ${
-                          statusDecision === "DECLINED" ? "text-[#FF3B30]" : "text-[#5A5759]"
+                          statusDecision === "DECLINED" ? "text-[#FF3B30]" : "text-[#ABA49D]"
                         }`}
                       />
                       <span className="font-bold">{locale === "ar" ? "أعتذر عن الحضور" : "Regretfully Decline"}</span>

@@ -7,6 +7,7 @@ import { useDirection } from "@/providers/DirectionProvider";
 import { Navigation } from "@/components/Navigation";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { TeamMembersTriggerAndModal } from "@/components/TeamMembersPanel";
+import { TopToast } from "@/components/ui/TopToast";
 import {
   Button,
   Card,
@@ -52,6 +53,8 @@ export default function DashboardPage() {
   const [organization, setOrganization] = useState<any>(null);
   const [events, setEvents] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [checklistCollapsed, setChecklistCollapsed] = useState(false);
+  const [toast, setToast] = useState<{ message: string; type: "success" | "error" | "info" } | null>(null);
 
   const isPlatformAdmin = ["SUPER_ADMIN", "ADMIN", "SUPPORT", "ANALYST"].includes(
     user?.platformRole || ""
@@ -85,9 +88,17 @@ export default function DashboardPage() {
         if (eventsRes.ok) {
           const eventsData = await eventsRes.json();
           setEvents(eventsData.data || []);
+        } else {
+          setToast({
+            message: locale === "ar" ? "تعذّر تحديث قائمة المناسبات الآن، حاول مجدداً." : "Could not load events right now.",
+            type: "error",
+          });
         }
-      } catch (err) {
-        console.error("Dashboard load failed", err);
+      } catch {
+        setToast({
+          message: locale === "ar" ? "حدث خطأ في الاتصال أثناء تحميل لوحة التحكم." : "Network issue loading dashboard.",
+          type: "error",
+        });
       } finally {
         setIsLoading(false);
       }
@@ -98,10 +109,65 @@ export default function DashboardPage() {
   const publishedEvents = events.filter((e) => e.status === "PUBLISHED");
   const draftEvents = events.filter((e) => e.status === "DRAFT");
   const totalGuests = events.reduce((acc, curr) => acc + (curr._count?.guests || 0), 0);
+  const primaryEvent = events[0] || null;
+  const hasStyledInvite = Boolean(primaryEvent?.invitation || publishedEvents.length > 0);
+
+  const onboardingSteps = [
+    {
+      id: "theme",
+      done: events.length > 0,
+      titleAr: "١. اختيار القالب وإنشاء المناسبة",
+      titleEn: "1. Choose Theme & Create Event",
+      descAr: "حدّد نوع المناسبة والقالب الملكي المناسب.",
+      descEn: "Pick an occasion type and royal stationery theme.",
+      href: primaryEvent ? `/events/${primaryEvent.id}?tab=invitation` : "/templates",
+      ctaAr: primaryEvent ? "معاينة القالب" : "استعراض القوالب",
+      ctaEn: primaryEvent ? "View Theme" : "Browse Themes",
+    },
+    {
+      id: "copy",
+      done: hasStyledInvite,
+      titleAr: "٢. تخصيص النصوص والفيديو",
+      titleEn: "2. Customize Copy & Video Reel",
+      descAr: "أضف أسماء أصحاب المناسبة وصغ الدعوة وفيديو الريلز.",
+      descEn: "Add names, poetic invitation copy & cinema reel.",
+      href: primaryEvent ? `/events/${primaryEvent.id}?tab=invitation` : "/#ai-concierge",
+      ctaAr: "فتح الاستوديو",
+      ctaEn: "Open Studio",
+    },
+    {
+      id: "guests",
+      done: totalGuests > 0,
+      titleAr: "٣. استيراد قائمة الضيوف",
+      titleEn: "3. Import Guest List",
+      descAr: "أضف المدعوين وتحديد عدد المرافقين لكل دعوة.",
+      descEn: "Add VIP guests and companion allowances.",
+      href: primaryEvent ? `/events/${primaryEvent.id}?tab=guests` : "/events/new",
+      ctaAr: "إدارة الضيوف",
+      ctaEn: "Manage Guests",
+    },
+    {
+      id: "launch",
+      done: publishedEvents.length > 0,
+      titleAr: "٤. النشر وإرسال روابط واتساب",
+      titleEn: "4. Publish & Share WhatsApp Links",
+      descAr: "انشر المناسبة وشارك رابط التهنئة والدخول لكل ضيف.",
+      descEn: "Publish live and dispatch personal guest links.",
+      href: primaryEvent ? `/events/${primaryEvent.id}?tab=communications` : "/events/new",
+      ctaAr: "النشر والإرسال",
+      ctaEn: "Launch & Send",
+    },
+  ];
+  const completedOnboardingCount = onboardingSteps.filter((s) => s.done).length;
 
   return (
     <div className="min-h-screen bg-[#1B1B1B] text-[#FFFFFF] flex flex-col pb-20 md:pb-8">
       <Navigation />
+      <TopToast
+        message={toast?.message || null}
+        type={toast?.type || "info"}
+        onDismiss={() => setToast(null)}
+      />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-24 sm:pt-28 pb-8 space-y-8">
         {/* Welcome & Context Header */}
@@ -171,13 +237,79 @@ export default function DashboardPage() {
           </Link>
         </div>
 
+        {/* Onboarding Checklist Card (4-Step Visual Journey for Organizers) */}
+        {!isLoading && !checklistCollapsed && (
+          <div
+            data-testid="dashboard-onboarding-checklist"
+            className="rounded-2xl bg-gradient-to-b from-[#231F1B] to-[#191614] border border-[#BC9368]/40 p-5 sm:p-6 space-y-4 shadow-xl text-start"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-2 text-xs font-bold text-[#D5B490]">
+                  <Sparkles className="w-4 h-4 text-[#BC9368]" />
+                  <span>
+                    {locale === "ar"
+                      ? `مسار إطلاق مناسبتك — ${completedOnboardingCount} من ٤ خطوات مكتملة`
+                      : `Launch Checklist — ${completedOnboardingCount} of 4 steps complete`}
+                  </span>
+                </div>
+                <div className="w-48 sm:w-64 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#BC9368] to-emerald-400 transition-all duration-500"
+                    style={{ width: `${(completedOnboardingCount / 4) * 100}%` }}
+                  />
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setChecklistCollapsed(true)}
+                className="text-xs font-semibold text-[#ABA49D] hover:text-white transition cursor-pointer"
+              >
+                {locale === "ar" ? "إخفاء التوجيه" : "Hide Checklist"}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {onboardingSteps.map((step) => (
+                <Link
+                  key={step.id}
+                  href={step.href}
+                  className={`rounded-xl p-3.5 border transition flex flex-col justify-between gap-2 ${
+                    step.done
+                      ? "bg-emerald-950/20 border-emerald-500/35 hover:border-emerald-400/60"
+                      : "bg-[#1D1916] border-[#BC9368]/30 hover:border-[#BC9368]"
+                  }`}
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={`text-xs font-bold font-arabic ${step.done ? "text-emerald-300" : "text-white"}`}>
+                        {locale === "ar" ? step.titleAr : step.titleEn}
+                      </span>
+                      <CheckCircle2
+                        className={`w-4 h-4 shrink-0 ${step.done ? "text-emerald-400" : "text-[#ABA49D]/50"}`}
+                      />
+                    </div>
+                    <p className="text-[11px] text-[#D4D0CD]/85 leading-relaxed">
+                      {locale === "ar" ? step.descAr : step.descEn}
+                    </p>
+                  </div>
+                  <span className="text-[11px] font-bold text-[#BC9368]">
+                    {locale === "ar" ? `${step.ctaAr} ←` : `${step.ctaEn} →`}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* 4 Key StatCards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard
             label={locale === "ar" ? "المناسبات المسجلة" : "Total Events"}
             value={events.length}
             icon={<Calendar className="w-5 h-5" />}
-            subtitle={locale === "ar" ? "قاعدة بيانات PostgreSQL" : "Live PostgreSQL sync"}
+            subtitle={locale === "ar" ? "مزامنة سحابية فورية" : "Real-time cloud sync"}
             variant="default"
           />
 
@@ -212,7 +344,9 @@ export default function DashboardPage() {
             <h2 className="text-sm font-bold text-[#D5B490] uppercase tracking-wider font-arabic text-start">
               {locale === "ar" ? "الإجراءات والأدوات السريعة" : "Quick Actions & Tools"}
             </h2>
-            <span className="text-xs text-[#D4D0CD]/60 font-mono">5 CORE PLATFORM TOOLS</span>
+            <span className="text-xs text-[#ABA49D] font-medium">
+              {locale === "ar" ? "الأدوات الأساسية لإدارة مناسبتك" : "Essential organizer tools"}
+            </span>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
@@ -337,7 +471,7 @@ export default function DashboardPage() {
           ) : publishedEvents.length === 0 ? (
             <Card className="py-10 bg-[#252322] border-[#5A5759]/30 text-center">
               <EmptyState
-                icon={<FolderOpen className="w-10 h-10 text-[#5A5759]" />}
+                icon={<FolderOpen className="w-10 h-10 text-[#ABA49D]" />}
                 title={locale === "ar" ? "لا توجد مناسبات منشورة حالياً" : "No Published Events"}
                 description={
                   locale === "ar"
@@ -356,7 +490,7 @@ export default function DashboardPage() {
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
                       <StatusBadge status="PUBLISHED" locale={locale} />
-                      <span className="text-[11px] text-[#5A5759]">
+                      <span className="text-[11px] text-[#ABA49D]">
                         {formatEventDate(evt, true)}
                       </span>
                     </div>
@@ -371,7 +505,7 @@ export default function DashboardPage() {
                     </div>
 
                     {evt.venueName && (
-                      <p className="text-[11px] text-[#5A5759] line-clamp-1">📍 {evt.venueName}</p>
+                      <p className="text-[11px] text-[#ABA49D] line-clamp-1">📍 {evt.venueName}</p>
                     )}
                   </div>
 
@@ -430,7 +564,7 @@ export default function DashboardPage() {
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
                       <StatusBadge status="DRAFT" locale={locale} />
-                      <span className="text-[11px] text-[#5A5759]">
+                      <span className="text-[11px] text-[#ABA49D]">
                         {formatEventDate(evt)}
                       </span>
                     </div>
@@ -467,7 +601,7 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {/* Section 3: Operational Posture & Security Verification */}
+        {/* Section 3: Hospitality & Security Guarantee */}
         <div className="p-5 rounded-2xl bg-[#252322] border border-[#5A5759]/30 text-start flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#1B1B1B] border border-[#34C759]/40 flex items-center justify-center text-[#34C759] shrink-0">
@@ -475,19 +609,19 @@ export default function DashboardPage() {
             </div>
             <div>
               <h4 className="text-sm font-bold text-[#FFFFFF] font-arabic">
-                {locale === "ar" ? "جاهزية البنية التحتية والأمان" : "Infrastructure & Security Readiness"}
+                {locale === "ar" ? "خصوصية الضيوف وأمان الدعوات" : "Guest Privacy & Invitation Protection"}
               </h4>
               <p className="text-xs text-[#D4D0CD] mt-0.5">
                 {locale === "ar"
-                  ? "تجزئة SHA-256، مراجع تذاكر 128-bit CSPRNG، تحقق سحابي مباشر، عزل كامل للمنظمات."
-                  : "SHA-256 tokenHash, 128-bit CSPRNG references, fail-closed unconfigured states, multi-tenant isolation."}
+                  ? "روابط خاصة مشفّرة لكل مدعو، حماية تامة لبيانات الضيوف، وتذاكر دخول غير قابلة للتكرار."
+                  : "Private encrypted guest links, protected VIP guest lists, and single-use verified gate passes."}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <Badge variant="neutral">PostgreSQL Live · Sandbox Mode</Badge>
-            <Badge variant="gold">SHA-256</Badge>
+            <Badge variant="neutral">{locale === "ar" ? "متصل وآمن" : "Live & Protected"}</Badge>
+            <Badge variant="gold">{locale === "ar" ? "تشفير كامل" : "Encrypted"}</Badge>
           </div>
         </div>
       </main>

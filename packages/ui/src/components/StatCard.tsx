@@ -57,7 +57,7 @@ export const StatCard: React.FC<StatCardProps> = ({
                 {trend.value}
               </span>
             )}
-            {subtitle && <span className="text-[#5A5759]">{subtitle}</span>}
+            {subtitle && <span className="text-[#ABA49D]">{subtitle}</span>}
           </div>
         )}
       </div>

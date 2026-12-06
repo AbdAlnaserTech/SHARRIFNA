@@ -53,7 +53,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             </svg>
           </div>
         </div>
-        {hint && !error && <p className="text-xs text-[#5A5759]">{hint}</p>}
+        {hint && !error && <p className="text-xs text-[#ABA49D]">{hint}</p>}
         {error && <p className="text-xs text-red-400 font-medium">{error}</p>}
       </div>
     );

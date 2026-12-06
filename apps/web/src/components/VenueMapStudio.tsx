@@ -280,7 +280,7 @@ export function VenueMapStudio({ eventId }: VenueMapStudioProps) {
 
   if (loading && !overview) {
     return (
-      <div className="p-12 text-center text-xs text-[#5A5759] flex flex-col items-center justify-center">
+      <div className="p-12 text-center text-xs text-[#ABA49D] flex flex-col items-center justify-center">
         <div className="w-8 h-8 border-2 border-[#BC9368] border-t-transparent rounded-full animate-spin mb-3" />
         <p>جاري تحميل محرك المقاعد المرقمة...</p>
       </div>
@@ -354,7 +354,7 @@ export function VenueMapStudio({ eventId }: VenueMapStudioProps) {
       {stats && (
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
           <div className="p-3.5 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/30 text-center">
-            <div className="text-[10px] text-[#5A5759]">السعة الكلية</div>
+            <div className="text-[10px] text-[#ABA49D]">السعة الكلية</div>
             <div className="text-base font-extrabold text-[#FFFFFF] mt-1">{stats.totalCapacity}</div>
           </div>
           <div className="p-3.5 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/30 text-center">
@@ -424,7 +424,7 @@ export function VenueMapStudio({ eventId }: VenueMapStudioProps) {
                       <div>
                         <div className="flex items-center gap-2">
                           <h4 className="text-sm font-bold text-[#FFFFFF]">{section.nameAr}</h4>
-                          <span className="text-[11px] text-[#5A5759]">({section.nameEn})</span>
+                          <span className="text-[11px] text-[#ABA49D]">({section.nameEn})</span>
                           <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#333130] text-[#D4D0CD]">
                             {SECTION_CATEGORY_LABELS[section.category]?.ar || section.category}
                           </span>
@@ -472,7 +472,7 @@ export function VenueMapStudio({ eventId }: VenueMapStudioProps) {
                       const rowEntries = Array.from(rowsMap.entries());
                       if (rowEntries.length === 0) {
                         return (
-                          <div className="py-6 text-center text-xs text-[#5A5759]">
+                          <div className="py-6 text-center text-xs text-[#ABA49D]">
                             لا توجد مقاعد في هذه المنطقة بعد. اضغط «توليد الصفوف والمقاعد» لإضافتها تلقائياً.
                           </div>
                         );
@@ -727,7 +727,7 @@ export function VenueMapStudio({ eventId }: VenueMapStudioProps) {
                     className="w-full p-2.5 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/40 text-white font-mono text-center"
                     required
                   />
-                  <span className="text-[10px] text-[#5A5759] mt-0.5 block">مثال: A أو 1</span>
+                  <span className="text-[10px] text-[#ABA49D] mt-0.5 block">مثال: A أو 1</span>
                 </div>
 
                 <div>
@@ -741,7 +741,7 @@ export function VenueMapStudio({ eventId }: VenueMapStudioProps) {
                     className="w-full p-2.5 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/40 text-white text-center"
                     required
                   />
-                  <span className="text-[10px] text-[#5A5759] mt-0.5 block">توليد A, B, C...</span>
+                  <span className="text-[10px] text-[#ABA49D] mt-0.5 block">توليد A, B, C...</span>
                 </div>
 
                 <div>
@@ -755,7 +755,7 @@ export function VenueMapStudio({ eventId }: VenueMapStudioProps) {
                     className="w-full p-2.5 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/40 text-white text-center"
                     required
                   />
-                  <span className="text-[10px] text-[#5A5759] mt-0.5 block">1..N مقعد</span>
+                  <span className="text-[10px] text-[#ABA49D] mt-0.5 block">1..N مقعد</span>
                 </div>
               </div>
 
@@ -783,7 +783,7 @@ export function VenueMapStudio({ eventId }: VenueMapStudioProps) {
                   onChange={(e) => setGenAccessibleIndices(e.target.value)}
                   className="w-full p-2.5 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/40 text-white font-mono"
                 />
-                <span className="text-[10px] text-[#5A5759] mt-0.5 block">
+                <span className="text-[10px] text-[#ABA49D] mt-0.5 block">
                   سيتم تمييزها باللون الأزرق وفق كود الوصول الميسر.
                 </span>
               </div>

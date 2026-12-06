@@ -62,6 +62,18 @@ export const CINEMA_THEME_BACKDROPS: Record<CinemaThemeId, string | null> = {
   CUSTOM_PHOTO: null,
 };
 
+export const CINEMA_THEME_BACKDROPS_WEBP: Record<CinemaThemeId, string | null> = {
+  PRINCESS_PALACE: "/images/cinema/princess_palace_arch.webp",
+  HAND_IN_HAND: "/images/cinema/hand_in_hand_silk.webp",
+  ROYAL_FIREWORKS: "/images/cinema/royal_gala_fireworks.webp",
+  GARDEN_ARCH: "/hero/luxury_venue_bg.jpg",
+  CUSTOM_PHOTO: null,
+};
+
+export function resolveCinemaBackdrop(themeId: CinemaThemeId): string | null {
+  return CINEMA_THEME_BACKDROPS_WEBP[themeId] || CINEMA_THEME_BACKDROPS[themeId] || null;
+}
+
 export function wrapCanvasText(
   ctx: CanvasRenderingContext2D,
   text: string,

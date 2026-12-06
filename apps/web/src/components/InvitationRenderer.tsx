@@ -104,6 +104,7 @@ export interface InvitationRendererProps {
   previewTokens?: PersonalizationTokens;
   viewport?: "mobile" | "tablet" | "desktop";
   motionProfile?: "NONE" | "SUBTLE" | "ELEGANT";
+  paperMode?: "ivory" | "dark";
   onRsvpClick?: () => void;
   onDeclineClick?: () => void;
   onRegisterClick?: () => void;
@@ -139,6 +140,7 @@ export function InvitationRenderer({
   previewTokens,
   viewport = "desktop",
   motionProfile: motionOverride,
+  paperMode = "dark",
   onRsvpClick,
   onDeclineClick,
   onRegisterClick,
@@ -146,13 +148,16 @@ export function InvitationRenderer({
   previewMode = false,
 }: InvitationRendererProps) {
   const { locale, direction } = useDirection();
+  const isIvory = paperMode === "ivory";
 
-  // Visual Palette - Dark Luxury Defaults
-  const primary = brand?.primaryColor || "#BC9368"; // Champagne Gold
-  const secondary = brand?.secondaryColor || "#252322"; // Card Background
-  const accent = brand?.accentColor || "#D5B490"; // Light Gold
-  const bg = brand?.backgroundColor || "#1B1B1B"; // Dark Charcoal
-  const text = brand?.textColor || "#FFFFFF"; // Primary text
+  // Adaptive Luxury Surface Palette (Warm Ivory Stationery vs Dark Royal Gold)
+  const primary = brand?.primaryColor || (isIvory ? "#9A7341" : "#BC9368");
+  const secondary = isIvory ? "#FFFDF9" : brand?.secondaryColor || "#252322";
+  const nestedBg = isIvory ? "#F5EFE4" : "#1B1B1B";
+  const accent = isIvory ? "#7D582C" : brand?.accentColor || "#D5B490";
+  const bg = isIvory ? "#FAF6EE" : brand?.backgroundColor || "#1B1B1B";
+  const text = isIvory ? "#3B2E22" : brand?.textColor || "#FFFFFF";
+  const mutedTextClass = isIvory ? "text-[#6E5840]" : "text-[#D4D0CD]";
   const radius = brand?.borderRadiusPreset || "rounded-2xl";
 
   const motionMode =
@@ -377,7 +382,7 @@ export function InvitationRenderer({
                           borderColor: primary,
                         }}
                       >
-                        <p className="text-[11px] text-[#D4D0CD]">
+                        <p className={`text-[11px] ${mutedTextClass}`}>
                           {locale === "ar" ? "دعوة خاصة ومميزة موجهة إلى" : "Distinguished Invitation For"}
                         </p>
                         <h3 className="text-lg sm:text-xl font-bold mt-1" style={{ color: primary }}>
@@ -436,11 +441,17 @@ export function InvitationRenderer({
                         invitation?.layoutConfig?.weddingDetails?.brideName) ||
                         (effectiveTokens?.groomName && effectiveTokens?.brideName)) && (
                         <div className="py-2 space-y-1.5">
-                          <span className="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-[#D5B490] px-3.5 py-1 rounded-full bg-[#1B1B1B] border border-[#BC9368]/40 inline-block shadow-sm">
+                          <span
+                            className={`text-[10px] sm:text-xs font-bold uppercase tracking-widest px-3.5 py-1 rounded-full border inline-block shadow-sm ${
+                              isIvory
+                                ? "bg-[#F3EBD9] text-[#7D582C] border-[#D8C7AE]"
+                                : "bg-[#1B1B1B] text-[#D5B490] border-[#BC9368]/40"
+                            }`}
+                          >
                             {locale === "ar" ? "العروسان" : "The Couple"}
                           </span>
                           <div
-                            className="text-2xl sm:text-3xl md:text-4xl font-extrabold font-arabic pt-1 drop-shadow-sm"
+                            className="text-2xl sm:text-3xl md:text-4xl font-extrabold font-amiri font-arabic pt-1 drop-shadow-sm"
                             style={{ color: accent }}
                           >
                             {invitation?.layoutConfig?.weddingDetails?.groomName || effectiveTokens.groomName} &{" "}
@@ -450,7 +461,7 @@ export function InvitationRenderer({
                       )}
 
                       <h1
-                        className="text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight leading-snug drop-shadow-sm font-arabic"
+                        className="text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight leading-snug drop-shadow-sm font-amiri font-arabic"
                         style={{ color: text }}
                       >
                         {headline}
@@ -483,9 +494,10 @@ export function InvitationRenderer({
                     <IslamicBlessingsBanner
                       locale={locale === "en" ? "en" : "ar"}
                       accentColor={primary}
+                      variant={paperMode}
                     />
                     <div
-                      className={`p-6 sm:p-8 border shadow-xl backdrop-blur-md max-w-2xl mx-auto leading-relaxed whitespace-pre-line text-[#D4D0CD] font-arabic ${radius}`}
+                      className={`p-6 sm:p-8 border shadow-xl backdrop-blur-md max-w-2xl mx-auto leading-relaxed whitespace-pre-line font-amiri font-arabic ${mutedTextClass} ${radius}`}
                       style={{
                         backgroundColor: secondary,
                         borderColor: `${primary}45`,
@@ -507,7 +519,7 @@ export function InvitationRenderer({
                       borderColor: `${primary}55`,
                     }}
                   >
-                    <p className="text-[11px] uppercase tracking-wider font-semibold text-[#D4D0CD] mb-3">
+                    <p className={`text-[11px] uppercase tracking-wider font-semibold mb-3 ${mutedTextClass}`}>
                       {timeLeft.isPast
                         ? locale === "ar"
                           ? "الفعالية جارية الآن أو انتهت"
@@ -516,51 +528,49 @@ export function InvitationRenderer({
                         ? "المتبقي على انطلاق الفعالية"
                         : "Time Remaining Until Event"}
                     </p>
-                    <div className="grid grid-cols-4 gap-2 sm:gap-4">
-                      <div className="p-2 sm:p-3 rounded-xl bg-[#1B1B1B]/80 border border-[#5A5759]/40 shadow-inner">
-                        <span className="block text-lg sm:text-2xl font-black font-mono text-[#D5B490]">
-                          {timeLeft.days}
-                        </span>
-                        <span className="text-[10px] text-[#D4D0CD] block mt-0.5">
-                          {locale === "ar" ? "يوم" : "Days"}
-                        </span>
-                      </div>
-                      <div className="p-2 sm:p-3 rounded-xl bg-[#1B1B1B]/80 border border-[#5A5759]/40 shadow-inner">
-                        <span className="block text-lg sm:text-2xl font-black font-mono text-[#D5B490]">
-                          {timeLeft.hours}
-                        </span>
-                        <span className="text-[10px] text-[#D4D0CD] block mt-0.5">
-                          {locale === "ar" ? "ساعة" : "Hours"}
-                        </span>
-                      </div>
-                      <div className="p-2 sm:p-3 rounded-xl bg-[#1B1B1B]/80 border border-[#5A5759]/40 shadow-inner">
-                        <span className="block text-lg sm:text-2xl font-black font-mono text-[#D5B490]">
-                          {timeLeft.minutes}
-                        </span>
-                        <span className="text-[10px] text-[#D4D0CD] block mt-0.5">
-                          {locale === "ar" ? "دقيقة" : "Mins"}
-                        </span>
-                      </div>
-                      <div className="p-2 sm:p-3 rounded-xl bg-[#1B1B1B]/80 border border-[#5A5759]/40 shadow-inner">
-                        <span className="block text-lg sm:text-2xl font-black font-mono text-[#D5B490]">
-                          {timeLeft.seconds}
-                        </span>
-                        <span className="text-[10px] text-[#D4D0CD] block mt-0.5">
-                          {locale === "ar" ? "ثانية" : "Secs"}
-                        </span>
-                      </div>
+                    <div className="grid grid-cols-4 gap-2 sm:gap-4 tabular-nums">
+                      {[
+                        { val: timeLeft.days, ar: "يوم", en: "Days" },
+                        { val: timeLeft.hours, ar: "ساعة", en: "Hours" },
+                        { val: timeLeft.minutes, ar: "دقيقة", en: "Mins" },
+                        { val: timeLeft.seconds, ar: "ثانية", en: "Secs" },
+                      ].map((unit, uIdx) => (
+                        <div
+                          key={uIdx}
+                          className={`p-2 sm:p-3 rounded-xl border shadow-inner ${
+                            isIvory
+                              ? "bg-[#F5EFE4] border-[#D8C7AE]"
+                              : "bg-[#1B1B1B]/80 border-[#5A5759]/40"
+                          }`}
+                        >
+                          <span
+                            className="block text-lg sm:text-2xl font-black font-mono tabular-nums"
+                            style={{ color: accent }}
+                          >
+                            {unit.val}
+                          </span>
+                          <span className={`text-[10px] block mt-0.5 ${mutedTextClass}`}>
+                            {locale === "ar" ? unit.ar : unit.en}
+                          </span>
+                        </div>
+                      ))}
                     </div>
 
-                    <div className="mt-4 pt-3 border-t border-white/10 space-y-4">
+                    <div
+                      className={`mt-4 pt-3 border-t space-y-4 ${
+                        isIvory ? "border-[#D8C7AE]/70" : "border-white/10"
+                      }`}
+                    >
                       <ScratchDateReveal
                         eventDate={event?.startDateTime}
                         accentColor={primary}
                         locale={locale === "en" ? "en" : "ar"}
+                        variant={paperMode}
                       />
                       <MonthlyWeddingCalendar
                         eventDate={event?.startDateTime}
                         locale={locale === "en" ? "en" : "ar"}
-                        variant="dark"
+                        variant={paperMode}
                         accentColor={primary}
                       />
                     </div>
@@ -582,15 +592,15 @@ export function InvitationRenderer({
                       <div className="flex items-start gap-4">
                         <div
                           className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border shadow-md"
-                          style={{ borderColor: primary, color: primary, backgroundColor: "#1B1B1B" }}
+                          style={{ borderColor: primary, color: primary, backgroundColor: nestedBg }}
                         >
                           <Calendar className="w-5 h-5" />
                         </div>
                         <div>
-                          <span className="text-xs text-[#D4D0CD] block">
+                          <span className={`text-xs block ${mutedTextClass}`}>
                             {locale === "ar" ? "التاريخ واليوم" : "Date & Day"}
                           </span>
-                          <span className="text-sm font-semibold text-white block mt-0.5">
+                          <span className="text-sm font-semibold block mt-0.5" style={{ color: text }}>
                             {formattedDate || (locale === "ar" ? "يحدد لاحقاً" : "TBD")}
                           </span>
                         </div>
@@ -599,37 +609,41 @@ export function InvitationRenderer({
                       <div className="flex items-start gap-4">
                         <div
                           className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border shadow-md"
-                          style={{ borderColor: primary, color: primary, backgroundColor: "#1B1B1B" }}
+                          style={{ borderColor: primary, color: primary, backgroundColor: nestedBg }}
                         >
                           <Clock className="w-5 h-5" />
                         </div>
                         <div>
-                          <span className="text-xs text-[#D4D0CD] block">
+                          <span className={`text-xs block ${mutedTextClass}`}>
                             {locale === "ar" ? "الوقت والجدول" : "Time"}
                           </span>
-                          <span className="text-sm font-semibold text-white block mt-0.5">
+                          <span className="text-sm font-semibold block mt-0.5" style={{ color: text }}>
                             {formattedTime || (locale === "ar" ? "يحدد لاحقاً" : "TBD")}
                           </span>
                         </div>
                       </div>
 
                       {event.venueName && (
-                        <div className="flex items-start gap-4 sm:col-span-2 border-t border-[#5A5759]/30 pt-4">
+                        <div
+                          className={`flex items-start gap-4 sm:col-span-2 border-t pt-4 ${
+                            isIvory ? "border-[#D8C7AE]/70" : "border-[#5A5759]/30"
+                          }`}
+                        >
                           <div
                             className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border shadow-md"
-                            style={{ borderColor: primary, color: primary, backgroundColor: "#1B1B1B" }}
+                            style={{ borderColor: primary, color: primary, backgroundColor: nestedBg }}
                           >
                             <MapPin className="w-5 h-5" />
                           </div>
                           <div>
-                            <span className="text-xs text-[#D4D0CD] block">
+                            <span className={`text-xs block ${mutedTextClass}`}>
                               {locale === "ar" ? "الموقع والقاعة" : "Venue & Location"}
                             </span>
-                            <span className="text-sm font-semibold text-white block mt-0.5">
+                            <span className="text-sm font-semibold block mt-0.5" style={{ color: text }}>
                               {event.venueName}
                             </span>
                             {event.venueAddress && (
-                              <span className="text-xs text-[#D4D0CD] block mt-0.5">
+                              <span className={`text-xs block mt-0.5 ${mutedTextClass}`}>
                                 {event.venueAddress}
                               </span>
                             )}
@@ -639,12 +653,16 @@ export function InvitationRenderer({
                     </div>
 
                     {event.venueName && (
-                      <div className="mt-5 pt-4 border-t border-[#5A5759]/30">
+                      <div
+                        className={`mt-5 pt-4 border-t ${
+                          isIvory ? "border-[#D8C7AE]/70" : "border-[#5A5759]/30"
+                        }`}
+                      >
                         <VenueRouteMapCard
                           venueName={event.venueName}
                           cityName={event.venueAddress || ""}
                           locale={locale === "en" ? "en" : "ar"}
-                          variant="dark"
+                          variant={paperMode}
                           accentColor={primary}
                         />
                       </div>
@@ -664,11 +682,11 @@ export function InvitationRenderer({
                       borderColor: `${primary}50`,
                     }}
                   >
-                    <div className="flex items-center justify-center gap-2 text-xs font-semibold text-[#D5B490]">
+                    <div className="flex items-center justify-center gap-2 text-xs font-semibold" style={{ color: accent }}>
                       <Calendar className="w-4 h-4" style={{ color: primary }} />
                       <span>{locale === "ar" ? "حفظ الموعد في التقويم" : "Save Date to Calendar"}</span>
                     </div>
-                    <p className="text-[11px] text-[#D4D0CD]">
+                    <p className={`text-[11px] ${mutedTextClass}`}>
                       {locale === "ar"
                         ? "أضف المناسبة مباشرة إلى تقويمك لتصلك تنبيهات الموعد"
                         : "Add this event directly to your digital calendar"}
@@ -703,15 +721,25 @@ export function InvitationRenderer({
                       {event.schedules.map((s, idx) => (
                         <div
                           key={s.id || idx}
-                          className="flex items-center justify-between p-3 rounded-xl bg-[#1B1B1B]/70 border border-[#5A5759]/30 text-xs shadow-sm"
+                          className={`flex items-center justify-between p-3 rounded-xl border text-xs shadow-sm ${
+                            isIvory
+                              ? "bg-[#F5EFE4] border-[#D8C7AE]"
+                              : "bg-[#1B1B1B]/70 border-[#5A5759]/30"
+                          }`}
                         >
                           <div>
-                            <div className="font-semibold text-white">{s.title}</div>
+                            <div className="font-semibold" style={{ color: text }}>{s.title}</div>
                             {s.description && (
-                              <div className="text-[11px] text-[#D4D0CD] mt-0.5">{s.description}</div>
+                              <div className={`text-[11px] mt-0.5 ${mutedTextClass}`}>{s.description}</div>
                             )}
                           </div>
-                          <div className="text-[#BC9368] font-mono font-bold shrink-0 ltr:ml-2 rtl:mr-2 bg-[#0C0A0A] px-2.5 py-1 rounded-md border border-[#BC9368]/30">
+                          <div
+                            className={`font-mono font-bold shrink-0 ltr:ml-2 rtl:mr-2 px-2.5 py-1 rounded-md border ${
+                              isIvory
+                                ? "bg-[#FFFDF9] border-[#D8C7AE] text-[#7D582C]"
+                                : "bg-[#0C0A0A] border-[#BC9368]/30 text-[#BC9368]"
+                            }`}
+                          >
                             {s.startTime}
                           </div>
                         </div>
@@ -732,10 +760,10 @@ export function InvitationRenderer({
                     }}
                   >
                     <Users className="w-6 h-6 mx-auto" style={{ color: primary }} />
-                    <h4 className="text-xs font-semibold text-[#D4D0CD] uppercase tracking-wider">
+                    <h4 className={`text-xs font-semibold uppercase tracking-wider ${mutedTextClass}`}>
                       {locale === "ar" ? "الداعي والجهة المنظمة" : "Hosted & Organized By"}
                     </h4>
-                    <p className="text-base font-bold text-white font-arabic">
+                    <p className="text-base font-bold font-arabic" style={{ color: text }}>
                       {effectiveTokens.hostName}
                     </p>
                   </div>
@@ -754,15 +782,15 @@ export function InvitationRenderer({
                   >
                     <div
                       className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border"
-                      style={{ borderColor: primary, color: primary, backgroundColor: "#1B1B1B" }}
+                      style={{ borderColor: primary, color: primary, backgroundColor: nestedBg }}
                     >
                       <Shirt className="w-5 h-5" />
                     </div>
                     <div>
-                      <span className="text-[11px] text-[#D4D0CD] block">
+                      <span className={`text-[11px] block ${mutedTextClass}`}>
                         {locale === "ar" ? "الزي والبروتوكول المعتمد" : "Dress Code & Attire"}
                       </span>
-                      <span className="text-xs font-semibold text-white block mt-0.5">
+                      <span className="text-xs font-semibold block mt-0.5" style={{ color: text }}>
                         {locale === "ar" ? "الزي الوطني الرسمي / بدلة رسمية فاخرة" : "Formal National Attire / Black Tie"}
                       </span>
                     </div>
@@ -782,10 +810,10 @@ export function InvitationRenderer({
                     }}
                   >
                     <Compass className="w-6 h-6 mx-auto" style={{ color: primary }} />
-                    <h4 className="text-xs font-semibold text-[#D4D0CD] uppercase tracking-wider">
+                    <h4 className={`text-xs font-semibold uppercase tracking-wider ${mutedTextClass}`}>
                       {locale === "ar" ? "الوصول والموقع الجغرافي" : "Venue Directions"}
                     </h4>
-                    <p className="text-sm font-medium text-white max-w-md mx-auto">
+                    <p className="text-sm font-medium max-w-md mx-auto" style={{ color: text }}>
                       {[event.venueName, event.venueAddress].filter(Boolean).join(" — ")}
                     </p>
                     <div className="pt-2">
@@ -795,14 +823,14 @@ export function InvitationRenderer({
                         )}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 text-xs font-bold px-5 py-2.5 rounded-xl border transition-all hover:bg-white/10 shadow-md cursor-pointer"
+                        className="inline-flex items-center gap-2 text-xs font-bold px-5 py-2.5 rounded-xl border transition-all hover:opacity-90 shadow-md cursor-pointer"
                         style={{
                           borderColor: primary,
                           color: accent,
-                          backgroundColor: "#1B1B1B",
+                          backgroundColor: nestedBg,
                         }}
                       >
-                        <Navigation className="w-4 h-4 text-[#BC9368]" />
+                        <Navigation className="w-4 h-4" style={{ color: primary }} />
                         <span>{locale === "ar" ? "فتح في خرائط Google" : "Open in Google Maps"}</span>
                         <ExternalLink className="w-3.5 h-3.5 opacity-70 ltr:ml-1 rtl:mr-1" />
                       </a>
@@ -815,17 +843,17 @@ export function InvitationRenderer({
               return (
                 <ScrollRevealSection key="notes" animation="fade-up" delayMs={120}>
                   <div
-                    className={`p-5 border text-start space-y-2 text-xs text-[#D4D0CD] shadow-md ${radius}`}
+                    className={`p-5 border text-start space-y-2 text-xs shadow-md ${mutedTextClass} ${radius}`}
                     style={{
                       backgroundColor: secondary,
                       borderColor: `${primary}30`,
                     }}
                   >
-                    <div className="flex items-center gap-2 font-semibold text-white">
+                    <div className="flex items-center gap-2 font-semibold" style={{ color: text }}>
                       <Info className="w-4 h-4" style={{ color: primary }} />
                       <span>{locale === "ar" ? "ملاحظات هامة للضيوف" : "Important Guest Notes"}</span>
                     </div>
-                    <ul className="list-disc list-inside space-y-1.5 text-[11px] leading-relaxed text-[#D4D0CD]">
+                    <ul className={`list-disc list-inside space-y-1.5 text-[11px] leading-relaxed ${mutedTextClass}`}>
                       <li>{locale === "ar" ? "خدمة ركن السيارات (Valet Parking) متوفرة لجميع الضيوف الكرام." : "Complimentary valet parking is available for all guests."}</li>
                       <li>{locale === "ar" ? "نرجو إبراز بطاقة وتصريح الدخول الرقمي عند مكتب الاستقبال." : "Please present your digital admission pass upon arrival."}</li>
                       <li>{locale === "ar" ? "يمنع التصوير داخل القاعة حفاظاً على خصوصية الحضور الكرام." : "Photography is restricted inside the hall to preserve guest privacy."}</li>
@@ -883,7 +911,11 @@ export function InvitationRenderer({
                           <Button
                             onClick={onDeclineClick}
                             variant="outline"
-                            className="w-full sm:w-auto px-6 py-3 text-sm font-semibold border-[#5A5759] text-[#D4D0CD] hover:text-white hover:border-[#FF3B30] transition-colors cursor-pointer"
+                            className={`w-full sm:w-auto px-6 py-3 text-sm font-semibold hover:border-[#FF3B30] transition-colors cursor-pointer ${
+                              isIvory
+                                ? "border-[#B8A286] text-[#3B2E22] hover:text-[#991B1B]"
+                                : "border-[#5A5759] text-[#D4D0CD] hover:text-white"
+                            }`}
                           >
                             <XCircle className="w-4 h-4 me-1.5 inline text-[#FF3B30]" />
                             {locale === "ar" ? "الاعتذار عن الحضور" : "Decline with Regrets"}
@@ -898,7 +930,7 @@ export function InvitationRenderer({
                         className="w-full sm:w-auto px-8 py-3 text-sm font-bold shadow-xl transition-transform hover:scale-105 active:scale-95 cursor-pointer"
                         style={{
                           backgroundColor: primary,
-                          color: "#0C0A0A",
+                          color: isIvory ? "#FFFDF9" : "#0C0A0A",
                         }}
                       >
                         {locale === "ar" ? "تسجيل الحضور مجاناً" : "Free Registration"}
@@ -911,7 +943,7 @@ export function InvitationRenderer({
                         className="w-full sm:w-auto px-8 py-3 text-sm font-bold shadow-xl transition-transform hover:scale-105 active:scale-95 cursor-pointer"
                         style={{
                           backgroundColor: primary,
-                          color: "#0C0A0A",
+                          color: isIvory ? "#FFFDF9" : "#0C0A0A",
                         }}
                       >
                         {locale === "ar" ? "شراء التذاكر" : "Book Tickets"}
@@ -931,6 +963,7 @@ export function InvitationRenderer({
           <RoyalMomentsAlbum
             locale={locale === "en" ? "en" : "ar"}
             accentColor={primary}
+            variant={paperMode}
           />
         </ScrollRevealSection>
       </div>

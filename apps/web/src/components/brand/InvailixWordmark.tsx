@@ -44,7 +44,7 @@ export const InvailixWordmark: React.FC<InvailixWordmarkProps> = ({
   const subtitleClass = isWhite
     ? "text-white/80"
     : isDark
-    ? "text-[#5A5759]"
+    ? "text-[#ABA49D]"
     : isMono
     ? "text-[#D4D0CD]/75"
     : "text-[#C9A77E]"; // Approved Champagne Gold

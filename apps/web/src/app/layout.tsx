@@ -1,7 +1,44 @@
 import type { Metadata } from "next";
+import { Tajawal, Inter, Amiri, Playfair_Display, Cormorant_Garamond } from "next/font/google";
 import "./globals.css";
 import { DirectionProvider } from "@/providers/DirectionProvider";
 import { StagingBanner } from "@/components/StagingBanner";
+
+const tajawal = Tajawal({
+  subsets: ["arabic", "latin"],
+  weight: ["300", "400", "500", "700", "800", "900"],
+  variable: "--font-tajawal",
+  display: "swap",
+});
+
+const amiri = Amiri({
+  subsets: ["arabic", "latin"],
+  weight: ["400", "700"],
+  style: ["normal", "italic"],
+  variable: "--font-amiri",
+  display: "swap",
+});
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const playfair = Playfair_Display({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  variable: "--font-playfair",
+  display: "swap",
+});
+
+const cormorant = Cormorant_Garamond({
+  subsets: ["latin"],
+  weight: ["400", "600", "700"],
+  style: ["normal", "italic"],
+  variable: "--font-cormorant",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "إنفايليكس | INVAILIX — AI-Native EventTech Platform",
@@ -23,16 +60,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="ar" dir="rtl">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Amiri:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap"
-          rel="stylesheet"
-        />
-      </head>
-      <body className="bg-[#1B1B1B] text-[#FFFFFF] antialiased overflow-x-hidden">
+    <html
+      lang="ar"
+      dir="rtl"
+      className={`${tajawal.variable} ${amiri.variable} ${inter.variable} ${playfair.variable} ${cormorant.variable}`}
+    >
+      <body className="bg-[#1B1B1B] text-[#FFFFFF] antialiased overflow-x-hidden font-sans">
         <DirectionProvider>
           <StagingBanner />
           {children}

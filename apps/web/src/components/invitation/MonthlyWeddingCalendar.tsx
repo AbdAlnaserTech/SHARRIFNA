@@ -123,7 +123,7 @@ export function MonthlyWeddingCalendar({
       </div>
 
       {/* Calendar Days Grid */}
-      <div className="grid grid-cols-7 gap-y-1.5 gap-x-1 text-center items-center">
+      <div className="grid grid-cols-7 gap-y-1.5 gap-x-1 text-center items-center tabular-nums">
         {cells.map((day, idx) => {
           if (day === null) {
             return <div key={`empty-${idx}`} className="h-8" />;
@@ -134,7 +134,7 @@ export function MonthlyWeddingCalendar({
             <div key={`day-${day}`} className="h-8 flex items-center justify-center relative">
               {isTarget ? (
                 <div
-                  className="relative w-8 h-8 rounded-full flex items-center justify-center font-extrabold text-xs shadow-sm animate-pulse"
+                  className="relative w-8 h-8 rounded-full flex items-center justify-center font-extrabold text-xs shadow-sm animate-pulse tabular-nums"
                   style={{
                     backgroundColor: accentColor,
                     color: "#FFFFFF",
@@ -149,7 +149,7 @@ export function MonthlyWeddingCalendar({
                 </div>
               ) : (
                 <span
-                  className={`text-[11px] font-medium font-mono ${
+                  className={`text-[11px] font-medium font-mono tabular-nums ${
                     isIvory ? "text-[#6D5B4B]" : "text-[#D4D0CD]/85"
                   }`}
                 >

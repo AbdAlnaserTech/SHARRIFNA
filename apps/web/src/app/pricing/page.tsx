@@ -154,14 +154,14 @@ export default function PricingPage() {
                       <span>{aiCredits} {locale === "ar" ? "رصيد ذكاء اصطناعي مشمول" : "AI Credits included"}</span>
                     </li>
                     <li className="flex items-center gap-2">
-                      <Check className={`w-3.5 h-3.5 ${hasWhatsapp ? "text-[#BC9368]" : "text-[#5A5759]"}`} />
-                      <span className={hasWhatsapp ? "text-[#FFFFFF]" : "text-[#5A5759]"}>
+                      <Check className={`w-3.5 h-3.5 ${hasWhatsapp ? "text-[#BC9368]" : "text-[#ABA49D]"}`} />
+                      <span className={hasWhatsapp ? "text-[#FFFFFF]" : "text-[#ABA49D]"}>
                         {locale === "ar" ? "المراسلة عبر الواتساب المعتمد" : "Official WhatsApp delivery"}
                       </span>
                     </li>
                     <li className="flex items-center gap-2">
-                      <Check className={`w-3.5 h-3.5 ${hasTickets ? "text-[#BC9368]" : "text-[#5A5759]"}`} />
-                      <span className={hasTickets ? "text-[#FFFFFF]" : "text-[#5A5759]"}>
+                      <Check className={`w-3.5 h-3.5 ${hasTickets ? "text-[#BC9368]" : "text-[#ABA49D]"}`} />
+                      <span className={hasTickets ? "text-[#FFFFFF]" : "text-[#ABA49D]"}>
                         {locale === "ar" ? "بيع التذاكر والمدفوعات الإلكترونية" : "Paid ticket commerce"}
                       </span>
                     </li>

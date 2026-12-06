@@ -408,7 +408,7 @@ export function EventTasksManager({ eventId }: EventTasksManagerProps) {
           <p className="font-semibold text-white mb-1">
             {locale === "ar" ? "لا توجد مهام مسجلة مطابقة" : "No matching tasks found"}
           </p>
-          <p className="text-[11px] text-[#5A5759]">
+          <p className="text-[11px] text-[#ABA49D]">
             {locale === "ar" ? "أضف مهام العمل لمتابعة خطة الجاهزية التشغيلية" : "Create tasks to coordinate event execution."}
           </p>
         </Card>
@@ -445,7 +445,7 @@ export function EventTasksManager({ eventId }: EventTasksManagerProps) {
                     <div className="space-y-1 flex-1">
                       <h4
                         className={`text-sm font-semibold text-white ${
-                          isCompleted ? "line-through text-[#5A5759]" : ""
+                          isCompleted ? "line-through text-[#ABA49D]" : ""
                         }`}
                       >
                         {t.title}
@@ -485,7 +485,7 @@ export function EventTasksManager({ eventId }: EventTasksManagerProps) {
 
                   <button
                     onClick={() => handleDeleteTask(t.id)}
-                    className="text-[#5A5759] hover:text-red-400 p-1"
+                    className="text-[#ABA49D] hover:text-red-400 p-1"
                     title={locale === "ar" ? "حذف" : "Delete"}
                   >
                     <Trash2 className="w-3.5 h-3.5" />

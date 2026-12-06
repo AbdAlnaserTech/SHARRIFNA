@@ -192,14 +192,14 @@ export const Navigation: React.FC = () => {
             <button
               onClick={toggleLocale}
               type="button"
-              className="w-9 h-9 rounded-full bg-[#1B1917]/90 border border-[#C9A77E]/40 text-[#D4D0CD] hover:text-white flex items-center justify-center transition-all cursor-pointer"
+              className="w-11 h-11 rounded-full bg-[#1B1917]/90 border border-[#C9A77E]/40 text-[#D4D0CD] hover:text-white flex items-center justify-center transition-all cursor-pointer"
               aria-label="Toggle language"
             >
               <Globe className="w-4 h-4 text-[#C9A77E]" />
             </button>
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="w-9 h-9 rounded-full bg-[#1B1917]/90 border border-[#C9A77E]/40 text-[#D4D0CD] hover:text-white flex items-center justify-center transition-all cursor-pointer"
+              className="w-11 h-11 rounded-full bg-[#1B1917]/90 border border-[#C9A77E]/40 text-[#D4D0CD] hover:text-white flex items-center justify-center transition-all cursor-pointer"
               aria-label="Toggle navigation menu"
             >
               {mobileMenuOpen ? <X className="w-5 h-5 text-[#C9A77E]" /> : <Menu className="w-5 h-5" />}
@@ -210,7 +210,7 @@ export const Navigation: React.FC = () => {
 
       {/* Mobile & Tablet Luxury Navigation Drawer (< lg) */}
       {mobileMenuOpen && (
-        <div className="lg:hidden fixed inset-x-0 top-16 sm:top-18 bottom-0 bg-[#0C0A09]/96 backdrop-blur-2xl border-t border-[#C9A77E]/25 px-5 sm:px-8 py-6 flex flex-col justify-between overflow-y-auto z-50">
+        <div className="lg:hidden fixed inset-x-0 top-16 sm:top-18 bottom-0 bg-[#0C0A09]/95 backdrop-blur-2xl border-t border-[#C9A77E]/25 px-5 sm:px-8 py-6 flex flex-col justify-between overflow-y-auto z-50">
           <div className="space-y-4">
             {/* Header Monogram Badge */}
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1B1917] border border-[#C9A77E]/30 text-[#C9A77E] text-[11px] font-medium mb-1">
@@ -234,7 +234,7 @@ export const Navigation: React.FC = () => {
                     }`}
                   >
                     <span>{locale === "ar" ? link.labelAr : link.labelEn}</span>
-                    <ArrowIcon className={`w-4 h-4 ${isActive ? "text-[#C9A77E]" : "text-[#5A5759]"}`} />
+                    <ArrowIcon className={`w-4 h-4 ${isActive ? "text-[#C9A77E]" : "text-[#ABA49D]"}`} />
                   </Link>
                 );
               })}

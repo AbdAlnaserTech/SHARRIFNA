@@ -46,7 +46,7 @@ export default function PrivacyPolicyPage() {
               ? "تلتزم منصة إنفايليكس (INVAILIX) بحماية خصوصية منظمي الفعاليات والضيوف والزوار وفقاً للأنظمة واللوائح المعتمدة في المملكة العربية السعودية، وعلى رأسها نظام حماية البيانات الشخصية ولائحته التنفيذية الصادرة عن الهيئة السعودية للبيانات والذكاء الاصطناعي (سدايا - SDAIA)."
               : "INVAILIX is committed to protecting the privacy of organizers, guests, and attendees in accordance with the laws of the Kingdom of Saudi Arabia, primarily the Personal Data Protection Law (PDPL) and its Executive Regulations overseen by the Saudi Data & AI Authority (SDAIA)."}
           </p>
-          <div className="text-[11px] text-[#5A5759]">
+          <div className="text-[11px] text-[#ABA49D]">
             {locale === "ar" ? "آخر تحديث: نوفمبر 2026 | النسخة 2.0" : "Last Updated: November 2026 | Version 2.0"}
           </div>
         </div>

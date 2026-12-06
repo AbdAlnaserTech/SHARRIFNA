@@ -32,7 +32,7 @@ const WORLD_ICON_MAP = {
   kids: Baby,
 } as const;
 
-export function OccasionWorldsExplorer() {
+export function OccasionWorldsExplorer({ embedded = false }: { embedded?: boolean }) {
   const { locale, direction } = useDirection();
   const isAr = locale === "ar";
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
@@ -62,7 +62,7 @@ export function OccasionWorldsExplorer() {
   return (
     <section
       id="occasion-worlds"
-      className="relative py-14 sm:py-20 bg-[#0B0A09] overflow-hidden"
+      className={embedded ? "relative py-6 sm:py-8 overflow-hidden" : "relative py-14 sm:py-20 bg-[#0B0A09] overflow-hidden"}
       dir={direction}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">

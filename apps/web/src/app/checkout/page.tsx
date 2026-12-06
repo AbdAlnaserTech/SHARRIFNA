@@ -251,11 +251,11 @@ function CheckoutContent() {
 
           <div className="flex items-center gap-2 text-xs text-[#D4D0CD]">
             <span className="text-[#BC9368] font-bold">1. {locale === "ar" ? "مراجعة الطلب" : "Review"}</span>
-            <span className="text-[#5A5759]">/</span>
+            <span className="text-[#ABA49D]">/</span>
             <span className={paymentStatus === "SUCCESS" ? "text-emerald-400 font-bold" : "text-[#D5B490]"}>
               2. {locale === "ar" ? "بوابة الدفع (مُيسّر)" : "Payment (Moyasar)"}
             </span>
-            <span className="text-[#5A5759]">/</span>
+            <span className="text-[#ABA49D]">/</span>
             <span className={paymentStatus === "SUCCESS" ? "text-emerald-400 font-bold" : "text-[#A9A4A6]"}>
               3. {locale === "ar" ? "التأكيد والاستوديو" : "Studio Access"}
             </span>

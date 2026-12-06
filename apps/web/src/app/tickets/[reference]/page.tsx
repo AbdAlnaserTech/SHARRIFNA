@@ -141,17 +141,17 @@ export default function PublicTicketViewPage({ params }: { params: Promise<{ ref
           {/* Ticket Body */}
           <div className="p-6 space-y-4 text-xs">
             <div className="p-3.5 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/30">
-              <span className="text-[#5A5759] block mb-0.5">{locale === "ar" ? "اسم حامل التذكرة" : "Ticket Holder"}</span>
+              <span className="text-[#ABA49D] block mb-0.5">{locale === "ar" ? "اسم حامل التذكرة" : "Ticket Holder"}</span>
               <span className="text-sm font-bold text-[#FFFFFF]">{ticket.holderName}</span>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="p-3 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/30">
-                <span className="text-[#5A5759] block mb-0.5">{locale === "ar" ? "رقم المرجع (128-bit)" : "Reference"}</span>
+                <span className="text-[#ABA49D] block mb-0.5">{locale === "ar" ? "رقم المرجع (128-bit)" : "Reference"}</span>
                 <span className="font-mono text-[10px] text-[#BC9368] break-all">{ticket.publicReference}</span>
               </div>
               <div className="p-3 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/30">
-                <span className="text-[#5A5759] block mb-0.5">{locale === "ar" ? "رقم الطلب" : "Order Ref"}</span>
+                <span className="text-[#ABA49D] block mb-0.5">{locale === "ar" ? "رقم الطلب" : "Order Ref"}</span>
                 <span className="font-mono text-[10px] text-[#FFFFFF] break-all">{ticket.order?.publicReference || "DIRECT"}</span>
               </div>
             </div>
@@ -184,17 +184,17 @@ export default function PublicTicketViewPage({ params }: { params: Promise<{ ref
 
                 <div className="grid grid-cols-3 gap-2 text-center">
                   <div className="p-2 rounded-xl bg-[#0C0A0A] border border-[#5A5759]/40">
-                    <span className="text-[10px] text-[#5A5759] block">{locale === "ar" ? "المنطقة / المدرج" : "Section"}</span>
+                    <span className="text-[10px] text-[#ABA49D] block">{locale === "ar" ? "المنطقة / المدرج" : "Section"}</span>
                     <span className="text-xs font-bold text-[#BC9368] truncate block">
                       {locale === "ar" ? ticket.seatAssignment.sectionNameAr : (ticket.seatAssignment.sectionNameEn || ticket.seatAssignment.sectionNameAr)}
                     </span>
                   </div>
                   <div className="p-2 rounded-xl bg-[#0C0A0A] border border-[#5A5759]/40">
-                    <span className="text-[10px] text-[#5A5759] block">{locale === "ar" ? "الصف" : "Row"}</span>
+                    <span className="text-[10px] text-[#ABA49D] block">{locale === "ar" ? "الصف" : "Row"}</span>
                     <span className="text-sm font-extrabold text-[#FFFFFF]">{ticket.seatAssignment.rowLabel}</span>
                   </div>
                   <div className="p-2 rounded-xl bg-[#0C0A0A] border border-[#5A5759]/40">
-                    <span className="text-[10px] text-[#5A5759] block">{locale === "ar" ? "رقم المقعد" : "Seat"}</span>
+                    <span className="text-[10px] text-[#ABA49D] block">{locale === "ar" ? "رقم المقعد" : "Seat"}</span>
                     <span className="text-sm font-extrabold text-[#BC9368]">{ticket.seatAssignment.seatNumber}</span>
                   </div>
                 </div>
@@ -242,7 +242,7 @@ export default function PublicTicketViewPage({ params }: { params: Promise<{ ref
                       <div className="font-mono text-xl font-extrabold text-[#FFFFFF] tracking-widest py-0.5 select-all">
                         {displayCode}
                       </div>
-                      <span className="text-[10px] text-[#5A5759] block">
+                      <span className="text-[10px] text-[#ABA49D] block">
                         {locale === "ar"
                           ? "رمز التحقق اليدوي الاحتياطي في حال تعذر المسح الضوئي"
                           : "Manual fallback code if optical scanning is unavailable"}
@@ -278,7 +278,7 @@ export default function PublicTicketViewPage({ params }: { params: Promise<{ ref
                       <div className="font-mono text-2xl font-extrabold text-[#FFFFFF] tracking-widest py-1 select-all">
                         {displayCode}
                       </div>
-                      <span className="text-[10px] text-[#5A5759] block">
+                      <span className="text-[10px] text-[#ABA49D] block">
                         {locale === "ar"
                           ? "أبرز هذا الرمز لموظف البوابة للتحضير الفوري"
                           : "Present this code to gate staff for instant check-in"}
@@ -286,7 +286,7 @@ export default function PublicTicketViewPage({ params }: { params: Promise<{ ref
                     </div>
                   ) : (
                     <div className="p-4 rounded-xl bg-[#0C0A0A] border border-[#5A5759]/40 space-y-1">
-                      <span className="text-[10px] text-[#5A5759] block">
+                      <span className="text-[10px] text-[#ABA49D] block">
                         {locale === "ar" ? "رقم المرجع الإلكتروني:" : "Digital Reference:"}
                       </span>
                       <div className="font-mono text-xs font-bold text-[#BC9368] break-all select-all">

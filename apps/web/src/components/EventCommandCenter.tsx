@@ -223,14 +223,14 @@ export function EventCommandCenter({ eventId, onNavigateTab, onEventUpdated }: E
               <span>•</span>
               <span>
                 {locale === "ar" ? "قوالب مميزة: " : "Premium Templates: "}
-                <strong className={billing?.features?.premiumTemplates ? "text-emerald-400" : "text-[#5A5759]"}>
+                <strong className={billing?.features?.premiumTemplates ? "text-emerald-400" : "text-[#ABA49D]"}>
                   {billing?.features?.premiumTemplates ? (locale === "ar" ? "مفعلة" : "Active") : (locale === "ar" ? "غير مشمولة" : "Inactive")}
                 </strong>
               </span>
               <span>•</span>
               <span>
                 {locale === "ar" ? "بيع التذاكر: " : "Paid Ticketing: "}
-                <strong className={billing?.features?.paidTickets ? "text-emerald-400" : "text-[#5A5759]"}>
+                <strong className={billing?.features?.paidTickets ? "text-emerald-400" : "text-[#ABA49D]"}>
                   {billing?.features?.paidTickets ? (locale === "ar" ? "مفعلة" : "Active") : (locale === "ar" ? "غير مشمولة" : "Inactive")}
                 </strong>
               </span>
@@ -371,7 +371,7 @@ export function EventCommandCenter({ eventId, onNavigateTab, onEventUpdated }: E
           </CardHeader>
           <CardContent className="space-y-4 text-xs">
             {funnels.rsvp.invited === 0 ? (
-              <div className="p-8 text-center text-[#5A5759] border border-dashed border-[#5A5759]/30 rounded-xl">
+              <div className="p-8 text-center text-[#ABA49D] border border-dashed border-[#5A5759]/30 rounded-xl">
                 {locale === "ar" ? "لم يتم إضافة ضيوف بعد" : "No guests invited yet"}
               </div>
             ) : (
@@ -466,11 +466,11 @@ export function EventCommandCenter({ eventId, onNavigateTab, onEventUpdated }: E
           <CardContent className="space-y-4 text-xs">
             <div className="grid grid-cols-2 gap-3">
               <div className="p-3 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/30">
-                <span className="text-[#5A5759] block mb-0.5">{locale === "ar" ? "السعة الكلية المقررة" : "Total Capacity"}</span>
+                <span className="text-[#ABA49D] block mb-0.5">{locale === "ar" ? "السعة الكلية المقررة" : "Total Capacity"}</span>
                 <span className="text-base font-bold text-white font-mono">{capacity.eventCapacity || "مفتوحة"}</span>
               </div>
               <div className="p-3 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/30">
-                <span className="text-[#5A5759] block mb-0.5">{locale === "ar" ? "المقاعد المتاحة" : "Available Seats"}</span>
+                <span className="text-[#ABA49D] block mb-0.5">{locale === "ar" ? "المقاعد المتاحة" : "Available Seats"}</span>
                 <span className="text-base font-bold text-[#34C759] font-mono">{capacity.availableInventory}</span>
               </div>
             </div>
@@ -500,7 +500,7 @@ export function EventCommandCenter({ eventId, onNavigateTab, onEventUpdated }: E
                     {(funnels.commerce.grossRevenueMinor / 100).toFixed(2)} SAR
                   </span>
                 </div>
-                <div className="flex justify-between text-[11px] text-[#5A5759]">
+                <div className="flex justify-between text-[11px] text-[#ABA49D]">
                   <span>{locale === "ar" ? "صافي العمليات بعد الرسوم وضريبة القيمة المضافة:" : "Net after Fees & VAT:"}</span>
                   <span className="font-mono text-[#34C759]">
                     {(funnels.commerce.netRevenueMinor / 100).toFixed(2)} SAR
@@ -568,7 +568,7 @@ export function EventCommandCenter({ eventId, onNavigateTab, onEventUpdated }: E
                   ) : (
                     <div className="w-4 h-4 rounded-full border border-[#5A5759] shrink-0" />
                   )}
-                  <span className={item.isCompleted ? "text-white" : "text-[#5A5759]"}>
+                  <span className={item.isCompleted ? "text-white" : "text-[#ABA49D]"}>
                     {locale === "ar" ? item.labelAr : item.labelEn}
                   </span>
                 </div>
@@ -626,7 +626,7 @@ export function EventCommandCenter({ eventId, onNavigateTab, onEventUpdated }: E
                         <span className="font-semibold text-white block">
                           {locale === "ar" ? act.titleAr : act.titleEn}
                         </span>
-                        <span className="text-[10px] text-[#5A5759] block">{act.description}</span>
+                        <span className="text-[10px] text-[#ABA49D] block">{act.description}</span>
                       </div>
                     </div>
                     <span className="text-[10px] font-mono text-[#D4D0CD] shrink-0">
@@ -636,7 +636,7 @@ export function EventCommandCenter({ eventId, onNavigateTab, onEventUpdated }: E
                 ))}
               </div>
             ) : (
-              <p className="text-center py-8 text-[#5A5759]">
+              <p className="text-center py-8 text-[#ABA49D]">
                 {locale === "ar" ? "لا توجد أنشطة مسجلة بعد" : "No recent activity recorded yet"}
               </p>
             )}

@@ -194,7 +194,7 @@ export function RoyalPhoneEnvelopeShowcase({
     if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
-  const activeHeroImage = artImageUrl || "/images/cinema/princess_palace_arch.jpg";
+  const activeHeroImage = artImageUrl || "/images/cinema/princess_palace_arch.webp";
 
   return (
     <div className="w-full flex flex-col items-center space-y-4" data-testid="royal-phone-showcase">

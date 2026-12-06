@@ -33,6 +33,8 @@ import {
   Copy,
   Check,
   MessageSquare,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 
 export interface AIConciergeDesignerProps {
@@ -47,13 +49,17 @@ export function AIConciergeDesigner({
   const { locale, direction } = useDirection();
   const isAr = locale === "ar";
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
+  const PrevArrowIcon = direction === "rtl" ? ArrowRight : ArrowLeft;
 
   const initialWorld = useMemo(
     () => resolveOccasionWorld(initialWorldSlug),
     [initialWorldSlug]
   );
 
-  const [studioTab, setStudioTab] = useState<"concierge" | "copywriter">("concierge");
+  // 3-Step Guided Wizard State: 1 = Occasion & Info, 2 = Literary Tone & Copy, 3 = Cinema Director & Launch
+  const [studioStep, setStudioStep] = useState<1 | 2 | 3>(1);
+  const [showSmartPromptBox, setShowSmartPromptBox] = useState(false);
+
   const [selectedWorld, setSelectedWorld] = useState<OccasionWorldSlug>(initialWorld.slug);
   const [prompt, setPrompt] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -66,7 +72,7 @@ export function AIConciergeDesigner({
     })
   );
 
-  // Active reel script enrichments fed from either AI Concierge or Pro Copywriter
+  // Active reel script enrichments fed from live form inputs, AI Concierge, or Pro Copywriter
   const [reelEnrichment, setReelEnrichment] = useState<{
     blessingText: string;
     hostsText: string;
@@ -81,7 +87,7 @@ export function AIConciergeDesigner({
     etiquetteText: "",
   });
 
-  // Pro Literary AI Copywriter State
+  // Guided Inputs & Pro Literary Copywriter State (live-reflected on Sticky Preview)
   const [cwStyle, setCwStyle] = useState<CopywritingStyle>("PRINCESS_FAIRY");
   const [cwNames, setCwNames] = useState("");
   const [cwHosts, setCwHosts] = useState("");
@@ -105,6 +111,34 @@ export function AIConciergeDesigner({
     [selectedWorld]
   );
 
+  const syncLiveFieldsToPreview = (patch: {
+    names?: string;
+    hosts?: string;
+    venue?: string;
+    date?: string;
+    time?: string;
+  }) => {
+    const nextNames = patch.names ?? cwNames;
+    const nextHosts = patch.hosts ?? cwHosts;
+    const nextVenue = patch.venue ?? cwVenue;
+    const nextDate = patch.date ?? cwDate;
+    const nextTime = patch.time ?? cwTime;
+
+    setSpec((prev) => ({
+      ...prev,
+      titleAr: nextNames.trim() && isAr ? nextNames.trim() : prev.titleAr,
+      titleEn: nextNames.trim() && !isAr ? nextNames.trim() : prev.titleEn,
+      hostsText: nextHosts.trim() || prev.hostsText,
+      venueName: nextVenue.trim() || prev.venueName,
+      dateHint: nextDate.trim() || prev.dateHint,
+    }));
+    setReelEnrichment((prev) => ({
+      ...prev,
+      hostsText: nextHosts.trim() || prev.hostsText,
+      timeStr: nextTime.trim() || prev.timeStr,
+    }));
+  };
+
   const runConcierge = async (textToSubmit: string, worldOverride?: OccasionWorldSlug) => {
     const cleanPrompt = textToSubmit.trim();
     if (!cleanPrompt) return;
@@ -126,20 +160,22 @@ export function AIConciergeDesigner({
         setSpec(resolvedSpec as ConciergeInvitationSpec);
         setSelectedWorld(resolvedSpec.worldSlug as OccasionWorldSlug);
       } else {
-        const localFallback = buildConciergeRecommendation({
+        setSpec(
+          buildConciergeRecommendation({
+            prompt: cleanPrompt,
+            locale,
+            preferredWorld: worldOverride || selectedWorld,
+          })
+        );
+      }
+    } catch {
+      setSpec(
+        buildConciergeRecommendation({
           prompt: cleanPrompt,
           locale,
           preferredWorld: worldOverride || selectedWorld,
-        });
-        setSpec(localFallback);
-      }
-    } catch {
-      const localFallback = buildConciergeRecommendation({
-        prompt: cleanPrompt,
-        locale,
-        preferredWorld: worldOverride || selectedWorld,
-      });
-      setSpec(localFallback);
+        })
+      );
     } finally {
       setIsLoading(false);
     }
@@ -200,6 +236,7 @@ export function AIConciergeDesigner({
       etiquetteText: v.reelScript.act3Note,
     });
     setPreviewMode("video");
+    setStudioStep(3);
   };
 
   const handleCopyBlock = (key: string, text: string) => {
@@ -228,20 +265,57 @@ export function AIConciergeDesigner({
     runConcierge(sample, slug);
   };
 
+  const goToStep = (nextStep: 1 | 2 | 3) => {
+    setStudioStep(nextStep);
+    if (nextStep === 2 && cwNames.trim()) {
+      void runCopywriter();
+    }
+    if (nextStep === 3) {
+      setPreviewMode("video");
+    }
+  };
+
   const activeVariation: ProCopyVariation | undefined = cwSuite.variations[selectedVarIdx] || cwSuite.variations[0];
 
   const copyStylesList: Array<{ id: CopywritingStyle; labelAr: string; labelEn: string }> = [
-    { id: "PRINCESS_FAIRY", labelAr: "ملكي أميرات (ستايل ريلز فيلور)", labelEn: "Princess Fairytale" },
+    { id: "PRINCESS_FAIRY", labelAr: "ملكي أميرات (فاخر)", labelEn: "Princess Fairytale" },
     { id: "POETIC_GULF", labelAr: "قصيدة وشعر عربي موزون", labelEn: "Poetic Heritage Verse" },
-    { id: "MODERN_CHIC", labelAr: "عصري راقٍ (ستايل كروتي)", labelEn: "Modern Editorial" },
+    { id: "MODERN_CHIC", labelAr: "عصري راقٍ (بسيط)", labelEn: "Modern Editorial" },
     { id: "CLASSIC_ROYAL", labelAr: "بروتوكولي رسمي فاخر", labelEn: "Royal Protocol" },
     { id: "WARM_FAMILY", labelAr: "عائلي دافئ حميم", labelEn: "Warm Family" },
+  ];
+
+  const stepsMeta = [
+    {
+      num: 1 as const,
+      titleAr: "١. المناسبة والبيانات",
+      titleEn: "1. Event Details",
+      subAr: "العالم والأسماء والقاعة",
+      subEn: "World, Names & Venue",
+      testId: "studio-step-1-tab",
+    },
+    {
+      num: 2 as const,
+      titleAr: "٢. الصياغة والشعر",
+      titleEn: "2. Literary Copy",
+      subAr: "٣ مسودات + واتساب",
+      subEn: "3 Drafts & WhatsApp",
+      testId: "ai-copywriter-tab",
+    },
+    {
+      num: 3 as const,
+      titleAr: "٣. الإخراج والفيديو",
+      titleEn: "3. Cinema Studio",
+      subAr: "الثيم والموسيقى والتصدير",
+      subEn: "Scene, Audio & Export",
+      testId: "studio-step-3-tab",
+    },
   ];
 
   return (
     <section
       id="ai-concierge"
-      className="relative py-12 sm:py-16 lg:py-20 bg-[#0E0D0C] border-y border-[#BC9368]/20 overflow-hidden"
+      className="relative py-12 sm:py-16 lg:py-20 bg-[#0E0D0C] border-y border-[#BC9368]/20"
       dir={direction}
     >
       {/* Ambient Background Glow */}
@@ -250,210 +324,249 @@ export function AIConciergeDesigner({
         style={{ backgroundColor: spec.accentColor || "#BC9368" }}
       />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        {/* Section Header + Mode Tabs */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-8">
-          <div className="space-y-2 max-w-2xl">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-6">
+        {/* Section Header + 3-Step Guided Progress Indicator */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div className="space-y-2 max-w-2xl text-start">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#BC9368]/15 border border-[#BC9368]/40 text-xs font-bold text-[#E4D3C4]">
               <Wand2 className="w-3.5 h-3.5 text-[#BC9368]" />
-              <span>{isAr ? "استوديو إنفايليكس للذكاء الاصطناعي والسينما — INVAILIX PRO" : "INVAILIX Pro AI Copy & Cinema Studio"}</span>
+              <span>{isAr ? "استوديو إنفايليكس المرشد (٣ خطوات واضحة)" : "INVAILIX Guided 3-Step AI Studio"}</span>
             </div>
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#F5EFEA] leading-tight">
               {isAr
-                ? "توليد نصوص وشعر احترافي، وإخراج فيديو دعوة سينمائي متكامل"
-                : "Pro Literary Copywriting & Multi-Act Cinema Video Invitations"}
+                ? "صمّم نصوصك وفيديو دعوتك السينمائي في ٣ خطوات"
+                : "Compose Literary Invites & Cinema Reels in 3 Steps"}
             </h2>
-            <p className="text-sm text-[#D4D0CD]/85 leading-relaxed">
-              {isAr
-                ? "اكتب تفاصيل مناسبتك ليصيغ لك الذكاء الاصطناعي ٣ نسخ أدبية وشعرية مع رسالة واتساب جاهزة، ويُخرجها فوراً كفيديو ريلز سينمائي بالصوت والتذهيب."
-                : "Generate 3 bespoke poetic & formal invitation drafts with WhatsApp formatting, then render a 3-Act cinema video with soundtrack."}
-            </p>
           </div>
 
-          {/* Primary Studio Suite Switcher */}
-          <div className="inline-flex p-1 rounded-2xl bg-[#161412] border border-[#BC9368]/35 self-start lg:self-auto">
-            <button
-              type="button"
-              onClick={() => setStudioTab("concierge")}
-              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-                studioTab === "concierge"
-                  ? "bg-[#BC9368] text-[#0C0A0A] shadow"
-                  : "text-[#D4D0CD] hover:text-white"
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>{isAr ? "مهندس الدعوة الذكي" : "AI Concierge"}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setStudioTab("copywriter")}
-              data-testid="ai-copywriter-tab"
-              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-                studioTab === "copywriter"
-                  ? "bg-[#BC9368] text-[#0C0A0A] shadow"
-                  : "text-[#D4D0CD] hover:text-white"
-              }`}
-            >
-              <Feather className="w-3.5 h-3.5" />
-              <span>{isAr ? "كاتب النصوص والشعر PRO" : "Pro Copywriter"}</span>
-            </button>
+          <div className="text-xs text-[#ABA49D] font-semibold">
+            {isAr
+              ? `الخطوة الحالية: ${studioStep} من ٣`
+              : `Current Step: ${studioStep} of 3`}
           </div>
         </div>
 
-        {/* Main Split Responsive Grid */}
+        {/* Visual 3-Step Progress Stepper */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          {stepsMeta.map((st) => {
+            const isActive = studioStep === st.num;
+            const isDone = studioStep > st.num;
+            return (
+              <button
+                key={st.num}
+                type="button"
+                data-testid={st.testId}
+                onClick={() => goToStep(st.num)}
+                className={`min-h-[56px] text-start px-4 py-3 rounded-2xl border transition flex items-center justify-between gap-2 cursor-pointer ${
+                  isActive
+                    ? "bg-[#BC9368]/20 border-[#BC9368] text-white shadow-[0_4px_24px_rgba(188,147,104,0.2)]"
+                    : isDone
+                    ? "bg-[#191612] border-emerald-500/40 text-[#E5E0DB] hover:border-[#BC9368]/60"
+                    : "bg-[#141210] border-white/10 text-[#ABA49D] hover:text-white hover:border-[#BC9368]/40"
+                }`}
+              >
+                <div>
+                  <div className={`text-xs sm:text-sm font-black ${isActive ? "text-[#FDE68A]" : ""}`}>
+                    {isAr ? st.titleAr : st.titleEn}
+                  </div>
+                  <div className="text-[11px] opacity-80 mt-0.5">{isAr ? st.subAr : st.subEn}</div>
+                </div>
+                {isDone && <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Main Split Responsive Grid (Sticky Right Preview Column!) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-          {/* LEFT: Conversational Concierge OR Pro Copywriter Suite */}
-          <div className="lg:col-span-6 min-w-0 rounded-3xl border border-[#BC9368]/30 bg-[#151311]/95 p-4 sm:p-6 shadow-2xl space-y-5">
-            {/* Shared Quick Occasion Selector Pills */}
-            <div className="space-y-2">
-              <div className="text-xs font-bold text-[#D5B490]">
-                {isAr ? "١. اختر عالم المناسبة:" : "1. Pick an occasion world:"}
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {OCCASION_WORLDS.map((w) => {
-                  const active = selectedWorld === w.slug;
-                  return (
-                    <button
-                      key={w.slug}
-                      type="button"
-                      onClick={() => handleWorldChip(w.slug)}
-                      className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer border ${
-                        active
-                          ? "bg-[#BC9368] text-[#0C0A0A] border-[#E4D3C4] shadow-[0_0_20px_rgba(188,147,104,0.35)]"
-                          : "bg-[#1D1A17] text-[#D4D0CD] border-white/10 hover:border-[#BC9368]/50 hover:text-white"
-                      }`}
-                    >
-                      {isAr ? w.nameAr : w.nameEn}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {studioTab === "concierge" ? (
-              <>
-                <form onSubmit={handleSubmit} className="space-y-3">
-                  <label htmlFor="ai-concierge-input" className="block text-xs font-bold text-[#D5B490]">
-                    {isAr ? "٢. أوصف دعوتك بكلماتك الطبيعية:" : "2. Describe your celebration in your own words:"}
-                  </label>
-                  <textarea
-                    id="ai-concierge-input"
-                    rows={3}
-                    value={prompt}
-                    onChange={(e) => setPrompt(e.target.value)}
-                    placeholder={
-                      isAr
-                        ? "مثال: سوي لي دعوة حفل تخرج أخي طارق من كلية الهندسة في قاعة الفيصل بالرياض يوم الجمعة..."
-                        : "Example: Design a luxury graduation party invitation for Tariq in Riyadh this Friday..."
-                    }
-                    className="w-full rounded-2xl border border-[#BC9368]/35 bg-[#0C0A0A] px-4 py-3 text-sm text-[#F5EFEA] placeholder:text-[#78726C] focus:outline-none focus:border-[#BC9368] focus:ring-2 focus:ring-[#BC9368]/25 transition resize-none"
-                  />
-
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <button
-                      type="submit"
-                      disabled={isLoading}
-                      className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#BC9368] via-[#D5B490] to-[#977351] text-[#0C0A0A] text-xs sm:text-sm font-black shadow-lg hover:brightness-105 disabled:opacity-60 transition cursor-pointer"
-                    >
-                      {isLoading ? (
-                        <>
-                          <Sparkles className="w-4 h-4 animate-spin" />
-                          <span>{isAr ? "الـ AI يصمم لك الآن..." : "Designing with AI..."}</span>
-                        </>
-                      ) : (
-                        <>
-                          <Send className="w-4 h-4" />
-                          <span>{isAr ? "صمّم البطاقة والفيديو بالذكاء الاصطناعي" : "Design Card & Video with AI"}</span>
-                        </>
-                      )}
-                    </button>
+          {/* LEFT: Clean Single-Focus Step Card */}
+          <div className="lg:col-span-6 min-w-0 rounded-3xl border border-[#BC9368]/30 bg-[#151311]/95 p-4 sm:p-6 shadow-2xl space-y-5 text-start">
+            {/* STEP 1: OCCASION & CORE DETAILS */}
+            {studioStep === 1 && (
+              <div className="space-y-5 animate-fadeIn">
+                <div className="space-y-2">
+                  <div className="text-xs font-bold text-[#D5B490]">
+                    {isAr ? "اختر عالم المناسبة:" : "Choose your occasion world:"}
                   </div>
-                </form>
-
-                {/* Quick Starter Ideas */}
-                <div className="space-y-2 pt-1 border-t border-white/10">
-                  <div className="text-[11px] font-semibold text-[#A8A29E]">
-                    {isAr ? "أمثلة سريعة للتجربة بنقرة واحدة:" : "Try instant smart prompts:"}
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    {(isAr ? activeWorldObj.aiQuickPromptsAr : activeWorldObj.aiQuickPromptsEn).map((sample, idx) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => handleQuickPrompt(sample)}
-                        className="text-start px-3.5 py-2 rounded-xl bg-[#1C1917] hover:bg-[#25211D] border border-white/10 hover:border-[#BC9368]/45 text-xs text-[#E7DFD7] transition flex items-center justify-between gap-2 cursor-pointer"
-                      >
-                        <span className="line-clamp-2">{sample}</span>
-                        <Sparkles className="w-3.5 h-3.5 text-[#BC9368] shrink-0" />
-                      </button>
-                    ))}
+                  <div className="flex flex-wrap gap-2">
+                    {OCCASION_WORLDS.map((w) => {
+                      const active = selectedWorld === w.slug;
+                      return (
+                        <button
+                          key={w.slug}
+                          type="button"
+                          onClick={() => handleWorldChip(w.slug)}
+                          className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer border ${
+                            active
+                              ? "bg-[#BC9368] text-[#0C0A0A] border-[#E4D3C4] shadow-[0_0_20px_rgba(188,147,104,0.35)]"
+                              : "bg-[#1D1A17] text-[#D4D0CD] border-white/10 hover:border-[#BC9368]/50 hover:text-white"
+                          }`}
+                        >
+                          {isAr ? w.nameAr : w.nameEn}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
-                {/* AI Assistant Reply + Structured Summary */}
-                <div
-                  data-testid="ai-concierge-reply"
-                  className="rounded-2xl border border-[#BC9368]/35 bg-gradient-to-b from-[#1D1915] to-[#12100E] p-4 space-y-3"
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-full bg-[#BC9368]/20 border border-[#BC9368]/50 flex items-center justify-center shrink-0 mt-0.5">
-                      <Sparkles className="w-4 h-4 text-[#D5B490]" />
-                    </div>
-                    <div className="space-y-1.5 min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-bold text-[#D5B490]">INVAILIX AI</span>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[#E5E0DB]">
-                          {isAr ? spec.worldNameAr : spec.worldNameEn}
-                        </span>
-                      </div>
-                      <p className="text-xs sm:text-sm text-[#F5EFEA] leading-relaxed">
-                        {isAr ? spec.assistantReplyAr : spec.assistantReplyEn}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2 text-[11px]">
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-black/40 border border-white/10 text-[#E5E0DB]">
-                      <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-                      <span>{isAr ? spec.titleAr : spec.titleEn}</span>
+                {/* Clean Core Inputs Card (Live Synced to Sticky Preview!) */}
+                <div className="rounded-2xl bg-[#110F0E] border border-white/10 p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-[#F5EFEA]">
+                      {isAr ? "البيانات الأساسية للدعوة" : "Core Invitation Details"}
                     </span>
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-black/40 border border-white/10 text-[#E5E0DB]">
-                      <MapPin className="w-3 h-3 text-[#BC9368]" />
-                      <span>{spec.venueName}</span>
-                    </span>
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-black/40 border border-white/10 text-[#E5E0DB]">
-                      <Calendar className="w-3 h-3 text-[#BC9368]" />
-                      <span>{spec.dateHint}</span>
+                    <span className="text-[10px] text-[#ABA49D]">
+                      {isAr ? "تحديث فوري في المعاينة" : "Updates live preview"}
                     </span>
                   </div>
 
-                  {(isAr ? spec.suggestedFollowUpQuestionsAr : spec.suggestedFollowUpQuestionsEn).length > 0 && (
-                    <div className="pt-2 border-t border-white/10 space-y-2">
-                      <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#D5B490]">
-                        <HelpCircle className="w-3.5 h-3.5" />
-                        <span>{isAr ? "أضف هذه التفاصيل لتخصيص أدق:" : "Tap to refine missing details:"}</span>
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {(isAr ? spec.suggestedFollowUpQuestionsAr : spec.suggestedFollowUpQuestionsEn).map((q, idx) => (
-                          <span
-                            key={idx}
-                            className="text-[11px] px-2.5 py-1 rounded-lg bg-[#BC9368]/10 border border-[#BC9368]/25 text-[#E7DFD7]"
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <input
+                      type="text"
+                      value={cwNames}
+                      onChange={(e) => {
+                        setCwNames(e.target.value);
+                        syncLiveFieldsToPreview({ names: e.target.value });
+                      }}
+                      placeholder={isAr ? "الأسماء (مثل: فيصل & نورة)" : "Couple / Honoree Names"}
+                      className="min-h-[42px] rounded-xl bg-[#0C0A0A] border border-white/15 focus:border-[#BC9368] px-3 py-2 text-xs text-white focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={cwHosts}
+                      onChange={(e) => {
+                        setCwHosts(e.target.value);
+                        syncLiveFieldsToPreview({ hosts: e.target.value });
+                      }}
+                      placeholder={isAr ? "أسماء العائلات الداعية" : "Hosting Families"}
+                      className="min-h-[42px] rounded-xl bg-[#0C0A0A] border border-white/15 focus:border-[#BC9368] px-3 py-2 text-xs text-white focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={cwVenue}
+                      onChange={(e) => {
+                        setCwVenue(e.target.value);
+                        syncLiveFieldsToPreview({ venue: e.target.value });
+                      }}
+                      placeholder={isAr ? "اسم القاعة / الموقع" : "Venue / Hall"}
+                      className="min-h-[42px] rounded-xl bg-[#0C0A0A] border border-white/15 focus:border-[#BC9368] px-3 py-2 text-xs text-white focus:outline-none"
+                    />
+                    <div className="flex gap-1.5">
+                      <input
+                        type="text"
+                        value={cwDate}
+                        onChange={(e) => {
+                          setCwDate(e.target.value);
+                          syncLiveFieldsToPreview({ date: e.target.value });
+                        }}
+                        placeholder={isAr ? "التاريخ" : "Date"}
+                        className="min-h-[42px] flex-1 rounded-xl bg-[#0C0A0A] border border-white/15 focus:border-[#BC9368] px-3 py-2 text-xs text-white min-w-0 focus:outline-none"
+                      />
+                      <input
+                        type="text"
+                        value={cwTime}
+                        onChange={(e) => {
+                          setCwTime(e.target.value);
+                          syncLiveFieldsToPreview({ time: e.target.value });
+                        }}
+                        placeholder={isAr ? "الوقت" : "Time"}
+                        className="min-h-[42px] w-24 rounded-xl bg-[#0C0A0A] border border-white/15 focus:border-[#BC9368] px-2.5 py-2 text-xs text-white focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Collapsible Natural-Language AI Concierge Prompt (Optional Fast Assist) */}
+                <div className="rounded-2xl border border-[#BC9368]/25 bg-[#12100E] overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setShowSmartPromptBox((s) => !s)}
+                    className="w-full min-h-[44px] px-4 py-2.5 flex items-center justify-between text-xs font-bold text-[#D5B490] hover:bg-white/5 transition cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Sparkles className="w-3.5 h-3.5 text-[#BC9368]" />
+                      <span>{isAr ? "أو صف مناسبتك بكلماتك الحرة للذكاء الاصطناعي" : "Or describe your event naturally with AI"}</span>
+                    </span>
+                    {showSmartPromptBox ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                  </button>
+
+                  {showSmartPromptBox && (
+                    <div className="p-4 pt-1 border-t border-white/10 space-y-3">
+                      <form onSubmit={handleSubmit} className="space-y-2.5">
+                        <textarea
+                          id="ai-concierge-input"
+                          rows={2}
+                          value={prompt}
+                          onChange={(e) => setPrompt(e.target.value)}
+                          placeholder={
+                            isAr
+                              ? "مثال: حفل تخرج طارق من الهندسة في قاعة الفيصل بالرياض..."
+                              : "Example: Design a graduation gala for Tariq in Riyadh..."
+                          }
+                          className="w-full rounded-xl border border-[#BC9368]/35 bg-[#0C0A0A] px-3 py-2 text-xs text-[#F5EFEA] placeholder:text-[#ABA49D] focus:outline-none focus:border-[#BC9368] resize-none"
+                        />
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <button
+                            type="submit"
+                            disabled={isLoading}
+                            className="min-h-[40px] inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#BC9368] text-[#0C0A0A] text-xs font-black hover:brightness-105 transition cursor-pointer disabled:opacity-60"
                           >
-                            {q}
-                          </span>
-                        ))}
+                            <Send className="w-3.5 h-3.5" />
+                            <span>{isLoading ? (isAr ? "جارٍ التوليد..." : "Designing...") : isAr ? "توليد تلقائي" : "Auto Fill"}</span>
+                          </button>
+                          <div className="flex flex-wrap gap-1.5">
+                            {(isAr ? activeWorldObj.aiQuickPromptsAr : activeWorldObj.aiQuickPromptsEn).slice(0, 2).map((sample, idx) => (
+                              <button
+                                key={idx}
+                                type="button"
+                                onClick={() => handleQuickPrompt(sample)}
+                                className="px-2.5 py-1 rounded-lg bg-[#1C1917] border border-white/10 text-[10px] text-[#E7DFD7] hover:border-[#BC9368]/50 transition cursor-pointer"
+                              >
+                                ✦ {isAr ? `مثال ${idx + 1}` : `Sample ${idx + 1}`}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </form>
+
+                      <div data-testid="ai-concierge-reply" className="rounded-xl bg-[#181512] border border-[#BC9368]/25 p-3 text-xs space-y-1.5">
+                        <p className="text-[#F5EFEA] leading-relaxed">
+                          {isAr ? spec.assistantReplyAr : spec.assistantReplyEn}
+                        </p>
+                        {(isAr ? spec.suggestedFollowUpQuestionsAr : spec.suggestedFollowUpQuestionsEn).length > 0 && (
+                          <div className="flex flex-wrap gap-1.5 pt-1 text-[10px] text-[#D5B490]">
+                            <HelpCircle className="w-3.5 h-3.5 shrink-0" />
+                            {(isAr ? spec.suggestedFollowUpQuestionsAr : spec.suggestedFollowUpQuestionsEn).slice(0, 2).map((q, i) => (
+                              <span key={i} className="px-2 py-0.5 rounded bg-black/40 border border-white/10">{q}</span>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </div>
                   )}
                 </div>
-              </>
-            ) : (
-              /* PRO LITERARY AI COPYWRITER STUDIO */
-              <div className="space-y-4">
-                <form onSubmit={runCopywriter} className="space-y-3">
-                  <div className="space-y-1.5">
+
+                {/* Next Step Button */}
+                <div className="pt-2 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => goToStep(2)}
+                    className="w-full sm:w-auto min-h-[46px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#BC9368] via-[#D5B490] to-[#977351] text-[#0C0A0A] text-xs sm:text-sm font-black shadow-lg hover:brightness-105 transition cursor-pointer"
+                  >
+                    <span>{isAr ? "التالي: اختيار الأسلوب والصياغة الأدبية" : "Next: Tone & Literary Copy"}</span>
+                    <ArrowIcon className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* STEP 2: LITERARY PERSONALITY & COPYWRITING */}
+            {studioStep === 2 && (
+              <div className="space-y-4 animate-fadeIn">
+                <form onSubmit={runCopywriter} className="space-y-4">
+                  <div className="space-y-2">
                     <label className="text-xs font-bold text-[#D5B490] block">
-                      {isAr ? "٢. اختر الأسلوب الأدبي والصياغة:" : "2. Literary Style & Tone:"}
+                      {isAr ? "اختر الأسلوب الأدبي والصياغة:" : "Select Literary Style & Tone:"}
                     </label>
                     <div className="flex flex-wrap gap-1.5">
                       {copyStylesList.map((st) => (
@@ -461,7 +574,7 @@ export function AIConciergeDesigner({
                           key={st.id}
                           type="button"
                           onClick={() => setCwStyle(st.id)}
-                          className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition cursor-pointer ${
+                          className={`min-h-[38px] px-3 py-1.5 rounded-xl text-[11px] font-bold border transition cursor-pointer ${
                             cwStyle === st.id
                               ? "bg-[#BC9368]/25 border-[#BC9368] text-[#FDE68A]"
                               : "bg-[#1A1816] border-white/10 text-[#D4D0CD] hover:text-white"
@@ -473,48 +586,8 @@ export function AIConciergeDesigner({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <input
-                      type="text"
-                      value={cwNames}
-                      onChange={(e) => setCwNames(e.target.value)}
-                      placeholder={isAr ? "الأسماء (مثل: سامر وعبير / د. سارة)" : "Names (e.g. Samer & Abeer)"}
-                      className="rounded-xl bg-[#0C0A0A] border border-white/15 px-3 py-2 text-xs text-white"
-                    />
-                    <input
-                      type="text"
-                      value={cwHosts}
-                      onChange={(e) => setCwHosts(e.target.value)}
-                      placeholder={isAr ? "أسماء العائلات الداعية (تتشرف عائلتا...)" : "Hosting Families / Hosts"}
-                      className="rounded-xl bg-[#0C0A0A] border border-white/15 px-3 py-2 text-xs text-white"
-                    />
-                    <input
-                      type="text"
-                      value={cwVenue}
-                      onChange={(e) => setCwVenue(e.target.value)}
-                      placeholder={isAr ? "اسم القاعة / الموقع" : "Venue / Hall"}
-                      className="rounded-xl bg-[#0C0A0A] border border-white/15 px-3 py-2 text-xs text-white"
-                    />
-                    <div className="flex gap-1.5">
-                      <input
-                        type="text"
-                        value={cwDate}
-                        onChange={(e) => setCwDate(e.target.value)}
-                        placeholder={isAr ? "التاريخ" : "Date"}
-                        className="flex-1 rounded-xl bg-[#0C0A0A] border border-white/15 px-3 py-2 text-xs text-white min-w-0"
-                      />
-                      <input
-                        type="text"
-                        value={cwTime}
-                        onChange={(e) => setCwTime(e.target.value)}
-                        placeholder={isAr ? "الوقت" : "Time"}
-                        className="w-24 rounded-xl bg-[#0C0A0A] border border-white/15 px-2.5 py-2 text-xs text-white"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 text-[11px]">
+                  <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                       {(
                         [
                           { id: "NONE", ar: "بدون تنويه أطفال", en: "Standard" },
@@ -526,10 +599,10 @@ export function AIConciergeDesigner({
                           key={kp.id}
                           type="button"
                           onClick={() => setCwKidsPolicy(kp.id)}
-                          className={`px-2.5 py-1 rounded-lg border transition cursor-pointer ${
+                          className={`min-h-[36px] px-3 py-1.5 rounded-lg border transition cursor-pointer ${
                             cwKidsPolicy === kp.id
                               ? "border-[#BC9368] bg-[#BC9368]/20 text-[#FDE68A] font-bold"
-                              : "border-white/10 bg-[#0C0A0A] text-[#A8A29E]"
+                              : "border-white/10 bg-[#0C0A0A] text-[#ABA49D]"
                           }`}
                         >
                           {isAr ? kp.ar : kp.en}
@@ -541,7 +614,7 @@ export function AIConciergeDesigner({
                       type="submit"
                       disabled={cwLoading}
                       data-testid="generate-pro-copy-btn"
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-[#BC9368] via-[#D5B490] to-[#977351] text-[#0C0A0A] text-xs font-black shadow-lg hover:brightness-105 cursor-pointer"
+                      className="min-h-[42px] inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-[#BC9368] via-[#D5B490] to-[#977351] text-[#0C0A0A] text-xs font-black shadow-lg hover:brightness-105 cursor-pointer"
                     >
                       <Feather className="w-3.5 h-3.5" />
                       <span>
@@ -569,7 +642,7 @@ export function AIConciergeDesigner({
                           key={v.id}
                           type="button"
                           onClick={() => setSelectedVarIdx(idx)}
-                          className={`px-3 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
+                          className={`min-h-[34px] px-3 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
                             selectedVarIdx === idx
                               ? "bg-[#BC9368] text-[#0C0A0A] border-[#FDE68A]"
                               : "bg-[#181512] text-[#D4D0CD] border-white/10 hover:text-white"
@@ -595,16 +668,16 @@ export function AIConciergeDesigner({
                         type="button"
                         onClick={() => applyVariationToStage(activeVariation)}
                         data-testid="apply-copy-to-video-btn"
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A] text-xs font-black transition cursor-pointer"
+                        className="min-h-[42px] inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A] text-xs font-black transition cursor-pointer"
                       >
                         <Film className="w-3.5 h-3.5" />
-                        <span>{isAr ? "تطبيق النص على الفيديو فوراً" : "Apply Script to Video Studio"}</span>
+                        <span>{isAr ? "تطبيق النص على الفيديو ← الخطوة ٣" : "Apply Script & Go to Cinema"}</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => handleCopyBlock("formal", `${activeVariation.openingBlessing}\n${activeVariation.formalBody}`)}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#1A1816] border border-white/15 text-[#E5E0DB] hover:border-[#BC9368] text-xs font-bold transition cursor-pointer"
+                        className="min-h-[42px] inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#1A1816] border border-white/15 text-[#E5E0DB] hover:border-[#BC9368] text-xs font-bold transition cursor-pointer"
                       >
                         {copiedId === "formal" ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-[#BC9368]" />}
                         <span>{isAr ? "نسخ النص" : "Copy Copy"}</span>
@@ -613,7 +686,7 @@ export function AIConciergeDesigner({
                       <button
                         type="button"
                         onClick={() => handleCopyBlock("wa", activeVariation.whatsappInvite)}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-950/40 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-900/50 text-xs font-bold transition cursor-pointer"
+                        className="min-h-[42px] inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-950/40 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-900/50 text-xs font-bold transition cursor-pointer"
                       >
                         {copiedId === "wa" ? <Check className="w-3.5 h-3.5" /> : <MessageSquare className="w-3.5 h-3.5" />}
                         <span>{isAr ? "نسخ رسالة واتساب" : "Copy WhatsApp"}</span>
@@ -621,18 +694,79 @@ export function AIConciergeDesigner({
                     </div>
                   </div>
                 )}
+
+                <div className="flex items-center justify-between pt-2">
+                  <button
+                    type="button"
+                    onClick={() => goToStep(1)}
+                    className="min-h-[40px] inline-flex items-center gap-1.5 text-xs font-bold text-[#D4D0CD] hover:text-white cursor-pointer"
+                  >
+                    <PrevArrowIcon className="w-3.5 h-3.5" />
+                    <span>{isAr ? "السابق: البيانات الأساسية" : "Back: Event Details"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => goToStep(3)}
+                    className="min-h-[40px] inline-flex items-center gap-1.5 text-xs font-bold text-[#D5B490] hover:text-white cursor-pointer"
+                  >
+                    <span>{isAr ? "الانتقال للإخراج والفيديو" : "Skip to Video Studio"}</span>
+                    <ArrowIcon className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* STEP 3: CINEMA DIRECTOR & PUBLISH */}
+            {studioStep === 3 && (
+              <div className="space-y-4 animate-fadeIn">
+                <div className="rounded-2xl border border-[#BC9368]/35 bg-[#12100E] p-4 space-y-3">
+                  <div className="flex items-center gap-2 text-sm font-black text-[#FDE68A]">
+                    <Film className="w-4 h-4 text-[#BC9368]" />
+                    <span>{isAr ? "الخطوة ٣: استوديو الإخراج السينمائي جاهز!" : "Step 3: Cinema Director Ready"}</span>
+                  </div>
+                  <p className="text-xs text-[#D4D0CD] leading-relaxed">
+                    {isAr
+                      ? "تم ربط بيانات مناسبتك والصياغة الأدبية تلقائياً بالمشغل السينمائي المقابل. يمكنك اختيار المشهد والموسيقى وتنزيل الفيديو أو الانتقال لإصدار رابط الضيوف."
+                      : "Your details and literary copy are synced with the Cinema Video Studio beside you. Pick a scene & soundtrack, export your reel, or create your event link."}
+                  </p>
+                  <div className="flex flex-wrap gap-2 text-[11px]">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-black/45 border border-white/10 text-[#E5E0DB]">
+                      <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                      <span>{isAr ? spec.titleAr : spec.titleEn}</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-black/45 border border-white/10 text-[#E5E0DB]">
+                      <MapPin className="w-3 h-3 text-[#BC9368]" />
+                      <span>{spec.venueName}</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-black/45 border border-white/10 text-[#E5E0DB]">
+                      <Calendar className="w-3 h-3 text-[#BC9368]" />
+                      <span>{spec.dateHint}</span>
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between pt-2">
+                  <button
+                    type="button"
+                    onClick={() => goToStep(2)}
+                    className="min-h-[40px] inline-flex items-center gap-1.5 text-xs font-bold text-[#D4D0CD] hover:text-white cursor-pointer"
+                  >
+                    <PrevArrowIcon className="w-3.5 h-3.5" />
+                    <span>{isAr ? "تعديل الصياغة الأدبية" : "Edit Literary Copy"}</span>
+                  </button>
+                </div>
               </div>
             )}
           </div>
 
-          {/* RIGHT: Live Interactive Output Stage (Animated Card <-> Pro Cinema Video Studio) */}
-          <div className="lg:col-span-6 min-w-0 space-y-4">
+          {/* RIGHT: Sticky Live Interactive Output Stage (Animated Card <-> Pro Cinema Video Studio) */}
+          <div className="lg:col-span-6 lg:sticky lg:top-24 self-start min-w-0 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 bg-[#161412] border border-[#BC9368]/25 rounded-2xl p-2">
               <div className="flex items-center gap-1.5 flex-wrap">
                 <button
                   type="button"
                   onClick={() => setPreviewMode("card")}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  className={`min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
                     previewMode === "card"
                       ? "bg-[#BC9368] text-[#0C0A0A] shadow"
                       : "text-[#D4D0CD] hover:text-white"
@@ -645,7 +779,7 @@ export function AIConciergeDesigner({
                   type="button"
                   onClick={() => setPreviewMode("video")}
                   data-testid="concierge-video-tab-btn"
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  className={`min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
                     previewMode === "video"
                       ? "bg-[#BC9368] text-[#0C0A0A] shadow"
                       : "text-[#D4D0CD] hover:text-white"
@@ -730,7 +864,7 @@ export function AIConciergeDesigner({
             <div className="flex flex-col sm:flex-row gap-3 pt-1">
               <Link
                 href={spec.createEventUrl}
-                className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-gradient-to-r from-[#BC9368] via-[#D5B490] to-[#977351] text-[#0C0A0A] font-black text-sm shadow-[0_8px_30px_rgba(188,147,104,0.35)] hover:brightness-105 transition"
+                className="flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-gradient-to-r from-[#BC9368] via-[#D5B490] to-[#977351] text-[#0C0A0A] font-black text-sm shadow-[0_8px_30px_rgba(188,147,104,0.35)] hover:brightness-105 transition"
               >
                 <span>
                   {isAr ? "اعتماد التصميم وإصدار رابط الدعوة الآن" : "Use This Design & Create Event Link"}
@@ -739,7 +873,7 @@ export function AIConciergeDesigner({
               </Link>
               <Link
                 href={`/occasions/${spec.worldSlug}`}
-                className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl border border-[#BC9368]/45 bg-[#181512] text-[#E5E0DB] hover:border-[#BC9368] hover:text-white text-sm font-bold transition"
+                className="min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl border border-[#BC9368]/45 bg-[#181512] text-[#E5E0DB] hover:border-[#BC9368] hover:text-white text-sm font-bold transition"
               >
                 <span>{isAr ? "دخول عالم المناسبة" : "Explore World"}</span>
               </Link>

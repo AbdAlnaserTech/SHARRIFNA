@@ -283,7 +283,7 @@ export function EventReportsManager({ eventId, eventTitle }: EventReportsManager
       {!hasData ? (
         <Card className="py-16 bg-[#252322] border-[#5A5759]/30 text-center">
           <EmptyState
-            icon={<BarChart3 className="w-12 h-12 text-[#5A5759]" />}
+            icon={<BarChart3 className="w-12 h-12 text-[#ABA49D]" />}
             title={locale === "ar" ? "لا توجد بيانات كافية للتقارير حتى الآن" : "No Report Telemetry Yet"}
             description={
               locale === "ar"
@@ -370,7 +370,7 @@ export function EventReportsManager({ eventId, eventTitle }: EventReportsManager
                 <span className="text-xl sm:text-2xl font-bold text-[#FFFFFF]">
                   {commerceMetrics?.ticketsSold || 0}
                 </span>
-                <span className="text-[10px] text-[#5A5759] block mt-0.5">
+                <span className="text-[10px] text-[#ABA49D] block mt-0.5">
                   {commerceMetrics?.ticketsRemaining ?? 0} {locale === "ar" ? "متبقية" : "remaining"}
                 </span>
               </div>
@@ -382,7 +382,7 @@ export function EventReportsManager({ eventId, eventTitle }: EventReportsManager
                 <span className="text-xl sm:text-2xl font-bold text-[#34C759]">
                   {commerceMetrics?.paidOrders || 0}
                 </span>
-                <span className="text-[10px] text-[#5A5759] block mt-0.5">
+                <span className="text-[10px] text-[#ABA49D] block mt-0.5">
                   {locale === "ar" ? "من أصل" : "of"} {commerceMetrics?.totalOrders || 0}
                 </span>
               </div>
@@ -467,7 +467,7 @@ export function EventReportsManager({ eventId, eventTitle }: EventReportsManager
                               {ci.status}
                             </Badge>
                           </td>
-                          <td className="p-2.5 text-[#5A5759]">
+                          <td className="p-2.5 text-[#ABA49D]">
                             {ci.checkedInAt ? new Date(ci.checkedInAt).toLocaleTimeString() : "—"}
                           </td>
                         </tr>

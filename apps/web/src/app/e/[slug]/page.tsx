@@ -26,6 +26,7 @@ import { VideoReelGenerator } from "@/components/invitation/VideoReelGenerator";
 import { GuestbookWishesWall } from "@/components/invitation/GuestbookWishesWall";
 import { InvitationOpeningExperience } from "@/components/invitation/InvitationOpeningExperience";
 import { BotanicalBloomStage } from "@/components/invitation/BotanicalBloomStage";
+import { RoyalInvitationSkeleton, PaperModeTogglePill } from "@/components/invitation/RoyalInvitationSkeleton";
 import { resolveOccasionWorld } from "@sharrifna/shared";
 
 interface PublicEventPageProps {
@@ -66,6 +67,7 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [showVideoStory, setShowVideoStory] = useState(false);
   const [bloomTrigger, setBloomTrigger] = useState(0);
+  const [paperMode, setPaperMode] = useState<"ivory" | "dark">("ivory");
 
   useEffect(() => {
     async function loadEventData() {
@@ -208,16 +210,7 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
   };
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen bg-[#1B1B1B] text-[#FFFFFF] flex items-center justify-center">
-        <div className="text-center space-y-3">
-          <Sparkles className="w-8 h-8 text-[#BC9368] animate-spin mx-auto" />
-          <p className="text-xs text-[#D4D0CD]">
-            {locale === "ar" ? "جارٍ جلب تفاصيل الفعالية..." : "Loading Event Details..."}
-          </p>
-        </div>
-      </div>
-    );
+    return <RoyalInvitationSkeleton locale={locale === "en" ? "en" : "ar"} />;
   }
 
   if (error || !event) {
@@ -254,8 +247,8 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
       slug: "silk-ribbon",
       category: worldSpec.nameAr,
       openerVariant: "SILK_CURTAINS",
-      artSvg: "/images/cinema/princess_palace_arch.jpg",
-      coverSvg: "/images/cinema/hand_in_hand_silk.jpg",
+      artSvg: "/images/cinema/princess_palace_arch.webp",
+      coverSvg: "/images/cinema/hand_in_hand_silk.webp",
     },
     layoutConfig: {
       openerVariant: "SILK_CURTAINS",
@@ -282,18 +275,29 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
       >
       {/* Top Navbar */}
       <header className="w-full border-b border-[#5A5759]/30 bg-[#0C0A0A]/90 backdrop-blur-md sticky top-0 z-50">
-        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <BrandLogo variant="horizontal" width={140} height={36} />
+        <div className="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2">
+          <div className="flex items-center shrink-0">
+            <span className="sm:hidden">
+              <BrandLogo variant="compact" />
+            </span>
+            <span className="hidden sm:inline-flex">
+              <BrandLogo variant="horizontal" width={140} height={36} />
+            </span>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+            <PaperModeTogglePill
+              paperMode={paperMode}
+              onChange={setPaperMode}
+              locale={locale === "en" ? "en" : "ar"}
+            />
             <button
               onClick={() => setLocale(locale === "ar" ? "en" : "ar")}
-              className="flex items-center gap-1 text-xs text-[#D4D0CD] bg-[#252322] border border-[#5A5759]/40 px-2.5 py-1 rounded-lg cursor-pointer hover:border-[#BC9368]"
+              className="min-h-[34px] flex items-center gap-1 text-xs text-[#D4D0CD] bg-[#252322] border border-[#5A5759]/40 px-2 sm:px-2.5 py-1 rounded-lg cursor-pointer hover:border-[#BC9368] whitespace-nowrap"
             >
-              <Globe className="w-3.5 h-3.5 text-[#BC9368]" />
-              <span>{locale === "ar" ? "English" : "العربية"}</span>
+              <Globe className="w-3.5 h-3.5 text-[#BC9368] shrink-0" />
+              <span className="sm:hidden">{locale === "ar" ? "EN" : "ع"}</span>
+              <span className="hidden sm:inline">{locale === "ar" ? "English" : "العربية"}</span>
             </button>
           </div>
         </div>
@@ -309,6 +313,8 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
             showScratchDateReveal={true}
             showFloatingDock={true}
             allowVariantSwitch={true}
+            paperMode={paperMode}
+            onPaperModeChange={setPaperMode}
             onTriggerBloom={() => setBloomTrigger((c) => c + 1)}
             coupleNames={event.name}
             hostsText={
@@ -319,7 +325,7 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
             }
             coverImageUrl={
               effectiveInvitation?.template?.coverSvg ||
-              "/images/cinema/hand_in_hand_silk.jpg"
+              "/images/cinema/hand_in_hand_silk.webp"
             }
             headline={effectiveInvitation.headline || event.name}
             eventDate={event.startDateTime}
@@ -328,6 +334,7 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
               event={event}
               brand={event.brand}
               invitation={effectiveInvitation}
+              paperMode={paperMode}
               onRegisterClick={() => setShowRegModal(true)}
               onBuyTicketsClick={() => {
                   if (ticketTypes.length > 0) {
@@ -491,7 +498,7 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
                   {locale === "ar" ? "تم تأكيد تسجيلك بنجاح!" : "Registration Confirmed!"}
                 </h3>
                 <div className="p-4 rounded-xl bg-[#1B1B1B] border border-[#BC9368]/30 space-y-1">
-                  <span className="text-[#5A5759] text-[10px] block">
+                  <span className="text-[#ABA49D] text-[10px] block">
                     {locale === "ar" ? "رقم التصريح الرقمي (Digital Pass):" : "Digital Pass Reference:"}
                   </span>
                   <span className="font-mono text-sm font-bold text-[#BC9368]">{regSuccess.publicReference}</span>
@@ -605,11 +612,11 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
                 </h3>
                 <div className="p-4 rounded-xl bg-[#1B1B1B] border border-[#BC9368]/30 space-y-2">
                   <div className="flex justify-between">
-                    <span className="text-[#5A5759]">{locale === "ar" ? "رقم الطلب:" : "Order Reference:"}</span>
+                    <span className="text-[#ABA49D]">{locale === "ar" ? "رقم الطلب:" : "Order Reference:"}</span>
                     <span className="font-mono text-[#BC9368] font-bold">{paymentSuccessOrder.publicReference}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-[#5A5759]">{locale === "ar" ? "عدد التذاكر الصادرة:" : "Tickets Issued:"}</span>
+                    <span className="text-[#ABA49D]">{locale === "ar" ? "عدد التذاكر الصادرة:" : "Tickets Issued:"}</span>
                     <span className="text-[#FFFFFF] font-bold">{paymentSuccessOrder.tickets?.length || 1}</span>
                   </div>
                 </div>

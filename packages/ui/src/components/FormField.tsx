@@ -30,11 +30,11 @@ export const FormField: React.FC<FormFieldProps> = ({
             {label}
             {required && <span className="text-[#BC9368] ms-1">*</span>}
           </label>
-          {optional && <span className="text-[10px] text-[#5A5759]">اختياري / Optional</span>}
+          {optional && <span className="text-[10px] text-[#ABA49D]">اختياري / Optional</span>}
         </div>
       )}
       {children}
-      {hint && !error && <p className="text-[11px] text-[#5A5759]">{hint}</p>}
+      {hint && !error && <p className="text-[11px] text-[#ABA49D]">{hint}</p>}
       {error && <p className="text-[11px] text-red-400 font-medium">{error}</p>}
     </div>
   );

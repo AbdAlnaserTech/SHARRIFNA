@@ -373,7 +373,7 @@ export function RunOfShowManager({ eventId }: RunOfShowManagerProps) {
           <p className="font-semibold text-white mb-1">
             {locale === "ar" ? "لم يتم إدخال فقرات الجدول الزمني بعد" : "No timeline activities defined"}
           </p>
-          <p className="text-[11px] text-[#5A5759]">
+          <p className="text-[11px] text-[#ABA49D]">
             {locale === "ar" ? "أضف أوقات ومواقع فقرات المناسبة لتنظيم تدفق يوم الحفل" : "Add activities to coordinate event day flow."}
           </p>
         </Card>
@@ -399,7 +399,7 @@ export function RunOfShowManager({ eventId }: RunOfShowManagerProps) {
                   <div className="flex items-start gap-3 flex-1">
                     <div className="flex flex-col items-center justify-center p-2 rounded-xl bg-[#1B1B1B] border border-[#BC9368]/30 min-w-[70px] text-center">
                       <span className="font-mono text-xs font-bold text-[#D5B490]">{item.startTime}</span>
-                      <span className="text-[10px] text-[#5A5759] font-mono">{item.endTime}</span>
+                      <span className="text-[10px] text-[#ABA49D] font-mono">{item.endTime}</span>
                       <span className="text-[9px] text-[#BC9368] mt-0.5">{durationMins}m</span>
                     </div>
 
@@ -468,7 +468,7 @@ export function RunOfShowManager({ eventId }: RunOfShowManagerProps) {
                       </button>
                       <button
                         onClick={() => handleDeleteItem(item.id)}
-                        className="p-1 text-[#5A5759] hover:text-red-400"
+                        className="p-1 text-[#ABA49D] hover:text-red-400"
                         title="Delete"
                       >
                         <Trash2 className="w-3.5 h-3.5" />

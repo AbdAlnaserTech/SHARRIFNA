@@ -1579,7 +1579,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                         className={`w-full text-xs font-bold ${
                           isAvailable
                             ? "bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A]"
-                            : "opacity-40 cursor-not-allowed border-[#5A5759]/40 text-[#5A5759]"
+                            : "opacity-40 cursor-not-allowed border-[#5A5759]/40 text-[#ABA49D]"
                         }`}
                       >
                         <Download className="w-3.5 h-3.5 inline mr-1" />
@@ -2673,7 +2673,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                     <label className="text-xs font-semibold text-[#D4D0CD]">
                       {locale === "ar" ? "العنوان الرئيسي للدعوة (Headline)" : "Invitation Headline"}
                     </label>
-                    <span className="text-[10px] text-[#5A5759]">
+                    <span className="text-[10px] text-[#ABA49D]">
                       {(invitation.headline || "").length}/120
                     </span>
                   </div>
@@ -2693,7 +2693,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                     <label className="text-xs font-semibold text-[#D4D0CD]">
                       {locale === "ar" ? "العنوان الفرعي الترحيبي (Subheadline)" : "Subheadline"}
                     </label>
-                    <span className="text-[10px] text-[#5A5759]">
+                    <span className="text-[10px] text-[#ABA49D]">
                       {(invitation.subheadline || "").length}/160
                     </span>
                   </div>
@@ -2713,7 +2713,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                     <label className="text-xs font-semibold text-[#D4D0CD]">
                       {locale === "ar" ? "نص رسالة الدعوة التفصيلية (Invitation Body)" : "Invitation Body Copy"}
                     </label>
-                    <span className="text-[10px] text-[#5A5759]">
+                    <span className="text-[10px] text-[#ABA49D]">
                       {(invitation.body || "").length}/600
                     </span>
                   </div>
@@ -2914,7 +2914,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                           </span>
                         )}
                       </div>
-                      <span className="text-[10px] text-[#5A5759] font-mono">{section.key}</span>
+                      <span className="text-[10px] text-[#ABA49D] font-mono">{section.key}</span>
                     </div>
                   </div>
 
@@ -2941,10 +2941,10 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                       disabled={section.required}
                       className={`px-3 py-1 rounded-lg text-xs font-bold border transition-colors ${
                         section.required
-                          ? "opacity-50 cursor-not-allowed border-transparent text-[#5A5759]"
+                          ? "opacity-50 cursor-not-allowed border-transparent text-[#ABA49D]"
                           : section.visible
                           ? "border-[#BC9368] text-[#BC9368] bg-[#BC9368]/10 hover:bg-[#BC9368]/20"
-                          : "border-[#5A5759]/40 text-[#5A5759] hover:text-[#D4D0CD]"
+                          : "border-[#5A5759]/40 text-[#ABA49D] hover:text-[#D4D0CD]"
                       }`}
                     >
                       {section.required
@@ -2979,7 +2979,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
               <div className="p-3 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/30">
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-[#D5B490] font-bold">{"{{guestName}}"}</span>
-                  <span className="text-[10px] text-[#5A5759]">{locale === "ar" ? "اسم الضيف المدعو" : "Guest Full Name"}</span>
+                  <span className="text-[10px] text-[#ABA49D]">{locale === "ar" ? "اسم الضيف المدعو" : "Guest Full Name"}</span>
                 </div>
                 <p className="text-[11px] text-[#D4D0CD] mt-1">
                   {locale === "ar" ? "يتحول لاسم الضيف المسجل، أو 'ضيوفنا الكرام' عند غياب الاسم." : "Resolves to guest name or polite default."}
@@ -2989,7 +2989,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
               <div className="p-3 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/30">
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-[#D5B490] font-bold">{"{{hostName}}"}</span>
-                  <span className="text-[10px] text-[#5A5759]">{locale === "ar" ? "اسم الداعي / المنظم" : "Host Name"}</span>
+                  <span className="text-[10px] text-[#ABA49D]">{locale === "ar" ? "اسم الداعي / المنظم" : "Host Name"}</span>
                 </div>
                 <p className="text-[11px] text-[#D4D0CD] mt-1">
                   {locale === "ar" ? "يتحول لاسم الداعي المحدد في إعدادات الفعالية." : "Resolves to host or organization name."}
@@ -2999,7 +2999,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
               <div className="p-3 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/30">
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-[#D5B490] font-bold">{"{{eventName}}"}</span>
-                  <span className="text-[10px] text-[#5A5759]">{locale === "ar" ? "عنوان الفعالية" : "Event Title"}</span>
+                  <span className="text-[10px] text-[#ABA49D]">{locale === "ar" ? "عنوان الفعالية" : "Event Title"}</span>
                 </div>
                 <p className="text-[11px] text-[#D4D0CD] mt-1">
                   {locale === "ar" ? "اسم الفعالية المعتمد في إنفايليكس." : "Resolves to official event title."}
@@ -3009,7 +3009,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
               <div className="p-3 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/30">
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-[#D5B490] font-bold">{"{{venueName}}"}</span>
-                  <span className="text-[10px] text-[#5A5759]">{locale === "ar" ? "القاعة أو المقر" : "Venue Name"}</span>
+                  <span className="text-[10px] text-[#ABA49D]">{locale === "ar" ? "القاعة أو المقر" : "Venue Name"}</span>
                 </div>
                 <p className="text-[11px] text-[#D4D0CD] mt-1">
                   {locale === "ar" ? "مقر إقامة الفعالية التشغيلي." : "Resolves to event venue name."}
@@ -3063,9 +3063,9 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                   {locale === "ar" ? "نتيجة التخصيص الفعلي:" : "Resolved Tokens Result:"}
                 </span>
                 <div className="text-xs space-y-1">
-                  <div><span className="text-[#5A5759]">Guest: </span><span className="text-white font-semibold">{previewTokens.guestName}</span></div>
-                  <div><span className="text-[#5A5759]">Host: </span><span className="text-white font-semibold">{previewTokens.hostName}</span></div>
-                  <div><span className="text-[#5A5759]">Venue: </span><span className="text-white font-semibold">{previewTokens.venueName}</span></div>
+                  <div><span className="text-[#ABA49D]">Guest: </span><span className="text-white font-semibold">{previewTokens.guestName}</span></div>
+                  <div><span className="text-[#ABA49D]">Host: </span><span className="text-white font-semibold">{previewTokens.hostName}</span></div>
+                  <div><span className="text-[#ABA49D]">Venue: </span><span className="text-white font-semibold">{previewTokens.venueName}</span></div>
                 </div>
               </div>
 
@@ -3227,7 +3227,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                   </div>
                 </div>
               ) : (
-                <div className="py-12 text-center space-y-2 text-[#5A5759]">
+                <div className="py-12 text-center space-y-2 text-[#ABA49D]">
                   <Sparkles className="w-8 h-8 mx-auto opacity-30" />
                   <p className="text-xs">
                     {locale === "ar"
@@ -3334,7 +3334,7 @@ export function InvitationStudio({ eventId, event }: InvitationStudioProps) {
                     </div>
                   </div>
                 ) : (
-                  <div className="h-full flex flex-col items-center justify-center p-6 border border-dashed border-[#5A5759]/40 rounded-xl text-center text-xs text-[#5A5759]">
+                  <div className="h-full flex flex-col items-center justify-center p-6 border border-dashed border-[#5A5759]/40 rounded-xl text-center text-xs text-[#ABA49D]">
                     <Palette className="w-6 h-6 mb-2 opacity-40 text-[#BC9368]" />
                     <p>{locale === "ar" ? "ستظهر الخلفية المتولدة محلياً هنا للمعاينة والتطبيق المباشر." : "Generated vector mock artwork will preview here."}</p>
                   </div>

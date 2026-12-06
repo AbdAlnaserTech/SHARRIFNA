@@ -137,7 +137,7 @@ export function InteractiveOpenersSpotlight() {
       data-testid="interactive-openers-spotlight"
     >
       {/* Subtle Ambient Gold Glow */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[620px] h-[620px] rounded-full bg-[#BC9368]/8 blur-3xl pointer-events-none" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[620px] h-[620px] rounded-full bg-[#BC9368]/10 blur-3xl pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-8">
         {/* Header Row */}
@@ -238,7 +238,7 @@ export function InteractiveOpenersSpotlight() {
                   : "Together with our beloved families"
               }
               recipientName={isAr ? "سعادة ضيفنا الكريم" : "Our Honored Guest"}
-              coverImageUrl="/images/cinema/hand_in_hand_silk.jpg"
+              coverImageUrl="/images/cinema/hand_in_hand_silk.webp"
               headline={isAr ? "دعوة حفل زفاف ملكي" : "Royal Wedding Invitation"}
               eventDate="2027-05-29T20:00:00Z"
             >

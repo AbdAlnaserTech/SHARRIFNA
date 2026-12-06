@@ -743,15 +743,15 @@ function WizardContent() {
             <Badge variant={saveStatus === "error" ? "danger" : saveStatus === "saving" ? "warning" : "gold"}>
               {saveStatus === "saving"
                 ? locale === "ar"
-                  ? "جارٍ الحفظ في السيرفر..."
-                  : "Saving to database..."
+                  ? "جارٍ الحفظ السحابي..."
+                  : "Saving..."
                 : saveStatus === "error"
                 ? locale === "ar"
-                  ? "فشل الحفظ التلقائي"
+                  ? "تعذّر الحفظ التلقائي"
                   : "Save Error"
                 : locale === "ar"
-                ? "تم الحفظ تلقائياً في قاعدة البيانات"
-                : "Saved to PostgreSQL"}
+                ? "تم الحفظ تلقائياً"
+                : "Saved automatically"}
             </Badge>
 
             {eventId && (
@@ -1268,7 +1268,7 @@ function WizardContent() {
                           const updated = formData.schedules.filter((_, i) => i !== idx);
                           handleFieldChange("schedules", updated);
                         }}
-                        className="mt-6 text-[#5A5759] hover:text-red-400 p-1 cursor-pointer"
+                        className="mt-6 text-[#ABA49D] hover:text-red-400 p-1 cursor-pointer"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -1318,7 +1318,7 @@ function WizardContent() {
                     {locale === "ar" ? "خط العرض والطباعة المعتمد" : "Typography Direction"}
                   </span>
                   <p className="text-sm text-[#FFFFFF] font-medium">IBM Plex Sans Arabic & Inter</p>
-                  <p className="text-xs text-[#5A5759] mt-1">
+                  <p className="text-xs text-[#ABA49D] mt-1">
                     {locale === "ar" ? "يدعم الخطوط الفاخرة للواجهات العربية والإنجليزية" : "Engineered for Dark Luxury hierarchy"}
                   </p>
                 </div>
@@ -1393,19 +1393,19 @@ function WizardContent() {
 
                   <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-[#5A5759]/30">
                     <div>
-                      <span className="text-[#5A5759]">{locale === "ar" ? "الموعد: " : "Date: "}</span>
+                      <span className="text-[#ABA49D]">{locale === "ar" ? "الموعد: " : "Date: "}</span>
                       <span className="text-[#FFFFFF]">{formData.startDate}</span>
                     </div>
                     <div>
-                      <span className="text-[#5A5759]">{locale === "ar" ? "القاعة: " : "Venue: "}</span>
+                      <span className="text-[#ABA49D]">{locale === "ar" ? "القاعة: " : "Venue: "}</span>
                       <span className="text-[#FFFFFF]">{formData.venueName}</span>
                     </div>
                     <div>
-                      <span className="text-[#5A5759]">{locale === "ar" ? "نموذج الدخول: " : "Model: "}</span>
+                      <span className="text-[#ABA49D]">{locale === "ar" ? "نموذج الدخول: " : "Model: "}</span>
                       <span className="text-[#BC9368]">{formData.accessModel}</span>
                     </div>
                     <div>
-                      <span className="text-[#5A5759]">{locale === "ar" ? "فقرات البرنامج: " : "Milestones: "}</span>
+                      <span className="text-[#ABA49D]">{locale === "ar" ? "فقرات البرنامج: " : "Milestones: "}</span>
                       <span className="text-[#FFFFFF]">{formData.schedules.length} فقرات</span>
                     </div>
                   </div>
@@ -1441,8 +1441,8 @@ function WizardContent() {
 
                 <div className="p-4 rounded-xl bg-[#252322] border border-[#5A5759]/30 text-xs text-[#D4D0CD]">
                   {locale === "ar"
-                    ? "عند النقر على 'اعتماد ونشر المناسبة'، سيتم تفعيل الروابط الرسمية وتوثيق العملية في سجل التدقيق (AuditLog)."
-                    : "Publishing commits the event to PostgreSQL and records an immutable audit log entry."}
+                    ? "عند النقر على 'اعتماد ونشر المناسبة'، سيتم تفعيل رابط الدعوة للضيوف وإتاحة تأكيد الحضور مباشرة."
+                    : "Publishing immediately activates the invitation link and live guest RSVP."}
                 </div>
               </div>
             )}

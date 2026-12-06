@@ -638,9 +638,9 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
               <BackArrowIcon className="w-3.5 h-3.5" />
               <span>{locale === "ar" ? "معرض القوالب" : "Templates"}</span>
             </Link>
-            <span className="text-[#5A5759]">/</span>
+            <span className="text-[#ABA49D]">/</span>
             <span className="text-[#BC9368] font-semibold">{locale === "ar" ? template.categoryTitleAr : template.categoryTitleEn}</span>
-            <span className="text-[#5A5759]">/</span>
+            <span className="text-[#ABA49D]">/</span>
             <span className="text-[#FFFFFF] font-bold truncate max-w-[200px] sm:max-w-none">
               {locale === "ar" ? template.titleAr : template.titleEn}
             </span>
@@ -708,7 +708,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                       : (locale === "ar" ? "فيديو القالب المتحرك" : "Animated Video Reel")}
                   </span>
                 </button>
-                <span className="text-[11px] text-[#5A5759] hidden sm:inline">
+                <span className="text-[11px] text-[#ABA49D] hidden sm:inline">
                   {simulatorMode === "video"
                     ? (locale === "ar" ? "استوديو الريلز المتحرك" : "Motion Video Reel Studio")
                     : (locale === "ar" ? "انقروا على الختم لفتح الدعوة" : "Click seal to open")}

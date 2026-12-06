@@ -79,7 +79,7 @@ export default function ContactPage() {
                   <div>
                     <h3 className="text-xs font-bold text-[#FFFFFF]">{locale === "ar" ? "البريد الإلكتروني" : "Email Inquiries"}</h3>
                     <p className="text-xs text-[#D5B490] font-mono mt-0.5">support@invailix.com</p>
-                    <p className="text-[11px] text-[#5A5759]">enterprise@invailix.com</p>
+                    <p className="text-[11px] text-[#ABA49D]">enterprise@invailix.com</p>
                   </div>
                 </div>
               </CardContent>
@@ -94,7 +94,7 @@ export default function ContactPage() {
                   <div>
                     <h3 className="text-xs font-bold text-[#FFFFFF]">{locale === "ar" ? "الدعم التشغيلي للفعاليات" : "Operations Hotline"}</h3>
                     <p className="text-xs text-[#D5B490] font-mono mt-0.5">+966 11 000 0000</p>
-                    <p className="text-[11px] text-[#5A5759]">{locale === "ar" ? "أيام الفعاليات النشطة" : "Active Event Support"}</p>
+                    <p className="text-[11px] text-[#ABA49D]">{locale === "ar" ? "أيام الفعاليات النشطة" : "Active Event Support"}</p>
                   </div>
                 </div>
               </CardContent>

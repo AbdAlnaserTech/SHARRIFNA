@@ -44,7 +44,7 @@ export default function TermsOfServicePage() {
               ? "تحكم هذه الاتفاقية استخدامك لمنصة إنفايليكس (INVAILIX) لإدارة الفعاليات والمناسبات. يمثل إنشاء حساب أو شراء أي باقة موافقة صريحة وغير مشروطة على هذه الشروط الخاضعة للأنظمة المعمول بها في المملكة العربية السعودية."
               : "This agreement governs your access and use of the INVAILIX EventTech platform. Creating an account or purchasing any service package constitutes full agreement to these terms under the laws of the Kingdom of Saudi Arabia."}
           </p>
-          <div className="text-[11px] text-[#5A5759]">
+          <div className="text-[11px] text-[#ABA49D]">
             {locale === "ar" ? "الإصدار المعتمد: نوفمبر 2026 | الرياض، المملكة العربية السعودية" : "Official Version: November 2026 | Riyadh, Saudi Arabia"}
           </div>
         </div>

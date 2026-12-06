@@ -617,7 +617,7 @@ export function EventBudgetManager({ eventId }: EventBudgetManagerProps) {
                           {locale === "ar" ? CATEGORY_NAMES[e.category]?.ar : CATEGORY_NAMES[e.category]?.en}
                         </span>
                       </div>
-                      <div className="flex items-center gap-3 text-[10px] text-[#5A5759] mt-0.5 font-mono">
+                      <div className="flex items-center gap-3 text-[10px] text-[#ABA49D] mt-0.5 font-mono">
                         <span>{e.expenseDate}</span>
                         {e.vendorName && <span>المورد: {e.vendorName}</span>}
                         {e.receiptRef && <span>سند: {e.receiptRef}</span>}
@@ -631,7 +631,7 @@ export function EventBudgetManager({ eventId }: EventBudgetManagerProps) {
                     </span>
                     <button
                       onClick={() => handleDeleteExpense(e.id)}
-                      className="text-[#5A5759] hover:text-red-400 p-1"
+                      className="text-[#ABA49D] hover:text-red-400 p-1"
                       title="Delete"
                     >
                       <Trash2 className="w-3.5 h-3.5" />

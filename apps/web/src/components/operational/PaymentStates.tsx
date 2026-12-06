@@ -43,7 +43,7 @@ export function PaymentProcessingView({ orderId }: { orderId?: string }) {
         )}
       </div>
 
-      <div className="flex items-center justify-center gap-2 text-xs text-[#5A5759]">
+      <div className="flex items-center justify-center gap-2 text-xs text-[#ABA49D]">
         <span>🔒 تشفير بنكي آمن 256-bit</span>
         <span>•</span>
         <span>مدى / Apple Pay / Visa</span>

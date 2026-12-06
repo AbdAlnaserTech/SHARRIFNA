@@ -10,6 +10,7 @@ export interface ScratchDateRevealProps {
   year?: string;
   accentColor?: string;
   locale?: "ar" | "en";
+  variant?: "ivory" | "dark";
 }
 
 function parseDateParts(
@@ -54,12 +55,14 @@ function ScratchSingleCard({
   accentColor,
   revealed,
   onReveal,
+  variant = "dark",
 }: {
   value: string;
   label: string;
   accentColor: string;
   revealed: boolean;
   onReveal: () => void;
+  variant?: "ivory" | "dark";
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawingRef = useRef(false);
@@ -126,13 +129,17 @@ function ScratchSingleCard({
   return (
     <div className="flex flex-col items-center gap-1.5">
       <div
-        className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden border shadow-[0_8px_24px_rgba(0,0,0,0.5)] select-none bg-gradient-to-b from-[#231D18] to-[#12100E] flex items-center justify-center"
+        className={`relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden border select-none flex items-center justify-center ${
+          variant === "ivory"
+            ? "shadow-[0_6px_18px_rgba(140,100,54,0.18)] bg-gradient-to-b from-[#FFFDF9] to-[#F3EBD9]"
+            : "shadow-[0_8px_24px_rgba(0,0,0,0.5)] bg-gradient-to-b from-[#231D18] to-[#12100E]"
+        }`}
         style={{ borderColor: `${accentColor}77` }}
       >
         {/* Revealed Date Number */}
         <span
-          className="text-2xl sm:text-3xl font-black font-serif tracking-wide"
-          style={{ color: accentColor }}
+          className="text-2xl sm:text-3xl font-black font-serif tracking-wide tabular-nums"
+          style={{ color: variant === "ivory" ? "#7D582C" : accentColor }}
         >
           {value}
         </span>
@@ -160,7 +167,9 @@ function ScratchSingleCard({
           />
         )}
       </div>
-      <span className="text-[11px] font-semibold text-[#D4D0CD]">{label}</span>
+      <span className={`text-[11px] font-semibold ${variant === "ivory" ? "text-[#6E5840]" : "text-[#D4D0CD]"}`}>
+        {label}
+      </span>
     </div>
   );
 }
@@ -172,6 +181,7 @@ export function ScratchDateReveal({
   year,
   accentColor = "#BC9368",
   locale = "ar",
+  variant = "dark",
 }: ScratchDateRevealProps) {
   const parts = parseDateParts(eventDate, day, month, year);
   const [revealedCards, setRevealedCards] = useState<[boolean, boolean, boolean]>([false, false, false]);
@@ -186,12 +196,16 @@ export function ScratchDateReveal({
     });
   };
 
+  const isIvory = variant === "ivory";
+
   return (
     <div
       data-testid="scratch-date-reveal"
-      className="w-full max-w-md mx-auto rounded-2xl border border-[#BC9368]/35 bg-[#141210]/90 p-4 sm:p-5 text-center space-y-3 shadow-xl"
+      className={`w-full max-w-md mx-auto rounded-2xl border p-4 sm:p-5 text-center space-y-3 shadow-xl transition-colors ${
+        isIvory ? "border-[#D8C7AE] bg-[#FFFDF8]" : "border-[#BC9368]/35 bg-[#141210]/90"
+      }`}
     >
-      <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#D5B490]">
+      <div className={`inline-flex items-center gap-1.5 text-xs font-bold ${isIvory ? "text-[#8C6436]" : "text-[#D5B490]"}`}>
         <Sparkles className="w-3.5 h-3.5 text-[#BC9368]" />
         <span>
           {locale === "ar"
@@ -207,6 +221,7 @@ export function ScratchDateReveal({
           accentColor={accentColor}
           revealed={revealedCards[0]}
           onReveal={() => revealIndex(0)}
+          variant={variant}
         />
         <ScratchSingleCard
           value={parts.month}
@@ -214,6 +229,7 @@ export function ScratchDateReveal({
           accentColor={accentColor}
           revealed={revealedCards[1]}
           onReveal={() => revealIndex(1)}
+          variant={variant}
         />
         <ScratchSingleCard
           value={parts.year}
@@ -221,6 +237,7 @@ export function ScratchDateReveal({
           accentColor={accentColor}
           revealed={revealedCards[2]}
           onReveal={() => revealIndex(2)}
+          variant={variant}
         />
       </div>
 
@@ -228,13 +245,15 @@ export function ScratchDateReveal({
         <button
           type="button"
           onClick={() => setRevealedCards([true, true, true])}
-          className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#D4D0CD]/85 hover:text-[#BC9368] underline underline-offset-4 transition cursor-pointer"
+          className={`inline-flex items-center gap-1.5 text-[11px] font-semibold underline underline-offset-4 transition cursor-pointer ${
+            isIvory ? "text-[#6E5840] hover:text-[#3B2E22]" : "text-[#D4D0CD]/85 hover:text-[#BC9368]"
+          }`}
         >
           <Eye className="w-3 h-3" />
           <span>{locale === "ar" ? "كشف الموعد مباشرة" : "Reveal date instantly"}</span>
         </button>
       ) : (
-        <div className="text-[11px] font-bold text-emerald-400 animate-fadeIn">
+        <div className={`text-[11px] font-bold animate-fadeIn ${isIvory ? "text-emerald-700" : "text-emerald-400"}`}>
           {locale === "ar" ? "✨ ننتظر حضوركم وتشريفكم في هذا اليوم المميز" : "✨ Save the date — we can't wait to celebrate with you"}
         </div>
       )}

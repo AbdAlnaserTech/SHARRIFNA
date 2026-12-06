@@ -126,7 +126,7 @@ export default function EventsListPage() {
         {/* Filter, Search & View Mode Bar */}
         <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
           <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-[#5A5759] absolute top-1/2 -translate-y-1/2 start-3" />
+            <Search className="w-4 h-4 text-[#ABA49D] absolute top-1/2 -translate-y-1/2 start-3" />
             <input
               type="text"
               value={searchQuery}
@@ -195,7 +195,7 @@ export default function EventsListPage() {
         ) : filteredEvents.length === 0 ? (
           <Card className="py-16 bg-[#252322] border-[#5A5759]/30 text-center">
             <EmptyState
-              icon={<FolderOpen className="w-12 h-12 text-[#5A5759]" />}
+              icon={<FolderOpen className="w-12 h-12 text-[#ABA49D]" />}
               title={
                 searchQuery || filterStatus !== "ALL"
                   ? locale === "ar"

@@ -68,7 +68,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             <button
               type="button"
               onClick={() => removeToast(t.id)}
-              className="text-[#5A5759] hover:text-white transition-colors"
+              className="text-[#ABA49D] hover:text-white transition-colors"
             >
               ✕
             </button>

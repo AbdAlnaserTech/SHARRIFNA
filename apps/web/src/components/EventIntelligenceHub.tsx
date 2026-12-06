@@ -487,7 +487,7 @@ export function EventIntelligenceHub({ eventId, onNavigateTab }: EventIntelligen
             <div className="min-h-[220px] max-h-[360px] overflow-y-auto space-y-3 p-3 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/30">
               {chatHistory.length === 0 ? (
                 <div className="text-center py-12 text-[#A9A5A1] text-xs">
-                  <MessageSquare className="w-8 h-8 text-[#5A5759] mx-auto mb-2 opacity-50" />
+                  <MessageSquare className="w-8 h-8 text-[#ABA49D] mx-auto mb-2 opacity-50" />
                   <p>{locale === "ar" ? "اطرح استفسارك أو اختر سؤالاً من الأسئلة السريعة أعلاه." : "Ask an inquiry or click one of the suggested prompts above."}</p>
                 </div>
               ) : (

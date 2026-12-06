@@ -324,7 +324,7 @@ export function TeamMembersTriggerAndModal({
                     {locale === "ar" ? "جاري تحميل الفريق..." : "Loading team..."}
                   </div>
                 ) : members.length === 0 ? (
-                  <div className="py-6 text-center text-xs text-[#5A5759]">
+                  <div className="py-6 text-center text-xs text-[#ABA49D]">
                     {locale === "ar" ? "لا يوجد أعضاء مسجلون بعد." : "No team members yet."}
                   </div>
                 ) : (

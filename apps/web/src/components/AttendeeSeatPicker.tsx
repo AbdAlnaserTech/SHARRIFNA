@@ -204,7 +204,7 @@ export function AttendeeSeatPicker({
 
   if (loading && !venueMap) {
     return (
-      <div className="p-12 text-center text-xs text-[#5A5759] flex flex-col items-center justify-center">
+      <div className="p-12 text-center text-xs text-[#ABA49D] flex flex-col items-center justify-center">
         <div className="w-8 h-8 border-2 border-[#BC9368] border-t-transparent rounded-full animate-spin mb-3" />
         <p>{locale === "ar" ? "جاري تحميل مخطط القاعة والمقاعد المتاحة..." : "Loading venue seat map..."}</p>
       </div>
@@ -313,7 +313,7 @@ export function AttendeeSeatPicker({
                   <span className="text-sm font-bold text-[#FFFFFF]">
                     {locale === "ar" ? section.nameAr : section.nameEn}
                   </span>
-                  <span className="text-[10px] text-[#5A5759]">({section.capacity} مقعداً)</span>
+                  <span className="text-[10px] text-[#ABA49D]">({section.capacity} مقعداً)</span>
                 </div>
                 {section.gateName && (
                   <span className="text-[10px] text-[#BC9368] bg-[#BC9368]/10 px-2 py-0.5 rounded-full border border-[#BC9368]/30">
@@ -336,7 +336,7 @@ export function AttendeeSeatPicker({
                   const rowEntries = Array.from(rowsMap.entries());
                   if (rowEntries.length === 0) {
                     return (
-                      <div className="py-6 text-center text-xs text-[#5A5759]">
+                      <div className="py-6 text-center text-xs text-[#ABA49D]">
                         {locale === "ar" ? "لا توجد مقاعد مولدة في هذه المنطقة" : "No seats in this section"}
                       </div>
                     );
@@ -365,7 +365,7 @@ export function AttendeeSeatPicker({
                             buttonStyle = "bg-emerald-500 text-white font-bold border-emerald-400 scale-105 shadow-md shadow-emerald-500/30";
                             labelText = "✓";
                           } else if (seat.status === "BOOKED" || seat.status === "CHECKED_IN") {
-                            buttonStyle = "bg-[#181716] text-[#5A5759] border-transparent opacity-30 cursor-not-allowed";
+                            buttonStyle = "bg-[#181716] text-[#ABA49D] border-transparent opacity-30 cursor-not-allowed";
                           } else if (seat.status === "HELD") {
                             buttonStyle = "bg-amber-950/40 text-amber-500/60 border-amber-500/30 cursor-not-allowed";
                           } else if (seat.status === "BLOCKED") {
@@ -440,7 +440,7 @@ export function AttendeeSeatPicker({
                   : `${selectedSeats.length} seats reserved`}
               </span>
             </span>
-            <span className="text-[11px] text-[#5A5759]">
+            <span className="text-[11px] text-[#ABA49D]">
               {locale === "ar" ? "يتم تثبيتها تلقائياً عند إتمام الطلب" : "Confirmed upon checkout completion"}
             </span>
           </div>

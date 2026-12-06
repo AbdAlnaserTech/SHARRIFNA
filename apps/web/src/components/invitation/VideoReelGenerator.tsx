@@ -23,6 +23,7 @@ import {
 import type { ParticleMood } from "@sharrifna/shared";
 import {
   CINEMA_THEME_BACKDROPS,
+  resolveCinemaBackdrop,
   getMoodColors,
   renderCinemaFrame,
   type CinemaSceneScript,
@@ -206,6 +207,7 @@ export function VideoReelGenerator({
   const [recordNotice, setRecordNotice] = useState<string | null>(null);
   const [progressRatio, setProgressRatio] = useState(0);
   const [showScriptEditor, setShowScriptEditor] = useState(false);
+  const [showDirectorOptions, setShowDirectorOptions] = useState(false);
   const [customPhotoDataUrl, setCustomPhotoDataUrl] = useState<string | null>(null);
 
   // Live Editable Cinema Scene Script synced cleanly with external AI/prop updates
@@ -249,8 +251,8 @@ export function VideoReelGenerator({
   useEffect(() => {
     const targetSrc =
       cinemaTheme === "CUSTOM_PHOTO"
-        ? customPhotoDataUrl || coverImageUrl || CINEMA_THEME_BACKDROPS.PRINCESS_PALACE
-        : CINEMA_THEME_BACKDROPS[cinemaTheme] || coverImageUrl;
+        ? customPhotoDataUrl || coverImageUrl || resolveCinemaBackdrop("PRINCESS_PALACE") || CINEMA_THEME_BACKDROPS.PRINCESS_PALACE
+        : resolveCinemaBackdrop(cinemaTheme) || CINEMA_THEME_BACKDROPS[cinemaTheme] || coverImageUrl;
 
     if (!targetSrc) {
       backdropImageRef.current = null;
@@ -597,8 +599,39 @@ export function VideoReelGenerator({
           </div>
         </div>
 
-        {/* Aspect + Style + Script Toggle + Play/Pause */}
+        {/* Primary Quick Actions: Play/Pause + Director Advanced Drawer Toggle */}
         <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setIsPlaying((p) => !p)}
+            className="min-h-[36px] inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#BC9368]/50 bg-[#BC9368]/15 text-[11px] font-bold text-[#EAD8BE] hover:bg-[#BC9368]/25 transition cursor-pointer"
+          >
+            {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+            <span>{isPlaying ? (isAr ? "إيقاف" : "Pause") : (isAr ? "تشغيل" : "Play")}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowDirectorOptions((o) => !o)}
+            data-testid="director-advanced-toggle"
+            className={`min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[11px] font-semibold transition cursor-pointer ${
+              showDirectorOptions
+                ? "border-[#BC9368] bg-[#BC9368] text-[#0C0A0A]"
+                : "border-[#5A5759]/50 bg-[#1B1B1B] text-[#E5E0DB] hover:border-[#BC9368]"
+            }`}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span>{isAr ? "تخصيص متقدم للمخرج" : "Director Options"}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Collapsible Advanced Director Options Drawer */}
+      {showDirectorOptions && (
+        <div
+          data-testid="director-advanced-panel"
+          className="rounded-xl border border-[#BC9368]/30 bg-[#181512] p-3 flex flex-wrap items-center gap-2 animate-fadeIn"
+        >
           <button
             type="button"
             onClick={() => setReelStyle(reelStyle === "storyboard" ? "classic" : "storyboard")}
@@ -639,6 +672,12 @@ export function VideoReelGenerator({
             <span>{durationSec}s</span>
           </button>
 
+          <label className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold border border-dashed border-[#BC9368]/50 bg-[#1A1816] text-[#D5B490] hover:border-[#BC9368] cursor-pointer">
+            <Upload className="w-3 h-3" />
+            <span>{isAr ? "خلفية خاصة" : "Custom Photo"}</span>
+            <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
+          </label>
+
           <button
             type="button"
             onClick={() => setShowScriptEditor((s) => !s)}
@@ -650,21 +689,12 @@ export function VideoReelGenerator({
             }`}
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span>{isAr ? "تعديل النصوص" : "Edit Script"}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setIsPlaying((p) => !p)}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#BC9368]/40 bg-[#1B1B1B] text-[11px] font-semibold text-[#D5B490] hover:bg-[#BC9368]/15 transition cursor-pointer"
-          >
-            {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-            <span>{isPlaying ? (isAr ? "إيقاف" : "Pause") : (isAr ? "تشغيل" : "Play")}</span>
+            <span>{isAr ? "تعديل سطور الفصول" : "Edit Script Lines"}</span>
           </button>
         </div>
-      </div>
+      )}
 
-      {/* Cinema Scene Direction Presets + Custom Backdrop Photo + Soundtrack Mood */}
+      {/* Essential Cinema Scene Presets & Soundtrack Mood */}
       <div className="space-y-2 pt-1">
         <div className="flex flex-wrap items-center gap-1.5">
           {cinemaThemesMeta.map((theme) => {
@@ -675,7 +705,7 @@ export function VideoReelGenerator({
                 type="button"
                 data-testid={`cinema-theme-${theme.id}`}
                 onClick={() => setCinemaTheme(theme.id)}
-                className={`px-3 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
+                className={`px-3 py-1.5 rounded-full text-[11px] font-bold border transition cursor-pointer ${
                   active
                     ? "bg-[#BC9368] text-[#0C0A0A] border-[#FDE68A]"
                     : "bg-[#1A1816] text-[#D4D0CD] border-white/10 hover:border-[#BC9368]/50 hover:text-white"
@@ -685,12 +715,6 @@ export function VideoReelGenerator({
               </button>
             );
           })}
-
-          <label className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold border border-dashed border-[#BC9368]/50 bg-[#1A1816] text-[#D5B490] hover:border-[#BC9368] cursor-pointer">
-            <Upload className="w-3 h-3" />
-            <span>{isAr ? "خلفية خاصة" : "Custom Photo"}</span>
-            <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
-          </label>
         </div>
 
         {/* Music Soundtrack Mood Selector */}

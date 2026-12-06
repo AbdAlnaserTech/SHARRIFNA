@@ -101,7 +101,7 @@ export default function FAQPage() {
                   {isOpen ? (
                     <ChevronUp className="w-4 h-4 text-[#BC9368] shrink-0" />
                   ) : (
-                    <ChevronDown className="w-4 h-4 text-[#5A5759] shrink-0" />
+                    <ChevronDown className="w-4 h-4 text-[#ABA49D] shrink-0" />
                   )}
                 </button>
 

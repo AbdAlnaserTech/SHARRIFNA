@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useDirection } from "@/providers/DirectionProvider";
 import { Navigation } from "@/components/Navigation";
+import { TopToast } from "@/components/ui/TopToast";
 import { GuestManager } from "@/components/GuestManager";
 import { TicketCommerceManager } from "@/components/TicketCommerceManager";
 import { GateScanner } from "@/components/GateScanner";
@@ -93,10 +94,11 @@ function EventWorkspaceInner({ id }: { id: string }) {
     };
   }, [searchParams]);
 
-  // Danger dialog states
+  // Danger dialog & unified toast states
   const [showUnpublishDialog, setShowUnpublishDialog] = useState(false);
   const [showArchiveDialog, setShowArchiveDialog] = useState(false);
   const [isActionLoading, setIsActionLoading] = useState(false);
+  const [toast, setToast] = useState<{ message: string; type: "success" | "error" | "info" } | null>(null);
 
   // Synchronize state when URL tab changes
   useEffect(() => {
@@ -141,10 +143,22 @@ function EventWorkspaceInner({ id }: { id: string }) {
       const res = await fetch(`/api/v1/events/${id}/unpublish`, { method: "POST" });
       if (res.ok) {
         setShowUnpublishDialog(false);
+        setToast({
+          message: locale === "ar" ? "تم إيقاف النشر مؤقتاً وإعادة المناسبة للمسودة." : "Event moved back to draft mode.",
+          type: "success",
+        });
         loadEvent();
+      } else {
+        setToast({
+          message: locale === "ar" ? "تعذر إلغاء النشر، يرجى المحاولة مرة أخرى." : "Could not unpublish event.",
+          type: "error",
+        });
       }
-    } catch (err) {
-      console.error(err);
+    } catch {
+      setToast({
+        message: locale === "ar" ? "خطأ في الاتصال بالخادم." : "Network error.",
+        type: "error",
+      });
     } finally {
       setIsActionLoading(false);
     }
@@ -156,10 +170,22 @@ function EventWorkspaceInner({ id }: { id: string }) {
       const res = await fetch(`/api/v1/events/${id}/archive`, { method: "POST" });
       if (res.ok) {
         setShowArchiveDialog(false);
+        setToast({
+          message: locale === "ar" ? "تم نقل المناسبة إلى الأرشيف بنجاح." : "Event archived successfully.",
+          type: "success",
+        });
         router.push("/events");
+      } else {
+        setToast({
+          message: locale === "ar" ? "تعذر أرشفة المناسبة الآن." : "Failed to archive event.",
+          type: "error",
+        });
       }
-    } catch (err) {
-      console.error(err);
+    } catch {
+      setToast({
+        message: locale === "ar" ? "خطأ في الاتصال بالخادم." : "Network error.",
+        type: "error",
+      });
     } finally {
       setIsActionLoading(false);
     }
@@ -215,6 +241,11 @@ function EventWorkspaceInner({ id }: { id: string }) {
   return (
     <div className="min-h-screen bg-[#1B1B1B] text-[#FFFFFF] flex flex-col">
       <Navigation />
+      <TopToast
+        message={toast?.message || null}
+        type={toast?.type || "info"}
+        onDismiss={() => setToast(null)}
+      />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-24 sm:pt-28 pb-8 space-y-6">
         {/* Workspace Top Header */}
@@ -222,8 +253,22 @@ function EventWorkspaceInner({ id }: { id: string }) {
           <div className="text-start">
             <div className="flex items-center gap-2 mb-1.5 flex-wrap">
               <StatusBadge status={event.status} locale={locale} />
-              <span className="text-xs text-[#BC9368] font-mono bg-[#252322] px-2.5 py-0.5 rounded-full border border-[#BC9368]/30">
-                {event.accessModel}
+              <span className="text-xs text-[#BC9368] bg-[#252322] px-2.5 py-0.5 rounded-full border border-[#BC9368]/30 font-semibold">
+                {event.accessModel === "PRIVATE_INVITATION"
+                  ? locale === "ar"
+                    ? "دعوات خاصة"
+                    : "Private Invites"
+                  : event.accessModel === "PAID_TICKETS"
+                  ? locale === "ar"
+                    ? "تذاكر مدفوعة"
+                    : "Ticketed"
+                  : event.accessModel === "FREE_REGISTRATION"
+                  ? locale === "ar"
+                    ? "تسجيل مجاني"
+                    : "Free Registration"
+                  : locale === "ar"
+                  ? "متعدد الخيارات"
+                  : "Mixed Access"}
               </span>
               <span data-testid="sector-badge" className="text-xs text-[#D4D0CD] font-medium bg-[#BC9368]/15 px-2.5 py-0.5 rounded-full border border-[#BC9368]/30 flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#BC9368]" />
@@ -292,7 +337,7 @@ function EventWorkspaceInner({ id }: { id: string }) {
                     ? "bg-[#252322] border border-[#BC9368] text-[#FFFFFF] shadow-sm"
                     : tab.active
                     ? "text-[#D4D0CD] hover:bg-[#252322]/50 hover:text-[#FFFFFF] cursor-pointer"
-                    : "text-[#5A5759] opacity-50 cursor-not-allowed"
+                    : "text-[#ABA49D] opacity-65 cursor-not-allowed"
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -407,16 +452,32 @@ function EventWorkspaceInner({ id }: { id: string }) {
 
                 <div className="p-4 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/30">
                   <span className="text-sm font-semibold text-[#FFFFFF] block mb-1">
-                    {locale === "ar" ? "المعرف الفرعي (Slug)" : "Unique Event Slug"}
+                    {locale === "ar" ? "الرابط المميز للمناسبة" : "Event Short Link"}
                   </span>
-                  <span className="font-mono text-[#BC9368]">{event.slug}</span>
+                  <span className="font-mono text-[#BC9368]">/e/{event.slug}</span>
                 </div>
 
                 <div className="p-4 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/30">
                   <span className="text-sm font-semibold text-[#FFFFFF] block mb-1">
-                    {locale === "ar" ? "نموذج الدخول والتذاكر" : "Access Model"}
+                    {locale === "ar" ? "نظام الدخول والتذاكر" : "Access Mode"}
                   </span>
-                  <span className="font-mono text-[#FFFFFF]">{event.accessModel}</span>
+                  <span className="text-[#FFFFFF] font-semibold">
+                    {event.accessModel === "PRIVATE_INVITATION"
+                      ? locale === "ar"
+                        ? "دعوات خاصة بالروابط الشخصية"
+                        : "Private Personalized Invitations"
+                      : event.accessModel === "PAID_TICKETS"
+                      ? locale === "ar"
+                        ? "تذاكر مدفوعة ومقاعد محجوزة"
+                        : "Paid Tickets & Reserved Seating"
+                      : event.accessModel === "FREE_REGISTRATION"
+                      ? locale === "ar"
+                        ? "تسجيل عام مجاني"
+                        : "Open Free Registration"
+                      : locale === "ar"
+                      ? "دعوات خاصة + تذاكر"
+                      : "Invitations & Tickets"}
+                  </span>
                 </div>
               </CardContent>
             </Card>
@@ -426,13 +487,13 @@ function EventWorkspaceInner({ id }: { id: string }) {
               <CardHeader>
                 <div className="flex items-center gap-2">
                   <Shield className="w-5 h-5 text-[#34C759]" />
-                  <CardTitle className="text-sm">{locale === "ar" ? "إجراءات الأمان والتحقق" : "Security Architecture"}</CardTitle>
+                  <CardTitle className="text-sm">{locale === "ar" ? "حماية الضيوف وتنظيم البوابات" : "Guest Privacy & Gate Protection"}</CardTitle>
                 </div>
               </CardHeader>
               <CardContent className="space-y-2 text-xs text-[#D4D0CD]">
-                <p>• {locale === "ar" ? "رموز الدخول: توليد عشوائي مشفر 256-bit CSPRNG مستقل." : "Admission tokens: 256-bit CSPRNG independent tokens."}</p>
-                <p>• {locale === "ar" ? "التحقق عند البوابات: تجزئة خادمية SHA-256 tokenHash مع منع التكرار." : "Gate validation: SHA-256 server-side tokenHash with race prevention."}</p>
-                <p>• {locale === "ar" ? "عزل الصلاحيات: التحقق الصارم من انتماء المستخدم للمنظمة." : "Authorization: Strict organization-scoped RBAC verification."}</p>
+                <p>• {locale === "ar" ? "لكل مدعو رابط شخصي خاص لا يمكن تخمينه." : "Every guest receives a private unguessable invitation link."}</p>
+                <p>• {locale === "ar" ? "فحص فوري لتذاكر الدخول عند البوابات مع منع التكرار تلقائياً." : "Instant QR gate check-in with automatic duplicate scan prevention."}</p>
+                <p>• {locale === "ar" ? "صلاحيات مستقلة لكل عضو في فريق تنظيم مناسبتك." : "Scoped workspace permissions for your organizing & gate teams."}</p>
               </CardContent>
             </Card>
 

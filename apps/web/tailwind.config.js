@@ -26,6 +26,7 @@ module.exports = {
           primary: "#FFFFFF",
           secondary: "#D4D0CD",
           warmBeige: "#E4D3C4",
+          muted: "#ABA49D",
         },
         border: {
           DEFAULT: "#5A5759",
@@ -34,10 +35,11 @@ module.exports = {
         },
       },
       fontFamily: {
-        sans: ["'Tajawal'", "'Inter'", "system-ui", "sans-serif"],
-        serif: ["'Playfair Display'", "'Cormorant Garamond'", "'Amiri'", "Georgia", "serif"],
-        arabic: ["'Tajawal'", "system-ui", "sans-serif"],
-        latin: ["'Inter'", "system-ui", "sans-serif"],
+        sans: ["var(--font-tajawal)", "'Tajawal'", "var(--font-inter)", "'Inter'", "system-ui", "sans-serif"],
+        serif: ["var(--font-playfair)", "'Playfair Display'", "var(--font-cormorant)", "'Cormorant Garamond'", "var(--font-amiri)", "'Amiri'", "Georgia", "serif"],
+        arabic: ["var(--font-tajawal)", "'Tajawal'", "system-ui", "sans-serif"],
+        amiri: ["var(--font-amiri)", "'Amiri'", "var(--font-playfair)", "Georgia", "serif"],
+        latin: ["var(--font-inter)", "'Inter'", "system-ui", "sans-serif"],
       },
     },
   },

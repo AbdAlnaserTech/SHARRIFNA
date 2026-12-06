@@ -43,69 +43,75 @@ function DualPhoneCard({
 
   return (
     <div className="group bg-[#252322] rounded-2xl border border-[#5A5759]/40 hover:border-[#BC9368] overflow-hidden shadow-lg hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col">
-      {/* Phone Stage Preview Container (Zaffa Dual Tactile Phones) */}
+      {/* Phone Stage Preview Container (Zaffa Dual Tactile Phones + Hover Curtain/Flap Peek) */}
       <Link
         href={`/templates/${item.slug}`}
-        className="bg-gradient-to-b from-[#171411] via-[#1C1814] to-[#131110] relative h-[265px] sm:h-[275px] flex items-center justify-center p-4 overflow-hidden select-none cursor-pointer border-b border-[#5A5759]/30"
+        className="bg-gradient-to-b from-[#171411] via-[#1C1814] to-[#131110] relative h-[282px] sm:h-[290px] flex flex-col items-center justify-center p-4 pb-9 overflow-hidden select-none cursor-pointer border-b border-[#5A5759]/30"
       >
         {/* Subtle studio glow */}
         <div
-          className="absolute inset-x-10 top-6 bottom-6 rounded-full blur-2xl opacity-20 pointer-events-none"
+          className="absolute inset-x-10 top-6 bottom-6 rounded-full blur-2xl opacity-20 pointer-events-none group-hover:opacity-35 transition-opacity duration-500"
           style={{ backgroundColor: item.palette.primary }}
         />
 
-        {/* Left Phone (Opened Ivory Royal Stationery View) */}
-        <div className="w-[110px] h-[206px] bg-[#141211] rounded-[24px] p-[3.5px] shadow-[0_14px_30px_rgba(0,0,0,0.65)] border border-[#BC9368]/35 -rotate-3 translate-x-2.5 translate-y-1.5 z-0 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:-rotate-4">
-          <div className="w-full h-full bg-[#FAF6EE] rounded-[20px] overflow-hidden flex flex-col relative border border-[#D8C7AE]">
-            <div className="w-9 h-2.5 bg-[#0C0A0A] rounded-full mx-auto mt-1.5 z-20" />
-            <div className="px-2 pt-2 pb-1 text-center space-y-0.5">
-              <div className="text-[5.5px] tracking-widest uppercase font-bold text-[#9A8570]">
-                {locale === "ar" ? "يسعدنا حضوركم" : "INVITATION"}
+        <div className="relative flex items-center justify-center">
+          {/* Left Phone (Opened Ivory Royal Stationery View) */}
+          <div className="w-[108px] h-[202px] bg-[#141211] rounded-[24px] p-[3.5px] shadow-[0_14px_30px_rgba(0,0,0,0.65)] border border-[#BC9368]/35 -rotate-3 translate-x-2.5 translate-y-1 z-0 transition-transform duration-500 group-hover:-translate-y-1 group-hover:-rotate-6 group-hover:translate-x-3.5">
+            <div className="w-full h-full bg-[#FAF6EE] rounded-[20px] overflow-hidden flex flex-col relative border border-[#D8C7AE]">
+              <div className="w-9 h-2.5 bg-[#0C0A0A] rounded-full mx-auto mt-1.5 z-20" />
+              <div className="px-2 pt-2 pb-1 text-center space-y-0.5">
+                <div className="text-[5.5px] tracking-widest uppercase font-bold text-[#8C6E4E]">
+                  {locale === "ar" ? "يسعدنا حضوركم" : "INVITATION"}
+                </div>
+                <div className="font-amiri font-arabic text-[10.5px] font-extrabold text-[#3B2E22] leading-tight line-clamp-1">
+                  {locale === "ar" ? item.sampleCoupleAr : item.sampleCoupleEn}
+                </div>
+                <div className="text-[6px] text-[#8C6436] font-semibold">
+                  {item.sampleDateStr}
+                </div>
+                <div className="text-[5.5px] bg-[#EFE6D7] border border-[#D5C3A5] text-[#4A3825] rounded-full px-1.5 py-0.5 inline-block font-bold">
+                  {locale === "ar" ? "تأكيد الحضور" : "Confirm RSVP"}
+                </div>
               </div>
-              <div className="font-arabic text-[10.5px] font-extrabold text-[#3B2E22] leading-tight line-clamp-1">
-                {locale === "ar" ? item.sampleCoupleAr : item.sampleCoupleEn}
-              </div>
-              <div className="text-[6px] text-[#926D41] font-semibold">
-                {item.sampleDateStr}
-              </div>
-              <div className="text-[5.5px] bg-[#EFE6D7] border border-[#D5C3A5] text-[#4A3825] rounded-full px-1.5 py-0.5 inline-block font-bold">
-                {locale === "ar" ? "تأكيد الحضور" : "Confirm RSVP"}
+
+              <div className="mt-auto mx-1.5 mb-1.5 h-[92px] rounded-t-[48px] rounded-b-lg relative overflow-hidden border border-[#D8C7AE] bg-[#F1E9DA]">
+                {item.artSvg && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={item.artSvg}
+                    alt={locale === "ar" ? item.nameAr : item.nameEn}
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-[#3B2E22]/15 via-transparent to-transparent" />
               </div>
             </div>
+          </div>
 
-            <div className="mt-auto mx-1.5 mb-1.5 h-[96px] rounded-t-[48px] rounded-b-lg relative overflow-hidden border border-[#D8C7AE] bg-[#F1E9DA]">
-              {item.artSvg && (
+          {/* Right Phone (Tactile Sealed Envelope + Hover Curtain/Flap Peek) */}
+          <div className="w-[110px] h-[206px] bg-[#141211] rounded-[24px] p-[3.5px] shadow-[0_18px_38px_rgba(0,0,0,0.75)] border border-[#BC9368]/55 rotate-3 -translate-x-2.5 -translate-y-1 z-10 transition-transform duration-500 group-hover:-translate-y-2.5 group-hover:rotate-6 group-hover:-translate-x-3.5">
+            <div className="w-full h-full rounded-[20px] overflow-hidden relative bg-[#F8F3EA] border border-[#D6C3A5] flex flex-col items-center justify-center">
+              <div className="w-9 h-2.5 bg-[#0C0A0A] rounded-full mx-auto absolute top-1.5 left-1/2 -translate-x-1/2 z-30" />
+              {item.coverSvg && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={item.artSvg}
+                  src={item.coverSvg}
                   alt={locale === "ar" ? item.nameAr : item.nameEn}
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                 />
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-[#3B2E22]/15 via-transparent to-transparent" />
+              {/* Hover Curtain/Flap Peek Sheens */}
+              <div className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-[#FAF6EE]/30 to-transparent -translate-x-full group-hover:translate-x-0 transition-transform duration-500 z-20" />
+              <div className="pointer-events-none absolute inset-y-0 right-0 w-1/3 bg-gradient-to-l from-[#FAF6EE]/30 to-transparent translate-x-full group-hover:translate-x-0 transition-transform duration-500 z-20" />
             </div>
           </div>
         </div>
 
-        {/* Right Phone (Tactile Sealed Envelope + Silk Ribbon / Wax Seal) */}
-        <div className="w-[112px] h-[210px] bg-[#141211] rounded-[24px] p-[3.5px] shadow-[0_18px_38px_rgba(0,0,0,0.75)] border border-[#BC9368]/55 rotate-3 -translate-x-2.5 -translate-y-1 z-10 transition-transform duration-300 group-hover:-translate-y-2 group-hover:rotate-4">
-          <div className="w-full h-full rounded-[20px] overflow-hidden relative bg-[#F8F3EA] border border-[#D6C3A5] flex flex-col items-center justify-center">
-            <div className="w-9 h-2.5 bg-[#0C0A0A] rounded-full mx-auto absolute top-1.5 left-1/2 -translate-x-1/2 z-30" />
-            {item.coverSvg && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={item.coverSvg}
-                alt={locale === "ar" ? item.nameAr : item.nameEn}
-                className="w-full h-full object-cover"
-              />
-            )}
-            {/* Subtle V-Flap crease sheen + Tap Pill */}
-            <div className="absolute inset-x-0 bottom-2 flex justify-center z-20 pointer-events-none">
-              <span className="px-2 py-0.5 rounded-full bg-[#3B2E22]/90 text-[#FAF6EE] text-[5.5px] font-bold shadow">
-                {locale === "ar" ? "اضغطوا لفتح الدعوة" : "Tap to Open"}
-              </span>
-            </div>
-          </div>
+        {/* Non-Overlapping Tap Pill Cleanly Positioned Below Phones */}
+        <div className="absolute inset-x-0 bottom-2 flex justify-center z-20 pointer-events-none">
+          <span className="px-3 py-1 rounded-full bg-[#241E18]/95 border border-[#BC9368]/45 text-[#FAF6EE] group-hover:bg-[#BC9368] group-hover:text-[#0C0A0A] transition-colors text-[10px] font-bold shadow">
+            {locale === "ar" ? "اضغطوا لفتح الدعوة ✨" : "Tap to Open ✨"}
+          </span>
         </div>
       </Link>
 
@@ -166,24 +172,24 @@ function DualPhoneCard({
               <button
                 type="button"
                 onClick={() => onQuickPreview(item, "card")}
-                className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-lg border border-[#5A5759]/60 hover:border-[#BC9368] text-[#D4D0CD] hover:text-[#FFFFFF] bg-[#1B1B1B] cursor-pointer transition-colors"
+                className="min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1 text-[11px] font-bold px-3 py-1.5 rounded-lg border border-[#5A5759]/60 hover:border-[#BC9368] text-[#D4D0CD] hover:text-[#FFFFFF] bg-[#1B1B1B] cursor-pointer transition-colors"
               >
-                <Eye className="w-3 h-3 text-[#BC9368]" />
+                <Eye className="w-3.5 h-3.5 text-[#BC9368]" />
                 <span>{locale === "ar" ? "معاينة الدعوة" : "Preview"}</span>
               </button>
               <button
                 type="button"
                 onClick={() => onQuickPreview(item, "video")}
-                className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-lg border border-[#BC9368]/40 hover:border-[#BC9368] text-[#D5B490] hover:text-[#FFFFFF] bg-[#161412] cursor-pointer transition-colors"
+                className="min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1 text-[11px] font-bold px-3 py-1.5 rounded-lg border border-[#BC9368]/40 hover:border-[#BC9368] text-[#D5B490] hover:text-[#FFFFFF] bg-[#161412] cursor-pointer transition-colors"
                 title={locale === "ar" ? "تشغيل فيديو القالب" : "Play Video Reel"}
               >
-                <Film className="w-3 h-3 text-[#BC9368]" />
+                <Film className="w-3.5 h-3.5 text-[#BC9368]" />
                 <span>{locale === "ar" ? "فيديو ريلز" : "Video"}</span>
               </button>
             </div>
             <Link
               href={`/templates/${item.slug}`}
-              className="inline-flex items-center gap-1 text-xs font-bold text-[#BC9368] hover:text-[#D5B490] transition-colors"
+              className="min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1 text-xs font-bold text-[#BC9368] hover:text-[#D5B490] transition-colors"
             >
               <span>{locale === "ar" ? "شاهدوا التصميم" : "Details"}</span>
               <ArrowIcon className="w-3.5 h-3.5" />

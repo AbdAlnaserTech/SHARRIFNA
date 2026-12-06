@@ -636,20 +636,20 @@ export function GateScanner({ eventId }: GateScannerProps) {
                   {scanResult.attendeeSummary && (
                     <div className="p-4 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/30 text-start space-y-2 text-xs">
                       <div className="flex justify-between">
-                        <span className="text-[#5A5759]">{locale === "ar" ? "اسم الحاضر:" : "Name:"}</span>
+                        <span className="text-[#ABA49D]">{locale === "ar" ? "اسم الحاضر:" : "Name:"}</span>
                         <span className="font-bold text-[#FFFFFF]">{scanResult.attendeeSummary.name}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-[#5A5759]">{locale === "ar" ? "الفئة / النوع:" : "Tier:"}</span>
+                        <span className="text-[#ABA49D]">{locale === "ar" ? "الفئة / النوع:" : "Tier:"}</span>
                         <span className="text-[#BC9368]">{scanResult.attendeeSummary.tierOrRole}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-[#5A5759]">{locale === "ar" ? "رمز الدخول:" : "Code:"}</span>
+                        <span className="text-[#ABA49D]">{locale === "ar" ? "رمز الدخول:" : "Code:"}</span>
                         <span className="font-mono text-[#D4D0CD]">{scanResult.attendeeSummary.displayCode}</span>
                       </div>
                       {scanResult.attendeeSummary.checkedInAt && (
                         <div className="flex justify-between">
-                          <span className="text-[#5A5759]">{locale === "ar" ? "وقت التحضير:" : "Time:"}</span>
+                          <span className="text-[#ABA49D]">{locale === "ar" ? "وقت التحضير:" : "Time:"}</span>
                           <span className="text-[#D4D0CD]">
                             {new Date(scanResult.attendeeSummary.checkedInAt).toLocaleTimeString()}
                           </span>
@@ -672,17 +672,17 @@ export function GateScanner({ eventId }: GateScannerProps) {
                       </div>
                       <div className="grid grid-cols-3 gap-2 py-1 text-center bg-[#1B1B1B]/60 rounded-lg border border-[#BC9368]/20">
                         <div>
-                          <div className="text-[10px] text-[#5A5759]">{locale === "ar" ? "المنطقة" : "Section"}</div>
+                          <div className="text-[10px] text-[#ABA49D]">{locale === "ar" ? "المنطقة" : "Section"}</div>
                           <div className="text-xs font-bold text-[#FFFFFF]">
                             {locale === "ar" ? scanResult.seatAssignment.sectionNameAr : scanResult.seatAssignment.sectionNameEn}
                           </div>
                         </div>
                         <div>
-                          <div className="text-[10px] text-[#5A5759]">{locale === "ar" ? "الصف" : "Row"}</div>
+                          <div className="text-[10px] text-[#ABA49D]">{locale === "ar" ? "الصف" : "Row"}</div>
                           <div className="text-xs font-bold text-[#BC9368]">{scanResult.seatAssignment.rowLabel}</div>
                         </div>
                         <div>
-                          <div className="text-[10px] text-[#5A5759]">{locale === "ar" ? "المقعد" : "Seat"}</div>
+                          <div className="text-[10px] text-[#ABA49D]">{locale === "ar" ? "المقعد" : "Seat"}</div>
                           <div className="text-xs font-extrabold text-[#FFFFFF]">{scanResult.seatAssignment.seatNumber}</div>
                         </div>
                       </div>
@@ -715,10 +715,10 @@ export function GateScanner({ eventId }: GateScannerProps) {
                 </div>
               </Card>
             ) : (
-              <Card className="p-8 text-center text-xs text-[#5A5759] h-full flex flex-col items-center justify-center">
+              <Card className="p-8 text-center text-xs text-[#ABA49D] h-full flex flex-col items-center justify-center">
                 <Clock className="w-10 h-10 mb-2 opacity-40" />
                 <p>{locale === "ar" ? "في انتظار المسح..." : "Waiting for scan..."}</p>
-                <p className="text-[11px] mt-1 text-[#5A5759]">
+                <p className="text-[11px] mt-1 text-[#ABA49D]">
                   {locale === "ar" ? "تظهر نتيجة الفحص وبيانات التذكرة هنا فوراً" : "Admission card will display here instantly"}
                 </p>
               </Card>
@@ -750,7 +750,7 @@ export function GateScanner({ eventId }: GateScannerProps) {
             {/* Results table */}
             <div className="overflow-x-auto border border-[#5A5759]/30 rounded-xl">
               <table className="w-full text-xs text-start">
-                <thead className="bg-[#1B1B1B] text-[#5A5759] border-b border-[#5A5759]/30">
+                <thead className="bg-[#1B1B1B] text-[#ABA49D] border-b border-[#5A5759]/30">
                   <tr>
                     <th className="p-3">{locale === "ar" ? "الاسم الكامل" : "Name"}</th>
                     <th className="p-3">{locale === "ar" ? "النوع" : "Type"}</th>
@@ -789,7 +789,7 @@ export function GateScanner({ eventId }: GateScannerProps) {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={5} className="p-6 text-center text-[#5A5759]">
+                      <td colSpan={5} className="p-6 text-center text-[#ABA49D]">
                         {locale === "ar" ? "لا توجد نتائج بحث مطابقة" : "No attendees found"}
                       </td>
                     </tr>
@@ -807,7 +807,7 @@ export function GateScanner({ eventId }: GateScannerProps) {
           {/* Key Metric Tiles */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <Card className="p-4 bg-[#252322] border-[#5A5759]/30">
-              <span className="text-[11px] text-[#5A5759] block">{locale === "ar" ? "إجمالي المؤهلين" : "Total Eligible"}</span>
+              <span className="text-[11px] text-[#ABA49D] block">{locale === "ar" ? "إجمالي المؤهلين" : "Total Eligible"}</span>
               <span className="text-2xl font-bold text-[#FFFFFF] mt-1 block">
                 {metrics?.totalEligible ?? "-"}
               </span>
@@ -821,7 +821,7 @@ export function GateScanner({ eventId }: GateScannerProps) {
             </Card>
 
             <Card className="p-4 bg-[#252322] border-[#5A5759]/30">
-              <span className="text-[11px] text-[#5A5759] block">{locale === "ar" ? "المتبقي" : "Remaining"}</span>
+              <span className="text-[11px] text-[#ABA49D] block">{locale === "ar" ? "المتبقي" : "Remaining"}</span>
               <span className="text-2xl font-bold text-[#D4D0CD] mt-1 block">
                 {metrics?.notCheckedIn ?? "-"}
               </span>
@@ -862,7 +862,7 @@ export function GateScanner({ eventId }: GateScannerProps) {
                     <div className="mt-3">
                       <div className="flex justify-between items-baseline mb-1">
                         <span className="text-xl font-extrabold text-[#FFFFFF]">{gb.count}</span>
-                        <span className="text-[11px] text-[#5A5759]">
+                        <span className="text-[11px] text-[#ABA49D]">
                           {locale === "ar" ? "حاضر" : "admitted"}
                         </span>
                       </div>
@@ -892,7 +892,7 @@ export function GateScanner({ eventId }: GateScannerProps) {
 
             <div className="overflow-x-auto border border-[#5A5759]/30 rounded-xl">
               <table className="w-full text-xs text-start">
-                <thead className="bg-[#1B1B1B] text-[#5A5759] border-b border-[#5A5759]/30">
+                <thead className="bg-[#1B1B1B] text-[#ABA49D] border-b border-[#5A5759]/30">
                   <tr>
                     <th className="p-3">{locale === "ar" ? "الحاضر" : "Attendee"}</th>
                     <th className="p-3">{locale === "ar" ? "النوع" : "Type"}</th>
@@ -908,7 +908,7 @@ export function GateScanner({ eventId }: GateScannerProps) {
                         <td className="p-3 font-semibold text-[#FFFFFF]">{item.attendeeName}</td>
                         <td className="p-3 text-[#BC9368]">{item.detail}</td>
                         <td className="p-3 text-[#D4D0CD]">{item.gateName}</td>
-                        <td className="p-3 text-[#5A5759] font-mono">
+                        <td className="p-3 text-[#ABA49D] font-mono">
                           {new Date(item.checkedInAt).toLocaleTimeString()}
                         </td>
                         <td className="p-3 text-end">
@@ -922,7 +922,7 @@ export function GateScanner({ eventId }: GateScannerProps) {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={5} className="p-6 text-center text-[#5A5759]">
+                      <td colSpan={5} className="p-6 text-center text-[#ABA49D]">
                         {locale === "ar" ? "لا توجد عمليات تحضير حتى الآن" : "No scans recorded yet"}
                       </td>
                     </tr>
