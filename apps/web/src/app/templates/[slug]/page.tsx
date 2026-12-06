@@ -1005,7 +1005,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                 <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#BC9368]/15 border border-[#BC9368]/40 text-[#D5B490]">
                   {locale === "ar" ? template.categoryTitleAr : template.categoryTitleEn}
                 </span>
-                <span className="text-xs text-[#D4D0CD]/70 font-mono">ID: {template.slug}</span>
+                <span dir="ltr" className="text-xs text-[#D4D0CD]/70 font-mono">ID: {template.slug}</span>
               </div>
 
               <div>
@@ -1049,7 +1049,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                           className="w-3 h-3 rounded-full border border-white/25 shrink-0"
                           style={{ backgroundColor: sw.hex }}
                         />
-                        <span className="font-mono text-[#D4D0CD]">{sw.hex}</span>
+                        <span dir="ltr" className="font-mono text-[#D4D0CD]">{sw.hex}</span>
                       </div>
                     ))}
                   </div>

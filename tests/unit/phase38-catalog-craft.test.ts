@@ -124,6 +124,7 @@ describe("Phase 38: Luxury Themes Catalog, Opener Spotlight & Dual-Phone Gallery
     expect(file).toContain('"pearl-zafaf"');
     expect(file).toContain('"saffron-mehfil"');
     expect(file).toContain('data-testid="theme-design-dna"');
+    expect(file).toContain('<span dir="ltr" className="font-mono text-[#D4D0CD]">{sw.hex}</span>');
     expect(file).toContain('data-testid="replay-template-simulator-btn"');
     expect(file).toContain("resolveThemeReelPreset");
     expect(file).toContain('timeZone: "UTC"');
