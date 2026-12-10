@@ -44,6 +44,11 @@ import {
   Clapperboard,
   Theater,
   Info,
+  Upload,
+  Image as ImageIcon,
+  X,
+  PartyPopper,
+  Star,
 } from "lucide-react";
 import {
   getSectorProfileByEventType,
@@ -63,6 +68,27 @@ interface ValidationErrorItem {
   messageEn: string;
 }
 
+const BRAND_LUXURY_SWATCHES = [
+  { id: "royal-gold", nameAr: "ذهب ملكي", nameEn: "Royal Gold", primary: "#D4AF37", accent: "#FDE68A", secondary: "#1F1A14" },
+  { id: "executive-teal", nameAr: "زمرد تنفيذي", nameEn: "Executive Teal", primary: "#0F766E", accent: "#5EEAD4", secondary: "#0F2422" },
+  { id: "sovereign-blue", nameAr: "أزرق سيادي", nameEn: "Sovereign Blue", primary: "#1D4ED8", accent: "#93C5FD", secondary: "#101B38" },
+  { id: "najd-terracotta", nameAr: "طين نجد التراثي", nameEn: "Najd Heritage", primary: "#7C2D12", accent: "#FDBA74", secondary: "#27140D" },
+  { id: "champagne-gold", nameAr: "شامبانيا فاخر", nameEn: "Champagne Gold", primary: "#BC9368", accent: "#D5B490", secondary: "#252322" },
+  { id: "imperial-plum", nameAr: "أرجواني احتفالي", nameEn: "Imperial Plum", primary: "#6D28D9", accent: "#DDD6FE", secondary: "#1E1530" },
+] as const;
+
+function resolveOccasionPresetFromParams(
+  eventTypeParam?: string | null,
+  categoryParam?: string | null,
+  templateIdParam?: string | null
+): string | null {
+  const combined = `${eventTypeParam || ""} ${categoryParam || ""} ${templateIdParam || ""}`.toUpperCase();
+  if (combined.includes("EID")) return "EID";
+  if (combined.includes("KIDS")) return "KIDS";
+  if (combined.includes("CONFERENCE") || combined.includes("EXECUTIVE-SUMMIT") || combined.includes("BUSINESS")) return "CONFERENCE";
+  return null;
+}
+
 function resolveEventTypeFromParams(eventTypeParam?: string | null, categoryParam?: string | null): string {
   const raw = (eventTypeParam || categoryParam || "").toUpperCase().trim();
   if (!raw) return "WEDDING";
@@ -77,19 +103,82 @@ function resolveEventTypeFromParams(eventTypeParam?: string | null, categoryPara
     return raw;
   }
 
-  if (raw === "CELEBRATION" || raw === "CELEBRATIONS") return "PRIVATE";
+  if (raw === "EID" || raw === "EID_CELEBRATION" || raw === "CELEBRATION" || raw === "CELEBRATIONS") return "PRIVATE";
+  if (raw === "KIDS" || raw === "KIDS_PARTY") return "BIRTHDAY";
   if (raw === "GRADUATION" || raw === "GRADUATIONS") return "GRADUATION";
   if (raw === "WEDDING" || raw === "WEDDINGS") return "WEDDING";
   if (raw === "NEWBORN" || raw === "NEWBORNS" || raw === "BABY") return "NEWBORN";
-  if (raw === "CORPORATE" || raw === "BUSINESS" || raw === "SUMMIT") return "CORPORATE";
-  if (raw === "CONFERENCE" || raw === "CONFERENCES") return "CONFERENCE";
+  if (raw === "CORPORATE" || raw === "BUSINESS") return "CORPORATE";
+  if (raw === "CONFERENCE" || raw === "CONFERENCES" || raw === "SUMMIT") return "CONFERENCE";
   if (raw === "EXHIBITION" || raw === "EXHIBITIONS") return "EXHIBITION";
 
   return "PRIVATE";
 }
 
-function getInitialEventMetadata(eventType: string, templateId?: string | null, locale: "ar" | "en" = "ar") {
+function getInitialEventMetadata(
+  eventType: string,
+  templateId?: string | null,
+  locale: "ar" | "en" = "ar",
+  occasionPreset?: string | null
+) {
+  const presetUpper = (occasionPreset || "").toUpperCase();
+  const tplUpper = (templateId || "").toUpperCase();
+
+  if (presetUpper === "EID" || tplUpper.includes("EID")) {
+    return {
+      name: locale === "ar" ? "احتفال ومعايدة العيد المبارك" : "Blessed Eid Celebration",
+      shortDescription:
+        locale === "ar"
+          ? "تقبل الله منا ومنكم صالح الأعمال — عيدكم مبارك وعساكم من عواده"
+          : "Eid Mubarak — Wishing you joy, warmth, and blessed gatherings",
+      description:
+        locale === "ar"
+          ? "يسرنا دعوتكم لحضور أمسية العيد المبارك ومشاركتنا الفرحة والضيافة الأصيلة في أجواء احتفالية مبهجة"
+          : "Join our family and guests for a joyful Eid celebration filled with hospitality and warmth.",
+      venueName: locale === "ar" ? "قاعة ليالي العيد والضيافة" : "Royal Eid Reception Hall",
+      instructions: locale === "ar" ? "يرجى إبراز بطاقة الدخول الرقمية عند الاستقبال" : "Please present your digital pass at reception",
+      schedules: [
+        { id: "1", title: locale === "ar" ? "استقبال المهنئين والقهوة السعودية" : "Eid Greetings & Coffee", time: "06:30 م", description: locale === "ar" ? "تقديم القهوة والحلويات التقليدية" : "Traditional sweets and Saudi coffee" },
+        { id: "2", title: locale === "ar" ? "فعاليات العيد والعيديات" : "Festive Activities & Gifts", time: "08:00 م", description: locale === "ar" ? "فقرات ترفيهية وتوزيع الهدايا" : "Celebration moments" },
+        { id: "3", title: locale === "ar" ? "مأدبة عشاء العيد" : "Eid Feast Dinner", time: "09:30 م", description: locale === "ar" ? "عشاء احتفالي فاخر" : "Festive banquet" },
+      ],
+    };
+  }
+
+  if (presetUpper === "KIDS" || tplUpper.includes("KIDS")) {
+    return {
+      name: locale === "ar" ? "حفل أطفال وبهجة عيد الميلاد" : "Kids Joyful Celebration Party",
+      shortDescription:
+        locale === "ar"
+          ? "تمنياتنا لكم بأيامٍ سعيدةٍ تفيض بالبهجة والضحكات والبركة"
+          : "Join us for balloons, laughter, games, and unforgettable kids joy",
+      description:
+        locale === "ar"
+          ? "أهلاً بأحبائنا الصغار وعائلاتهم الكرام في حفل مبهج يزدان بالبالونات والألعاب والعروض الترفيهية"
+          : "A cheerful celebration crafted for children and families with balloons, games, and sweet treats.",
+      venueName: locale === "ar" ? "حديقة وبهجة الألعاب" : "Wonderland Kids Hall",
+      instructions: locale === "ar" ? "الدعوة مخصصة للأطفال والعائلات الكرام" : "Family and kids friendly venue",
+      schedules: [
+        { id: "1", title: locale === "ar" ? "استقبال الأبطال الصغار" : "Little Guests Arrival", time: "04:30 م", description: locale === "ar" ? "توزيع البالونات والتيجان" : "Balloons & welcome treats" },
+        { id: "2", title: locale === "ar" ? "الألعاب والعروض التفاعلية" : "Games & Interactive Show", time: "05:30 م", description: locale === "ar" ? "مسابقات وهدايا ممتعة" : "Fun games and prizes" },
+        { id: "3", title: locale === "ar" ? "تقطيع الكيك والضيافة" : "Cake Cutting & Treats", time: "07:00 م", description: locale === "ar" ? "لحظة التهنئة والتصوير" : "Cake celebration" },
+      ],
+    };
+  }
+
   switch (eventType) {
+    case "BIRTHDAY":
+      return {
+        name: locale === "ar" ? "احتفالية يوم الميلاد السعيد" : "Joyful Birthday Celebration",
+        shortDescription: locale === "ar" ? "يسرنا دعوتكم لمشاركتنا أجمل اللحظات والذكريات السعيدة" : "Delighted to invite you to celebrate a joyful milestone",
+        description: locale === "ar" ? "أمسية احتفالية دافئة تجمع الأهل والأصدقاء في أجواء من البهجة والسرور" : "A joyful evening celebrating life's brightest moments with family and friends.",
+        venueName: locale === "ar" ? "صالة الاحتفالات المبهجة" : "Celebration Lounge",
+        instructions: locale === "ar" ? "يسعدنا حضوركم بالوقت المحدد ومشاركتنا الفرحة" : "We look forward to celebrating with you",
+        schedules: [
+          { id: "1", title: locale === "ar" ? "استقبال الضيوف والضيافة" : "Guest Welcome", time: "07:00 م", description: locale === "ar" ? "مشروبات ترحيبية" : "Welcome refreshments" },
+          { id: "2", title: locale === "ar" ? "الاحتفال وتقطيع الكيك" : "Celebration & Cake", time: "08:30 م", description: locale === "ar" ? "لحظات التهنئة والصور" : "Milestone toast" },
+        ],
+      };
     case "GRADUATION":
       return {
         name: locale === "ar" ? "حفل تخرج وتتويج مسيرة النجاح" : "Class Graduation Ceremony",
@@ -171,7 +260,9 @@ function WizardContent() {
   const titleParam = searchParams.get("title");
   const venueParam = searchParams.get("venue");
   const colorParam = searchParams.get("color");
+  const accentColorParam = searchParams.get("accentColor");
   const secondaryColorParam = searchParams.get("secondaryColor");
+  const logoParam = searchParams.get("brandLogoUrl") || searchParams.get("logo");
   const verseParam = searchParams.get("verse");
   const openerParam = searchParams.get("opener");
   const hostsParam = searchParams.get("hosts");
@@ -197,15 +288,18 @@ function WizardContent() {
   const [saveStatus, setSaveStatus] = useState<"idle" | "saved" | "saving" | "error">("idle");
   const [publishError, setPublishError] = useState<string | null>(null);
   const [validationIssues, setValidationIssues] = useState<ValidationErrorItem[]>([]);
+  const [brandLogoError, setBrandLogoError] = useState<string | null>(null);
 
   // Resolve initial event type & metadata
   const resolvedInitialType = resolveEventTypeFromParams(eventTypeParam, categoryParam);
-  const initialMeta = getInitialEventMetadata(resolvedInitialType, templateIdParam, locale);
+  const resolvedInitialPreset = resolveOccasionPresetFromParams(eventTypeParam, categoryParam, templateIdParam);
+  const initialMeta = getInitialEventMetadata(resolvedInitialType, templateIdParam, locale, resolvedInitialPreset);
 
   // Form State
   const [formData, setFormData] = useState({
     name: titleParam?.trim() || initialMeta.name,
     eventType: resolvedInitialType,
+    occasionPreset: resolvedInitialPreset,
     accessModel: "PRIVATE_INVITATION",
     shortDescription: verseParam?.trim() || initialMeta.shortDescription,
     description: initialMeta.description,
@@ -219,6 +313,9 @@ function WizardContent() {
     instructions: initialMeta.instructions,
     primaryColor: colorParam?.trim() || "#BC9368",
     secondaryColor: secondaryColorParam?.trim() || "#252322",
+    brandLogoUrl: logoParam?.trim() || "",
+    brandPrimaryColor: colorParam?.trim() || "#BC9368",
+    brandAccentColor: accentColorParam?.trim() || "#D5B490",
     fontPreference: "Tajawal",
     guestModeEnabled: true,
     registrationEnabled: false,
@@ -373,10 +470,14 @@ function WizardContent() {
           if (res.ok) {
             const json = await res.json();
             const e = json.data;
+            const loadedPrimary = e.brand?.primaryColor || e.themeConfig?.brandPrimaryColor || "#BC9368";
+            const loadedAccent = e.brand?.accentColor || e.themeConfig?.brandAccentColor || "#D5B490";
+            const loadedLogo = e.brand?.logo || e.brand?.logoUrl || e.themeConfig?.brandLogoUrl || "";
             setFormData((prev) => ({
               ...prev,
               name: e.name || prev.name,
               eventType: e.eventType || prev.eventType,
+              occasionPreset: e.themeConfig?.occasionPreset || prev.occasionPreset,
               accessModel: e.accessModel || prev.accessModel,
               shortDescription: e.shortDescription || "",
               description: e.description || "",
@@ -384,8 +485,11 @@ function WizardContent() {
               address: e.address || "",
               instructions: e.instructions || "",
               startDate: e.startDateTime ? e.startDateTime.split("T")[0] : prev.startDate,
-              primaryColor: e.brand?.primaryColor || prev.primaryColor,
+              primaryColor: loadedPrimary || prev.primaryColor,
               secondaryColor: e.brand?.secondaryColor || prev.secondaryColor,
+              brandPrimaryColor: loadedPrimary || prev.brandPrimaryColor,
+              brandAccentColor: loadedAccent || prev.brandAccentColor,
+              brandLogoUrl: loadedLogo || prev.brandLogoUrl,
               guestModeEnabled: e.guestModeEnabled,
               registrationEnabled: e.registrationEnabled,
               ticketingEnabled: e.ticketingEnabled,
@@ -399,11 +503,21 @@ function WizardContent() {
 
         // 3. Auto-create initial draft if none specified
         const initialEventType = resolveEventTypeFromParams(eventTypeParam, categoryParam);
-        const meta = getInitialEventMetadata(initialEventType, templateIdParam, locale);
+        const initialPreset = resolveOccasionPresetFromParams(eventTypeParam, categoryParam, templateIdParam);
+        const meta = getInitialEventMetadata(initialEventType, templateIdParam, locale, initialPreset);
         const draftName = pendingData?.name || formData.name || meta.name;
         const draftEventType = pendingData?.eventType || initialEventType;
         const draftAccessModel = pendingData?.accessModel || formData.accessModel;
         const startDateTime = new Date(`${pendingData?.startDate || formData.startDate}T${pendingData?.startTime || formData.startTime || "00:00"}:00Z`);
+        const resolvedBrandLogo = pendingData?.brandLogoUrl || formData.brandLogoUrl || null;
+        const resolvedBrandPrimary = pendingData?.brandPrimaryColor || pendingData?.primaryColor || formData.brandPrimaryColor || formData.primaryColor;
+        const resolvedBrandAccent = pendingData?.brandAccentColor || formData.brandAccentColor;
+        const resolvedThemeConfig = {
+          brandLogoUrl: resolvedBrandLogo,
+          brandPrimaryColor: resolvedBrandPrimary,
+          brandAccentColor: resolvedBrandAccent,
+          occasionPreset: pendingData?.occasionPreset || initialPreset || null,
+        };
 
         if (pendingData) {
           setFormData((prev) => ({ ...prev, ...pendingData }));
@@ -419,6 +533,7 @@ function WizardContent() {
             startDateTime,
             venueName: pendingData?.venueName || formData.venueName,
             shortDescription: pendingData?.shortDescription || formData.shortDescription,
+            themeConfig: resolvedThemeConfig,
           }),
         });
 
@@ -427,8 +542,27 @@ function WizardContent() {
           const newId = createJson.data.id;
           setEventId(newId);
 
+          // Persist brand identity (logo + primary/accent palette) cleanly
+          if (resolvedBrandLogo || resolvedBrandPrimary !== "#BC9368" || resolvedBrandAccent !== "#D5B490") {
+            try {
+              await fetch(`/api/v1/events/${newId}/brand`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  primaryColor: resolvedBrandPrimary,
+                  secondaryColor: pendingData?.secondaryColor || formData.secondaryColor,
+                  accentColor: resolvedBrandAccent,
+                  logo: resolvedBrandLogo,
+                  fontPreference: pendingData?.fontPreference || formData.fontPreference,
+                }),
+              });
+            } catch (brandErr) {
+              console.error("Failed to persist initial brand config:", brandErr);
+            }
+          }
+
           // If a template or AI Concierge style was selected, link it to the invitation draft
-          if (templateIdParam || openerParam || colorParam || verseParam) {
+          if (templateIdParam || openerParam || colorParam || verseParam || resolvedBrandLogo) {
             try {
               await fetch(`/api/v1/events/${newId}/invitation`, {
                 method: "POST",
@@ -438,10 +572,16 @@ function WizardContent() {
                   headline: draftName,
                   subheadline: verseParam?.trim() || formData.shortDescription,
                   body: hostsParam?.trim() || undefined,
+                  layoutConfig: {
+                    openerVariant: openerParam?.trim() || undefined,
+                    themeConfig: resolvedThemeConfig,
+                  },
                   styleConfig: {
-                    primaryColor: colorParam?.trim() || formData.primaryColor,
+                    primaryColor: resolvedBrandPrimary,
                     secondaryColor: secondaryColorParam?.trim() || formData.secondaryColor,
+                    accentColor: resolvedBrandAccent,
                     openingStyle: openerParam?.trim() || undefined,
+                    themeConfig: resolvedThemeConfig,
                   },
                 }),
               });
@@ -490,7 +630,15 @@ function WizardContent() {
         return;
       }
 
-      if (!eventId) {
+      let targetId = eventId;
+      const themeConfigPayload = {
+        brandLogoUrl: formData.brandLogoUrl || null,
+        brandPrimaryColor: formData.brandPrimaryColor || formData.primaryColor,
+        brandAccentColor: formData.brandAccentColor,
+        occasionPreset: formData.occasionPreset || null,
+      };
+
+      if (!targetId) {
         // Attempt draft creation if session is active
         try {
           const createRes = await fetch("/api/v1/events", {
@@ -500,14 +648,16 @@ function WizardContent() {
               name: formData.name,
               eventType: formData.eventType,
               accessModel: formData.accessModel,
+              themeConfig: themeConfigPayload,
             }),
           });
           if (createRes.ok) {
             const cjson = await createRes.json();
-            setEventId(cjson.data.id);
-            if (typeof window !== "undefined") {
+            targetId = cjson.data.id;
+            setEventId(targetId);
+            if (typeof window !== "undefined" && targetId) {
               const url = new URL(window.location.href);
-              url.searchParams.set("id", cjson.data.id);
+              url.searchParams.set("id", targetId);
               window.history.replaceState(null, "", url.toString());
             }
           } else if (createRes.status === 401) {
@@ -532,39 +682,54 @@ function WizardContent() {
           ? new Date(`${formData.endDate}T${formData.endTime || "00:00"}:00Z`)
           : undefined;
 
-        const targetId = eventId;
         if (!targetId) {
           setSaveStatus("error");
           return;
         }
 
-        const res = await fetch(`/api/v1/events/${targetId}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name: formData.name,
-            eventType: formData.eventType,
-            accessModel: formData.accessModel,
-            shortDescription: formData.shortDescription,
-            description: formData.description,
-            startDateTime,
-            endDateTime,
-            timezone: formData.timezone,
-            venueName: formData.venueName,
-            address: formData.address,
-            instructions: formData.instructions,
-            guestModeEnabled: formData.guestModeEnabled,
-            registrationEnabled: formData.registrationEnabled,
-            ticketingEnabled: formData.ticketingEnabled,
-            brand: {
-              primaryColor: formData.primaryColor,
-              secondaryColor: formData.secondaryColor,
-              fontPreference: formData.fontPreference,
-            },
-            schedules: formData.schedules,
-            clientVersion: formData.version,
+        const primaryHex = formData.brandPrimaryColor || formData.primaryColor;
+        const [res] = await Promise.all([
+          fetch(`/api/v1/events/${targetId}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name: formData.name,
+              eventType: formData.eventType,
+              accessModel: formData.accessModel,
+              shortDescription: formData.shortDescription,
+              description: formData.description,
+              startDateTime,
+              endDateTime,
+              timezone: formData.timezone,
+              venueName: formData.venueName,
+              address: formData.address,
+              instructions: formData.instructions,
+              guestModeEnabled: formData.guestModeEnabled,
+              registrationEnabled: formData.registrationEnabled,
+              ticketingEnabled: formData.ticketingEnabled,
+              themeConfig: themeConfigPayload,
+              brand: {
+                primaryColor: primaryHex,
+                secondaryColor: formData.secondaryColor,
+                fontPreference: formData.fontPreference,
+                logo: formData.brandLogoUrl || undefined,
+              },
+              schedules: formData.schedules,
+              clientVersion: formData.version,
+            }),
           }),
-        });
+          fetch(`/api/v1/events/${targetId}/brand`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              primaryColor: primaryHex,
+              secondaryColor: formData.secondaryColor,
+              accentColor: formData.brandAccentColor,
+              logo: formData.brandLogoUrl || null,
+              fontPreference: formData.fontPreference,
+            }),
+          }).catch(() => null),
+        ]);
 
         if (res.ok) {
           const json = await res.json();
@@ -588,10 +753,10 @@ function WizardContent() {
   const [sectorFilter, setSectorFilter] = useState<string>("ALL");
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  const handleEventTypeSelect = (typeId: string) => {
+  const handleEventTypeSelect = (typeId: string, occasionPreset: string | null = null) => {
     const profile = getSectorProfileByEventType(typeId);
     const defaultModel = profile.defaultAccessModel;
-    const meta = getInitialEventMetadata(typeId, templateIdParam, locale);
+    const meta = getInitialEventMetadata(typeId, templateIdParam, locale, occasionPreset);
     setFormData((prev) => {
       const isDefaultCopy =
         !prev.name ||
@@ -600,15 +765,20 @@ function WizardContent() {
         prev.name === "حفل زفاف فاخر" ||
         prev.name === "حفل تخرج وتتويج مسيرة النجاح" ||
         prev.name === "حفل واحتفاء خاص" ||
+        prev.name === "احتفال ومعايدة العيد المبارك" ||
+        prev.name === "حفل أطفال وبهجة عيد الميلاد" ||
+        prev.name === "احتفالية يوم الميلاد السعيد" ||
         prev.name === "القمة السنوية للتميز المؤسسي والابتكار" ||
         prev.name.includes("زفاف") ||
         prev.name.includes("حفل") ||
+        prev.name.includes("احتفال") ||
         prev.name.includes("استقبال") ||
         prev.name.includes("القمة");
 
       return {
         ...prev,
         eventType: typeId,
+        occasionPreset,
         accessModel: defaultModel,
         name: isDefaultCopy ? meta.name : prev.name,
         shortDescription: isDefaultCopy ? meta.shortDescription : prev.shortDescription,
@@ -630,9 +800,61 @@ function WizardContent() {
   };
 
   const handleFieldChange = (field: string, value: any) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
+    setFormData((prev) => {
+      const next = { ...prev, [field]: value };
+      if (field === "primaryColor") next.brandPrimaryColor = value;
+      if (field === "brandPrimaryColor") next.primaryColor = value;
+      return next;
+    });
     setSaveStatus("saving");
 
+    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    saveTimeoutRef.current = setTimeout(() => {
+      saveDraft(false);
+    }, 1500);
+  };
+
+  const handleBrandLogoFileChange = (file?: File) => {
+    if (!file) return;
+    setBrandLogoError(null);
+    const allowedTypes = ["image/png", "image/jpeg", "image/webp", "image/svg+xml"];
+    if (!allowedTypes.includes(file.type)) {
+      setBrandLogoError(
+        locale === "ar"
+          ? "صيغة الشعار غير مدعومة (المسموح: PNG أو JPG أو WebP أو SVG)"
+          : "Unsupported logo format (allowed: PNG, JPG, WebP, SVG)"
+      );
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setBrandLogoError(
+        locale === "ar"
+          ? "حجم الشعار يتجاوز 2 ميجابايت، يرجى اختيار ملف أصغر"
+          : "Logo file exceeds 2MB limit"
+      );
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        handleFieldChange("brandLogoUrl", reader.result);
+      }
+    };
+    reader.onerror = () => {
+      setBrandLogoError(locale === "ar" ? "تعذر قراءة ملف الشعار" : "Could not read logo file");
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleBrandSwatchSelect = (swatch: (typeof BRAND_LUXURY_SWATCHES)[number]) => {
+    setFormData((prev) => ({
+      ...prev,
+      primaryColor: swatch.primary,
+      brandPrimaryColor: swatch.primary,
+      brandAccentColor: swatch.accent,
+      secondaryColor: swatch.secondary,
+    }));
+    setSaveStatus("saving");
     if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
     saveTimeoutRef.current = setTimeout(() => {
       saveDraft(false);
@@ -1016,50 +1238,60 @@ function WizardContent() {
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                   {[
                     // 1. الأفراد والمناسبات الخاصة
-                    { id: "WEDDING", ar: "حفل زفاف (أعراس)", en: "Wedding", sectorId: "PRIVATE_SOCIAL", icon: Heart, descAr: "دعوات مذهبة وتأكيد مرافقين وطاولات VIP" },
-                    { id: "NEWBORN", ar: "إعلان مولود / استقبال", en: "Newborn Arrival", sectorId: "PRIVATE_SOCIAL", icon: Baby, descAr: "بشارات قدوم واستقبال عائلي راقٍ" },
-                    { id: "PRIVATE", ar: "مناسبة خاصة / عشاء", en: "Private Event", sectorId: "PRIVATE_SOCIAL", icon: Flame, descAr: "دعوة مقيدة وسرية تامة للأفراد" },
-                    { id: "GRADUATION", ar: "حفل تخرج وتكريم", en: "Graduation", sectorId: "PRIVATE_SOCIAL", icon: Sparkles, descAr: "احتفاء بالخريجين وإبراز الإنجازات" },
-                    { id: "ENGAGEMENT", ar: "خطوبة وعقد قران", en: "Engagement", sectorId: "PRIVATE_SOCIAL", icon: Heart, descAr: "أمسيات عائلية راقية ومحدودة" },
-                    { id: "BIRTHDAY", ar: "ذكرى سنوية / ميلاد", en: "Anniversary", sectorId: "PRIVATE_SOCIAL", icon: Calendar, descAr: "حفلات عائلية ومحطات خاصة" },
+                    { id: "WEDDING", presetKey: null, ar: "حفل زفاف (أعراس)", en: "Wedding", sectorId: "PRIVATE_SOCIAL", icon: Heart, descAr: "دعوات مذهبة وتأكيد مرافقين وطاولات VIP", descEn: "Gilded suites with VIP companion RSVP & seating" },
+                    { id: "NEWBORN", presetKey: null, ar: "إعلان مولود / استقبال", en: "Newborn Arrival", sectorId: "PRIVATE_SOCIAL", icon: Baby, descAr: "بشارات قدوم واستقبال عائلي راقٍ", descEn: "Warm newborn announcement & family reception" },
+                    { id: "PRIVATE", presetKey: "EID", ar: "احتفالات الأعياد (عيد الفطر والأضحى)", en: "Eid Celebrations", sectorId: "PRIVATE_SOCIAL", icon: Star, descAr: "بطاقات معايدة وتهنئة بالعيد بروح فاخرة أو أنمي", descEn: "Festive Eid greeting cards & family gatherings" },
+                    { id: "BIRTHDAY", presetKey: "KIDS", ar: "حفلات الأطفال والميلاد", en: "Kids & Birthday Parties", sectorId: "PRIVATE_SOCIAL", icon: PartyPopper, descAr: "بالونات وتخرج صغار وأعياد ميلاد مبهجة", descEn: "Cheerful kids parties, balloons & anime themes" },
+                    { id: "GRADUATION", presetKey: null, ar: "حفل تخرج وتكريم", en: "Graduation", sectorId: "PRIVATE_SOCIAL", icon: Sparkles, descAr: "احتفاء بالخريجين وإبراز الإنجازات", descEn: "Honoring graduates & academic excellence" },
+                    { id: "ENGAGEMENT", presetKey: null, ar: "خطوبة وعقد قران", en: "Engagement", sectorId: "PRIVATE_SOCIAL", icon: Heart, descAr: "أمسيات عائلية راقية ومحدودة", descEn: "Intimate engagement & family evenings" },
+                    { id: "PRIVATE", presetKey: null, ar: "مناسبة خاصة / عشاء", en: "Private Event", sectorId: "PRIVATE_SOCIAL", icon: Flame, descAr: "دعوة مقيدة وسرية تامة للأفراد", descEn: "Private invitation-only social gathering" },
+                    { id: "BIRTHDAY", presetKey: null, ar: "ذكرى سنوية / ميلاد", en: "Anniversary", sectorId: "PRIVATE_SOCIAL", icon: Calendar, descAr: "حفلات عائلية ومحطات خاصة", descEn: "Milestone anniversaries & celebrations" },
 
-                    // 2. فعاليات الشركات والمؤسسات
-                    { id: "CORPORATE", ar: "ملتقيات وفعاليات الشركات", en: "Corporate", sectorId: "CORPORATE", icon: Building2, descAr: "اجتماعات دورية وتواصل مؤسسي" },
-                    { id: "PRODUCT_LAUNCH", ar: "إطلاق منتج / تدشين", en: "Product Launch", sectorId: "CORPORATE", icon: Shield, descAr: "حملات تدشين وإبراز العلامة التجارية" },
-                    { id: "WORKSHOP", ar: "ورش عمل وتدريب", en: "Workshop", sectorId: "CORPORATE", icon: Layers, descAr: "جلسات تدريب وتفاعل وتفويج الحضور" },
+                    // 2. المؤتمرات والشركات
+                    { id: "CONFERENCE", presetKey: "CONFERENCE", ar: "المؤتمرات والشركات والقمم", en: "Conferences & Corporate Summits", sectorId: "CONFERENCES_EXPOS", icon: Award, descAr: "دعوات رسمية، شعار الشركة، شارات دخول وأجندة أعمال", descEn: "Executive summits, corporate branding, badges & agendas" },
+                    { id: "CORPORATE", presetKey: "CORPORATE", ar: "ملتقيات وفعاليات الشركات", en: "Corporate & Business", sectorId: "CORPORATE", icon: Building2, descAr: "اجتماعات دورية وتواصل مؤسسي بهوية الشركة", descEn: "Corporate townhalls & branded business events" },
+                    { id: "PRODUCT_LAUNCH", presetKey: null, ar: "إطلاق منتج / تدشين", en: "Product Launch", sectorId: "CORPORATE", icon: Shield, descAr: "حملات تدشين وإبراز العلامة التجارية", descEn: "Brand reveals & launch showcases" },
+                    { id: "WORKSHOP", presetKey: null, ar: "ورش عمل وتدريب", en: "Workshop", sectorId: "CORPORATE", icon: Layers, descAr: "جلسات تدريب وتفاعل وتفويج الحضور", descEn: "Workshops & interactive training sessions" },
 
-                    // 3. المؤتمرات والمعارض
-                    { id: "CONFERENCE", ar: "مؤتمر ومنتدى دولي", en: "Conference", sectorId: "CONFERENCES_EXPOS", icon: Award, descAr: "تذاكر وبطاقات وشارات دخول وجداول أعمال" },
-                    { id: "EXHIBITION", ar: "معرض تجاري وفني", en: "Exhibition", sectorId: "CONFERENCES_EXPOS", icon: Layers, descAr: "تسجيل فوري وأجنحة وتفويج زوار" },
+                    // 3. المعارض
+                    { id: "EXHIBITION", presetKey: null, ar: "معرض تجاري وفني", en: "Exhibition", sectorId: "CONFERENCES_EXPOS", icon: Layers, descAr: "تسجيل فوري وأجنحة وتفويج زوار", descEn: "Trade & art expos with booth visitor registration" },
 
                     // 4. الفعاليات السياحية والضيافة
-                    { id: "TOURISM", ar: "فعاليات وبرامج سياحية", en: "Tourism Event", sectorId: "TOURISM_HOSPITALITY", icon: Palmtree, descAr: "تجارب زوار وبرامج سياحية (إدارة حضور فقط)" },
-                    { id: "HOSPITALITY", ar: "استقبالات الضيافة والمنتجعات", en: "Hospitality Gala", sectorId: "TOURISM_HOSPITALITY", icon: Palmtree, descAr: "فعاليات المنتجعات والفنادق الفاخرة وتأكيد الحضور" },
+                    { id: "TOURISM", presetKey: null, ar: "فعاليات وبرامج سياحية", en: "Tourism Event", sectorId: "TOURISM_HOSPITALITY", icon: Palmtree, descAr: "تجارب زوار وبرامج سياحية (إدارة حضور فقط)", descEn: "Curated tourism experiences & visitor attendance" },
+                    { id: "HOSPITALITY", presetKey: null, ar: "استقبالات الضيافة والمنتجعات", en: "Hospitality Gala", sectorId: "TOURISM_HOSPITALITY", icon: Palmtree, descAr: "فعاليات المنتجعات والفنادق الفاخرة وتأكيد الحضور", descEn: "Luxury hotel & resort hospitality galas" },
 
                     // 5. المهرجانات والترفيه
-                    { id: "FESTIVAL", ar: "مهرجانات جماهيرية وكرنفال", en: "Festival", sectorId: "FESTIVALS_ENTERTAINMENT", icon: Sparkles, descAr: "بوابات تذاكر وسرعة مسح عالية للجمهور" },
-                    { id: "ENTERTAINMENT", ar: "عروض وفعاليات ترفيهية", en: "Entertainment", sectorId: "FESTIVALS_ENTERTAINMENT", icon: Sparkles, descAr: "عروض حية وتجارب ترفيهية وتفاعلية" },
+                    { id: "FESTIVAL", presetKey: null, ar: "مهرجانات جماهيرية وكرنفال", en: "Festival", sectorId: "FESTIVALS_ENTERTAINMENT", icon: Sparkles, descAr: "بوابات تذاكر وسرعة مسح عالية للجمهور", descEn: "High-throughput festival ticketing & gates" },
+                    { id: "ENTERTAINMENT", presetKey: null, ar: "عروض وفعاليات ترفيهية", en: "Entertainment", sectorId: "FESTIVALS_ENTERTAINMENT", icon: Sparkles, descAr: "عروض حية وتجارب ترفيهية وتفاعلية", descEn: "Live shows & interactive entertainment" },
 
                     // 6. فعاليات قطاع السينما
-                    { id: "CINEMA", ar: "عروض السينما والسجادة الحمراء", en: "Cinema Premiere", sectorId: "CINEMA_EVENTS", icon: Film, descAr: "عروض أولى وخاصة للفيلم ومهرجانات (ليس بيع تذاكر يومية)" },
+                    { id: "CINEMA", presetKey: null, ar: "عروض السينما والسجادة الحمراء", en: "Cinema Premiere", sectorId: "CINEMA_EVENTS", icon: Film, descAr: "عروض أولى وخاصة للفيلم ومهرجانات (ليس بيع تذاكر يومية)", descEn: "Film premieres & red-carpet screenings" },
 
                     // 7. المسرح والفنون الأدائية
-                    { id: "THEATRE", ar: "عروض مسرحية وإنتاج حي", en: "Theatre Play", sectorId: "THEATRE_PERFORMING_ARTS", icon: Theater, descAr: "مسرحيات وتوزيع صفوف ومقاعد منظم" },
-                    { id: "PERFORMING_ARTS", ar: "أمسيات موسيقية وفنون أدائية", en: "Performing Arts", sectorId: "THEATRE_PERFORMING_ARTS", icon: Clapperboard, descAr: "حفلات موسيقية وفنون أدائية وتراثية" },
+                    { id: "THEATRE", presetKey: null, ar: "عروض مسرحية وإنتاج حي", en: "Theatre Play", sectorId: "THEATRE_PERFORMING_ARTS", icon: Theater, descAr: "مسرحيات وتوزيع صفوف ومقاعد منظم", descEn: "Theatre productions & tiered row seating" },
+                    { id: "PERFORMING_ARTS", presetKey: null, ar: "أمسيات موسيقية وفنون أدائية", en: "Performing Arts", sectorId: "THEATRE_PERFORMING_ARTS", icon: Clapperboard, descAr: "حفلات موسيقية وفنون أدائية وتراثية", descEn: "Concerts & cultural performing arts" },
 
                     // أخرى
-                    { id: "OTHER", ar: "مناسبات مخصصة أخرى", en: "Other", sectorId: "CORPORATE", icon: Plus, descAr: "تخصيص كامل للأدوات والخيارات" },
+                    { id: "OTHER", presetKey: null, ar: "مناسبات مخصصة أخرى", en: "Other", sectorId: "CORPORATE", icon: Plus, descAr: "تخصيص كامل للأدوات والخيارات", descEn: "Fully customizable event settings" },
                   ]
                     .filter((type) => sectorFilter === "ALL" || type.sectorId === sectorFilter)
                     .map((type) => {
                       const TypeIcon = type.icon;
-                      const isSelected = formData.eventType === type.id;
+                      const cardKey = type.presetKey || type.id;
+                      const isSelected =
+                        formData.eventType === type.id &&
+                        ((type.presetKey === "EID" && formData.occasionPreset === "EID") ||
+                          (type.presetKey === "KIDS" && formData.occasionPreset === "KIDS") ||
+                          (type.presetKey !== "EID" &&
+                            type.presetKey !== "KIDS" &&
+                            formData.occasionPreset !== "EID" &&
+                            formData.occasionPreset !== "KIDS"));
                       return (
                         <button
-                          key={type.id}
-                          data-event-type={type.id}
+                          key={cardKey}
+                          data-event-type={cardKey}
                           type="button"
-                          onClick={() => handleEventTypeSelect(type.id)}
+                          onClick={() => handleEventTypeSelect(type.id, type.presetKey)}
                           className={`p-4 rounded-2xl border text-start transition-all cursor-pointer flex flex-col justify-between min-h-[135px] group ${
                             isSelected
                               ? "border-[#BC9368] bg-[#BC9368]/15 shadow-[0_4px_20px_rgba(188,147,104,0.25)] text-[#FFFFFF]"
@@ -1083,13 +1315,36 @@ function WizardContent() {
                               {locale === "ar" ? type.ar : type.en}
                             </div>
                             <div className="text-[10px] sm:text-[11px] text-[#D4D0CD]/70 mt-1 line-clamp-2">
-                              {locale === "ar" ? type.descAr : type.en}
+                              {locale === "ar" ? type.descAr : type.descEn}
                             </div>
                           </div>
                         </button>
                       );
                     })}
                 </div>
+
+                {/* Corporate/Conference Quick Brand Identity CTA */}
+                {["CONFERENCE", "CORPORATE", "PRODUCT_LAUNCH", "WORKSHOP", "EXHIBITION"].includes(formData.eventType) && (
+                  <div className="p-3.5 rounded-xl border border-[#BC9368]/40 bg-[#1B1B1B] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                    <div className="flex items-center gap-2.5 text-[#E4D3C4]">
+                      <Building2 className="w-4 h-4 text-[#BC9368] shrink-0" />
+                      <span>
+                        {locale === "ar"
+                          ? "يمكنك رفع شعار الشركة أو المؤتمر واختيار ألوان العلامة التجارية في الخطوة 5 (الهوية والدعوة)."
+                          : "Upload your organization or conference logo and brand palette in Step 5 (Brand & Identity)."}
+                      </span>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setCurrentStep(5)}
+                      className="text-xs border-[#BC9368]/50 text-[#D5B490] shrink-0 cursor-pointer"
+                    >
+                      {locale === "ar" ? "تخصيص الشعار والألوان" : "Customize Logo & Colors"}
+                    </Button>
+                  </div>
+                )}
 
                 {/* Scope Notice for Specific Sectors */}
                 {(() => {
@@ -1281,34 +1536,213 @@ function WizardContent() {
             {/* Step 5: Brand & Identity */}
             {currentStep === 5 && (
               <div className="space-y-6 text-start">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <label className="text-xs font-medium text-[#D4D0CD]">
-                      {locale === "ar" ? "اللون الأساسي (Primary Accent)" : "Primary Gold Accent"}
-                    </label>
-                    <div className="flex items-center gap-3">
-                      <input
-                        type="color"
-                        value={formData.primaryColor}
-                        onChange={(e) => handleFieldChange("primaryColor", e.target.value)}
-                        className="w-12 h-10 rounded-lg cursor-pointer bg-transparent border border-[#5A5759]"
+                {/* Dedicated Company / Organization Brand Logo & Colors Block */}
+                <div
+                  data-testid="wizard-brand-identity-block"
+                  className="p-5 rounded-2xl bg-[#1B1B1B] border border-[#BC9368]/40 space-y-5 shadow-lg"
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#5A5759]/30 pb-3">
+                    <div>
+                      <h3 className="text-sm font-bold text-[#FFFFFF] flex items-center gap-2">
+                        <Building2 className="w-4 h-4 text-[#BC9368]" />
+                        <span>
+                          {locale === "ar"
+                            ? "هوية الشركة / المؤسسة (الشعار والألوان)"
+                            : "Organization & Brand Identity (Logo & Colors)"}
+                        </span>
+                      </h3>
+                      <p className="text-[11px] text-[#D4D0CD] mt-0.5">
+                        {locale === "ar"
+                          ? "ارفع شعار الشركة أو المؤتمر أو ألصق رابط الشعار واختر ألوان العلامة التجارية لتنعكس في الدعوة والبطاقات."
+                          : "Upload a brand logo or paste a logo URL, then pick your Primary & Accent brand colors."}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span
+                        className="w-4 h-4 rounded-full border border-white/25"
+                        style={{ backgroundColor: formData.brandPrimaryColor }}
+                        title={formData.brandPrimaryColor}
                       />
-                      <span className="font-mono text-sm text-[#BC9368]">{formData.primaryColor}</span>
+                      <span
+                        className="w-4 h-4 rounded-full border border-white/25"
+                        style={{ backgroundColor: formData.brandAccentColor }}
+                        title={formData.brandAccentColor}
+                      />
                     </div>
                   </div>
 
-                  <div className="space-y-2">
-                    <label className="text-xs font-medium text-[#D4D0CD]">
-                      {locale === "ar" ? "لون البطاقات والأسطح" : "Surface Container Color"}
-                    </label>
-                    <div className="flex items-center gap-3">
-                      <input
-                        type="color"
-                        value={formData.secondaryColor}
-                        onChange={(e) => handleFieldChange("secondaryColor", e.target.value)}
-                        className="w-12 h-10 rounded-lg cursor-pointer bg-transparent border border-[#5A5759]"
+                  {/* Logo FileReader Upload + URL Paste + Live Preview */}
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                    <div className="md:col-span-3 flex flex-col items-center justify-center p-4 rounded-xl bg-[#252322] border border-[#5A5759]/30 min-h-[112px]">
+                      {formData.brandLogoUrl ? (
+                        <div className="flex flex-col items-center gap-2">
+                          <img
+                            data-testid="wizard-brand-logo-preview"
+                            src={formData.brandLogoUrl}
+                            alt={locale === "ar" ? "معاينة الشعار" : "Brand Logo Preview"}
+                            className="w-16 h-16 rounded-xl object-contain border-2 bg-[#141210] p-1"
+                            style={{ borderColor: formData.brandPrimaryColor }}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleFieldChange("brandLogoUrl", "")}
+                            className="inline-flex items-center gap-1 text-[11px] text-red-400 hover:underline cursor-pointer"
+                          >
+                            <X className="w-3 h-3" />
+                            <span>{locale === "ar" ? "إزالة الشعار" : "Remove"}</span>
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="flex flex-col items-center gap-1.5 text-[#ABA49D] text-center">
+                          <ImageIcon className="w-7 h-7 text-[#BC9368]/60" />
+                          <span className="text-[10px]">
+                            {locale === "ar" ? "معاينة الشعار" : "Logo Preview"}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="md:col-span-9 space-y-3">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A] font-bold text-xs cursor-pointer transition-colors">
+                          <Upload className="w-3.5 h-3.5" />
+                          <span>{locale === "ar" ? "رفع ملف الشعار (PNG / JPG / SVG)" : "Upload Logo File"}</span>
+                          <input
+                            data-testid="wizard-brand-logo-file-input"
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                            className="hidden"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              e.target.value = "";
+                              handleBrandLogoFileChange(file);
+                            }}
+                          />
+                        </label>
+                        <span className="text-[11px] text-[#ABA49D]">
+                          {locale === "ar" ? "أو أدخل رابط الشعار مباشرة:" : "or paste logo URL:"}
+                        </span>
+                      </div>
+
+                      <Input
+                        data-testid="wizard-brand-logo-url-input"
+                        label={locale === "ar" ? "رابط الشعار (Brand Logo URL)" : "Brand Logo URL"}
+                        value={formData.brandLogoUrl}
+                        onChange={(e) => handleFieldChange("brandLogoUrl", e.target.value)}
+                        placeholder="https://example.com/company-logo.png"
+                        dir="ltr"
                       />
-                      <span className="font-mono text-sm text-[#D4D0CD]">{formData.secondaryColor}</span>
+
+                      {brandLogoError && (
+                        <div className="p-2 rounded-lg bg-red-950/40 border border-red-500/30 text-[11px] text-red-300">
+                          {brandLogoError}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Primary, Accent, and Surface Color Pickers */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-[#5A5759]/25">
+                    <div className="space-y-2">
+                      <label className="text-xs font-medium text-[#D4D0CD] block">
+                        {locale === "ar" ? "اللون الأساسي للعلامة (Primary)" : "Primary Brand Color"}
+                      </label>
+                      <div className="flex items-center gap-3">
+                        <input
+                          data-testid="wizard-brand-primary-color"
+                          type="color"
+                          value={formData.brandPrimaryColor}
+                          onChange={(e) => handleFieldChange("brandPrimaryColor", e.target.value)}
+                          className="w-12 h-10 rounded-lg cursor-pointer bg-transparent border border-[#5A5759]"
+                        />
+                        <span dir="ltr" className="font-mono text-sm text-[#D5B490]">
+                          {formData.brandPrimaryColor}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <label className="text-xs font-medium text-[#D4D0CD] block">
+                        {locale === "ar" ? "اللون الثانوي المميز (Accent)" : "Accent Brand Color"}
+                      </label>
+                      <div className="flex items-center gap-3">
+                        <input
+                          data-testid="wizard-brand-accent-color"
+                          type="color"
+                          value={formData.brandAccentColor}
+                          onChange={(e) => handleFieldChange("brandAccentColor", e.target.value)}
+                          className="w-12 h-10 rounded-lg cursor-pointer bg-transparent border border-[#5A5759]"
+                        />
+                        <span dir="ltr" className="font-mono text-sm text-[#D5B490]">
+                          {formData.brandAccentColor}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <label className="text-xs font-medium text-[#D4D0CD] block">
+                        {locale === "ar" ? "لون البطاقات والأسطح" : "Surface Container Color"}
+                      </label>
+                      <div className="flex items-center gap-3">
+                        <input
+                          type="color"
+                          value={formData.secondaryColor}
+                          onChange={(e) => handleFieldChange("secondaryColor", e.target.value)}
+                          className="w-12 h-10 rounded-lg cursor-pointer bg-transparent border border-[#5A5759]"
+                        />
+                        <span dir="ltr" className="font-mono text-sm text-[#D4D0CD]">
+                          {formData.secondaryColor}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Luxury Swatches */}
+                  <div className="space-y-2 pt-2 border-t border-[#5A5759]/25">
+                    <span className="text-xs font-semibold text-[#D4D0CD] block">
+                      {locale === "ar" ? "باقات ألوان فاخرة جاهزة (Swatches):" : "Quick Luxury Brand Swatches:"}
+                    </span>
+                    <div
+                      data-testid="wizard-brand-luxury-swatches"
+                      className="grid grid-cols-2 sm:grid-cols-3 gap-2.5"
+                    >
+                      {BRAND_LUXURY_SWATCHES.map((swatch) => {
+                        const isSwatchActive =
+                          formData.brandPrimaryColor.toLowerCase() === swatch.primary.toLowerCase() &&
+                          formData.brandAccentColor.toLowerCase() === swatch.accent.toLowerCase();
+                        return (
+                          <button
+                            key={swatch.id}
+                            type="button"
+                            data-testid={`wizard-swatch-${swatch.id}`}
+                            onClick={() => handleBrandSwatchSelect(swatch)}
+                            className={`min-h-[44px] px-3 py-2 rounded-xl border text-start transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                              isSwatchActive
+                                ? "border-[#BC9368] bg-[#BC9368]/15 ring-1 ring-[#BC9368]"
+                                : "border-[#5A5759]/35 bg-[#252322] hover:border-[#BC9368]/60"
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-white truncate">
+                                {locale === "ar" ? swatch.nameAr : swatch.nameEn}
+                              </div>
+                              <div dir="ltr" className="text-[10px] font-mono text-[#D4D0CD]">
+                                {swatch.primary}
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <span
+                                className="w-3.5 h-3.5 rounded-full border border-white/25"
+                                style={{ backgroundColor: swatch.primary }}
+                              />
+                              <span
+                                className="w-3.5 h-3.5 rounded-full border border-white/25"
+                                style={{ backgroundColor: swatch.accent }}
+                              />
+                            </div>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
@@ -1385,8 +1819,18 @@ function WizardContent() {
             {currentStep === 7 && (
               <div className="space-y-4 text-start">
                 <div className="p-5 rounded-2xl bg-[#1B1B1B] border border-[#BC9368]/40 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-lg font-bold text-[#FFFFFF]">{formData.name}</h3>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      {formData.brandLogoUrl && (
+                        <img
+                          src={formData.brandLogoUrl}
+                          alt={formData.name}
+                          className="w-10 h-10 rounded-xl object-contain border bg-[#141210] p-0.5 shrink-0"
+                          style={{ borderColor: formData.brandPrimaryColor }}
+                        />
+                      )}
+                      <h3 className="text-lg font-bold text-[#FFFFFF]">{formData.name}</h3>
+                    </div>
                     <Badge variant="gold">{formData.eventType}</Badge>
                   </div>
                   <p className="text-xs text-[#D4D0CD]">{formData.shortDescription}</p>
@@ -1407,6 +1851,19 @@ function WizardContent() {
                     <div>
                       <span className="text-[#ABA49D]">{locale === "ar" ? "فقرات البرنامج: " : "Milestones: "}</span>
                       <span className="text-[#FFFFFF]">{formData.schedules.length} فقرات</span>
+                    </div>
+                    <div className="col-span-2 flex items-center gap-2 pt-1">
+                      <span className="text-[#ABA49D]">{locale === "ar" ? "ألوان الهوية: " : "Brand Colors: "}</span>
+                      <span
+                        className="w-3.5 h-3.5 rounded-full border border-white/25 inline-block"
+                        style={{ backgroundColor: formData.brandPrimaryColor }}
+                      />
+                      <span dir="ltr" className="font-mono text-[11px] text-[#D4D0CD]">{formData.brandPrimaryColor}</span>
+                      <span
+                        className="w-3.5 h-3.5 rounded-full border border-white/25 inline-block ms-2"
+                        style={{ backgroundColor: formData.brandAccentColor }}
+                      />
+                      <span dir="ltr" className="font-mono text-[11px] text-[#D4D0CD]">{formData.brandAccentColor}</span>
                     </div>
                   </div>
                 </div>

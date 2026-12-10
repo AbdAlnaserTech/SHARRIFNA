@@ -8,6 +8,48 @@ interface RouteParams {
 
 const ROYAL_WEDDING_SHOWCASE_SLUG = "invailix-royal-wedding";
 
+function resolvePublicEventDefaultBlessing(
+  eventType?: string | null,
+  occasionPreset?: string | null
+): string {
+  const normalizedType = (eventType || "").toUpperCase().trim();
+  const normalizedPreset = (occasionPreset || "").toUpperCase().trim();
+
+  if (normalizedPreset.includes("EID") || normalizedType === "EID") {
+    return "تَقَبَّلَ اللَّهُ مِنَّا وَمِنْكُمْ صَالِحَ الْأَعْمَالِ — عيدكم مبارك وعساكم من عواده";
+  }
+
+  if (
+    normalizedPreset.includes("KIDS") ||
+    normalizedType === "KIDS" ||
+    normalizedType === "BIRTHDAY" ||
+    normalizedType === "NEWBORN"
+  ) {
+    return "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ — تمنياتنا لكم بأيامٍ سعيدةٍ تفيض بالبهجة والضحكات والبركة";
+  }
+
+  if (normalizedType === "GRADUATION") {
+    return "«وَقُل رَّبِّ زِدْنِي عِلْمًا» — مباركٌ هذا الإنجاز المشرّف وعقبال أعلى المراتب";
+  }
+
+  if (
+    normalizedType === "CONFERENCE" ||
+    normalizedType === "CORPORATE" ||
+    normalizedType === "BUSINESS" ||
+    normalizedType === "EXHIBITION" ||
+    normalizedType === "WORKSHOP" ||
+    normalizedType === "PRODUCT_LAUNCH"
+  ) {
+    return "«وَتَعَاوَنُوا عَلَى الْبِرِّ وَالتَّقْوَىٰ» — تشريفكم يثري حوارات هذا الملتقى ويثمر نجاحه";
+  }
+
+  if (normalizedType === "WEDDING" || normalizedType === "ENGAGEMENT") {
+    return "«وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً» — بارك الله لهما وبارك عليهما وجمع بينهما في خير";
+  }
+
+  return "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ — أهلاً وسهلاً بكم، يزدان لقاؤنا بحضوركم الكريم";
+}
+
 /**
  * Deterministic read-only showcase payload for the flagship live demo route
  * (`/e/invailix-royal-wedding`) when PostgreSQL and memoryStore have no record.
@@ -51,6 +93,7 @@ function buildRoyalWeddingShowcasePayload() {
     registrationCloseAt: null,
     ticketingEnabled: false,
     isReadOnlyShowcase: true,
+    defaultBlessingText: resolvePublicEventDefaultBlessing("WEDDING"),
     brand: {
       primaryColor: "#BC9368",
       secondaryColor: "#252322",
@@ -164,6 +207,25 @@ export async function GET(request: Request, { params }: RouteParams) {
 
   // Public safe payload (strictly isolated from unpublished drafts)
   const invitation = await getInvitationByEvent(event.id, { publicView: true });
+  const layoutThemeConfig =
+    (invitation as any)?.layoutConfig?.themeConfig ||
+    (invitation as any)?.styleConfig?.themeConfig ||
+    (event as any)?.themeConfig ||
+    null;
+  const occasionPreset =
+    layoutThemeConfig?.occasionPreset ||
+    (invitation as any)?.layoutConfig?.occasionPreset ||
+    (invitation as any)?.templateSlug ||
+    null;
+  const resolvedLogoUrl =
+    event.brand?.logoUrl ||
+    event.brand?.logo ||
+    layoutThemeConfig?.brandLogoUrl ||
+    null;
+  const resolvedPrimaryColor =
+    event.brand?.primaryColor || layoutThemeConfig?.brandPrimaryColor || "#BC9368";
+  const resolvedAccentColor =
+    event.brand?.accentColor || layoutThemeConfig?.brandAccentColor || "#D5B490";
 
   const publicSafeEvent = {
     id: event.id,
@@ -184,7 +246,26 @@ export async function GET(request: Request, { params }: RouteParams) {
     registrationOpenAt: event.registrationOpenAt,
     registrationCloseAt: event.registrationCloseAt,
     ticketingEnabled: event.ticketingEnabled,
-    brand: event.brand,
+    defaultBlessingText: resolvePublicEventDefaultBlessing(event.eventType, occasionPreset),
+    themeConfig: {
+      brandLogoUrl: resolvedLogoUrl,
+      brandPrimaryColor: resolvedPrimaryColor,
+      brandAccentColor: resolvedAccentColor,
+      occasionPreset: occasionPreset || undefined,
+    },
+    brand: event.brand
+      ? {
+          ...event.brand,
+          logoUrl: resolvedLogoUrl,
+          primaryColor: resolvedPrimaryColor,
+          accentColor: resolvedAccentColor,
+        }
+      : {
+          primaryColor: resolvedPrimaryColor,
+          secondaryColor: "#252322",
+          accentColor: resolvedAccentColor,
+          logoUrl: resolvedLogoUrl,
+        },
     schedules: event.schedules,
     organization: event.organization,
     invitation: invitation,

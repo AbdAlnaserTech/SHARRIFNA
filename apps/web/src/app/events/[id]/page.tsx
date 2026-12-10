@@ -278,8 +278,21 @@ function EventWorkspaceInner({ id }: { id: string }) {
                 <span>{locale === "ar" ? sectorProfile.nameAr : sectorProfile.nameEn}</span>
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-[#FFFFFF] font-arabic">{event.name}</h1>
-            <p className="text-xs text-[#D4D0CD] mt-1">{event.shortDescription || event.slug}</p>
+            <div className="flex items-center gap-3 flex-wrap">
+              {(event.brand?.logoUrl || event.brand?.logo) && (
+                <img
+                  data-testid="workspace-brand-logo"
+                  src={event.brand.logoUrl || event.brand.logo}
+                  alt={event.name}
+                  className="w-11 h-11 rounded-xl object-cover border shadow-md shrink-0 bg-[#252322]"
+                  style={{ borderColor: event.brand?.primaryColor || "#BC9368" }}
+                />
+              )}
+              <div>
+                <h1 className="text-2xl sm:text-3xl font-bold text-[#FFFFFF] font-arabic">{event.name}</h1>
+                <p className="text-xs text-[#D4D0CD] mt-1">{event.shortDescription || event.slug}</p>
+              </div>
+            </div>
             {isGateStaffOnly && (
               <div className="mt-2 inline-flex items-center gap-2 rounded-full border border-[#BC9368]/40 bg-[#BC9368]/10 px-3 py-1 text-[11px] font-semibold text-[#D5B490]">
                 <Shield className="w-3.5 h-3.5 text-[#BC9368]" />

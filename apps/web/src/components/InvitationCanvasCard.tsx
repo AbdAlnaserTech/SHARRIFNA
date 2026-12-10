@@ -22,6 +22,8 @@ export interface InvitationCanvasCardProps {
   accentColor?: string;
   secondaryColor?: string;
   motifKey?: ThemeMotifKey;
+  brandLogoUrl?: string | null;
+  brandName?: string | null;
 }
 
 function ThemeCornerMotif({
@@ -103,6 +105,8 @@ export function InvitationCanvasCard({
   accentColor,
   secondaryColor,
   motifKey,
+  brandLogoUrl,
+  brandName,
 }: InvitationCanvasCardProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const { canvas, layers } = document;
@@ -116,6 +120,10 @@ export function InvitationCanvasCard({
   const resolvedMotif = (motifKey || docMeta?.motifKey || resolvedTheme?.motifKey) as
     | ThemeMotifKey
     | undefined;
+  const resolvedLogoUrl =
+    brandLogoUrl || docMeta?.brandLogoUrl || docMeta?.logoUrl || null;
+  const resolvedBrandName =
+    brandName || docMeta?.brandName || tokens?.hostName || null;
 
   const visibleSortedLayers = [...layers]
     .filter((l) => l.visible)
@@ -169,6 +177,33 @@ export function InvitationCanvasCard({
         className="absolute inset-4 border rounded-lg pointer-events-none"
         style={{ borderColor: `${frameAccent}38` }}
       />
+
+      {/* Brand / Organization Logo Badge in Card Header */}
+      {resolvedLogoUrl && (
+        <div
+          data-testid="canvas-brand-logo-badge"
+          className="absolute top-5 left-1/2 -translate-x-1/2 z-20 pointer-events-none flex items-center gap-2 px-2.5 py-1 rounded-full border shadow-lg backdrop-blur-sm max-w-[78%]"
+          style={{
+            borderColor: `${framePrimary}AA`,
+            backgroundColor: "rgba(12, 10, 10, 0.78)",
+          }}
+        >
+          <img
+            src={resolvedLogoUrl}
+            alt={resolvedBrandName || (locale === "ar" ? "شعار الجهة" : "Brand Logo")}
+            className="w-6 h-6 rounded-full object-cover border shrink-0 bg-[#1B1B1B]"
+            style={{ borderColor: frameAccent }}
+          />
+          {resolvedBrandName && (
+            <span
+              className="text-[10px] font-bold truncate"
+              style={{ color: frameAccent }}
+            >
+              {resolvedBrandName}
+            </span>
+          )}
+        </div>
+      )}
 
       {/* Render Text Layers */}
       {visibleSortedLayers.map((layer) => {

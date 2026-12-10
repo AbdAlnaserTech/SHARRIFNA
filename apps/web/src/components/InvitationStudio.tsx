@@ -390,6 +390,75 @@ function renderSvgToCanvas(
   });
 }
 
+const STUDIO_BRAND_SWATCHES = [
+  { id: "royal-gold", nameAr: "ذهب ملكي", nameEn: "Royal Gold", primary: "#D4AF37", accent: "#FDE68A", secondary: "#1F1A14" },
+  { id: "executive-teal", nameAr: "زمرد تنفيذي", nameEn: "Executive Teal", primary: "#0F766E", accent: "#5EEAD4", secondary: "#0F2422" },
+  { id: "sovereign-blue", nameAr: "أزرق سيادي", nameEn: "Sovereign Blue", primary: "#1D4ED8", accent: "#93C5FD", secondary: "#101B38" },
+  { id: "najd-terracotta", nameAr: "طين نجد التراثي", nameEn: "Najd Heritage", primary: "#7C2D12", accent: "#FDBA74", secondary: "#27140D" },
+  { id: "champagne-gold", nameAr: "شامبانيا فاخر", nameEn: "Champagne Gold", primary: "#BC9368", accent: "#D5B490", secondary: "#252322" },
+  { id: "imperial-plum", nameAr: "أرجواني احتفالي", nameEn: "Imperial Plum", primary: "#6D28D9", accent: "#DDD6FE", secondary: "#1E1530" },
+] as const;
+
+export function resolveStudioBlessingText(
+  eventType?: string | null,
+  locale: "ar" | "en" = "ar",
+  templateSlug?: string | null,
+  occasionPreset?: string | null
+): string {
+  const typeUpper = (eventType || "").toUpperCase().trim();
+  const slugUpper = (templateSlug || "").toUpperCase().trim();
+  const presetUpper = (occasionPreset || "").toUpperCase().trim();
+
+  if (presetUpper.includes("EID") || typeUpper === "EID" || slugUpper.includes("EID")) {
+    return locale === "ar"
+      ? "تَقَبَّلَ اللَّهُ مِنَّا وَمِنْكُمْ صَالِحَ الْأَعْمَالِ — عيدكم مبارك وعساكم من عواده"
+      : "Eid Mubarak — Wishing you joy, peace, and abundant blessings";
+  }
+
+  if (
+    presetUpper.includes("KIDS") ||
+    typeUpper === "KIDS" ||
+    typeUpper === "BIRTHDAY" ||
+    typeUpper === "NEWBORN" ||
+    slugUpper.includes("KIDS")
+  ) {
+    return locale === "ar"
+      ? "تمنياتنا لكم بأيامٍ سعيدةٍ تفيض بالبهجة والضحكات والبركة"
+      : "Wishing you joyful days filled with laughter and blessings";
+  }
+
+  if (typeUpper === "GRADUATION" || slugUpper.includes("GRADUATION")) {
+    return locale === "ar"
+      ? "«وَقُل رَّبِّ زِدْنِي عِلْمًا» — تهانينا القلبية بالتخرج والتميز"
+      : "Honoring Academic Excellence & Bright Horizons";
+  }
+
+  if (
+    typeUpper === "CONFERENCE" ||
+    typeUpper === "CORPORATE" ||
+    typeUpper === "BUSINESS" ||
+    typeUpper === "EXHIBITION" ||
+    typeUpper === "WORKSHOP" ||
+    typeUpper === "PRODUCT_LAUNCH" ||
+    slugUpper.includes("SUMMIT") ||
+    slugUpper.includes("CORPORATE")
+  ) {
+    return locale === "ar"
+      ? "«وَتَعَاوَنُوا عَلَى الْبِرِّ وَالتَّقْوَىٰ» — تشريفكم يثري حوارات هذا الملتقى"
+      : "Distinguished Executive Summit — Your presence enriches our dialogue";
+  }
+
+  if (typeUpper === "WEDDING" || typeUpper === "ENGAGEMENT") {
+    return locale === "ar"
+      ? "بارك الله لهما وبارك عليهما وجمع بينهما في خير"
+      : "May Allah bless them and unite them in goodness";
+  }
+
+  return locale === "ar"
+    ? "أهلاً وسهلاً بكم — يزدان لقاؤنا بحضوركم الكريم"
+    : "Cordial Celebration Invitation";
+}
+
 const DEFAULT_STUDIO_BRAND = {
   primaryColor: "#BC9368",
   secondaryColor: "#252322",
@@ -608,8 +677,11 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
         if (brandRes.ok) {
           const brandJson = await brandRes.json();
           if (brandJson.data) {
-            loadedBrand = brandJson.data;
-            setBrand(brandJson.data);
+            loadedBrand = {
+              ...brandJson.data,
+              logoUrl: brandJson.data.logoUrl || brandJson.data.logo || null,
+            };
+            setBrand(loadedBrand);
           }
         }
 
@@ -617,6 +689,17 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
           const invJson = await invRes.json();
           if (invJson.data) {
             setInvitation(invJson.data);
+            const invThemeConfig =
+              invJson.data?.layoutConfig?.themeConfig || invJson.data?.styleConfig?.themeConfig;
+            if (invThemeConfig) {
+              loadedBrand = {
+                ...loadedBrand,
+                logoUrl: loadedBrand.logoUrl || invThemeConfig.brandLogoUrl || null,
+                primaryColor: loadedBrand.primaryColor || invThemeConfig.brandPrimaryColor || "#BC9368",
+                accentColor: loadedBrand.accentColor || invThemeConfig.brandAccentColor || "#D5B490",
+              };
+              setBrand(loadedBrand);
+            }
             if (urlTemplateParam && activeSelectedId) {
               setSelectedTemplateId(activeSelectedId);
             } else if (invJson.data.templateId) {
@@ -629,7 +712,15 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
               brand: loadedBrand,
               invitation: invJson.data,
             });
-            setLayerDoc(normalizedLayers);
+            setLayerDoc({
+              ...normalizedLayers,
+              meta: {
+                ...(normalizedLayers.meta || {}),
+                brandLogoUrl: loadedBrand.logoUrl || normalizedLayers.meta?.brandLogoUrl || null,
+                primaryColor: loadedBrand.primaryColor || normalizedLayers.meta?.primaryColor,
+                accentColor: loadedBrand.accentColor || normalizedLayers.meta?.accentColor,
+              },
+            });
             if (normalizedLayers.layers.length > 0) {
               const first = normalizedLayers.layers[0];
               setSelectedLayerId((prev) => (prev && normalizedLayers.layers.some((l) => l.id === prev) ? prev : (first ? first.id : null)));
@@ -709,6 +800,20 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
     }
   }, [activeTab, fetchValidation]);
 
+  const updateBrandAndCanvasMeta = useCallback((patch: Record<string, any>) => {
+    setBrand((prev: any) => ({ ...prev, ...patch }));
+    setLayerDoc((prev) => ({
+      ...prev,
+      meta: {
+        ...(prev.meta || {}),
+        ...(patch.primaryColor !== undefined ? { primaryColor: patch.primaryColor } : {}),
+        ...(patch.accentColor !== undefined ? { accentColor: patch.accentColor } : {}),
+        ...(patch.logoUrl !== undefined ? { brandLogoUrl: patch.logoUrl } : {}),
+      },
+    }));
+    setSaveStatus("unsaved");
+  }, []);
+
   const handleUploadLocalImage = useCallback(
     async (file: File | undefined, target: "couple_photo" | "background" | "logo") => {
       if (!file) return;
@@ -725,6 +830,19 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
         });
         const json = await res.json().catch(() => ({}));
         if (!res.ok || !json.success || !json.data?.url) {
+          // Safe client-side FileReader fallback for logo preview if upload endpoint is offline/restricted
+          if (target === "logo" && file.size <= 2 * 1024 * 1024 && typeof FileReader !== "undefined") {
+            const dataUrl = await new Promise<string | null>((resolve) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : null);
+              reader.onerror = () => resolve(null);
+              reader.readAsDataURL(file);
+            });
+            if (dataUrl) {
+              updateBrandAndCanvasMeta({ logoUrl: dataUrl });
+              return;
+            }
+          }
           setUploadError(
             json?.error?.message ||
               (locale === "ar"
@@ -745,7 +863,7 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
             })
           );
         } else if (target === "logo") {
-          setBrand((prev: any) => ({ ...prev, logoUrl: uploadedUrl }));
+          updateBrandAndCanvasMeta({ logoUrl: uploadedUrl });
         }
         setSaveStatus("unsaved");
       } catch {
@@ -754,7 +872,7 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
         setUploadingAssetTarget(null);
       }
     },
-    [locale]
+    [locale, updateBrandAndCanvasMeta]
   );
 
   // Save Draft Handler
@@ -763,6 +881,12 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
       setSaveStatus("saving");
       setStatusMessage(null);
       try {
+        const resolvedLogo = brand.logoUrl || brand.logo || null;
+        const themeConfigSnapshot = {
+          brandLogoUrl: resolvedLogo,
+          brandPrimaryColor: brand.primaryColor || "#BC9368",
+          brandAccentColor: brand.accentColor || "#D5B490",
+        };
         const payload = {
           templateId: selectedTemplateId || overrideData?.templateId,
           headline: overrideData?.headline ?? invitation.headline,
@@ -773,6 +897,7 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
             openerVariant,
             cinemaTheme,
             soundtrackMood,
+            themeConfig: themeConfigSnapshot,
             weddingDetails: {
               groomName,
               brideName,
@@ -783,14 +908,29 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
           sectionConfig: sections,
           styleConfig: {
             animationPreset: motionProfile,
+            themeConfig: themeConfigSnapshot,
           },
+        };
+
+        const brandPersistencePayload = {
+          primaryColor: brand.primaryColor || "#BC9368",
+          secondaryColor: brand.secondaryColor || "#252322",
+          accentColor: brand.accentColor || "#D5B490",
+          backgroundColor: brand.backgroundColor || "#1B1B1B",
+          textColor: brand.textColor || "#FFFFFF",
+          headingFont: brand.headingFont || "Tajawal",
+          bodyFont: brand.bodyFont || "IBM Plex Sans Arabic",
+          borderRadiusPreset: brand.borderRadiusPreset || "rounded-2xl",
+          visualStyle: brand.visualStyle || "LUXURY_MINIMAL",
+          backgroundImageUrl: brand.backgroundImageUrl ?? null,
+          logo: resolvedLogo,
         };
 
         const calls: Promise<any>[] = [
           fetch(`/api/v1/events/${eventId}/brand`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(brand),
+            body: JSON.stringify(brandPersistencePayload),
           }),
           fetch(`/api/v1/events/${eventId}/invitation`, {
             method: "POST",
@@ -1282,6 +1422,38 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
       ? studioTemplates
       : selectedCategory === "CURATED_13"
       ? studioTemplates.filter((t) => Boolean(t.curatedTheme?.showInGallery))
+      : selectedCategory === "CONFERENCES_CORPORATE"
+      ? studioTemplates.filter((t) => {
+          const types = (t.supportedEventTypes || []) as string[];
+          const cat = (t.category || "").toUpperCase();
+          const slug = (t.slug || "").toLowerCase();
+          return (
+            types.some((et) => ["CONFERENCE", "CORPORATE", "BUSINESS", "EXHIBITION", "WORKSHOP", "PRODUCT_LAUNCH"].includes(et.toUpperCase())) ||
+            cat.includes("CONFERENCE") ||
+            cat.includes("CORPORATE") ||
+            cat.includes("BUSINESS") ||
+            slug.includes("summit") ||
+            slug.includes("corporate") ||
+            slug.includes("masterclass") ||
+            slug.includes("workshop")
+          );
+        })
+      : selectedCategory === "EID_KIDS"
+      ? studioTemplates.filter((t) => {
+          const types = (t.supportedEventTypes || []) as string[];
+          const cat = (t.category || "").toUpperCase();
+          const slug = (t.slug || "").toLowerCase();
+          return (
+            types.some((et) => ["BIRTHDAY", "NEWBORN", "EID", "KIDS", "PRIVATE"].includes(et.toUpperCase())) ||
+            cat.includes("EID") ||
+            cat.includes("KIDS") ||
+            cat.includes("CELEBRATION") ||
+            slug.includes("eid") ||
+            slug.includes("kids") ||
+            slug.includes("celebration") ||
+            slug.includes("newborn")
+          );
+        })
       : studioTemplates.filter((t) => t.category === selectedCategory);
 
   const handleSelectTemplate = useCallback(
@@ -1589,6 +1761,30 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
                   ? `التصاميم الفاخرة المختارة (${GALLERY_WEDDING_THEMES.length})`
                   : `Curated Luxury (${GALLERY_WEDDING_THEMES.length})`}
               </button>
+              <button
+                type="button"
+                data-testid="studio-filter-conferences"
+                onClick={() => setSelectedCategory("CONFERENCES_CORPORATE")}
+                className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-bold border transition-colors cursor-pointer ${
+                  selectedCategory === "CONFERENCES_CORPORATE"
+                    ? "border-[#BC9368] text-[#0C0A0A] bg-[#BC9368]"
+                    : "border-[#5A5759]/40 text-[#D4D0CD] bg-[#1B1B1B] hover:border-[#BC9368]/60"
+                }`}
+              >
+                {locale === "ar" ? "المؤتمرات والشركات" : "Conferences & Corporate"}
+              </button>
+              <button
+                type="button"
+                data-testid="studio-filter-eid-kids"
+                onClick={() => setSelectedCategory("EID_KIDS")}
+                className={`min-h-[34px] px-3 py-1 rounded-full text-xs font-bold border transition-colors cursor-pointer ${
+                  selectedCategory === "EID_KIDS"
+                    ? "border-[#BC9368] text-[#0C0A0A] bg-[#BC9368]"
+                    : "border-[#5A5759]/40 text-[#D4D0CD] bg-[#1B1B1B] hover:border-[#BC9368]/60"
+                }`}
+              >
+                {locale === "ar" ? "الأعياد والأطفال" : "Eid & Kids"}
+              </button>
               {categories.map((cat) => (
                 <button
                   key={cat}
@@ -1773,20 +1969,15 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
                 </label>
                 <div className="flex items-center gap-3">
                   <input
+                    data-testid="studio-brand-primary-color"
                     type="color"
                     value={brand.primaryColor || "#BC9368"}
-                    onChange={(e) => {
-                      setBrand({ ...brand, primaryColor: e.target.value });
-                      setSaveStatus("unsaved");
-                    }}
+                    onChange={(e) => updateBrandAndCanvasMeta({ primaryColor: e.target.value })}
                     className="w-10 h-10 rounded-xl cursor-pointer bg-transparent border border-[#5A5759]/40"
                   />
                   <Input
                     value={brand.primaryColor || "#BC9368"}
-                    onChange={(e) => {
-                      setBrand({ ...brand, primaryColor: e.target.value });
-                      setSaveStatus("unsaved");
-                    }}
+                    onChange={(e) => updateBrandAndCanvasMeta({ primaryColor: e.target.value })}
                     className="font-mono text-xs max-w-xs"
                   />
                 </div>
@@ -1800,18 +1991,12 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
                   <input
                     type="color"
                     value={brand.secondaryColor || "#252322"}
-                    onChange={(e) => {
-                      setBrand({ ...brand, secondaryColor: e.target.value });
-                      setSaveStatus("unsaved");
-                    }}
+                    onChange={(e) => updateBrandAndCanvasMeta({ secondaryColor: e.target.value })}
                     className="w-10 h-10 rounded-xl cursor-pointer bg-transparent border border-[#5A5759]/40"
                   />
                   <Input
                     value={brand.secondaryColor || "#252322"}
-                    onChange={(e) => {
-                      setBrand({ ...brand, secondaryColor: e.target.value });
-                      setSaveStatus("unsaved");
-                    }}
+                    onChange={(e) => updateBrandAndCanvasMeta({ secondaryColor: e.target.value })}
                     className="font-mono text-xs max-w-xs"
                   />
                 </div>
@@ -1823,20 +2008,15 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
                 </label>
                 <div className="flex items-center gap-3">
                   <input
+                    data-testid="studio-brand-accent-color"
                     type="color"
                     value={brand.accentColor || "#D5B490"}
-                    onChange={(e) => {
-                      setBrand({ ...brand, accentColor: e.target.value });
-                      setSaveStatus("unsaved");
-                    }}
+                    onChange={(e) => updateBrandAndCanvasMeta({ accentColor: e.target.value })}
                     className="w-10 h-10 rounded-xl cursor-pointer bg-transparent border border-[#5A5759]/40"
                   />
                   <Input
                     value={brand.accentColor || "#D5B490"}
-                    onChange={(e) => {
-                      setBrand({ ...brand, accentColor: e.target.value });
-                      setSaveStatus("unsaved");
-                    }}
+                    onChange={(e) => updateBrandAndCanvasMeta({ accentColor: e.target.value })}
                     className="font-mono text-xs max-w-xs"
                   />
                 </div>
@@ -1866,6 +2046,37 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
                     }}
                     className="font-mono text-xs max-w-xs"
                   />
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-[#5A5759]/30 space-y-2">
+                <label className="text-xs font-semibold text-[#D4D0CD] block">
+                  {locale === "ar" ? "باقات ألوان المؤسسات والشركات السريعة:" : "Quick Corporate & Luxury Swatches:"}
+                </label>
+                <div data-testid="studio-brand-quick-swatches" className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {STUDIO_BRAND_SWATCHES.map((sw) => (
+                    <button
+                      key={sw.id}
+                      type="button"
+                      data-testid={`studio-quick-swatch-${sw.id}`}
+                      onClick={() =>
+                        updateBrandAndCanvasMeta({
+                          primaryColor: sw.primary,
+                          accentColor: sw.accent,
+                          secondaryColor: sw.secondary,
+                        })
+                      }
+                      className="min-h-[38px] px-2.5 py-1.5 rounded-xl border border-[#5A5759]/35 bg-[#1B1B1B] hover:border-[#BC9368]/70 flex items-center justify-between gap-2 text-start cursor-pointer transition-colors"
+                    >
+                      <span className="text-[11px] font-semibold text-white truncate">
+                        {locale === "ar" ? sw.nameAr : sw.nameEn}
+                      </span>
+                      <span className="flex items-center gap-1 shrink-0">
+                        <span className="w-3 h-3 rounded-full border border-white/25" style={{ backgroundColor: sw.primary }} />
+                        <span className="w-3 h-3 rounded-full border border-white/25" style={{ backgroundColor: sw.accent }} />
+                      </span>
+                    </button>
+                  ))}
                 </div>
               </div>
             </CardContent>
@@ -1955,16 +2166,17 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
                 />
               </div>
 
-              <div className="pt-3 border-t border-[#5A5759]/30 space-y-2">
+              <div className="pt-3 border-t border-[#5A5759]/30 space-y-3">
                 <label className="text-xs font-semibold text-[#D4D0CD] block">
-                  {locale === "ar" ? "شعار الفعالية / المنظمة (اختياري)" : "Event / Brand Logo (Optional)"}
+                  {locale === "ar" ? "شعار الفعالية / المنظمة (Brand Logo)" : "Event / Organization Brand Logo"}
                 </label>
                 <div className="flex flex-wrap items-center gap-3">
-                  {brand.logoUrl && (
+                  {(brand.logoUrl || brand.logo) && (
                     <img
-                      src={brand.logoUrl}
+                      data-testid="studio-brand-logo-preview"
+                      src={brand.logoUrl || brand.logo}
                       alt="Logo"
-                      className="w-12 h-12 rounded-full object-cover border border-[#BC9368]/60 bg-[#1B1B1B]"
+                      className="w-12 h-12 rounded-xl object-contain border border-[#BC9368]/60 bg-[#1B1B1B] p-1"
                     />
                   )}
                   <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#1B1B1B] border border-[#BC9368]/40 text-xs text-[#D5B490] hover:border-[#BC9368] cursor-pointer">
@@ -1975,12 +2187,13 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
                           ? "جاري الرفع..."
                           : "Uploading..."
                         : locale === "ar"
-                        ? "رفع شعار (PNG/JPG)"
+                        ? "رفع شعار (PNG/JPG/WebP)"
                         : "Upload Logo"}
                     </span>
                     <input
+                      data-testid="studio-brand-logo-file-input"
                       type="file"
-                      accept="image/png,image/jpeg,image/webp"
+                      accept="image/png,image/jpeg,image/webp,image/svg+xml"
                       className="hidden"
                       onChange={(e) => {
                         const file = e.target.files?.[0];
@@ -1989,19 +2202,24 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
                       }}
                     />
                   </label>
-                  {brand.logoUrl && (
+                  {(brand.logoUrl || brand.logo) && (
                     <button
                       type="button"
-                      onClick={() => {
-                        setBrand({ ...brand, logoUrl: null });
-                        setSaveStatus("unsaved");
-                      }}
+                      onClick={() => updateBrandAndCanvasMeta({ logoUrl: null })}
                       className="text-[11px] text-red-400 hover:underline cursor-pointer"
                     >
                       {locale === "ar" ? "إزالة الشعار" : "Remove Logo"}
                     </button>
                   )}
                 </div>
+                <Input
+                  data-testid="studio-brand-logo-url-input"
+                  value={brand.logoUrl || brand.logo || ""}
+                  onChange={(e) => updateBrandAndCanvasMeta({ logoUrl: e.target.value.trim() || null })}
+                  placeholder={locale === "ar" ? "أو ألصق رابط الشعار: https://example.com/logo.png" : "Or paste logo URL: https://..."}
+                  className="text-xs font-mono"
+                  dir="ltr"
+                />
               </div>
             </CardContent>
           </Card>
@@ -2324,6 +2542,8 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
                       accentColor={brand?.accentColor}
                       secondaryColor={brand?.secondaryColor}
                       motifKey={activeCuratedTheme?.motifKey}
+                      brandLogoUrl={brand?.logoUrl || brand?.logo || null}
+                      brandName={editableEvent?.name || event?.name || null}
                     />
                   </div>
 
@@ -3157,7 +3377,7 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
                         setAiHostName(val);
                         setSaveStatus("unsaved");
                       }}
-                      placeholder={locale === "ar" ? "عائلة الحسون وعائلة آل سعود" : "e.g. The Hassoun & Al-Saud Families"}
+                      placeholder={locale === "ar" ? "عائلة السالم وعائلة المنصور" : "e.g. Al-Salem & Al-Mansour Families"}
                       className="text-xs"
                     />
                   </div>
@@ -3749,7 +3969,7 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
                     setAiHostName(e.target.value);
                     aiCopyOperationIdRef.current = null; // New host name constitutes a fresh generation intent
                   }}
-                  placeholder={locale === "ar" ? "مثال: أبناء الشيخ عبدالعزيز آل سعود أو مجلس إدارة الشركة" : "Host Name"}
+                  placeholder={locale === "ar" ? "مثال: عائلة السالم أو مجلس إدارة الشركة" : "e.g. Al-Salem Family or Executive Board"}
                   className="text-xs"
                 />
               </div>
@@ -4063,9 +4283,9 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
                 headline={invitation.headline}
                 eventDate={editableEvent.startDateTime}
               >
-                <InvitationRenderer
+              <InvitationRenderer
                   event={editableEvent || event}
-                  brand={brand}
+                  brand={{ ...brand, logoUrl: brand?.logoUrl || brand?.logo || null }}
                   invitation={{
                     ...invitation,
                     template: selectedTemplate,
@@ -4095,7 +4315,7 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
             ) : (
               <InvitationRenderer
                 event={editableEvent || event}
-                brand={brand}
+                brand={{ ...brand, logoUrl: brand?.logoUrl || brand?.logo || null }}
                 invitation={{
                   ...invitation,
                   template: selectedTemplate,
@@ -4241,17 +4461,21 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
               dateStr={formattedDate}
               timeStr={formattedTime}
               hostsText={weddingHostsText || aiHostName || ""}
-              blessingText={
-                editableEvent?.eventType === "GRADUATION"
-                  ? locale === "ar"
-                    ? "تهانينا القلبية بالتخرج والتميز"
-                    : "Honoring Academic Excellence"
-                  : locale === "ar"
-                  ? "بارك الله لهما وبارك عليهما وجمع بينهما في خير"
-                  : "Cordial Celebration Invitation"
-              }
+              blessingText={resolveStudioBlessingText(
+                editableEvent?.eventType || event?.eventType,
+                locale === "en" ? "en" : "ar",
+                selectedTemplate?.slug,
+                (invitation?.layoutConfig as any)?.themeConfig?.occasionPreset ||
+                  (invitation?.layoutConfig as any)?.occasionPreset
+              )}
               closingText={
-                locale === "ar"
+                ["CONFERENCE", "CORPORATE", "BUSINESS", "EXHIBITION", "WORKSHOP", "PRODUCT_LAUNCH"].includes(
+                  (editableEvent?.eventType || event?.eventType || "").toUpperCase()
+                )
+                  ? locale === "ar"
+                    ? "نتطلع إلى مشاركتكم وحضوركم المثمر"
+                    : "We look forward to your distinguished participation"
+                  : locale === "ar"
                   ? "وبحضوركم يتم لنا الفرح والسرور"
                   : "With Your Presence, Our Joy Is Complete"
               }
