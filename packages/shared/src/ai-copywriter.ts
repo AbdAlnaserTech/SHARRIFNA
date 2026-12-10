@@ -1,5 +1,127 @@
 import { resolveOccasionWorld, type OccasionWorldSlug } from "./occasion-worlds";
 
+export type OccasionBlessingCategory =
+  | "wedding"
+  | "engagement"
+  | "graduation"
+  | "conference"
+  | "eid"
+  | "birthday";
+
+export interface OccasionBlessingSpec {
+  category: OccasionBlessingCategory;
+  isMarriage: boolean;
+  bismillahAr: string;
+  quoteAr: string;
+  subAr: string;
+  subShortAr: string;
+  toastAr: string;
+  quoteEn: string;
+  subEn: string;
+  toastEn: string;
+}
+
+const OCCASION_BLESSING_TABLE: Record<OccasionBlessingCategory, OccasionBlessingSpec> = {
+  wedding: {
+    category: "wedding",
+    isMarriage: true,
+    bismillahAr: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+    quoteAr: "«وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً»",
+    subAr: "سورة الروم · آية ٢١ — بارك الله لهما وبارك عليهما وجمع بينهما في خير",
+    subShortAr: "بارك الله لهما وبارك عليهما وجمع بينهما في خير",
+    toastAr: "بارك الله لهما وبارك عليهما وجمع بينهما في خير",
+    quoteEn: "“And of His signs is that He created for you from yourselves mates that you may find tranquility in them; and He placed between you affection and mercy.”",
+    subEn: "Surah Ar-Rum · Verse 21",
+    toastEn: "May God bless them & unite them in eternal joy",
+  },
+  engagement: {
+    category: "engagement",
+    isMarriage: true,
+    bismillahAr: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+    quoteAr: "«وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً»",
+    subAr: "سورة الروم · آية ٢١ — بارك الله لهما وبارك عليهما وجمع بينهما في خير",
+    subShortAr: "بارك الله لهما وبارك عليهما وجمع بينهما في خير",
+    toastAr: "بارك الله لهما وبارك عليهما وجمع بينهما في خير",
+    quoteEn: "“And of His signs is that He created for you from yourselves mates that you may find tranquility in them; and He placed between you affection and mercy.”",
+    subEn: "Surah Ar-Rum · Verse 21",
+    toastEn: "May God bless their engagement & unite them in joy",
+  },
+  graduation: {
+    category: "graduation",
+    isMarriage: false,
+    bismillahAr: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+    quoteAr: "«وَقُل رَّبِّ زِدْنِي عِلْمًا»",
+    subAr: "مباركٌ هذا الإنجاز المشرّف وعقبال أعلى المراتب",
+    subShortAr: "«وَقُل رَّبِّ زِدْنِي عِلْمًا» — مباركٌ هذا الإنجاز المشرّف وعقبال أعلى المراتب",
+    toastAr: "«وَقُل رَّبِّ زِدْنِي عِلْمًا» — مباركٌ هذا الإنجاز المشرّف وعقبال أعلى المراتب",
+    quoteEn: "“And say, My Lord, increase me in knowledge.”",
+    subEn: "Congratulations on this proud achievement and wishing you the highest honors",
+    toastEn: "Congratulations on this proud achievement and highest honors!",
+  },
+  conference: {
+    category: "conference",
+    isMarriage: false,
+    bismillahAr: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+    quoteAr: "«وَتَعَاوَنُوا عَلَى الْبِرِّ وَالتَّقْوَىٰ»",
+    subAr: "تشريفكم يثري حوارات هذا الملتقى ويثمر نجاحه",
+    subShortAr: "«وَتَعَاوَنُوا عَلَى الْبِرِّ وَالتَّقْوَىٰ» — تشريفكم يثري حوارات هذا الملتقى ويثمر نجاحه",
+    toastAr: "«وَتَعَاوَنُوا عَلَى الْبِرِّ وَالتَّقْوَىٰ» — تشريفكم يثري حوارات هذا الملتقى ويثمر نجاحه",
+    quoteEn: "“And cooperate in righteousness and piety.”",
+    subEn: "Your distinguished presence enriches our summit dialogues and drives its success",
+    toastEn: "Your distinguished presence enriches our summit and drives its success",
+  },
+  eid: {
+    category: "eid",
+    isMarriage: false,
+    bismillahAr: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+    quoteAr: "تَقَبَّلَ اللَّهُ مِنَّا وَمِنْكُمْ صَالِحَ الْأَعْمَالِ — عيدكم مبارك وعساكم من عواده",
+    subAr: "كل عام وأنتم بخير، أدام الله أفراحكم وبارك في أوقاتكم",
+    subShortAr: "تَقَبَّلَ اللَّهُ مِنَّا وَمِنْكُمْ صَالِحَ الْأَعْمَالِ — عيدكم مبارك وعساكم من عواده",
+    toastAr: "تَقَبَّلَ اللَّهُ مِنَّا وَمِنْكُمْ صَالِحَ الْأَعْمَالِ — عيدكم مبارك وعساكم من عواده",
+    quoteEn: "May God accept good deeds from us and from you — Blessed Celebration!",
+    subEn: "Wishing you joyful gatherings filled with warmth, light, and blessings",
+    toastEn: "May your celebration be blessed and filled with endless joy",
+  },
+  birthday: {
+    category: "birthday",
+    isMarriage: false,
+    bismillahAr: "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+    quoteAr: "تمنياتنا لكم بأيامٍ سعيدةٍ تفيض بالبهجة والضحكات والبركة",
+    subAr: "أطيب الأمنيات بأوقاتٍ مشرقةٍ مليئةٍ بالسرور والتوفيق",
+    subShortAr: "تمنياتنا لكم بأيامٍ سعيدةٍ تفيض بالبهجة والضحكات والبركة",
+    toastAr: "تمنياتنا لكم بأيامٍ سعيدةٍ تفيض بالبهجة والضحكات والبركة",
+    quoteEn: "Wishing you joyful days overflowing with laughter, light, and blessings",
+    subEn: "Warmest wishes for bright moments filled with happiness and grace",
+    toastEn: "Wishing you joyful days overflowing with laughter and blessings!",
+  },
+};
+
+/**
+ * Resolves context-aware Quranic verses & Arabic/English blessings by occasion type
+ * so non-marital events (graduation, conference, Eid, birthday, kids) never show marriage verses.
+ */
+export function resolveOccasionBlessing(occasionType?: string): OccasionBlessingSpec {
+  const norm = (occasionType || "").trim().toLowerCase();
+  if (!norm) return OCCASION_BLESSING_TABLE.wedding;
+
+  if (/(grad|تخرج|تفوق|academic|honors|commencement)/.test(norm)) {
+    return OCCASION_BLESSING_TABLE.graduation;
+  }
+  if (/(conf|corp|business|summit|forum|expo|gala_exec|مؤتمر|شرك|أعمال|اعمال|ملتقى|ندوة)/.test(norm)) {
+    return OCCASION_BLESSING_TABLE.conference;
+  }
+  if (/(eid|celebrat|general_gala|saffron|festive|عيد|أعياد|اعياد|احتفال|بهجة|عامة)/.test(norm)) {
+    return OCCASION_BLESSING_TABLE.eid;
+  }
+  if (/(birth|kid|child|newborn|anime|ميلاد|طفل|اطفال|أطفال|اولاد|أولاد|مولود|بشارة|تمايم)/.test(norm)) {
+    return OCCASION_BLESSING_TABLE.birthday;
+  }
+  if (/(engag|خطوب|ملك)/.test(norm)) {
+    return OCCASION_BLESSING_TABLE.engagement;
+  }
+  return OCCASION_BLESSING_TABLE.wedding;
+}
+
 export type CopywritingStyle =
   | "PRINCESS_FAIRY"
   | "POETIC_GULF"
@@ -122,8 +244,19 @@ function buildWhatsappTemplate(params: {
   ].join("\n");
 }
 
-function resolveDefaultNames(worldSlug: OccasionWorldSlug, isAr: boolean, raw?: string): string {
+function resolveDefaultNames(
+  worldSlug: OccasionWorldSlug,
+  blessingCategory: OccasionBlessingCategory,
+  isAr: boolean,
+  raw?: string
+): string {
   if (raw && raw.trim().length > 0) return raw.trim();
+  if (blessingCategory === "conference") {
+    return isAr ? "ملتقى الابتكار والريادة" : "Leadership & Innovation Summit";
+  }
+  if (blessingCategory === "eid") {
+    return isAr ? "احتفالية العيد والبهجة" : "Eid & Celebration Gathering";
+  }
   switch (worldSlug) {
     case "weddings":
       return isAr ? "فيصل & نورة" : "Faisal & Noura";
@@ -135,11 +268,24 @@ function resolveDefaultNames(worldSlug: OccasionWorldSlug, isAr: boolean, raw?: 
       return isAr ? "ليان بنت محمد" : "Layan Mohammed";
     case "kids":
       return isAr ? "الأمير الصغير تيم" : "Little Prince Taim";
+    default:
+      return isAr ? "ملتقى النخبة والريادة" : "Distinguished Gathering";
   }
 }
 
-function resolveDefaultHosts(worldSlug: OccasionWorldSlug, isAr: boolean, raw?: string): string {
+function resolveDefaultHosts(
+  worldSlug: OccasionWorldSlug,
+  blessingCategory: OccasionBlessingCategory,
+  isAr: boolean,
+  raw?: string
+): string {
   if (raw && raw.trim().length > 0) return raw.trim();
+  if (blessingCategory === "conference") {
+    return isAr ? "تتشرف الجهة المنظمة بدعوتكم لحضور" : "The Organizing Committee cordially invites you to";
+  }
+  if (blessingCategory === "eid") {
+    return isAr ? "بقلوب عامرة بالود، يسعدنا دعوتكم لحضور" : "With warm hearts, we joyfully invite you to";
+  }
   switch (worldSlug) {
     case "weddings":
       return isAr ? "تتشرف عائلتا آل فهد وآل عبدالعزيز بدعوتكم لحضور حفل زفاف نجليهما" : "The Al-Fahad & Al-Abdulaziz Families joyfully invite you to celebrate the wedding of";
@@ -151,6 +297,8 @@ function resolveDefaultHosts(worldSlug: OccasionWorldSlug, isAr: boolean, raw?: 
       return isAr ? "تسرّنا مشاركتكم أجمل الليالي وأسعد الذكريات احتفاءً بـ" : "Join us for an unforgettable evening of light and celebration for";
     case "kids":
       return isAr ? "بشرى فرح وسرور، ندعوكم لمشاركتنا احتفالية" : "With endless joy, we invite you to celebrate the special day of";
+    default:
+      return isAr ? "يسعدنا دعوتكم لحضور هذه المناسبة المميزة" : "We are pleased to invite you to this distinguished occasion";
   }
 }
 
@@ -158,10 +306,12 @@ export function generateProInvitationCopySuite(input: ProCopywriterInput): ProCo
   const isAr = (input.language || "ar") === "ar";
   const world = resolveOccasionWorld(input.occasionWorld);
   const worldSlug = world.slug;
+  const occasionBlessing = resolveOccasionBlessing(input.occasionWorld || worldSlug);
+  const blessingCategory = occasionBlessing.category;
   const primaryStyle: CopywritingStyle = input.style || "PRINCESS_FAIRY";
 
-  const names = resolveDefaultNames(worldSlug, isAr, input.honoreeNames);
-  const hosts = resolveDefaultHosts(worldSlug, isAr, input.hostsText);
+  const names = resolveDefaultNames(worldSlug, blessingCategory, isAr, input.honoreeNames);
+  const hosts = resolveDefaultHosts(worldSlug, blessingCategory, isAr, input.hostsText);
   const venue = input.venue?.trim() || world.cards[0]?.sampleVenueAr || (isAr ? "قاعة الاحتفالات الكبرى — الرياض" : "The Grand Ballroom, Riyadh");
   const dateStr = input.dateStr?.trim() || (isAr ? "الجمعة ٢٥ ديسمبر ٢٠٢٦" : "Friday, December 25, 2026");
   const timeStr = input.timeStr?.trim() || (isAr ? "الساعة ٧:٣٠ مساءً" : "7:30 PM");
@@ -182,60 +332,83 @@ export function generateProInvitationCopySuite(input: ProCopywriterInput): ProCo
     {
       id: "princess-velours",
       style: "PRINCESS_FAIRY",
-      badgeAr: "عالم الأميرات الملكي (فيديو فيلور)",
-      badgeEn: "Princess Fairytale Cinema",
-      blessing:
-        worldSlug === "weddings" || worldSlug === "engagements"
-          ? "بارك الله لهما وبارك عليهما وجمع بينهما في خير"
-          : worldSlug === "graduations"
-          ? "بسم الله ما شاء الله · وما توفيقي إلا بالله"
-          : "بسم الله الرحمن الرحيم · اللهم بارك وزد",
+      badgeAr:
+        blessingCategory === "conference"
+          ? "صياغة رسمية للمؤتمرات والجهات"
+          : "عالم الأميرات الملكي (فيديو فيلور)",
+      badgeEn:
+        blessingCategory === "conference"
+          ? "Executive Summit Suite"
+          : "Princess Fairytale Cinema",
+      blessing: occasionBlessing.subShortAr,
       hostsLine: hosts,
       headline: names,
       verse:
-        worldSlug === "weddings"
-          ? `أفراح تتهادى على بساط من النور والورد، وبحضوركم يا أحبّتنا يزهو حفل ${names} وتكتمل المسرات.`
-          : worldSlug === "engagements"
-          ? `وعدٌ على المودة يُكتب بحروف من ذهب، نسعد بأن تشهدوا معنا فرحة ارتباط ${names}.`
-          : worldSlug === "graduations"
+        blessingCategory === "conference"
+          ? `لقاءٌ يجمع القيادات والخبراء في ${names} لتبادل الرؤى وبناء أثرٍ مستدام في ${venue}.`
+          : blessingCategory === "eid"
+          ? `أنسٌ ومحبة ولقاءٌ دافئ يجمعنا في ${names} لتتجدد البهجة وتعم البركة.`
+          : blessingCategory === "graduation"
           ? `بعد ليالٍ من الجد والطموح، آن أوان التتويج والفخر بنجاح ${names} وسط من يحبهم.`
+          : blessingCategory === "engagement"
+          ? `وعدٌ على المودة يُكتب بحروف من ذهب، نسعد بأن تشهدوا معنا فرحة ارتباط ${names}.`
+          : blessingCategory === "wedding"
+          ? `أفراح تتهادى على بساط من النور والورد، وبحضوركم يا أحبّتنا يزهو حفل ${names} وتكتمل المسرات.`
           : worldSlug === "birthdays"
           ? `شموع تُضاء ومحبة تتجدد، تعالوا نحتفل بعامٍ مشرق يليق بـ ${names}.`
           : `أجمل البدايات وأصدق الضحكات نجتمع عليها احتفاءً بـ ${names} في أمسية مبهجة للقلوب.`,
       body: `${hosts} (${names})، وذلك بمشيئة الله تعالى مساء ${dateStr} في تمام ${timeStr}، في ${venue}. ${
-        worldSlug === "weddings"
+        blessingCategory === "conference"
+          ? "تشريفكم يثري حوارات هذا الملتقى ويثمر نجاحه."
+          : blessingCategory === "wedding"
           ? "تواجدكم بيننا هو أجمل ما يُزيّن ليلتنا، وبحضوركم يتم لنا الفرح والسرور."
           : "حضوركم ومشاركتكم لنا هذه اللحظات السعيدة هو مصدر بهجتنا وفخرنا."
       }`,
-      closing: worldSlug === "weddings" ? "وبحضوركم يتم لنا الفرح والسرور" : "حضوركم يزيد فرحتنا نوراً وبهاءً",
+      closing:
+        blessingCategory === "conference"
+          ? "تشريفكم يثري حوارات هذا الملتقى ويثمر نجاحه"
+          : blessingCategory === "wedding"
+          ? "وبحضوركم يتم لنا الفرح والسرور"
+          : "حضوركم يزيد فرحتنا نوراً وبهاءً",
     },
     {
       id: "poetic-gulf",
       style: "POETIC_GULF",
       badgeAr: "شعر عربي وخليجي موزُون",
       badgeEn: "Gulf Poetic Verse",
-      blessing: "يا مرحباً ترحيبةٍ ترفع الراس · في ليلةٍ يضوي بها كل غالي",
+      blessing:
+        blessingCategory === "conference"
+          ? occasionBlessing.bismillahAr
+          : "يا مرحباً ترحيبةٍ ترفع الراس · في ليلةٍ يضوي بها كل غالي",
       hostsLine: `${hosts}`,
       headline: `${names}`,
       verse:
-        worldSlug === "weddings"
-          ? `ليلة عمرٍ ما مثلها بالليالي · تزدان بـ ${names} وحضور الغوالي\nفي ${venue} الوعد والقدر عالي · شرفوا مجلس الفرح يا أعز الناس`
-          : worldSlug === "graduations"
+        blessingCategory === "conference"
+          ? `على رحاب الفكر والرؤية السديدة · نرحب بكم في ${names} ضيوفاً كراماً\nفي ${venue} تجتمع الخبرات الفريدة · وبمشاركتكم تتحقق الأهداف.`
+          : blessingCategory === "graduation"
           ? `حقّ الفخر يوم التخرج وطاريه · و${names} تاج المعالي يزهّيه\nسعد الليالي بجمعتكم تهنّيه · والفرح يكبر يوم تشرفون دارنا`
+          : blessingCategory === "wedding"
+          ? `ليلة عمرٍ ما مثلها بالليالي · تزدان بـ ${names} وحضور الغوالي\nفي ${venue} الوعد والقدر عالي · شرفوا مجلس الفرح يا أعز الناس`
           : `زانت ليالي الفرح وأشرقت أنوارها · يوم اجمعَتْكم محبةٍ ما يغيّرها زمان\nلـ ${names} في ${venue} ميعادها · وبشوفتكم تكتمل لوحة الألحان`,
-      body: `بعبقِ الهيلِ والعودِ وأسمى معاني الوفاء، نُجدّد لكم الدعوة الكريمة لمشاركتنا فرحة ${names} بدعوةٍ صادقة من ${hosts}، يوم ${dateStr} عند ${timeStr} في رحاب ${venue}. دامت دياركم عامرةً بالأفراح والمسرات.`,
-      closing: "دامت أفراحكم وشرّفتونا بالحضور",
+      body:
+        blessingCategory === "conference"
+          ? `${hosts} للمشاركة في ${names} يوم ${dateStr} عند ${timeStr} في ${venue}. نعتز بحضوركم الكريم.`
+          : `بعبقِ الهيلِ والعودِ وأسمى معاني الوفاء، نُجدّد لكم الدعوة الكريمة لمشاركتنا فرحة ${names} بدعوةٍ صادقة من ${hosts}، يوم ${dateStr} عند ${timeStr} في رحاب ${venue}. دامت دياركم عامرةً بالأفراح والمسرات.`,
+      closing: blessingCategory === "conference" ? "نعتز بتشريفكم وحضوركم الكريم" : "دامت أفراحكم وشرّفتونا بالحضور",
     },
     {
       id: "classic-modern",
       style: "MODERN_CHIC",
       badgeAr: "صياغة سينمائية عصرية أنيقة",
       badgeEn: "Modern Editorial Chic",
-      blessing: "الليلة تُكتب ذكرى لا تُنسى",
+      blessing: occasionBlessing.bismillahAr,
       hostsLine: hosts,
       headline: names,
-      verse: `تفاصيلٌ رقيقة صُمّمت بعناية، ولحظة واحدة تجمعنا بـ ${names} في ${venue}. كل الأضواء تنتظر حضوركم.`,
-      body: `يسرنا دعوتكم لحضور أمسيتنا الخاصة احتفالاً بـ ${names}. نلتقي يوم ${dateStr} الساعة ${timeStr} في ${venue}. تم إعداد بطاقة دخول رقمية مخصصة لضيوفنا الكرام عبر الرابط المرفق.`,
+      verse:
+        blessingCategory === "conference"
+          ? `أجندة ملهمة وحوارات نوعية تجمعنا في ${names} بـ ${venue}. نتطلع لحضوركم.`
+          : `تفاصيلٌ رقيقة صُمّمت بعناية، ولحظة واحدة تجمعنا بـ ${names} في ${venue}. كل الأضواء تنتظر حضوركم.`,
+      body: `يسرنا دعوتكم لحضور ${names}. نلتقي يوم ${dateStr} الساعة ${timeStr} في ${venue}. تم إعداد بطاقة دخول رقمية مخصصة لضيوفنا الكرام عبر الرابط المرفق.`,
       closing: "لأن وجودكم يصنع الفارق · ننتظركم بكل شوق",
     },
   ];
@@ -256,25 +429,31 @@ export function generateProInvitationCopySuite(input: ProCopywriterInput): ProCo
       id: "princess-velours",
       style: "PRINCESS_FAIRY",
       badgeAr: "عالم الأميرات الملكي",
-      badgeEn: "Princess Fairytale Cinema",
-      blessing: "With Blessings, Grace & Eternal Joy",
+      badgeEn: blessingCategory === "conference" ? "Executive Summit Suite" : "Princess Fairytale Cinema",
+      blessing: occasionBlessing.toastEn,
       hostsLine: hosts,
       headline: names,
-      verse: `Under chandeliers and golden arches, every moment comes alive as we celebrate ${names} with everyone who holds a special place in our hearts.`,
-      body: `${hosts} ${names} on ${dateStr} at ${timeStr} at ${venue}. Your cherished presence turns an extraordinary night into an unforgettable memory.`,
-      closing: "With your presence, our joy is truly complete",
+      verse:
+        blessingCategory === "conference"
+          ? `Insightful dialogues, leadership, and meaningful connections await at ${names} in ${venue}.`
+          : `Under chandeliers and golden arches, every moment comes alive as we celebrate ${names} with everyone who holds a special place in our hearts.`,
+      body: `${hosts} ${names} on ${dateStr} at ${timeStr} at ${venue}. Your cherished presence turns this occasion into an unforgettable experience.`,
+      closing: "With your presence, our gathering is truly complete",
     },
     {
       id: "poetic-gulf",
       style: "POETIC_GULF",
       badgeAr: "شعر عاطفي فاخر",
       badgeEn: "Lyrical Heritage Verse",
-      blessing: "A Timeless Promise Written in Light",
+      blessing: occasionBlessing.quoteEn,
       hostsLine: hosts,
       headline: names,
-      verse: `Where laughter meets stardust and heartfelt vows shine bright,\nJoin ${names} at ${venue} on this enchanted night.`,
-      body: `With warmth, honor, and heartfelt hospitality, we invite you to celebrate ${names} at ${venue} on ${dateStr} at ${timeStr}.`,
-      closing: "Honored to celebrate together under one roof",
+      verse:
+        blessingCategory === "conference"
+          ? `Where visionaries gather and ideas shine bright,\nJoin ${names} at ${venue} for an inspiring summit.`
+          : `Where laughter meets stardust and bright moments shine,\nJoin ${names} at ${venue} for a celebration divine.`,
+      body: `With warmth, honor, and heartfelt hospitality, we invite you to join ${names} at ${venue} on ${dateStr} at ${timeStr}.`,
+      closing: "Honored to gather together under one roof",
     },
     {
       id: "classic-modern",
@@ -284,9 +463,9 @@ export function generateProInvitationCopySuite(input: ProCopywriterInput): ProCo
       blessing: "SAVE THE MOMENT",
       hostsLine: hosts,
       headline: names,
-      verse: `One unforgettable evening dedicated to ${names} — refined details, warm hospitality, and timeless music await.`,
-      body: `We are delighted to invite you to celebrate ${names} on ${dateStr} at ${timeStr}, hosted at ${venue}. Confirm your attendance via the private link to receive your personal QR Gate Pass.`,
-      closing: "Your presence is the finest highlight of the night",
+      verse: `One unforgettable occasion dedicated to ${names} — refined details, warm hospitality, and memorable moments await.`,
+      body: `We are delighted to invite you to ${names} on ${dateStr} at ${timeStr}, hosted at ${venue}. Confirm your attendance via the private link to receive your personal QR Gate Pass.`,
+      closing: "Your presence is the finest highlight of the occasion",
     },
   ];
 

@@ -8,6 +8,7 @@ import {
   buildConciergeRecommendation,
   generateProInvitationCopySuite,
   resolveOccasionWorld,
+  resolveOccasionBlessing,
   type OccasionWorldSlug,
   type ConciergeInvitationSpec,
   type CopywritingStyle,
@@ -42,7 +43,17 @@ import {
   MessageSquare,
   ChevronDown,
   ChevronUp,
+  Palette,
+  Upload,
+  Trash2,
 } from "lucide-react";
+
+const BRAND_COLOR_PRESETS = [
+  { id: "royal-gold", labelAr: "ذهبي ملكي", labelEn: "Royal Gold", primary: "#BC9368", accent: "#FDE68A" },
+  { id: "summit-navy", labelAr: "أزرق مؤتمرات", labelEn: "Summit Navy", primary: "#1D4ED8", accent: "#93C5FD" },
+  { id: "emerald-exec", labelAr: "زمردي مؤسسي", labelEn: "Emerald Exec", primary: "#047857", accent: "#A7F3D0" },
+  { id: "burgundy-vip", labelAr: "عنابي فاخر", labelEn: "Burgundy VIP", primary: "#9F1239", accent: "#FBCFE8" },
+] as const;
 
 export interface AIConciergeDesignerProps {
   initialWorldSlug?: OccasionWorldSlug;
@@ -66,8 +77,13 @@ export function AIConciergeDesigner({
   // 3-Step Guided Wizard State: 1 = Occasion & Info, 2 = Literary Tone & Copy, 3 = Cinema Director & Launch
   const [studioStep, setStudioStep] = useState<1 | 2 | 3>(1);
   const [showSmartPromptBox, setShowSmartPromptBox] = useState(false);
+  const [showBrandKit, setShowBrandKit] = useState(false);
 
   const [selectedWorld, setSelectedWorld] = useState<OccasionWorldSlug>(initialWorld.slug);
+  const [brandLogoUrl, setBrandLogoUrl] = useState<string>("");
+  const [brandPrimaryColor, setBrandPrimaryColor] = useState<string>(initialWorld.accentColor || "#BC9368");
+  const [brandAccentColor, setBrandAccentColor] = useState<string>("#D5B490");
+  const [hasCustomBrandColors, setHasCustomBrandColors] = useState(false);
   const [prompt, setPrompt] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [previewMode, setPreviewMode] = useState<"card" | "video">("card");
@@ -79,6 +95,11 @@ export function AIConciergeDesigner({
     })
   );
 
+  const initialBlessing = useMemo(
+    () => resolveOccasionBlessing(initialWorld.slug),
+    [initialWorld.slug]
+  );
+
   // Active reel script enrichments fed from live form inputs, AI Concierge, or Pro Copywriter
   const [reelEnrichment, setReelEnrichment] = useState<{
     blessingText: string;
@@ -87,10 +108,16 @@ export function AIConciergeDesigner({
     closingText: string;
     etiquetteText: string;
   }>({
-    blessingText: isAr ? "بارك الله لهما وبارك عليهما وجمع بينهما في خير" : "Cordial Celebration Invitation",
+    blessingText: isAr ? initialBlessing.subShortAr : initialBlessing.quoteEn,
     hostsText: "",
     timeStr: isAr ? "الساعة ٧:٣٠ مساءً" : "7:30 PM",
-    closingText: isAr ? "وبحضوركم يتم لنا الفرح والسرور" : "With Your Presence, Our Joy Is Complete",
+    closingText: initialBlessing.isMarriage
+      ? isAr
+        ? "وبحضوركم يتم لنا الفرح والسرور"
+        : "With Your Presence, Our Joy Is Complete"
+      : isAr
+      ? "حضوركم يزيد فرحتنا نوراً وبهاءً"
+      : "Your presence makes our celebration complete",
     etiquetteText: "",
   });
 
@@ -138,6 +165,42 @@ export function AIConciergeDesigner({
     setCinemaTheme(resolved.cinemaTheme);
     setSoundtrackMood(resolved.soundtrackMood);
   };
+
+  const syncBlessingForWorld = (worldSlugOrType: string) => {
+    const nextBlessing = resolveOccasionBlessing(worldSlugOrType);
+    setReelEnrichment((prev) => ({
+      ...prev,
+      blessingText: isAr ? nextBlessing.subShortAr : nextBlessing.quoteEn,
+      closingText: nextBlessing.isMarriage
+        ? isAr
+          ? "وبحضوركم يتم لنا الفرح والسرور"
+          : "With Your Presence, Our Joy Is Complete"
+        : nextBlessing.category === "conference"
+        ? isAr
+          ? "تشريفكم يثري حوارات هذا الملتقى ويثمر نجاحه"
+          : "Your presence enriches our summit"
+        : isAr
+        ? "حضوركم يزيد فرحتنا نوراً وبهاءً"
+        : "Your presence makes our celebration complete",
+    }));
+  };
+
+  const handleBrandLogoFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || typeof FileReader === "undefined") return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setBrandLogoUrl(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const effectivePrimaryColor = hasCustomBrandColors
+    ? brandPrimaryColor
+    : spec.accentColor || "#BC9368";
+  const effectiveAccentColor = hasCustomBrandColors ? brandAccentColor : "#D5B490";
 
   const activeWorldObj = useMemo(
     () => resolveOccasionWorld(selectedWorld),
@@ -194,6 +257,7 @@ export function AIConciergeDesigner({
         setSpec(nextSpec);
         setSelectedWorld(nextSpec.worldSlug as OccasionWorldSlug);
         syncCinemaPresetFromContext(nextSpec, cwStyle);
+        syncBlessingForWorld(nextSpec.worldSlug);
       } else {
         const nextSpec = buildConciergeRecommendation({
           prompt: cleanPrompt,
@@ -202,6 +266,7 @@ export function AIConciergeDesigner({
         });
         setSpec(nextSpec);
         syncCinemaPresetFromContext(nextSpec, cwStyle);
+        syncBlessingForWorld(nextSpec.worldSlug);
       }
     } catch {
       const nextSpec = buildConciergeRecommendation({
@@ -211,6 +276,7 @@ export function AIConciergeDesigner({
       });
       setSpec(nextSpec);
       syncCinemaPresetFromContext(nextSpec, cwStyle);
+      syncBlessingForWorld(nextSpec.worldSlug);
     } finally {
       setIsLoading(false);
     }
@@ -306,6 +372,7 @@ export function AIConciergeDesigner({
     });
     setCinemaTheme(preset.cinemaTheme);
     setSoundtrackMood(preset.soundtrackMood);
+    syncBlessingForWorld(w.slug);
     runConcierge(sample, slug);
   };
 
@@ -365,7 +432,7 @@ export function AIConciergeDesigner({
       {/* Ambient Background Glow */}
       <div
         className="pointer-events-none absolute -top-24 inset-x-0 mx-auto w-[90%] max-w-4xl h-64 rounded-full blur-[110px] opacity-25"
-        style={{ backgroundColor: spec.accentColor || "#BC9368" }}
+        style={{ backgroundColor: effectivePrimaryColor }}
       />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-6">
@@ -585,6 +652,166 @@ export function AIConciergeDesigner({
                             ))}
                           </div>
                         )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Collapsible Brand Logo & Colors Identity Section (Edit #4c) */}
+                <div className="rounded-2xl border border-[#BC9368]/25 bg-[#12100E] overflow-hidden">
+                  <button
+                    type="button"
+                    data-testid="brand-identity-accordion-toggle"
+                    onClick={() => setShowBrandKit((s) => !s)}
+                    className="w-full min-h-[44px] px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-bold text-[#D5B490] hover:bg-white/5 transition cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-2 min-w-0 truncate">
+                      <Palette className="w-3.5 h-3.5 text-[#BC9368] shrink-0" />
+                      <span className="truncate">
+                        {isAr ? "هوية الجهة والمؤتمر: الشعار والألوان" : "Brand Identity: Logo & Colors"}
+                      </span>
+                    </span>
+                    {showBrandKit ? <ChevronUp className="w-4 h-4 shrink-0" /> : <ChevronDown className="w-4 h-4 shrink-0" />}
+                  </button>
+
+                  {showBrandKit && (
+                    <div data-testid="brand-identity-panel" className="p-4 pt-2 border-t border-white/10 space-y-3.5">
+                      {/* Logo Upload + URL + Clear */}
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-[11px] font-bold text-[#F5EFEA]">
+                            {isAr ? "شعار الجهة أو المناسبة" : "Organization / Event Logo"}
+                          </span>
+                          {brandLogoUrl && (
+                            <button
+                              type="button"
+                              data-testid="brand-logo-clear-btn"
+                              onClick={() => setBrandLogoUrl("")}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-950/50 border border-rose-500/40 text-[10px] font-bold text-rose-300 hover:bg-rose-900/50 transition cursor-pointer"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              <span>{isAr ? "إزالة الشعار" : "Clear Logo"}</span>
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <label className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-dashed border-[#BC9368]/60 bg-[#1A1714] text-[11px] font-bold text-[#EAD8BE] hover:border-[#BC9368] transition cursor-pointer shrink-0">
+                            <Upload className="w-3.5 h-3.5 text-[#BC9368]" />
+                            <span>{isAr ? "رفع ملف الشعار" : "Upload Logo"}</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              data-testid="brand-logo-file-input"
+                              onChange={handleBrandLogoFile}
+                              className="hidden"
+                            />
+                          </label>
+                          <input
+                            type="url"
+                            data-testid="brand-logo-url-input"
+                            value={brandLogoUrl}
+                            onChange={(e) => setBrandLogoUrl(e.target.value)}
+                            placeholder={isAr ? "أو أدخل رابط الشعار (https://...)" : "Or paste logo URL (https://...)"}
+                            className="min-h-[38px] flex-1 min-w-[160px] rounded-xl bg-[#0C0A0A] border border-white/15 focus:border-[#BC9368] px-3 py-1.5 text-xs text-white focus:outline-none"
+                          />
+                        </div>
+
+                        {brandLogoUrl && (
+                          <div className="flex items-center gap-2.5 p-2 rounded-xl bg-[#0C0A0A] border border-[#BC9368]/30">
+                            <div className="w-10 h-10 rounded-lg bg-white/5 border border-white/10 p-1 flex items-center justify-center overflow-hidden shrink-0">
+                              <img src={brandLogoUrl} alt="Brand Logo" className="w-full h-full object-contain" />
+                            </div>
+                            <span className="text-[11px] text-[#D4D0CD] truncate">
+                              {isAr ? "تم تفعيل شعار الجهة في المعاينة" : "Brand logo active in live preview"}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Primary & Accent Color Pickers + Corporate Presets */}
+                      <div className="space-y-2 pt-2 border-t border-white/10">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-[11px] font-bold text-[#F5EFEA]">
+                            {isAr ? "ألوان الهوية البصرية" : "Brand Palette Colors"}
+                          </span>
+                          {hasCustomBrandColors && (
+                            <button
+                              type="button"
+                              onClick={() => setHasCustomBrandColors(false)}
+                              className="text-[10px] font-bold text-[#D5B490] hover:text-white underline cursor-pointer"
+                            >
+                              {isAr ? "استعادة ألوان العالم" : "Reset Palette"}
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          <label className="flex items-center justify-between gap-2 p-2 rounded-xl bg-[#0C0A0A] border border-white/15 cursor-pointer">
+                            <span className="text-[11px] text-[#D4D0CD]">
+                              {isAr ? "اللون الأساسي" : "Primary"}
+                            </span>
+                            <span className="inline-flex items-center gap-2">
+                              <span dir="ltr" className="font-mono text-[10px] text-[#ABA49D]">
+                                {effectivePrimaryColor}
+                              </span>
+                              <input
+                                type="color"
+                                data-testid="brand-primary-color-input"
+                                value={effectivePrimaryColor}
+                                onChange={(e) => {
+                                  setBrandPrimaryColor(e.target.value);
+                                  setHasCustomBrandColors(true);
+                                }}
+                                className="w-7 h-7 rounded border-0 bg-transparent cursor-pointer"
+                              />
+                            </span>
+                          </label>
+
+                          <label className="flex items-center justify-between gap-2 p-2 rounded-xl bg-[#0C0A0A] border border-white/15 cursor-pointer">
+                            <span className="text-[11px] text-[#D4D0CD]">
+                              {isAr ? "اللون الثانوي" : "Accent"}
+                            </span>
+                            <span className="inline-flex items-center gap-2">
+                              <span dir="ltr" className="font-mono text-[10px] text-[#ABA49D]">
+                                {effectiveAccentColor}
+                              </span>
+                              <input
+                                type="color"
+                                data-testid="brand-accent-color-input"
+                                value={effectiveAccentColor}
+                                onChange={(e) => {
+                                  setBrandAccentColor(e.target.value);
+                                  setHasCustomBrandColors(true);
+                                }}
+                                className="w-7 h-7 rounded border-0 bg-transparent cursor-pointer"
+                              />
+                            </span>
+                          </label>
+                        </div>
+
+                        {/* Quick Corporate Presets */}
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {BRAND_COLOR_PRESETS.map((preset) => (
+                            <button
+                              key={preset.id}
+                              type="button"
+                              data-testid={`brand-preset-${preset.id}`}
+                              onClick={() => {
+                                setBrandPrimaryColor(preset.primary);
+                                setBrandAccentColor(preset.accent);
+                                setHasCustomBrandColors(true);
+                              }}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#1A1714] border border-white/10 hover:border-[#BC9368]/60 text-[10px] font-bold text-[#E5E0DB] transition cursor-pointer"
+                            >
+                              <span
+                                className="w-2.5 h-2.5 rounded-full border border-white/30"
+                                style={{ backgroundColor: preset.primary }}
+                              />
+                              <span>{isAr ? preset.labelAr : preset.labelEn}</span>
+                            </button>
+                          ))}
+                        </div>
                       </div>
                     </div>
                   )}
@@ -897,12 +1124,21 @@ export function AIConciergeDesigner({
                     background: `radial-gradient(circle at top, ${spec.secondaryColor}, ${spec.backgroundColor})`,
                   }}
                 >
+                  {brandLogoUrl && (
+                    <div
+                      data-testid="studio-preview-brand-logo"
+                      className="w-16 h-16 mx-auto rounded-2xl border-2 p-1.5 bg-black/40 flex items-center justify-center overflow-hidden shadow-lg"
+                      style={{ borderColor: effectivePrimaryColor }}
+                    >
+                      <img src={brandLogoUrl} alt={isAr ? spec.titleAr : spec.titleEn} className="w-full h-full object-contain" />
+                    </div>
+                  )}
                   <div
                     className="inline-block px-3 py-1 rounded-full text-[11px] font-bold border"
                     style={{
-                      color: spec.accentColor,
-                      borderColor: `${spec.accentColor}55`,
-                      backgroundColor: `${spec.accentColor}15`,
+                      color: effectiveAccentColor,
+                      borderColor: `${effectivePrimaryColor}66`,
+                      backgroundColor: `${effectivePrimaryColor}1F`,
                     }}
                   >
                     {isAr ? spec.worldNameAr : spec.worldNameEn}
@@ -910,6 +1146,9 @@ export function AIConciergeDesigner({
                   <h3 className="text-2xl sm:text-3xl font-black text-white font-arabic">
                     {isAr ? spec.titleAr : spec.titleEn}
                   </h3>
+                  <p className="text-xs font-bold" style={{ color: effectiveAccentColor }}>
+                    {reelEnrichment.blessingText}
+                  </p>
                   <p className="text-sm text-[#E5E0DB] leading-relaxed max-w-md mx-auto whitespace-pre-line">
                     {isAr ? spec.verseAr : spec.verseEn}
                   </p>
@@ -936,7 +1175,9 @@ export function AIConciergeDesigner({
                 closingText={reelEnrichment.closingText}
                 etiquetteText={reelEnrichment.etiquetteText}
                 particleMood={spec.particleMood}
-                accentColor={spec.accentColor}
+                occasionType={selectedWorld}
+                brandLogoUrl={brandLogoUrl || null}
+                accentColor={effectivePrimaryColor}
                 secondaryColor={spec.secondaryColor}
                 backgroundColor={spec.backgroundColor}
                 coverImageUrl={activeWorldObj.heroImage}

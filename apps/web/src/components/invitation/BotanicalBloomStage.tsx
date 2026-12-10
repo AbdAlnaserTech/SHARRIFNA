@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import type { ParticleMood } from "@sharrifna/shared";
+import { resolveOccasionBlessing } from "@sharrifna/shared";
 import { Sparkles, X } from "lucide-react";
 import { AmbientParticlesCanvas } from "./AmbientParticlesCanvas";
 
@@ -9,6 +10,7 @@ export interface BotanicalBloomStageProps {
   particleMood?: ParticleMood;
   accentColor?: string;
   locale?: "ar" | "en";
+  occasionType?: string;
   /** Incrementing number triggers a celebratory rose petal & blessing bloom */
   bloomTrigger?: number;
   children: React.ReactNode;
@@ -46,10 +48,21 @@ export function BotanicalBloomStage({
   particleMood = "ROSE_PETALS",
   accentColor = "#BC9368",
   locale = "ar",
+  occasionType,
   bloomTrigger = 0,
   children,
 }: BotanicalBloomStageProps) {
   const isAr = locale === "ar";
+  const inferredOccasion =
+    occasionType ||
+    (particleMood === "GOLD_CONFETTI"
+      ? "GRADUATION"
+      : particleMood === "FIREWORKS_SPARKS"
+      ? "BIRTHDAY"
+      : particleMood === "FLOATING_BALLOONS"
+      ? "KIDS"
+      : "WEDDING");
+  const occasionBlessing = resolveOccasionBlessing(inferredOccasion);
   const [scrollPct, setScrollPct] = useState(0);
   const [activeBloom, setActiveBloom] = useState<BloomPetal[]>([]);
   const [showBlessingToast, setShowBlessingToast] = useState(false);
@@ -213,8 +226,8 @@ export function BotanicalBloomStage({
           <Sparkles className="w-3.5 h-3.5 text-[#FB7185] shrink-0" />
           <span className="truncate sm:whitespace-nowrap">
             {isAr
-              ? "بارك الله لهما وبارك عليهما وجمع بينهما في خير"
-              : "May God bless them & unite them in eternal joy"}
+              ? occasionBlessing.toastAr || "بارك الله لهما وبارك عليهما وجمع بينهما في خير"
+              : occasionBlessing.toastEn}
           </span>
           <button
             type="button"

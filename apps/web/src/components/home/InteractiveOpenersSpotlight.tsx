@@ -18,6 +18,7 @@ import {
   InvitationOpeningExperience,
   type OpenerVariant,
 } from "@/components/invitation/InvitationOpeningExperience";
+import { resolveOccasionBlessing } from "@/components/invitation/IslamicBlessingsBanner";
 
 interface OpenerOption {
   id: OpenerVariant;
@@ -153,10 +154,15 @@ const OPENER_OPTIONS: OpenerOption[] = [
  * Interactive Homepage Showcase allowing visitors to click & test all 8 theatrical
  * invitation openings live, inspired by Koroty's Opening Screens & Zaffa's tactile luxury.
  */
-export function InteractiveOpenersSpotlight() {
+export function InteractiveOpenersSpotlight({
+  occasionType = "WEDDING",
+}: {
+  occasionType?: string;
+} = {}) {
   const { locale, direction } = useDirection();
   const isAr = locale === "ar";
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
+  const occasionBlessing = resolveOccasionBlessing(occasionType);
 
   const [selectedVariant, setSelectedVariant] = useState<OpenerVariant>("SILK_CURTAINS");
   const [stageResetKey, setStageResetKey] = useState(0);
@@ -331,7 +337,7 @@ export function InteractiveOpenersSpotlight() {
               coupleNames={isAr ? "فيصل & نورة" : "Faisal & Noura"}
               hostsText={
                 isAr
-                  ? "تتشرف عائلتا آل سعود وآل منصور بدعوتكم"
+                  ? "تتشرف عائلتا الفهد والمنصور بدعوتكم"
                   : "Together with our beloved families"
               }
               recipientName={isAr ? "سعادة ضيفنا الكريم" : "Our Honored Guest"}
@@ -377,8 +383,8 @@ export function InteractiveOpenersSpotlight() {
                 </h3>
                 <p className="text-xs sm:text-sm font-arabic text-[#6D5B4B] max-w-md mx-auto leading-loose">
                   {isAr
-                    ? "«وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً» — بارك الله لهما وبارك عليهما وجمع بينهما في خير."
-                    : "With joyful hearts, we invite you to share our celebration on May 29, 2027."}
+                    ? `${occasionBlessing.quoteAr} — ${occasionBlessing.subShortAr}.`
+                    : `${occasionBlessing.toastEn} — May 29, 2027.`}
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
                   <Link href="/e/invailix-royal-wedding">

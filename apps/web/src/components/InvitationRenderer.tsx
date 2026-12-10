@@ -31,7 +31,7 @@ import { ScratchDateReveal } from "./invitation/ScratchDateReveal";
 import { MonthlyWeddingCalendar } from "./invitation/MonthlyWeddingCalendar";
 import { VenueRouteMapCard } from "./invitation/VenueRouteMapCard";
 import { RoyalMomentsAlbum } from "./invitation/RoyalMomentsAlbum";
-import { IslamicBlessingsBanner } from "./invitation/IslamicBlessingsBanner";
+import { IslamicBlessingsBanner, resolveOccasionBlessing } from "./invitation/IslamicBlessingsBanner";
 
 export interface InvitationRendererProps {
   event: {
@@ -45,6 +45,19 @@ export interface InvitationRendererProps {
     venueName?: string | null;
     venueAddress?: string | null;
     capacity?: number | null;
+    themeConfig?: {
+      brandLogoUrl?: string | null;
+      logoUrl?: string | null;
+      brandPrimaryColor?: string | null;
+      brandAccentColor?: string | null;
+      primaryColor?: string | null;
+      accentColor?: string | null;
+      brandColors?: {
+        primary?: string | null;
+        accent?: string | null;
+        secondary?: string | null;
+      } | null;
+    } | null;
     schedules?: Array<{
       id?: string;
       title: string;
@@ -65,6 +78,12 @@ export interface InvitationRendererProps {
     borderRadiusPreset?: string | null;
     visualStyle?: string | null;
     logoUrl?: string | null;
+    brandLogoUrl?: string | null;
+    brandColors?: {
+      primary?: string | null;
+      accent?: string | null;
+      secondary?: string | null;
+    } | null;
   } | null;
   invitation?: {
     headline?: string | null;
@@ -195,11 +214,43 @@ export function InvitationRenderer({
   const { locale, direction } = useDirection();
   const isIvory = paperMode === "ivory";
 
+  const resolvedOccasionType = event.eventType || invitation?.template?.category || "WEDDING";
+  const occasionBlessing = resolveOccasionBlessing(resolvedOccasionType);
+
+  const resolvedBrandLogoUrl =
+    brand?.logoUrl ||
+    brand?.brandLogoUrl ||
+    event?.themeConfig?.brandLogoUrl ||
+    event?.themeConfig?.logoUrl ||
+    invitation?.styleConfig?.brandLogoUrl ||
+    invitation?.layoutConfig?.brandLogoUrl ||
+    (previewTokens as Record<string, any> | undefined)?.brandLogoUrl ||
+    null;
+
+  const customBrandPrimary =
+    brand?.brandColors?.primary ||
+    event?.themeConfig?.brandColors?.primary ||
+    event?.themeConfig?.brandPrimaryColor ||
+    event?.themeConfig?.primaryColor ||
+    invitation?.styleConfig?.brandColors?.primary ||
+    invitation?.styleConfig?.brandPrimaryColor ||
+    brand?.primaryColor ||
+    null;
+
+  const explicitBrandAccent =
+    brand?.brandColors?.accent ||
+    event?.themeConfig?.brandColors?.accent ||
+    event?.themeConfig?.brandAccentColor ||
+    event?.themeConfig?.accentColor ||
+    invitation?.styleConfig?.brandColors?.accent ||
+    invitation?.styleConfig?.brandAccentColor ||
+    null;
+
   // Adaptive Luxury Surface Palette (Warm Ivory Paper #FAF6EE vs Dark Luxury #16120F)
-  const primary = brand?.primaryColor || (isIvory ? "#9A7341" : "#BC9368");
+  const primary = customBrandPrimary || (isIvory ? "#9A7341" : "#BC9368");
   const secondary = isIvory ? "#FFFDF9" : brand?.secondaryColor || "#221C18";
   const nestedBg = isIvory ? "#F5EFE4" : "#16120F";
-  const accent = isIvory ? "#7D582C" : brand?.accentColor || "#D5B490";
+  const accent = explicitBrandAccent || (isIvory ? "#7D582C" : brand?.accentColor || "#D5B490");
   const bg = isIvory ? "#FAF6EE" : brand?.backgroundColor || "#16120F";
   const text = isIvory ? "#3B2E22" : brand?.textColor || "#FFFFFF";
   const mutedTextClass = isIvory ? "text-[#6E5840]" : "text-[#D4D0CD]";
@@ -368,18 +419,19 @@ export function InvitationRenderer({
                   <div className="space-y-6 pt-2">
                     {/* Luxury Emblem / Brand Monogram */}
                     <div className="flex flex-col items-center justify-center space-y-2">
-                      {brand?.logoUrl ? (
+                      {resolvedBrandLogoUrl ? (
                         <div
-                          className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden flex items-center justify-center border-2 shadow-2xl p-1"
+                          data-testid="renderer-brand-logo-badge"
+                          className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden flex items-center justify-center border-2 shadow-2xl p-1.5 backdrop-blur-sm"
                           style={{
                             borderColor: primary,
-                            backgroundColor: secondary,
+                            backgroundColor: isIvory ? "#FFFDF9" : secondary,
                           }}
                         >
                           <img
-                            src={brand.logoUrl}
+                            src={resolvedBrandLogoUrl}
                             alt={event.name}
-                            className="w-full h-full object-cover rounded-full"
+                            className="w-full h-full object-contain rounded-xl"
                           />
                         </div>
                       ) : (
@@ -569,6 +621,7 @@ export function InvitationRenderer({
                       locale={locale === "en" ? "en" : "ar"}
                       accentColor={primary}
                       variant={paperMode}
+                      occasionType={resolvedOccasionType}
                     />
                     <div
                       className={`p-6 sm:p-8 border shadow-xl backdrop-blur-md max-w-2xl mx-auto leading-relaxed whitespace-pre-line font-amiri break-words ${mutedTextClass} ${radius}`}
@@ -837,7 +890,15 @@ export function InvitationRenderer({
                     }}
                   >
                     <CalligraphicSectionDivider
-                      label={locale === "ar" ? "برنامج الحفل ومراسم الزفة" : "Program Agenda & Zaffa"}
+                      label={
+                        occasionBlessing.isMarriage
+                          ? locale === "ar"
+                            ? "برنامج الحفل ومراسم الزفة"
+                            : "Program Agenda & Zaffa"
+                          : locale === "ar"
+                          ? "برنامج الفعالية والجدول"
+                          : "Event Program & Schedule"
+                      }
                       primary={primary}
                       surfaceBg={secondary}
                       accent={accent}

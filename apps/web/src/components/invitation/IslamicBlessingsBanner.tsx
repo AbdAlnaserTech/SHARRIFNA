@@ -2,23 +2,35 @@
 
 import React from "react";
 import { Heart, Sparkles } from "lucide-react";
+import {
+  resolveOccasionBlessing,
+  type OccasionBlessingCategory,
+  type OccasionBlessingSpec,
+} from "@sharrifna/shared";
+
+export { resolveOccasionBlessing, type OccasionBlessingCategory, type OccasionBlessingSpec };
 
 export interface IslamicBlessingsBannerProps {
   locale?: "ar" | "en";
   accentColor?: string;
   variant?: "ivory" | "dark";
+  occasionType?: string;
 }
 
 /**
- * Sacred Quranic blessing & auspicious Arabic prayer ornament strip for invitations.
+ * Context-aware Quranic blessing & auspicious prayer ornament strip for invitations.
+ * Only weddings & engagements show Surah Ar-Rum; graduations, conferences, Eid,
+ * birthdays, and kids celebrations receive their own tailored blessing.
  */
 export function IslamicBlessingsBanner({
   locale = "ar",
   accentColor = "#BC9368",
   variant = "dark",
+  occasionType,
 }: IslamicBlessingsBannerProps) {
   const isAr = locale === "ar";
   const isIvory = variant === "ivory";
+  const blessing = resolveOccasionBlessing(occasionType);
 
   return (
     <div
@@ -28,6 +40,7 @@ export function IslamicBlessingsBanner({
           : "border-[#BC9368]/40 bg-gradient-to-b from-[#1D1815]/95 via-[#14110F]/95 to-[#1A1512]/95"
       }`}
       data-testid="islamic-blessings-banner"
+      data-occasion-category={blessing.category}
     >
       <div
         className={`inline-flex items-center gap-2 text-xs font-bold tracking-wide ${
@@ -35,7 +48,7 @@ export function IslamicBlessingsBanner({
         }`}
       >
         <Sparkles className="w-3.5 h-3.5" style={{ color: accentColor }} />
-        <span>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</span>
+        <span>{blessing.bismillahAr}</span>
         <Sparkles className="w-3.5 h-3.5" style={{ color: accentColor }} />
       </div>
 
@@ -44,7 +57,7 @@ export function IslamicBlessingsBanner({
           isIvory ? "text-[#3B2E22] font-semibold" : "text-[#FBF8F3]"
         }`}
       >
-        «وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً»
+        {isAr ? blessing.quoteAr : blessing.quoteEn}
       </blockquote>
 
       <div
@@ -52,12 +65,16 @@ export function IslamicBlessingsBanner({
           isIvory ? "text-[#6E5840]" : "text-[#D5B490]/90"
         }`}
       >
-        {isAr ? "سورة الروم · آية ٢١ — بارك الله لهما وبارك عليهما وجمع بينهما في خير" : "Surah Ar-Rum · Verse 21"}
+        {isAr ? blessing.subAr : blessing.subEn}
       </div>
 
       <div className="flex items-center justify-center gap-2.5 pt-1">
         <span className="w-12 h-px" style={{ backgroundColor: `${accentColor}66` }} />
-        <Heart className="w-3.5 h-3.5 fill-[#FB7185]/35 text-[#FB7185]" />
+        {blessing.isMarriage ? (
+          <Heart className="w-3.5 h-3.5 fill-[#FB7185]/35 text-[#FB7185]" />
+        ) : (
+          <Sparkles className="w-3.5 h-3.5" style={{ color: accentColor }} />
+        )}
         <span className="w-12 h-px" style={{ backgroundColor: `${accentColor}66` }} />
       </div>
     </div>

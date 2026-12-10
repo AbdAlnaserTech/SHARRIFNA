@@ -20,7 +20,7 @@ import {
   Music,
   Upload,
 } from "lucide-react";
-import type { ParticleMood } from "@sharrifna/shared";
+import { resolveOccasionBlessing, type ParticleMood } from "@sharrifna/shared";
 import {
   CINEMA_THEME_BACKDROPS,
   CINEMA_THEMES_META,
@@ -51,6 +51,8 @@ export interface VideoReelGeneratorProps {
   secondaryColor?: string;
   backgroundColor?: string;
   coverImageUrl?: string | null;
+  occasionType?: string;
+  brandLogoUrl?: string | null;
   defaultAspect?: "9:16" | "16:9" | "1:1";
   defaultCinemaTheme?: CinemaThemeId;
   defaultSoundtrack?: SoundtrackMood;
@@ -89,6 +91,28 @@ function createManagedAudioStream(
   }
 }
 
+function inferReelOccasion(params: {
+  occasionType?: string;
+  subtitle?: string;
+  title?: string;
+  verse?: string;
+  particleMood?: ParticleMood;
+}): string {
+  if (params.occasionType) return params.occasionType;
+  const hay = `${params.subtitle || ""} ${params.title || ""} ${params.verse || ""}`.toLowerCase();
+  if (/(grad|تخرج|تفوق|خريج)/.test(hay)) return "GRADUATION";
+  if (/(conf|corp|business|summit|مؤتمر|شرك|أعمال|ملتقى)/.test(hay)) return "CONFERENCE";
+  if (/(eid|celebrat|general_gala|saffron|عيد|احتفال|بهجة)/.test(hay)) return "CELEBRATION";
+  if (/(kid|newborn|child|anime|طفل|أطفال|اولاد|أولاد|مولود|بشارة)/.test(hay)) return "KIDS";
+  if (/(birth|ميلاد)/.test(hay)) return "BIRTHDAY";
+  if (/(engag|خطوب|ملك)/.test(hay)) return "ENGAGEMENT";
+  if (params.particleMood === "GOLD_CONFETTI") return "GRADUATION";
+  if (params.particleMood === "FIREWORKS_SPARKS") return "BIRTHDAY";
+  if (params.particleMood === "FLOATING_BALLOONS") return "KIDS";
+  if (params.particleMood === "GOLD_DUST") return "ENGAGEMENT";
+  return "WEDDING";
+}
+
 export function VideoReelGenerator({
   title,
   subtitle = "",
@@ -105,6 +129,8 @@ export function VideoReelGenerator({
   secondaryColor = "#1B1510",
   backgroundColor = "#0C0A0A",
   coverImageUrl = null,
+  occasionType,
+  brandLogoUrl = null,
   defaultAspect = "9:16",
   defaultCinemaTheme,
   defaultSoundtrack = "ROMANTIC_HARP",
@@ -177,35 +203,89 @@ export function VideoReelGenerator({
     };
   }, [stopAudioPreview]);
 
+  const inferredOccasion = inferReelOccasion({ occasionType, subtitle, title, verse, particleMood });
+  const occasionBlessing = resolveOccasionBlessing(inferredOccasion);
+  const defaultBlessingText = isAr ? occasionBlessing.subShortAr : occasionBlessing.quoteEn;
+  const defaultHostsText =
+    occasionBlessing.category === "conference"
+      ? isAr
+        ? "تتشرف الجهة المنظمة بدعوتكم لحضور هذا الملتقى"
+        : "You are cordially invited to attend"
+      : occasionBlessing.category === "graduation"
+      ? isAr
+        ? "بكل فخر واعتزاز ندعوكم لمشاركتنا حفل التخرّج"
+        : "With immense pride, join us to celebrate graduation"
+      : occasionBlessing.category === "eid"
+      ? isAr
+        ? "يسعدنا مشاركتكم أفراح العيد ولقاء الأحبة"
+        : "With warm hearts, join our festive celebration"
+      : occasionBlessing.category === "birthday"
+      ? isAr
+        ? "يسعدنا مشاركتكم أجمل اللحظات الاحتفالية"
+        : "Join us for a joyful celebration"
+      : isAr
+      ? "تتشرف العائلتان بدعوتكم لحضور هذه المناسبة السعيدة"
+      : "Together with our beloved families";
+  const defaultClosingText =
+    occasionBlessing.category === "conference"
+      ? isAr
+        ? "تشريفكم يثري حوارات هذا الملتقى ويثمر نجاحه"
+        : "Your presence enriches our summit"
+      : occasionBlessing.category === "graduation"
+      ? isAr
+        ? "دام تفوقكم وعلت همتكم في أعلى المراتب"
+        : "Wishing you continued excellence"
+      : occasionBlessing.isMarriage
+      ? isAr
+        ? "وبحضوركم يتم لنا الفرح والسرور"
+        : "With Your Presence, Our Joy Is Complete"
+      : isAr
+      ? "حضوركم يزيد فرحتنا نوراً وبهاءً"
+      : "Your presence makes our celebration complete";
+
   // Live Editable Cinema Scene Script synced cleanly with external AI/prop updates
   const [script, setScript] = useState<CinemaSceneScript>(() => ({
-    blessingText: blessingText || (isAr ? "بارك الله لهما وبارك عليهما وجمع بينهما في خير" : "Cordial Celebration Invitation"),
-    hostsText: hostsText || (isAr ? "تتشرف العائلتان بدعوتكم لحضور هذه المناسبة السعيدة" : "Together with our beloved families"),
+    blessingText: blessingText || defaultBlessingText,
+    hostsText: hostsText || defaultHostsText,
     title: title || (isAr ? "دعوة فاخرة" : "Royal Celebration"),
     subtitle: subtitle || "",
     verse: verse || "",
     dateStr: dateStr || (isAr ? "الجمعة ٢٥ ديسمبر ٢٠٢٦" : "Friday, December 25, 2026"),
     timeStr: timeStr || (isAr ? "الساعة ٧:٣٠ مساءً" : "7:30 PM"),
     venue: venue || (isAr ? "قاعة الاحتفالات الكبرى — الرياض" : "The Grand Ballroom"),
-    closingText: closingText || (isAr ? "وبحضوركم يتم لنا الفرح والسرور" : "With Your Presence, Our Joy Is Complete"),
+    closingText: closingText || defaultClosingText,
     etiquetteText: etiquetteText || "",
   }));
 
   useEffect(() => {
     setScript((prev) => ({
       ...prev,
-      blessingText: blessingText || prev.blessingText,
-      hostsText: hostsText || prev.hostsText,
+      blessingText: blessingText || defaultBlessingText,
+      hostsText: hostsText || defaultHostsText,
       title: title || prev.title,
       subtitle: subtitle ?? prev.subtitle,
       verse: verse ?? prev.verse,
       dateStr: dateStr || prev.dateStr,
       timeStr: timeStr || prev.timeStr,
       venue: venue || prev.venue,
-      closingText: closingText || prev.closingText,
+      closingText: closingText || defaultClosingText,
       etiquetteText: etiquetteText ?? prev.etiquetteText,
     }));
-  }, [title, subtitle, verse, venue, dateStr, timeStr, hostsText, blessingText, closingText, etiquetteText]);
+  }, [
+    title,
+    subtitle,
+    verse,
+    venue,
+    dateStr,
+    timeStr,
+    hostsText,
+    blessingText,
+    closingText,
+    etiquetteText,
+    defaultBlessingText,
+    defaultHostsText,
+    defaultClosingText,
+  ]);
 
   const startTimeRef = useRef<number>(Date.now());
   const loopDurationMs = durationSec * 1000;
@@ -568,10 +648,19 @@ export function VideoReelGenerator({
     >
       {/* Header Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-[#BC9368]/15 border border-[#BC9368]/40 flex items-center justify-center text-[#D5B490]">
-            <Film className="w-4 h-4" />
-          </div>
+        <div className="flex items-center gap-2.5 min-w-0">
+          {brandLogoUrl ? (
+            <div
+              data-testid="reel-studio-brand-logo"
+              className="w-9 h-9 rounded-xl bg-black/60 border border-[#BC9368]/45 p-1 flex items-center justify-center shrink-0 overflow-hidden"
+            >
+              <img src={brandLogoUrl} alt={title} className="w-full h-full object-contain" />
+            </div>
+          ) : (
+            <div className="w-9 h-9 rounded-xl bg-[#BC9368]/15 border border-[#BC9368]/40 flex items-center justify-center text-[#D5B490] shrink-0">
+              <Film className="w-4 h-4" />
+            </div>
+          )}
           <div>
             <h4 className="text-sm font-bold text-[#F5EFEA]">
               {isAr ? "استوديو إخراج فيديو الدعوة السينمائي (Cinema Studio)" : "INVAILIX Pro Cinema Reel Studio"}

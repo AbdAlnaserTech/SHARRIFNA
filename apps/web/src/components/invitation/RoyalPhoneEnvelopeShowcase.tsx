@@ -22,6 +22,27 @@ import { ScrollRevealSection } from "@/components/invitation/ScrollRevealSection
 import { ScratchDateReveal } from "@/components/invitation/ScratchDateReveal";
 import { MonthlyWeddingCalendar } from "@/components/invitation/MonthlyWeddingCalendar";
 import { VenueRouteMapCard } from "@/components/invitation/VenueRouteMapCard";
+import { resolveOccasionBlessing } from "@/components/invitation/IslamicBlessingsBanner";
+
+function inferShowcaseOccasion(
+  occasionType?: string,
+  category?: string,
+  slug?: string,
+  titleAr?: string,
+  titleEn?: string
+): string {
+  if (occasionType) return occasionType;
+  if (category) return category;
+  const hay = `${slug || ""} ${titleAr || ""} ${titleEn || ""}`.toLowerCase();
+  if (/(grad|تخرج|تفوق|academic|commencement)/.test(hay)) return "GRADUATION";
+  if (/(conf|corp|business|summit|مؤتمر|شركات|أعمال|ملتقى)/.test(hay)) return "CONFERENCE";
+  if (/(eid|عيد|أعياد)/.test(hay)) return "EID";
+  if (/(kid|newborn|anime|طفل|أطفال|مولود|أنمي)/.test(hay)) return "KIDS";
+  if (/(birth|ميلاد)/.test(hay)) return "BIRTHDAY";
+  if (/(saffron|celebration|gala|احتفال|بهجة|مناسبات)/.test(hay)) return "CELEBRATION";
+  if (/(engag|خطوب|ملك)/.test(hay)) return "ENGAGEMENT";
+  return "WEDDING";
+}
 
 export interface RoyalPhoneEnvelopeShowcaseProps {
   slug: string;
@@ -42,6 +63,8 @@ export interface RoyalPhoneEnvelopeShowcaseProps {
   dateStrAr?: string;
   dateStrEn?: string;
   openerVariant?: "SILK_RIBBON" | "FLORAL_ENVELOPE" | "PALACE_DOORS" | "VELVET_POCKET" | "ROYAL_ENVELOPE";
+  occasionType?: string;
+  category?: string;
   accentColor?: string;
   secondaryColor?: string;
   artImageUrl?: string | null;
@@ -88,6 +111,8 @@ export function RoyalPhoneEnvelopeShowcase({
   dateStrAr = "مايو 29, 2026",
   dateStrEn = "May 29, 2026",
   openerVariant = "SILK_RIBBON",
+  occasionType,
+  category,
   accentColor = "#BC9368",
   artImageUrl,
   coverImageUrl,
@@ -100,6 +125,9 @@ export function RoyalPhoneEnvelopeShowcase({
 }: RoyalPhoneEnvelopeShowcaseProps) {
   const isAr = locale === "ar";
   const ArrowIcon = isAr ? ArrowLeft : ArrowRight;
+  const occasionBlessing = resolveOccasionBlessing(
+    inferShowcaseOccasion(occasionType, category, slug, titleAr, titleEn)
+  );
 
   const [paperMode, setPaperMode] = useState<"ivory" | "dark">(defaultPaperMode);
   const [isOpened, setIsOpened] = useState(defaultOpened);
@@ -727,7 +755,21 @@ export function RoyalPhoneEnvelopeShowcase({
                       isIvory ? "text-[#9A8570]" : "text-[#BC9368]"
                     }`}
                   >
-                    {isAr ? "يسعدنا حضوركم لحفل زفافنا" : "Together With Our Families"}
+                    {occasionBlessing.isMarriage
+                      ? isAr
+                        ? "يسعدنا حضوركم لحفل زفافنا"
+                        : "Together With Our Families"
+                      : occasionBlessing.category === "graduation"
+                      ? isAr
+                        ? "يسعدنا حضوركم لحفل التخرج"
+                        : "Celebrating Academic Honors"
+                      : occasionBlessing.category === "conference"
+                      ? isAr
+                        ? "يسعدنا تشريفكم في الملتقى"
+                        : "Executive Summit & Conference"
+                      : isAr
+                      ? "يسعدنا مشاركتكم فرحتنا"
+                      : "Celebrating Together"}
                   </div>
 
                   {/* Calligraphic Entrance Flourish */}
@@ -789,33 +831,37 @@ export function RoyalPhoneEnvelopeShowcase({
                   </div>
                 </section>
 
-                {/* 2. QURANIC VERSE & BLESSING */}
+                {/* 2. QURANIC VERSE & BLESSING (Context-Aware by Occasion/Category) */}
                 <ScrollRevealSection animation="fade-up" delayMs={60}>
-                  <section className="px-6 text-center space-y-2.5">
+                  <section className="px-6 text-center space-y-2.5" data-testid="phone-occasion-blessing">
                     <div
                       className={`text-sm font-bold font-arabic ${
                         isIvory ? "text-[#5C4630]" : "text-[#D5B490]"
                       }`}
                     >
-                      بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+                      {occasionBlessing.bismillahAr}
                     </div>
                     <p
                       className={`text-xs font-arabic leading-loose ${
                         isIvory ? "text-[#4A3825]" : "text-[#E7E2DC]"
                       }`}
                     >
-                      «وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً»
+                      {isAr ? occasionBlessing.quoteAr : occasionBlessing.quoteEn}
                     </p>
                     <div
                       className={`text-[10px] font-semibold ${
                         isIvory ? "text-[#9A8570]" : "text-[#A8A29E]"
                       }`}
                     >
-                      {isAr ? "سورة الروم · آية ٢١" : "Surah Ar-Rum · Verse 21"}
+                      {isAr ? occasionBlessing.subAr : occasionBlessing.subEn}
                     </div>
                     <div className="flex items-center justify-center gap-2 pt-1">
                       <span className="w-10 h-px bg-[#BC9368]/40" />
-                      <Heart className="w-3 h-3 text-[#BC9368] fill-[#BC9368]/30" />
+                      {occasionBlessing.isMarriage ? (
+                        <Heart className="w-3 h-3 text-[#BC9368] fill-[#BC9368]/30" />
+                      ) : (
+                        <Sparkles className="w-3 h-3 text-[#BC9368]" />
+                      )}
                       <span className="w-10 h-px bg-[#BC9368]/40" />
                     </div>
                   </section>
@@ -881,7 +927,15 @@ export function RoyalPhoneEnvelopeShowcase({
                     />
                     <div className="text-center">
                       <AddToCalendar
-                        title={isAr ? `حفل زفاف ${coupleAr}` : `${coupleEn} Wedding`}
+                        title={
+                          occasionBlessing.isMarriage
+                            ? isAr
+                              ? `حفل زفاف ${coupleAr}`
+                              : `${coupleEn} Wedding`
+                            : isAr
+                            ? `${titleAr} — ${coupleAr}`
+                            : `${titleEn} — ${coupleEn}`
+                        }
                         description={isAr ? poemAr : poemEn}
                         location={isAr ? venueAr : venueEn}
                         startDateTime={eventDate}
@@ -940,7 +994,23 @@ export function RoyalPhoneEnvelopeShowcase({
                       </div>
                       {[
                         { time: "07:30 م", labelAr: "استقبال الضيوف والقهوة العربية", labelEn: "Guest Reception" },
-                        { time: "09:30 م", labelAr: "مراسم الزفة ودخول العروسين", labelEn: "Royal Entrance" },
+                        {
+                          time: "09:30 م",
+                          labelAr: occasionBlessing.isMarriage
+                            ? "مراسم الزفة ودخول العروسين"
+                            : occasionBlessing.category === "graduation"
+                            ? "كلمة الخريجين والتكريم"
+                            : occasionBlessing.category === "conference"
+                            ? "الجلسة الافتتاحية والندوة"
+                            : "الفقرة الرئيسية والاحتفال",
+                          labelEn: occasionBlessing.isMarriage
+                            ? "Royal Entrance"
+                            : occasionBlessing.category === "graduation"
+                            ? "Honors & Keynote"
+                            : occasionBlessing.category === "conference"
+                            ? "Opening Keynote"
+                            : "Main Celebration",
+                        },
                         { time: "11:00 م", labelAr: "مأدبة العشاء الاحتفالية", labelEn: "Gala Dinner" },
                       ].map((row) => (
                         <div key={row.time} className="flex items-center justify-between py-1">
