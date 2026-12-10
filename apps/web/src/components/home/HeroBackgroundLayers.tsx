@@ -86,9 +86,7 @@ export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
     : `translate3d(${mouseOffset.x * 4}px, ${mouseOffset.y * 3}px, 0) scale(1.02)`;
 
   const isRtl = direction === "rtl";
-  const bgImageSrc = isRtl
-    ? "/images/homepage/hero_ballroom_rtl_v2.jpg"
-    : "/images/homepage/hero_ballroom_ltr_v2.jpg";
+  const bgImageSrc = "/images/homepage/hero_ballroom_rtl_v3.jpg";
 
   return (
     <div
@@ -101,25 +99,36 @@ export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
         className="absolute inset-0 w-full h-full transition-transform duration-700 ease-out will-change-transform pointer-events-none overflow-hidden"
         style={{ transform: bgTransform }}
       >
-        <Image
-          src={bgImageSrc}
-          alt=""
-          fill
-          priority
-          sizes="100vw"
-          quality={95}
-          className="object-cover object-top md:object-center"
-        />
+        <div className={`relative w-full h-full ${isRtl ? "" : "scale-x-[-1]"}`}>
+          <Image
+            src={bgImageSrc}
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            quality={95}
+            className="object-cover object-top md:object-center"
+          />
+        </div>
 
-        {/* Ambient Top Radial Golden Glow */}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(201,167,126,0.18)_0%,_transparent_65%)]" />
+        {/* Ambient Top Radial Golden Glow for Chandeliers & Arches */}
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(201,167,126,0.24)_0%,_rgba(188,147,104,0.08)_40%,_transparent_70%)]" />
+
+        {/* Subtle Warm Chandelier Glow Accentuating Glowing Arches */}
+        <div
+          className={`absolute inset-0 ${
+            isRtl
+              ? "bg-[radial-gradient(circle_at_22%_38%,_rgba(213,180,144,0.16)_0%,_transparent_52%)]"
+              : "bg-[radial-gradient(circle_at_78%_38%,_rgba(213,180,144,0.16)_0%,_transparent_52%)]"
+          }`}
+        />
 
         {/* Directional and Mobile Contrast Vignette */}
         <div
           className={`absolute inset-0 ${
             isRtl
-              ? "bg-gradient-to-l from-[#0C0A09]/95 via-[#0C0A09]/75 to-[#0C0A09]/25 sm:via-[#0C0A09]/55 sm:to-transparent"
-              : "bg-gradient-to-r from-[#0C0A09]/95 via-[#0C0A09]/75 to-[#0C0A09]/25 sm:via-[#0C0A09]/55 sm:to-transparent"
+              ? "bg-gradient-to-l from-[#0C0A09]/92 via-[#0C0A09]/68 to-[#0C0A09]/15 sm:via-[#0C0A09]/50 sm:to-transparent"
+              : "bg-gradient-to-r from-[#0C0A09]/92 via-[#0C0A09]/68 to-[#0C0A09]/15 sm:via-[#0C0A09]/50 sm:to-transparent"
           }`}
         />
 

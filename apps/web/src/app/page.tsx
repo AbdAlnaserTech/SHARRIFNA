@@ -265,7 +265,7 @@ export default function HomePage() {
       {/* 1. Header Navigation */}
       <Navigation />
 
-      {/* STATION 1: Cinematic Ballroom Hero + Warm Ivory 3-Category Strip + Feature Ribbon */}
+      {/* STATION 1: Cinematic Ballroom Hero + Warm Ivory 4-Category Strip + Feature Ribbon */}
       <section className="relative overflow-hidden min-h-[470px] sm:min-h-[520px] lg:min-h-[560px] flex flex-col justify-center">
         <HeroBackgroundLayers />
         <HeroContent onOpenDemo={() => setDemoModalOpen(true)} />
@@ -450,8 +450,9 @@ export default function HomePage() {
           <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
             {[
               { href: "/templates?category=wedding", ar: "حفلات الزفاف الملكية", en: "Luxury Weddings" },
-              { href: "/templates?category=celebration", ar: "المناسبات والاحتفالات", en: "Private Celebrations" },
-              { href: "/templates?category=graduation", ar: "حفلات التخرج والتفوق", en: "Academic Graduations" },
+              { href: "/occasions/conferences", ar: "المؤتمرات والشركات", en: "Conferences & Corporate" },
+              { href: "/templates?category=occasions", ar: "الأعياد والاحتفالات", en: "Eid & Celebrations" },
+              { href: "/occasions/graduations", ar: "حفلات التخرج والتفوق", en: "Academic Graduations" },
             ].map((s) => (
               <Link
                 key={s.href}

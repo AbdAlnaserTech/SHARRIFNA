@@ -7,7 +7,7 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useDirection } from "@/providers/DirectionProvider";
 
 export interface FeaturedEventCardsProps {
-  onSelectCategory?: (category: "wedding" | "celebration" | "graduation") => void;
+  onSelectCategory?: (category: "wedding" | "conferences" | "celebration" | "graduation") => void;
 }
 
 export const FeaturedEventCards: React.FC<FeaturedEventCardsProps> = ({ onSelectCategory }) => {
@@ -19,22 +19,29 @@ export const FeaturedEventCards: React.FC<FeaturedEventCardsProps> = ({ onSelect
       id: "wedding",
       titleEn: "Weddings",
       titleAr: "حفلات الزفاف",
-      image: "/images/homepage/card_weddings_v2.jpg",
+      image: "/images/homepage/card_weddings_v3.jpg",
       href: "/templates?category=wedding",
     },
     {
+      id: "conferences",
+      titleEn: "Conferences & Corporate",
+      titleAr: "المؤتمرات والشركات",
+      image: "/images/homepage/card_conferences_v3.jpg",
+      href: "/occasions/conferences",
+    },
+    {
       id: "celebration",
-      titleEn: "Celebrations",
-      titleAr: "المناسبات والاحتفالات",
-      image: "/images/homepage/card_celebrations_v2.jpg",
-      href: "/templates?category=celebration",
+      titleEn: "Eid & Celebrations",
+      titleAr: "الأعياد والاحتفالات",
+      image: "/images/homepage/card_anime_eid_v3.jpg",
+      href: "/templates?category=occasions",
     },
     {
       id: "graduation",
       titleEn: "Graduations",
       titleAr: "حفلات التخرج",
       image: "/images/homepage/card_graduations_v2.jpg",
-      href: "/templates?category=graduation",
+      href: "/occasions/graduations",
     },
   ];
 
@@ -45,7 +52,7 @@ export const FeaturedEventCards: React.FC<FeaturedEventCardsProps> = ({ onSelect
       data-testid="featured-category-strip"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
           {categories.map((cat) => {
             const title = locale === "ar" ? cat.titleAr : cat.titleEn;
             return (
@@ -53,7 +60,7 @@ export const FeaturedEventCards: React.FC<FeaturedEventCardsProps> = ({ onSelect
                 key={cat.id}
                 href={cat.href}
                 onClick={() => onSelectCategory && onSelectCategory(cat.id as any)}
-                className="group relative block rounded-2xl overflow-hidden border border-[#D8C7AE]/50 hover:border-[#BC9368] shadow-[0_10px_28px_rgba(32,24,18,0.12)] hover:shadow-[0_18px_40px_rgba(32,24,18,0.22)] transition-all duration-300 hover:-translate-y-1 bg-gradient-to-br from-[#2B2219] via-[#211A14] to-[#17120E] aspect-[16/9]"
+                className="group relative block min-h-[44px] rounded-2xl overflow-hidden border border-[#D8C7AE]/50 hover:border-[#BC9368] shadow-[0_10px_28px_rgba(32,24,18,0.12)] hover:shadow-[0_18px_40px_rgba(32,24,18,0.22)] transition-all duration-300 hover:-translate-y-1 bg-gradient-to-br from-[#2B2219] via-[#211A14] to-[#17120E] aspect-[16/9]"
               >
                 <Image
                   src={cat.image}
@@ -61,7 +68,7 @@ export const FeaturedEventCards: React.FC<FeaturedEventCardsProps> = ({ onSelect
                   fill
                   priority
                   decoding="sync"
-                  sizes="(max-width: 768px) 100vw, 33vw"
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                   quality={85}
                   className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
                 />
@@ -73,7 +80,7 @@ export const FeaturedEventCards: React.FC<FeaturedEventCardsProps> = ({ onSelect
                 />
 
                 {/* Warm dark gradient along bottom matching editorial fold */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
 
                 {/* Fine champagne foil hairline framing */}
                 <div
@@ -81,12 +88,12 @@ export const FeaturedEventCards: React.FC<FeaturedEventCardsProps> = ({ onSelect
                   aria-hidden="true"
                 />
 
-                <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 flex items-end justify-between z-10">
-                  <h3 className="font-amiri font-serif text-xl sm:text-2xl font-bold text-white tracking-wide group-hover:text-[#EAD8BE] transition-colors leading-tight drop-shadow">
+                <div className="absolute inset-x-0 bottom-0 p-4 flex items-end justify-between min-h-[44px] z-10">
+                  <h3 className="font-amiri font-serif text-lg sm:text-xl font-bold text-white tracking-wide group-hover:text-[#EAD8BE] transition-colors leading-tight drop-shadow">
                     {title}
                   </h3>
 
-                  <div className="w-9 h-9 rounded-full border border-white/70 bg-black/30 backdrop-blur-sm group-hover:bg-[#EAE3D9] group-hover:text-[#17120D] transition-all duration-300 shrink-0 ms-2 flex items-center justify-center text-white">
+                  <div className="w-10 h-10 rounded-full border border-white/75 bg-black/35 backdrop-blur-sm group-hover:bg-[#EAE3D9] group-hover:text-[#17120D] transition-all duration-300 shrink-0 ms-2 flex items-center justify-center text-white">
                     <ArrowIcon className="w-4 h-4 transition-transform duration-300 group-hover:-translate-x-0.5 rtl:group-hover:-translate-x-0.5 ltr:group-hover:translate-x-0.5" />
                   </div>
                 </div>

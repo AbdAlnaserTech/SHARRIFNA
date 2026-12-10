@@ -255,7 +255,7 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
       weddingDetails: {
         hostsText:
           locale === "ar"
-            ? "عائلة آل سعود وآل منصور الكرام"
+            ? "عائلة آل فهد وآل منصور الكرام"
             : "The Honorable Hosting Families",
       },
     },

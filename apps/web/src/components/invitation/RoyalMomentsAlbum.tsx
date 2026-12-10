@@ -38,7 +38,7 @@ const DEFAULT_ROYAL_MOMENTS: RoyalMomentPhoto[] = [
   },
   {
     id: "m4",
-    src: "/images/homepage/card_weddings_v2.jpg",
+    src: "/images/homepage/card_weddings_v3.jpg",
     captionAr: "تفاصيل صيغت بعناية تليق بضيوفنا الكرام",
     captionEn: "Timeless stationery crafted with love",
   },
