@@ -4,13 +4,13 @@ import React, { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { useDirection } from "@/providers/DirectionProvider";
 import {
-  OCCASION_WORLDS,
+  ALL_OCCASION_WORLDS,
   OCCASION_FLAIR_BURSTS,
-  resolveOccasionWorld,
+  resolveExtendedOccasionWorld,
   resolveOccasionReelPreset,
   getOccasionRecommendedThemes,
   resolveWeddingTheme,
-  type OccasionWorldDefinition,
+  type ExtendedOccasionWorldDefinition,
   type OccasionCardPreset,
   type OccasionFlairKind,
 } from "@sharrifna/shared";
@@ -27,6 +27,7 @@ import {
   HeartHandshake,
   Cake,
   Baby,
+  Building2,
   RotateCcw,
   ExternalLink,
   Gem,
@@ -39,6 +40,7 @@ const WORLD_ICON_MAP = {
   graduations: GraduationCap,
   birthdays: Cake,
   kids: Baby,
+  conferences: Building2,
 } as const;
 
 function SealedOccasionMotif({
@@ -93,6 +95,15 @@ function SealedOccasionMotif({
         <ellipse cx="42" cy="18" rx="8" ry="10" fill={secondaryHex} fillOpacity="0.88" />
         <ellipse cx="32" cy="14" rx="8.5" ry="10.5" fill="#FBBF24" fillOpacity="0.92" />
         <path d="M22 29 Q20 37 23 44 M32 25 Q33 34 31 44 M42 28 Q44 37 41 44" fill="none" stroke="#E5E0DB" strokeWidth="1.3" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (kind === "CONFERENCE_EXECUTIVE_SUMMIT") {
+    return (
+      <svg viewBox="0 0 64 48" className="w-12 h-9 shrink-0" aria-hidden="true">
+        <rect x="14" y="10" width="36" height="24" rx="4" fill={primaryHex} fillOpacity="0.16" stroke={primaryHex} strokeWidth="2" />
+        <path d="M24 38 H40 M32 34 V38" stroke={primaryHex} strokeWidth="2.2" strokeLinecap="round" />
+        <polygon points="32,15 37,22 32,29 27,22" fill={secondaryHex} fillOpacity="0.85" stroke={primaryHex} strokeWidth="1.2" />
       </svg>
     );
   }
@@ -152,6 +163,13 @@ function FlairParticleGlyph({
       />
     );
   }
+  if (kind === "CONFERENCE_EXECUTIVE_SUMMIT") {
+    return (
+      <svg width={sizePx} height={sizePx} viewBox="0 0 24 24" aria-hidden="true">
+        <polygon points="12,2 21,12 12,22 3,12" fill={color} fillOpacity="0.9" />
+      </svg>
+    );
+  }
   // WEDDING_BLOSSOMS
   return (
     <svg width={sizePx} height={sizePx * 1.15} viewBox="0 0 24 28" aria-hidden="true">
@@ -161,7 +179,7 @@ function FlairParticleGlyph({
 }
 
 export interface OccasionOpenerPreviewCardProps {
-  world: OccasionWorldDefinition;
+  world: ExtendedOccasionWorldDefinition;
   card: OccasionCardPreset;
   displayTitle?: string;
   displayVenue?: string;
@@ -170,10 +188,20 @@ export interface OccasionOpenerPreviewCardProps {
   testIdPrefix?: string;
 }
 
+const PLAYFUL_SPARKLE_NODES = [
+  { id: "s1", topPct: 16, leftPct: 14, color: "#FDE68A", delayMs: 40 },
+  { id: "s2", topPct: 20, leftPct: 84, color: "#F472B6", delayMs: 120 },
+  { id: "s3", topPct: 72, leftPct: 12, color: "#38BDF8", delayMs: 190 },
+  { id: "s4", topPct: 76, leftPct: 86, color: "#34D399", delayMs: 260 },
+  { id: "s5", topPct: 38, leftPct: 90, color: "#FBBF24", delayMs: 90 },
+  { id: "s6", topPct: 42, leftPct: 10, color: "#A78BFA", delayMs: 160 },
+] as const;
+
 /**
- * Deterministic, SSR-safe tactile interactive opener preview tailored for each of the 5 Occasion Worlds.
+ * Deterministic, SSR-safe tactile interactive opener preview tailored for each Occasion World
+ * (including Conferences & Anime Eid/Kids worlds).
  * Unseals on click/tap with occasion-matched celebration flair (rose/gold blossoms, ring shimmer,
- * floating graduation cap & gold confetti, fireworks glow, or floating pastel balloons).
+ * floating graduation cap & gold confetti, fireworks glow, floating pastel balloons + sparkles, or summit podium crest).
  */
 export function OccasionOpenerPreviewCard({
   world,
@@ -199,6 +227,11 @@ export function OccasionOpenerPreviewCard({
   const verseText = isAr ? card.sampleVerseAr : card.sampleVerseEn;
   const flair = world.flair;
   const burstNodes = OCCASION_FLAIR_BURSTS[flair.kind];
+  const isKidsOrAnime =
+    flair.kind === "KIDS_PASTEL_BALLOONS" ||
+    card.templateSlug === "anime-kids-balloons" ||
+    card.templateSlug === "anime-eid-lanterns";
+  const previewBackdropImg = card.cardImage || (world.slug === "conferences" ? world.heroImage : undefined);
 
   return (
     <div
@@ -219,6 +252,20 @@ export function OccasionOpenerPreviewCard({
             compact ? "min-h-[180px] py-4" : "min-h-[210px] py-5 sm:py-6"
           }`}
         >
+          {previewBackdropImg && (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={previewBackdropImg}
+                alt={titleText}
+                className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-30 group-hover:opacity-40 transition-opacity duration-500"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/55 to-black/70"
+              />
+            </>
+          )}
           {/* Specular Zafaf / Pacewalk Foil Sheen */}
           <span
             aria-hidden="true"
@@ -313,7 +360,7 @@ export function OccasionOpenerPreviewCard({
               <span
                 key={node.id}
                 className={`occasion-flair-particle ${
-                  flair.kind === "KIDS_PASTEL_BALLOONS" ? "occasion-balloon-rise" : ""
+                  isKidsOrAnime ? "occasion-balloon-rise" : ""
                 } absolute top-1/2 left-1/2`}
                 style={{
                   transform: `translate(calc(-50% + ${node.dxPct * 2.1}px), calc(-50% + ${node.dyPct * 1.4}px)) rotate(${node.rotateDeg}deg)`,
@@ -323,6 +370,26 @@ export function OccasionOpenerPreviewCard({
                 <FlairParticleGlyph kind={flair.kind} color={node.color} sizePx={node.sizePx} />
               </span>
             ))}
+            {isKidsOrAnime &&
+              PLAYFUL_SPARKLE_NODES.map((sp) => (
+                <span
+                  key={sp.id}
+                  data-testid="playful-kids-eid-sparkle"
+                  className="occasion-star-twinkle absolute"
+                  style={{
+                    top: `${sp.topPct}%`,
+                    left: `${sp.leftPct}%`,
+                    animationDelay: `${sp.delayMs}ms`,
+                  }}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M12 1 L14.5 9.5 L23 12 L14.5 14.5 L12 23 L9.5 14.5 L1 12 L9.5 9.5 Z"
+                      fill={sp.color}
+                    />
+                  </svg>
+                </span>
+              ))}
           </div>
 
           <div className="relative z-10 space-y-2.5 max-w-md w-full">
@@ -404,12 +471,25 @@ export function OccasionOpenerPreviewCard({
             transform: translate(-50%, -50%) scale(1.08);
           }
         }
+        @keyframes occasionStarTwinkle {
+          0%, 100% {
+            opacity: 0.35;
+            transform: scale(0.8) rotate(0deg);
+          }
+          50% {
+            opacity: 1;
+            transform: scale(1.22) rotate(18deg);
+          }
+        }
         .occasion-flair-particle {
           animation: occasionFlairPop 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
         }
         .occasion-balloon-rise {
           animation: occasionFlairPop 0.65s cubic-bezier(0.16, 1, 0.3, 1) both,
             occasionBalloonRise 3.2s ease-in-out infinite;
+        }
+        .occasion-star-twinkle {
+          animation: occasionStarTwinkle 2.1s ease-in-out infinite;
         }
         .occasion-ring-halo,
         .occasion-firework-ring {
@@ -418,6 +498,7 @@ export function OccasionOpenerPreviewCard({
         @media (prefers-reduced-motion: reduce) {
           .occasion-flair-particle,
           .occasion-balloon-rise,
+          .occasion-star-twinkle,
           .occasion-ring-halo,
           .occasion-firework-ring {
             animation: none !important;
@@ -436,7 +517,7 @@ export function WorldRecommendedThemesStrip({
   activeCardTemplateSlug,
   onSelectCardId,
 }: {
-  world: OccasionWorldDefinition;
+  world: ExtendedOccasionWorldDefinition;
   activeCardTemplateSlug?: string;
   onSelectCardId?: (cardId: string) => void;
 }) {
@@ -538,12 +619,14 @@ export function OccasionWorldsExplorer({ embedded = false }: { embedded?: boolea
   const isAr = locale === "ar";
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
 
-  const [activeWorldSlug, setActiveWorldSlug] = useState<OccasionWorldDefinition["slug"]>("weddings");
-  const [selectedCardId, setSelectedCardId] = useState<string>(OCCASION_WORLDS[0]?.cards[0]?.id ?? "");
+  const [activeWorldSlug, setActiveWorldSlug] = useState<ExtendedOccasionWorldDefinition["slug"]>("weddings");
+  const [selectedCardId, setSelectedCardId] = useState<string>(ALL_OCCASION_WORLDS[0]?.cards[0]?.id ?? "");
   const [stageMode, setStageMode] = useState<"card" | "video">("card");
 
-  const activeWorld: OccasionWorldDefinition = useMemo(
-    () => OCCASION_WORLDS.find((w) => w.slug === activeWorldSlug) ?? resolveOccasionWorld(activeWorldSlug),
+  const activeWorld: ExtendedOccasionWorldDefinition = useMemo(
+    () =>
+      ALL_OCCASION_WORLDS.find((w) => w.slug === activeWorldSlug) ??
+      resolveExtendedOccasionWorld(activeWorldSlug),
     [activeWorldSlug]
   );
 
@@ -556,7 +639,7 @@ export function OccasionWorldsExplorer({ embedded = false }: { embedded?: boolea
     [activeWorld, activeCard]
   );
 
-  const handleSelectWorld = (world: OccasionWorldDefinition) => {
+  const handleSelectWorld = (world: ExtendedOccasionWorldDefinition) => {
     setActiveWorldSlug(world.slug);
     setSelectedCardId(world.cards[0]?.id ?? "");
   };
@@ -588,7 +671,7 @@ export function OccasionWorldsExplorer({ embedded = false }: { embedded?: boolea
           <div className="space-y-2 max-w-2xl">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#BC9368]/15 border border-[#BC9368]/40 text-xs font-bold text-[#D5B490]">
               <Sparkles className="w-3.5 h-3.5 text-[#BC9368]" />
-              <span>{isAr ? "٥ عوالم مناسبات منفصلة ومتخصصة" : "5 Dedicated Luxury Occasion Worlds"}</span>
+              <span>{isAr ? "٦ عوالم مناسبات منفصلة ومتخصصة" : "6 Dedicated Luxury Occasion Worlds"}</span>
             </span>
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#F5EFEA]">
               {isAr
@@ -606,14 +689,14 @@ export function OccasionWorldsExplorer({ embedded = false }: { embedded?: boolea
             href="/occasions"
             className="min-h-[44px] inline-flex items-center gap-2 self-start md:self-auto px-4 py-2.5 rounded-xl border border-[#BC9368]/40 bg-[#171411] text-xs sm:text-sm font-bold text-[#E5E0DB] hover:border-[#BC9368] hover:text-white transition"
           >
-            <span>{isAr ? "عرض جميع العوالم المستقلة" : "View All 5 Worlds"}</span>
+            <span>{isAr ? "عرض جميع العوالم المستقلة" : "View All 6 Worlds"}</span>
             <ArrowIcon className="w-4 h-4 text-[#BC9368]" />
           </Link>
         </div>
 
-        {/* 5 Separate World Tabs (Flex-wrap safe across mobile 390px, tablet 768px, desktop 1280px) */}
+        {/* Dedicated World Tabs (Flex-wrap safe across mobile 390px, tablet 768px, desktop 1280px) */}
         <div className="flex flex-wrap gap-2.5" role="tablist" aria-label="Occasion Worlds">
-          {OCCASION_WORLDS.map((world) => {
+          {ALL_OCCASION_WORLDS.map((world) => {
             const Icon = WORLD_ICON_MAP[world.slug] || Sparkles;
             const isActive = world.slug === activeWorld.slug;
             return (
@@ -649,7 +732,7 @@ export function OccasionWorldsExplorer({ embedded = false }: { embedded?: boolea
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={activeWorld.heroImage}
+                src={activeCard.cardImage ?? activeWorld.heroImage}
                 alt={isAr ? activeWorld.nameAr : activeWorld.nameEn}
                 className="absolute inset-0 w-full h-full object-cover opacity-40"
               />
@@ -857,7 +940,7 @@ export function OccasionWorldsExplorer({ embedded = false }: { embedded?: boolea
                 accentColor={activeCard.accentColor}
                 secondaryColor={activeCard.secondaryColor}
                 backgroundColor={activeCard.backgroundColor}
-                coverImageUrl={activeWorld.heroImage}
+                coverImageUrl={activeCard.cardImage ?? activeWorld.heroImage}
                 locale={locale}
               />
             )}

@@ -11,6 +11,8 @@ export type OccasionWorldSlug =
   | "birthdays"
   | "kids";
 
+export type ExtendedOccasionWorldSlug = OccasionWorldSlug | "conferences";
+
 export type ParticleMood =
   | "GOLD_DUST"
   | "ROSE_PETALS"
@@ -39,7 +41,8 @@ export type OccasionFlairKind =
   | "ENGAGEMENT_RING_SHIMMER"
   | "GRADUATION_CAP_CONFETTI"
   | "BIRTHDAY_FIREWORKS"
-  | "KIDS_PASTEL_BALLOONS";
+  | "KIDS_PASTEL_BALLOONS"
+  | "CONFERENCE_EXECUTIVE_SUMMIT";
 
 export interface OccasionFlairSpec {
   kind: OccasionFlairKind;
@@ -125,6 +128,16 @@ export const OCCASION_FLAIR_BURSTS: Record<OccasionFlairKind, readonly OccasionF
     { id: 6, dxPct: 46, dyPct: 8, sizePx: 16, rotateDeg: 14, delayMs: 105, color: "#7DD3FC" },
     { id: 7, dxPct: 0, dyPct: -48, sizePx: 17, rotateDeg: 2, delayMs: 40, color: "#FDE68A" },
   ],
+  CONFERENCE_EXECUTIVE_SUMMIT: [
+    { id: 1, dxPct: -42, dyPct: -32, sizePx: 11, rotateDeg: 45, delayMs: 20, color: "#D4AF37" },
+    { id: 2, dxPct: 42, dyPct: -32, sizePx: 11, rotateDeg: 45, delayMs: 45, color: "#F5DFB0" },
+    { id: 3, dxPct: -24, dyPct: -44, sizePx: 9, rotateDeg: 0, delayMs: 70, color: "#38BDF8" },
+    { id: 4, dxPct: 24, dyPct: -44, sizePx: 9, rotateDeg: 0, delayMs: 95, color: "#D4AF37" },
+    { id: 5, dxPct: -48, dyPct: 8, sizePx: 10, rotateDeg: 45, delayMs: 60, color: "#FDE68A" },
+    { id: 6, dxPct: 48, dyPct: 8, sizePx: 10, rotateDeg: 45, delayMs: 85, color: "#38BDF8" },
+    { id: 7, dxPct: -22, dyPct: 36, sizePx: 9, rotateDeg: 45, delayMs: 110, color: "#D4AF37" },
+    { id: 8, dxPct: 22, dyPct: 36, sizePx: 9, rotateDeg: 45, delayMs: 130, color: "#F5DFB0" },
+  ],
 };
 
 export interface OccasionCardPreset {
@@ -156,6 +169,7 @@ export interface OccasionCardPreset {
   accentColor: string;
   secondaryColor: string;
   backgroundColor: string;
+  cardImage?: string;
 }
 
 export interface OccasionWorldDefinition {
@@ -184,6 +198,12 @@ export interface OccasionWorldDefinition {
   cards: OccasionCardPreset[];
 }
 
+export interface ExtendedOccasionWorldDefinition
+  extends Omit<OccasionWorldDefinition, "slug" | "eventType"> {
+  slug: ExtendedOccasionWorldSlug;
+  eventType: OccasionWorldDefinition["eventType"] | "CORPORATE" | "CONFERENCE";
+}
+
 export const OCCASION_WORLDS: OccasionWorldDefinition[] = [
   {
     slug: "weddings",
@@ -196,7 +216,7 @@ export const OCCASION_WORLDS: OccasionWorldDefinition[] = [
       "عالم مخصص لأفراحكم الكبرى: مغلفات ثلاثية الأبعاد، بوابات قصر تفتح باللمس، تخصيص كامل لأسماء العروسين وصورتهما، وفيديو دعوة جاهز للنشر.",
     descriptionEn:
       "A bespoke realm for grand weddings featuring 3D palace doors, silk ribbon bows, couple portraits, live RSVP, and instant video reels.",
-    heroImage: "/images/homepage/card_weddings_v2.jpg",
+    heroImage: "/images/homepage/card_weddings_v3.jpg",
     accentColor: "#D5B490",
     glowColor: "rgba(213, 180, 144, 0.35)",
     gradientFrom: "#241911",
@@ -279,8 +299,8 @@ export const OCCASION_WORLDS: OccasionWorldDefinition[] = [
         soundtrackMood: "ROYAL_ZAFFA",
         inspirationTagAr: "محراب زفّة",
         inspirationTagEn: "Zafaf Arch",
-        sampleTitleAr: "أفراح آل سعود والعنود",
-        sampleTitleEn: "Saud & Al-Anoud Wedding",
+        sampleTitleAr: "أفراح طارق وسارة",
+        sampleTitleEn: "Tariq & Sara Wedding",
         sampleVerseAr: "«بارك الله لهما وبارك عليهما وجمع بينهما في خير»",
         sampleVerseEn: "Joined in grace, love, and everlasting blessing.",
         sampleHostsAr: "بدعوة كريمة من الوالدين الكريمين",
@@ -343,8 +363,8 @@ export const OCCASION_WORLDS: OccasionWorldDefinition[] = [
         sampleTitleEn: "Badr & Al-Shihana",
         sampleVerseAr: "«على أصالة نجد وكرم الضيافة نلتقي بكم في ليلةٍ تفيض بهجةً وسروراً»",
         sampleVerseEn: "Rooted in Najdi grace and timeless hospitality, join our joyous evening.",
-        sampleHostsAr: "عائلة آل سعود وعائلة آل رشيد الكرام",
-        sampleHostsEn: "Al-Saud & Al-Rashid Families",
+        sampleHostsAr: "عائلة الفهد وعائلة المنصور الكرام",
+        sampleHostsEn: "Al-Fahad & Al-Mansour Families",
         sampleVenueAr: "قصر البجيري التراثي — الدرعية",
         sampleVenueEn: "Al-Bujairi Heritage Pavilion, Diriyah",
         sampleDateStr: "١٤ يناير ٢٠٢٧ · ٨:٠٠ م",
@@ -780,6 +800,7 @@ export const OCCASION_WORLDS: OccasionWorldDefinition[] = [
     defaultSoundtrack: "JOYFUL_CHIMES",
     recommendedThemeSlugs: [
       "celebration-joy",
+      "anime-eid-lanterns",
       "saffron-mehfil",
       "pearl-zafaf",
       "emerald-ekran",
@@ -927,6 +948,37 @@ export const OCCASION_WORLDS: OccasionWorldDefinition[] = [
         secondaryColor: "#2A1914",
         backgroundColor: "#140B09",
       },
+      {
+        id: "bday-anime-eid",
+        templateSlug: "anime-eid-lanterns",
+        titleAr: "أفراح العيد أنمي — هلال وفوانيس",
+        titleEn: "Anime Eid Crescent & Lanterns",
+        subtitleAr: "لوحة أنمي بألوان الشفق وهلال العيد والفوانيس مع نجوم وشرارات مبهجة",
+        subtitleEn: "Warm twilight anime Eid lanterns card with festive starlight & chimes",
+        badgeAr: "أنمي العيد",
+        badgeEn: "Anime Eid",
+        openerVariant: "FLORAL_ENVELOPE",
+        particleMood: "FIREWORKS_SPARKS",
+        cinemaTheme: "ROYAL_FIREWORKS",
+        soundtrackMood: "JOYFUL_CHIMES",
+        inspirationTagAr: "شفق وفوانيس أنمي",
+        inspirationTagEn: "Anime Lanterns",
+        sampleTitleAr: "أمسية عيد الفطر السعيد",
+        sampleTitleEn: "Eid Mubarak Family Gathering",
+        sampleVerseAr: "«تقبل الله منا ومنكم — عيدكم مبارك وعساكم من عواده بالخير والمسرات»",
+        sampleVerseEn: "Eid Mubarak! Wishing you and your loved ones radiant joy and blessings.",
+        sampleHostsAr: "عائلة الفهد وعائلة المنصور الكرام",
+        sampleHostsEn: "Al-Fahad & Al-Mansour Families",
+        sampleVenueAr: "استراحة الديوان العائلية — الرياض",
+        sampleVenueEn: "Al-Diwan Family Courtyard, Riyadh",
+        sampleDateStr: "١ شوال ١٤٤٨ هـ · ٧:٠٠ م",
+        videoEffectLabelAr: "تألّق الفوانيس والنجوم + أجراس العيد",
+        videoEffectLabelEn: "Lantern Sparkles + Joyful Chimes",
+        accentColor: "#F59E0B",
+        secondaryColor: "#1E1B3A",
+        backgroundColor: "#120F24",
+        cardImage: "/images/homepage/card_anime_eid_v3.jpg",
+      },
     ],
   },
   {
@@ -940,7 +992,7 @@ export const OCCASION_WORLDS: OccasionWorldDefinition[] = [
       "عالم مرح ومبهج مصمم لحفلات الأطفال واستقبال المواليد والتمايم: بالونات تتطاير باللمس، ألوان دافئة، تفاصيل الأنشطة للعائلات، وفيديو كرتوني راقٍ للمشاركة.",
     descriptionEn:
       "Whimsical animated worlds crafted for children's parties, baby welcomes, and family fun days with floating balloons and video cards.",
-    heroImage: "/images/homepage/card_kids_v2.jpg",
+    heroImage: "/images/homepage/card_anime_kids_v3.jpg",
     accentColor: "#38BDF8",
     glowColor: "rgba(56, 189, 248, 0.35)",
     gradientFrom: "#0E2333",
@@ -950,11 +1002,11 @@ export const OCCASION_WORLDS: OccasionWorldDefinition[] = [
     defaultCinemaTheme: "PACEWALK_3D_UNSEAL",
     defaultSoundtrack: "JOYFUL_CHIMES",
     recommendedThemeSlugs: [
+      "anime-kids-balloons",
+      "anime-eid-lanterns",
       "bustan-floral",
       "saffron-mehfil",
-      "silk-ribbon",
       "celebration-joy",
-      "pearl-zafaf",
     ],
     flair: {
       kind: "KIDS_PASTEL_BALLOONS",
@@ -1098,13 +1150,229 @@ export const OCCASION_WORLDS: OccasionWorldDefinition[] = [
         secondaryColor: "#172536",
         backgroundColor: "#0A141E",
       },
+      {
+        id: "kids-anime-balloons",
+        templateSlug: "anime-kids-balloons",
+        titleAr: "مغامرة الأطفال أنمي — بالونات وتخرج صغار",
+        titleEn: "Anime Kids Balloons & Junior Stars",
+        subtitleAr: "بالونات أنمي طافية وقصاصات ونجوم تتلألأ عند فتح البطاقة",
+        subtitleEn: "Dreamy anime balloons, star confetti & joyful motion on unseal",
+        badgeAr: "أنمي بالونات",
+        badgeEn: "Anime Motion",
+        openerVariant: "FLORAL_ENVELOPE",
+        particleMood: "FLOATING_BALLOONS",
+        cinemaTheme: "PACEWALK_3D_UNSEAL",
+        soundtrackMood: "JOYFUL_CHIMES",
+        inspirationTagAr: "أنمي مرح للأطفال",
+        inspirationTagEn: "Anime Balloons",
+        sampleTitleAr: "حفل بالونات وتخرج الصغار",
+        sampleTitleEn: "Kids Balloons & Junior Stars",
+        sampleVerseAr: "«تمنياتنا لكم بأيامٍ سعيدة تفيض بالبهجة والضحكات والنجاح المشرق»",
+        sampleVerseEn: "Balloons, sparkles, and joyful memories — come celebrate our little stars!",
+        sampleHostsAr: "أفراح طارق وسارة وعائلتهم الكريمة",
+        sampleHostsEn: "Tariq & Sara Family",
+        sampleVenueAr: "حديقة المغامرات السعيدة — جدة",
+        sampleVenueEn: "Happy Adventure Garden, Jeddah",
+        sampleDateStr: "السبت · ٤:٣٠ عصراً",
+        videoEffectLabelAr: "بالونات أنمي متحركة + نجوم وقصاصات",
+        videoEffectLabelEn: "Anime Balloons + Star Confetti",
+        accentColor: "#38BDF8",
+        secondaryColor: "#1E293B",
+        backgroundColor: "#0F172A",
+        cardImage: "/images/homepage/card_anime_kids_v3.jpg",
+      },
     ],
   },
 ];
 
+export const CONFERENCE_OCCASION_WORLD: ExtendedOccasionWorldDefinition = {
+  slug: "conferences",
+  eventType: "CORPORATE",
+  nameAr: "المؤتمرات والقمم",
+  nameEn: "Conferences & Executive Summits",
+  taglineAr: "دعوات تنفيذية بجدول الجلسات وهوية الجهة وتصريح VIP",
+  taglineEn: "Executive summits with agenda timeline, brand crest & VIP passes",
+  descriptionAr:
+    "عالم متخصص للمؤتمرات والمنتديات والقمم المؤسسية: كشف منصة الشعار الذهبي، جدول المتحدثين والجلسات، تخصيص شعار المؤسسة، وتأكيد حضور كبار الشخصيات عبر QR.",
+  descriptionEn:
+    "Dedicated realm for leadership conferences, corporate summits, and forums featuring executive podium reveals, speaker agenda cards, brand crests, and instant QR accreditation.",
+  heroImage: "/images/homepage/card_conferences_v3.jpg",
+  accentColor: "#D4AF37",
+  glowColor: "rgba(212, 175, 55, 0.36)",
+  gradientFrom: "#141B29",
+  gradientTo: "#090D14",
+  particleMood: "GOLD_CONFETTI",
+  defaultOpener: "ROYAL_ENVELOPE",
+  defaultCinemaTheme: "PACEWALK_3D_UNSEAL",
+  defaultSoundtrack: "JOYFUL_CHIMES",
+  recommendedThemeSlugs: [
+    "executive-summit",
+    "pearl-zafaf",
+    "signature-elegance",
+    "graduation-honors",
+  ],
+  flair: {
+    kind: "CONFERENCE_EXECUTIVE_SUMMIT",
+    labelAr: "منصة القمة وجدول الجلسات",
+    labelEn: "Executive Summit Crest",
+    tapHintAr: "اضغط لكشف بطاقة القمة وجدول الأعمال والـ RSVP",
+    tapHintEn: "Tap to reveal summit podium, agenda & VIP RSVP",
+    openedToastAr: "تم كشف دعوة القمة التنفيذية وجدول الجلسات",
+    openedToastEn: "Executive summit podium & agenda unlocked",
+    primaryHex: "#D4AF37",
+    secondaryHex: "#38BDF8",
+    glowRgba: "rgba(212, 175, 55, 0.36)",
+  },
+  recommendedPlanCode: "B2C_PRO",
+  aiQuickPromptsAr: [
+    "صمّم دعوة مؤتمر قمة الابتكار الرقمي ٢٠٢٧ في مركز الملك عبدالله المالي بالرياض",
+    "أبي دعوة ملتقى تنفيذي مع جدول جلسات وتأكيد حضور VIP لكبار الشخصيات",
+  ],
+  aiQuickPromptsEn: [
+    "Design an executive summit invitation for Future Innovation Forum 2027 in Riyadh",
+    "Create a corporate leadership conference card with agenda and VIP QR pass",
+  ],
+  cards: [
+    {
+      id: "conf-executive-summit",
+      templateSlug: "executive-summit",
+      titleAr: "قمة النخبة للمؤتمرات — المنصة الذهبية",
+      titleEn: "Executive Summit Gold Podium",
+      subtitleAr: "غلاف تنفيذي داكن بختم ذهبي يفتح على جدول الجلسات وتأكيد مقعد VIP",
+      subtitleEn: "Obsidian & gold executive seal opening to summit agenda and VIP RSVP",
+      badgeAr: "مؤتمرات VIP",
+      badgeEn: "Executive VIP",
+      openerVariant: "ROYAL_ENVELOPE",
+      particleMood: "GOLD_CONFETTI",
+      cinemaTheme: "PACEWALK_3D_UNSEAL",
+      soundtrackMood: "JOYFUL_CHIMES",
+      inspirationTagAr: "قمة تنفيذية",
+      inspirationTagEn: "Summit Pro",
+      sampleTitleAr: "قمة مستقبل الابتكار ٢٠٢٧",
+      sampleTitleEn: "Future Innovation Summit 2027",
+      sampleVerseAr: "«تشريفكم يثري حوارات هذا الملتقى ويثمر نجاحه — للتسجيل واستعراض جدول الجلسات»",
+      sampleVerseEn: "Your distinguished presence enriches our executive dialogue — view agenda & confirm VIP seat.",
+      sampleHostsAr: "الهيئة العليا للمؤتمر ومجلس الشركاء",
+      sampleHostsEn: "Executive Organizing Committee & Partners",
+      sampleVenueAr: "مركز الملك عبدالعزيز الدولي للمؤتمرات — الرياض",
+      sampleVenueEn: "International Conference Center, Riyadh",
+      sampleDateStr: "١٨ أكتوبر ٢٠٢٦ · ٩:٠٠ ص",
+      videoEffectLabelAr: "منصة ٣D ذهبية + جدول أعمال القمة",
+      videoEffectLabelEn: "3D Executive Reveal + Agenda",
+      accentColor: "#D4AF37",
+      secondaryColor: "#141A24",
+      backgroundColor: "#0B0E14",
+      cardImage: "/images/homepage/card_conferences_v3.jpg",
+    },
+    {
+      id: "conf-tech-forum",
+      templateSlug: "pearl-zafaf",
+      titleAr: "منتدى التقنية والقيادة اللؤلؤي",
+      titleEn: "Tech & Leadership Noir Forum",
+      subtitleAr: "بطاقة ليلية فاخرة للمنتديات التقنية وحلقات النقاش التنفيذية",
+      subtitleEn: "Midnight pearl stationery tailored for executive forums and keynotes",
+      badgeAr: "منتدى قيادي",
+      badgeEn: "Leadership Forum",
+      openerVariant: "ROYAL_ENVELOPE",
+      particleMood: "GOLD_CONFETTI",
+      cinemaTheme: "DREAM_LIGHT_RAYS",
+      soundtrackMood: "DREAM_STRINGS",
+      inspirationTagAr: "أشعة احترافية",
+      inspirationTagEn: "Forum Noir",
+      sampleTitleAr: "ملتقى التحول الرقمي والأعمال",
+      sampleTitleEn: "Digital Transformation Forum",
+      sampleVerseAr: "«ندعوكم لحضور الجلسة الافتتاحية وورش العمل الاستراتيجية وتأكيد مقعدكم»",
+      sampleVerseEn: "Join keynote sessions, executive panels, and strategic networking — confirm RSVP.",
+      sampleHostsAr: "مجموعة الشركاء الاستراتيجيين",
+      sampleHostsEn: "Strategic Partners Council",
+      sampleVenueAr: "مركز الملك عبدالله المالي (KAFD) — الرياض",
+      sampleVenueEn: "KAFD Conference Auditorium, Riyadh",
+      sampleDateStr: "١٥ نوفمبر ٢٠٢٦ · ٩:٣٠ ص",
+      videoEffectLabelAr: "إضاءة مسرحية + جدول المتحدثين",
+      videoEffectLabelEn: "Stage Rays + Speaker Agenda",
+      accentColor: "#E5C794",
+      secondaryColor: "#1D1B22",
+      backgroundColor: "#0E0D11",
+    },
+    {
+      id: "conf-gala-awards",
+      templateSlug: "graduation-honors",
+      titleAr: "حفل تكريم الشركاء والتميز المؤسسي",
+      titleEn: "Corporate Excellence Awards Gala",
+      subtitleAr: "بطاقة تكريم رسمية للشركات والهيئات مع تصريح دخول البوابات",
+      subtitleEn: "Institutional awards ceremony suite with VIP accreditation pass",
+      badgeAr: "تكريم مؤسسي",
+      badgeEn: "Awards Gala",
+      openerVariant: "ROYAL_ENVELOPE",
+      particleMood: "GOLD_CONFETTI",
+      cinemaTheme: "PACEWALK_3D_UNSEAL",
+      soundtrackMood: "JOYFUL_CHIMES",
+      inspirationTagAr: "تميز مؤسسي",
+      inspirationTagEn: "Excellence Crest",
+      sampleTitleAr: "حفل جوائز التميز المؤسسي ٢٠٢٧",
+      sampleTitleEn: "Corporate Excellence Awards 2027",
+      sampleVerseAr: "«نحتفي معاً بالإنجازات والابتكارات الرائدة — نتطلع لتشريفكم في حفل التكريم»",
+      sampleVerseEn: "Honoring pioneering leadership and institutional excellence — confirm attendance.",
+      sampleHostsAr: "لجنة الجائزة ومجلس الإدارة",
+      sampleHostsEn: "Awards Committee & Executive Board",
+      sampleVenueAr: "فندق فورسيزونز — قاعة المملكة",
+      sampleVenueEn: "Four Seasons Kingdom Ballroom",
+      sampleDateStr: "٢٤ يناير ٢٠٢٧ · ٧:٠٠ م",
+      videoEffectLabelAr: "فتح وسام التميز + قصاصات ذهبية",
+      videoEffectLabelEn: "Crest Unseal + Gold Confetti",
+      accentColor: "#BC9368",
+      secondaryColor: "#192231",
+      backgroundColor: "#0F1520",
+    },
+  ],
+};
+
+export const ALL_OCCASION_WORLDS: ExtendedOccasionWorldDefinition[] = [
+  ...OCCASION_WORLDS,
+  CONFERENCE_OCCASION_WORLD,
+];
+
+export function resolveExtendedOccasionWorld(
+  slugOrType?: string | null
+): ExtendedOccasionWorldDefinition {
+  if (!slugOrType) return ALL_OCCASION_WORLDS[0]!;
+  const norm = slugOrType.trim().toLowerCase();
+  const bySlug = ALL_OCCASION_WORLDS.find((w) => w.slug === norm);
+  if (bySlug) return bySlug;
+
+  if (
+    norm.includes("conf") ||
+    norm.includes("corp") ||
+    norm.includes("summit") ||
+    norm.includes("business") ||
+    norm.includes("forum") ||
+    norm.includes("مؤتمر") ||
+    norm.includes("قمم") ||
+    norm.includes("قمة") ||
+    norm.includes("ملتقى") ||
+    norm.includes("شرك")
+  ) {
+    return CONFERENCE_OCCASION_WORLD;
+  }
+  return resolveOccasionWorld(slugOrType);
+}
+
 export function resolveOccasionWorld(slugOrType?: string | null): OccasionWorldDefinition {
   if (!slugOrType) return OCCASION_WORLDS[0]!;
   const norm = slugOrType.trim().toLowerCase();
+  if (
+    norm === "conferences" ||
+    norm.includes("conf") ||
+    norm.includes("corp") ||
+    norm.includes("summit") ||
+    norm.includes("business") ||
+    norm.includes("مؤتمر") ||
+    norm.includes("قمم") ||
+    norm.includes("قمة") ||
+    norm.includes("شرك")
+  ) {
+    return CONFERENCE_OCCASION_WORLD as unknown as OccasionWorldDefinition;
+  }
   const bySlug = OCCASION_WORLDS.find((w) => w.slug === norm);
   if (bySlug) return bySlug;
 
@@ -1135,7 +1403,7 @@ export function resolveOccasionWorld(slugOrType?: string | null): OccasionWorldD
  * Resolves the matched Wave-1 cinema reel preset and soundtrack for an Occasion World + Card.
  */
 export function resolveOccasionReelPreset(
-  world: OccasionWorldDefinition,
+  world: ExtendedOccasionWorldDefinition,
   card?: OccasionCardPreset | null
 ): {
   cinemaTheme: OccasionCinemaThemeId;
@@ -1157,7 +1425,7 @@ export function resolveOccasionReelPreset(
  * Returns the synced curated & Wave-1 luxury themes recommended for this Occasion World.
  */
 export function getOccasionRecommendedThemes(
-  world: OccasionWorldDefinition
+  world: ExtendedOccasionWorldDefinition
 ): CanonicalWeddingTheme[] {
   const seen = new Set<string>();
   const resolved: CanonicalWeddingTheme[] = [];

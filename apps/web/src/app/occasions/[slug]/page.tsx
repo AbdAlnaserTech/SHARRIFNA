@@ -6,8 +6,8 @@ import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
 import { useDirection } from "@/providers/DirectionProvider";
 import {
-  OCCASION_WORLDS,
-  resolveOccasionWorld,
+  ALL_OCCASION_WORLDS,
+  resolveExtendedOccasionWorld,
   resolveOccasionReelPreset,
   type OccasionCardPreset,
 } from "@sharrifna/shared";
@@ -38,7 +38,7 @@ export default function OccasionWorldDetailPage({
   const isAr = locale === "ar";
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
 
-  const world = useMemo(() => resolveOccasionWorld(slug), [slug]);
+  const world = useMemo(() => resolveExtendedOccasionWorld(slug), [slug]);
   const [selectedCardId, setSelectedCardId] = useState<string>(world.cards[0]?.id ?? "");
   const [stageMode, setStageMode] = useState<"card" | "video">("card");
   const [customTitle, setCustomTitle] = useState("");
@@ -96,7 +96,7 @@ export default function OccasionWorldDetailPage({
             <span className="text-xs font-bold text-[#D4D0CD] me-2">
               {isAr ? "انتقل بين العوالم:" : "Switch World:"}
             </span>
-            {OCCASION_WORLDS.map((w) => {
+            {ALL_OCCASION_WORLDS.map((w) => {
               const current = w.slug === world.slug;
               return (
                 <Link
@@ -124,7 +124,7 @@ export default function OccasionWorldDetailPage({
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={world.heroImage}
+            src={activeCard.cardImage ?? world.heroImage}
             alt={isAr ? world.nameAr : world.nameEn}
             className="absolute inset-0 w-full h-full object-cover opacity-30"
           />
@@ -403,7 +403,7 @@ export default function OccasionWorldDetailPage({
                   accentColor={activeCard.accentColor}
                   secondaryColor={activeCard.secondaryColor}
                   backgroundColor={activeCard.backgroundColor}
-                  coverImageUrl={world.heroImage}
+                  coverImageUrl={activeCard.cardImage ?? world.heroImage}
                   locale={locale}
                 />
               )}
@@ -412,7 +412,9 @@ export default function OccasionWorldDetailPage({
         </section>
 
         {/* Scoped AI Designer Concierge */}
-        <AIConciergeDesigner initialWorldSlug={world.slug} />
+        <AIConciergeDesigner
+          initialWorldSlug={world.slug === "conferences" ? undefined : world.slug}
+        />
       </main>
 
       <Footer />

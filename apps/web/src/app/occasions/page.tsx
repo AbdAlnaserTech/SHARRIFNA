@@ -6,7 +6,7 @@ import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
 import { useDirection } from "@/providers/DirectionProvider";
 import {
-  OCCASION_WORLDS,
+  ALL_OCCASION_WORLDS,
   getOccasionRecommendedThemes,
 } from "@sharrifna/shared";
 import { AIConciergeDesigner } from "@/components/home/AIConciergeDesigner";
@@ -33,7 +33,7 @@ export default function OccasionsHubPage() {
           <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#BC9368]/15 border border-[#BC9368]/40 text-xs font-bold text-[#E4D3C4]">
               <Sparkles className="w-3.5 h-3.5 text-[#BC9368]" />
-              <span>{isAr ? "منظومة INVAILIX — ٥ عوالم مستقلة" : "INVAILIX 5 Dedicated Occasion Worlds"}</span>
+              <span>{isAr ? "منظومة INVAILIX — ٦ عوالم مستقلة" : "INVAILIX 6 Dedicated Occasion Worlds"}</span>
             </div>
 
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white leading-tight">
@@ -54,7 +54,7 @@ export default function OccasionsHubPage() {
         <section className="py-12 sm:py-16">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {OCCASION_WORLDS.map((world) => {
+              {ALL_OCCASION_WORLDS.map((world) => {
                 const recommendedThemes = getOccasionRecommendedThemes(world).slice(0, 3);
                 return (
                   <article
@@ -152,10 +152,10 @@ export default function OccasionsHubPage() {
                 );
               })}
 
-              {/* AI Custom Concierge Portal Card as 6th Grid Card for clean balanced 3-col layout */}
+              {/* AI Custom Concierge Portal Card spanning full width cleanly under the 6-world 3-col grid */}
               <a
                 href="#ai-concierge"
-                className="group relative rounded-3xl overflow-hidden border border-[#BC9368]/45 bg-gradient-to-br from-[#231B13] via-[#15120F] to-[#0C0A0A] p-6 sm:p-8 flex flex-col justify-between min-h-[400px] shadow-2xl hover:border-[#E4D3C4] transition min-w-0"
+                className="group relative md:col-span-2 lg:col-span-3 rounded-3xl overflow-hidden border border-[#BC9368]/45 bg-gradient-to-br from-[#231B13] via-[#15120F] to-[#0C0A0A] p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-2xl hover:border-[#E4D3C4] transition min-w-0"
               >
                 <div className="space-y-4">
                   <div className="w-12 h-12 rounded-2xl bg-[#BC9368]/20 border border-[#BC9368]/50 flex items-center justify-center text-[#D5B490]">

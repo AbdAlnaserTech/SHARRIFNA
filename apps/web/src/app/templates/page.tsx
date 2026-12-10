@@ -27,7 +27,15 @@ import {
   Wand2,
 } from "lucide-react";
 
-type FilterCategory = "all" | "wax-sealed" | "illustrated" | "islamic" | "blossom" | "occasions";
+type FilterCategory =
+  | "all"
+  | "wax-sealed"
+  | "illustrated"
+  | "islamic"
+  | "blossom"
+  | "occasions"
+  | "conferences"
+  | "anime-kids";
 
 function getOpenerChipLabel(item: CanonicalWeddingTheme, isAr: boolean): string {
   if (isAr && item.openerStyleLabelAr) return item.openerStyleLabelAr;
@@ -131,6 +139,78 @@ function ThemeCoverFoilOverlay({ item }: { item: CanonicalWeddingTheme }) {
     );
   }
 
+  if (motif === "summit") {
+    return (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 110 206"
+        className="pointer-events-none absolute inset-0 w-full h-full z-10 opacity-80"
+      >
+        <rect
+          x="7"
+          y="9"
+          width="96"
+          height="188"
+          rx="14"
+          fill="none"
+          stroke={foil}
+          strokeWidth="1.2"
+          strokeOpacity="0.7"
+        />
+        <path d="M22 24 H88 M22 182 H88" stroke={accent} strokeWidth="1" strokeOpacity="0.85" />
+        <polygon points="55,158 63,166 55,174 47,166" fill={foil} fillOpacity="0.35" stroke={accent} strokeWidth="1" />
+      </svg>
+    );
+  }
+
+  if (motif === "anime-eid") {
+    return (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 110 206"
+        className="pointer-events-none absolute inset-0 w-full h-full z-10"
+      >
+        <rect x="0" y="0" width="110" height="206" fill="#120F24" fillOpacity="0.14" />
+        <path
+          d="M10 186 L10 26 Q55 8 100 26 L100 186"
+          fill="none"
+          stroke={accent}
+          strokeWidth="1"
+          strokeOpacity="0.75"
+        />
+        <circle cx="24" cy="30" r="2" fill={accent} fillOpacity="0.9" />
+        <circle cx="86" cy="34" r="1.8" fill={foil} fillOpacity="0.9" />
+        <circle cx="55" cy="18" r="2.2" fill={accent} fillOpacity="0.9" />
+      </svg>
+    );
+  }
+
+  if (motif === "anime-kids") {
+    return (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 110 206"
+        className="pointer-events-none absolute inset-0 w-full h-full z-10"
+      >
+        <rect
+          x="8"
+          y="10"
+          width="94"
+          height="186"
+          rx="16"
+          fill="none"
+          stroke={foil}
+          strokeWidth="1.1"
+          strokeDasharray="4 3"
+          strokeOpacity="0.7"
+        />
+        <circle cx="22" cy="24" r="3" fill={accent} fillOpacity="0.85" />
+        <circle cx="88" cy="28" r="2.6" fill={foil} fillOpacity="0.85" />
+        <circle cx="55" cy="186" r="2.5" fill="#FDE68A" fillOpacity="0.9" />
+      </svg>
+    );
+  }
+
   return (
     <svg
       aria-hidden="true"
@@ -206,7 +286,21 @@ function DualPhoneCard({
                   className="text-[5.5px] tracking-widest uppercase font-bold"
                   style={{ color: item.palette.secondary === "#252322" ? "#8C6E4E" : "#7A5B3A" }}
                 >
-                  {locale === "ar" ? "يسعدنا حضوركم" : "INVITATION"}
+                  {item.category === "CONFERENCE"
+                    ? locale === "ar"
+                      ? "دعوة قمة تنفيذية"
+                      : "EXECUTIVE SUMMIT"
+                    : item.slug === "anime-eid-lanterns"
+                    ? locale === "ar"
+                      ? "عيدكم مبارك"
+                      : "EID MUBARAK"
+                    : item.slug === "anime-kids-balloons"
+                    ? locale === "ar"
+                      ? "عالم البالونات"
+                      : "KIDS FIESTA"
+                    : locale === "ar"
+                    ? "يسعدنا حضوركم"
+                    : "INVITATION"}
                 </div>
                 <div className="font-amiri font-arabic text-[10.5px] font-extrabold text-[#3B2E22] leading-tight line-clamp-1">
                   {locale === "ar" ? item.sampleCoupleAr : item.sampleCoupleEn}
@@ -218,7 +312,13 @@ function DualPhoneCard({
                   className="text-[5.5px] bg-[#EFE6D7] border text-[#4A3825] rounded-full px-1.5 py-0.5 inline-block font-bold"
                   style={{ borderColor: `${item.palette.primary}88` }}
                 >
-                  {locale === "ar" ? "تأكيد الحضور" : "Confirm RSVP"}
+                  {item.category === "CONFERENCE"
+                    ? locale === "ar"
+                      ? "تأكيد التسجيل"
+                      : "Confirm Seat"
+                    : locale === "ar"
+                    ? "تأكيد الحضور"
+                    : "Confirm RSVP"}
                 </div>
               </div>
 
@@ -405,6 +505,10 @@ function TemplatesContent() {
       setSelectedCategory("islamic");
     } else if (normalized.includes("flower") || normalized.includes("blossom") || normalized.includes("زهر")) {
       setSelectedCategory("blossom");
+    } else if (normalized.includes("conf") || normalized.includes("corp") || normalized.includes("summit") || normalized.includes("مؤتمر") || normalized.includes("شرك")) {
+      setSelectedCategory("conferences");
+    } else if (normalized.includes("anime") || normalized.includes("eid") || normalized.includes("kid") || normalized.includes("أنمي") || normalized.includes("عيد") || normalized.includes("أطفال")) {
+      setSelectedCategory("anime-kids");
     } else if (normalized.includes("occasion") || normalized.includes("gala") || normalized.includes("grad") || normalized.includes("celebrat")) {
       setSelectedCategory("occasions");
     } else {
@@ -426,6 +530,8 @@ function TemplatesContent() {
       { id: "islamic" as const, labelAr: `تصاميم إسلامية (${countOf("islamic")})`, labelEn: `Islamic Heritage (${countOf("islamic")})` },
       { id: "blossom" as const, labelAr: `مجموعة الأزهار (${countOf("blossom")})`, labelEn: `Botanical Collection (${countOf("blossom")})` },
       { id: "occasions" as const, labelAr: `الاحتفالات والتخرج (${countOf("occasions")})`, labelEn: `Occasions & Honors (${countOf("occasions")})` },
+      { id: "conferences" as const, labelAr: `المؤتمرات والقمم (${countOf("conferences")})`, labelEn: `Conferences & Summits (${countOf("conferences")})` },
+      { id: "anime-kids" as const, labelAr: `أنمي الأعياد والأطفال (${countOf("anime-kids")})`, labelEn: `Anime Eid & Kids (${countOf("anime-kids")})` },
     ];
   }, []);
 
@@ -632,7 +738,15 @@ function TemplatesContent() {
               {previewTab === "card" ? (
                 <InvitationOpeningExperience
                   variant={previewingTemplate.openerVariant || "ROYAL_ENVELOPE"}
-                  particleMood={resolveOccasionWorld(previewingTemplate.category).particleMood}
+                  particleMood={
+                    previewingTemplate.slug === "anime-kids-balloons"
+                      ? "FLOATING_BALLOONS"
+                      : previewingTemplate.slug === "anime-eid-lanterns"
+                      ? "FIREWORKS_SPARKS"
+                      : previewingTemplate.category === "CONFERENCE"
+                      ? "GOLD_CONFETTI"
+                      : resolveOccasionWorld(previewingTemplate.category).particleMood
+                  }
                   showScratchDateReveal={true}
                   allowVariantSwitch={true}
                   recipientName={locale === "ar" ? "ضيفنا الكريم" : "Honored Guest"}
@@ -687,7 +801,15 @@ function TemplatesContent() {
                   venue={locale === "ar" ? previewingTemplate.sampleVenueAr : previewingTemplate.sampleVenueEn}
                   dateStr={previewingTemplate.sampleDateStr}
                   hostsText={locale === "ar" ? previewingTemplate.sampleHostsAr : previewingTemplate.sampleHostsEn}
-                  particleMood={resolveOccasionWorld(previewingTemplate.category).particleMood}
+                  particleMood={
+                    previewingTemplate.slug === "anime-kids-balloons"
+                      ? "FLOATING_BALLOONS"
+                      : previewingTemplate.slug === "anime-eid-lanterns"
+                      ? "FIREWORKS_SPARKS"
+                      : previewingTemplate.category === "CONFERENCE"
+                      ? "GOLD_CONFETTI"
+                      : resolveOccasionWorld(previewingTemplate.category).particleMood
+                  }
                   defaultCinemaTheme={resolveThemeReelPreset(previewingTemplate).cinemaTheme}
                   defaultSoundtrack={resolveThemeReelPreset(previewingTemplate).soundtrack}
                   accentColor={previewingTemplate.palette.primary}

@@ -537,12 +537,12 @@ const TEMPLATE_CATALOG: Record<
       "تصميم مستوحى من بوابات الدرعية التاريخية ومهابة قصور زفّة السعودية: نقوش هندسية نجدية مذهّبة تنفتح من المنتصف لتكشف تفاصيل الدعوة والعد التنازلي وخريطة الوصول.",
     descEn:
       "Inspired by historic Diriyah architecture and Gulf Zafaf palaces: sculpted Najdi geometric doors parting cleanly to reveal venue route, calendar, and instant QR pass.",
-    groomNameAr: "بدر بن سعود",
-    brideNameAr: "الشيهانة بنت رشيد",
-    groomNameEn: "Badr bin Saud",
-    brideNameEn: "Al-Shihana bint Rashid",
-    hostsAr: "عائلة آل سعود وعائلة آل رشيد الكرام",
-    hostsEn: "The Al-Saud & Al-Rashid Families",
+    groomNameAr: "بدر بن فهد",
+    brideNameAr: "سارة بنت منصور",
+    groomNameEn: "Badr bin Fahad",
+    brideNameEn: "Sara bint Mansour",
+    hostsAr: "عائلة الفهد وعائلة المنصور الكرام",
+    hostsEn: "The Al-Fahad & Al-Mansour Families",
     venueAr: "قصر البجيري التراثي — الدرعية",
     venueEn: "Al-Bujairi Heritage Pavilion — Diriyah",
     cityAr: "الرياض، المملكة العربية السعودية",
@@ -631,6 +631,120 @@ const TEMPLATE_CATALOG: Record<
     secondaryColor: "#2A1914",
     bgImage: "/branding/wedding_templates/theme_art_bustan.svg",
     coverPreviewImg: "/branding/wedding_templates/theme_cover_bustan.svg",
+    isFullySupported: true,
+  },
+  "executive-summit": {
+    id: "tpl-executive-summit",
+    slug: "executive-summit",
+    titleAr: "قمة النخبة للمؤتمرات — الملتقى التنفيذي",
+    titleEn: "Executive Summit & Leadership Forum",
+    category: "CORPORATE",
+    categoryTitleAr: "المؤتمرات والقمم • تصميم تنفيذي",
+    categoryTitleEn: "Conferences & Summits • Executive VIP",
+    badgeAr: "مؤتمرات وقمم",
+    badgeEn: "Executive VIP",
+    taglineAr: "ظرف تنفيذي داكن بختم ذهبي يفتح على جدول الجلسات والمنصة وتأكيد مقعد VIP",
+    taglineEn: "Executive obsidian-gold envelope unveiling summit agenda, keynote podium, and VIP RSVP pass",
+    poemAr: "«تشريفكم يثري حوارات هذا الملتقى ويثمر نجاحه — أهلاً بكم في قمة النخبة للمؤتمرات»",
+    poemEn: "Your distinguished presence enriches our executive dialogue and shapes the future of innovation.",
+    descAr:
+      "بطاقة رسمية رفيعة المستوى للمؤتمرات والمنتديات والقمم المؤسسية: جدول متحدثين، تسجيل حضور كبار الشخصيات، وتصريح دخول QR فوري.",
+    descEn:
+      "Refined institutional invitation built for executive summits, leadership conferences, and corporate forums with agenda highlights and QR passes.",
+    groomNameAr: "قمة الابتكار",
+    brideNameAr: "الملتقى التنفيذي",
+    groomNameEn: "Innovation Summit",
+    brideNameEn: "Executive Forum",
+    hostsAr: "الهيئة العليا للمؤتمر ومجلس الشركاء",
+    hostsEn: "Executive Organizing Committee & Partners",
+    venueAr: "مركز الملك عبدالعزيز الدولي للمؤتمرات — الرياض",
+    venueEn: "International Conference Center — Riyadh",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2026-10-18T09:00:00",
+    hijriDateAr: "الأحد، 18 أكتوبر 2026 م",
+    openerType: "ROYAL_ENVELOPE",
+    themeColor: "#D4AF37",
+    accentColor: "#F5DFB0",
+    secondaryColor: "#141A24",
+    bgImage: "/images/homepage/card_conferences_v3.jpg",
+    coverPreviewImg: "/images/homepage/card_conferences_v3.jpg",
+    isFullySupported: true,
+  },
+  "anime-eid-lanterns": {
+    id: "tpl-anime-eid-lanterns",
+    slug: "anime-eid-lanterns",
+    titleAr: "أفراح العيد أنمي — هلال وفوانيس",
+    titleEn: "Anime Eid Crescent & Lanterns",
+    category: "CELEBRATION",
+    categoryTitleAr: "أنمي الأعياد والأطفال • شفق وفوانيس",
+    categoryTitleEn: "Anime Eid & Kids • Twilight Lanterns",
+    badgeAr: "أنمي العيد",
+    badgeEn: "Anime Eid",
+    taglineAr: "لوحة أنمي دافئة لهلال العيد والفوانيس المضيئة مع بطاقة تهنئة ومباركة عائلية",
+    taglineEn: "Warm twilight anime artwork featuring glowing Eid lanterns, crescent sky, and festive family welcome",
+    poemAr: "«تقبل الله منا ومنكم — عيدكم مبارك وعساكم من عواده بالخير والمسرات»",
+    poemEn: "Eid Mubarak! Wishing you and your loved ones radiant joy, peace, and endless blessings.",
+    descAr:
+      "تصميم أنمي ساحر مخصص لأفراح العيد واللقاءات العائلية في أمسيات العيد، مع نغمات احتفالية وإهداءات وبطاقة دخول للضيوف.",
+    descEn:
+      "Luminous anime illustration crafted for Eid gatherings and family celebrations with joyful chimes, guest greetings, and instant RSVP.",
+    groomNameAr: "عيدكم مبارك",
+    brideNameAr: "ليلة الهلال والفوانيس",
+    groomNameEn: "Eid Mubarak",
+    brideNameEn: "Lanterns Night",
+    hostsAr: "عائلة الفهد وعائلة المنصور الكرام",
+    hostsEn: "The Al-Fahad & Al-Mansour Families",
+    venueAr: "استراحة الديوان العائلية — الرياض",
+    venueEn: "Al-Diwan Family Courtyard — Riyadh",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2027-03-10T19:00:00",
+    hijriDateAr: "١ شوال ١٤٤٨ هـ · ٧:٠٠ مساءً",
+    openerType: "ROYAL_ENVELOPE",
+    themeColor: "#F59E0B",
+    accentColor: "#FDE68A",
+    secondaryColor: "#1E1B3A",
+    bgImage: "/images/homepage/card_anime_eid_v3.jpg",
+    coverPreviewImg: "/images/homepage/card_anime_eid_v3.jpg",
+    isFullySupported: true,
+  },
+  "anime-kids-balloons": {
+    id: "tpl-anime-kids-balloons",
+    slug: "anime-kids-balloons",
+    titleAr: "مغامرة الأطفال أنمي — بالونات وتخرج صغار",
+    titleEn: "Anime Kids Balloons & Junior Stars",
+    category: "NEWBORN",
+    categoryTitleAr: "أنمي الأعياد والأطفال • بالونات مبهجة",
+    categoryTitleEn: "Anime Eid & Kids • Floating Balloons",
+    badgeAr: "أنمي أطفال",
+    badgeEn: "Anime Kids",
+    taglineAr: "تصميم أنمي حالم ببالونات باستيل طافية ونجوم لامعة لحفلات الأطفال وتخرج الصغار",
+    taglineEn: "Dreamy anime card with floating pastel balloons and sparkles for kids parties and junior graduations",
+    poemAr: "«تمنياتنا لكم بأيامٍ سعيدة تفيض بالبهجة والضحكات والنجاح المشرق»",
+    poemEn: "Balloons, sparkles, and joyful memories — come celebrate our little stars!",
+    descAr:
+      "عالم أنمي مرح ومبهج للأطفال، مع حركة بالونات طافية ونجوم تتلألأ عند الفتح، ومثالي لأعياد الميلاد وتخرج رياض الأطفال.",
+    descEn:
+      "Playful anime suite filled with bouncing pastel balloons and star confetti, crafted for kids parties and kindergarten graduations.",
+    groomNameAr: "أبطال الصغار",
+    brideNameAr: "عالم البالونات",
+    groomNameEn: "Little Stars",
+    brideNameEn: "Balloon Fiesta",
+    hostsAr: "أفراح طارق وسارة وعائلتهم الكريمة",
+    hostsEn: "The Tariq & Sara Family",
+    venueAr: "حديقة المغامرات السعيدة — جدة",
+    venueEn: "Happy Adventure Garden — Jeddah",
+    cityAr: "جدة، المملكة العربية السعودية",
+    cityEn: "Jeddah, Saudi Arabia",
+    eventDate: "2027-04-10T16:30:00",
+    hijriDateAr: "السبت، 10 أبريل 2027 · 4:30 عصراً",
+    openerType: "ROYAL_ENVELOPE",
+    themeColor: "#38BDF8",
+    accentColor: "#F472B6",
+    secondaryColor: "#1E293B",
+    bgImage: "/images/homepage/card_anime_kids_v3.jpg",
+    coverPreviewImg: "/images/homepage/card_anime_kids_v3.jpg",
     isFullySupported: true,
   },
 };
@@ -914,7 +1028,15 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                   venue={locale === "ar" ? template.venueAr : template.venueEn || template.venueAr}
                   dateStr={locale === "ar" ? (template.hijriDateAr || template.eventDate.split("T")[0]) : new Date(template.eventDate).toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" })}
                   hostsText={locale === "ar" ? template.hostsAr : template.hostsEn || template.hostsAr}
-                  particleMood={templateWorld.particleMood}
+                  particleMood={
+                    template.slug === "anime-kids-balloons"
+                      ? "FLOATING_BALLOONS"
+                      : template.slug === "anime-eid-lanterns"
+                      ? "FIREWORKS_SPARKS"
+                      : template.slug === "executive-summit"
+                      ? "GOLD_CONFETTI"
+                      : templateWorld.particleMood
+                  }
                   defaultCinemaTheme={reelPreset.cinemaTheme}
                   defaultSoundtrack={reelPreset.soundtrack}
                   accentColor={template.themeColor}
@@ -937,8 +1059,16 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                 slug={template.slug}
                 titleAr={template.titleAr}
                 titleEn={template.titleEn}
-                coupleAr={`${template.groomNameAr} & ${template.brideNameAr}`}
-                coupleEn={`${template.groomNameEn || template.groomNameAr} & ${template.brideNameEn || template.brideNameAr}`}
+                coupleAr={
+                  template.category === "WEDDING"
+                    ? `${template.groomNameAr} & ${template.brideNameAr}`
+                    : curatedTheme.sampleCoupleAr || template.titleAr
+                }
+                coupleEn={
+                  template.category === "WEDDING"
+                    ? `${template.groomNameEn || template.groomNameAr} & ${template.brideNameEn || template.brideNameAr}`
+                    : curatedTheme.sampleCoupleEn || template.titleEn
+                }
                 hostsAr={template.hostsAr}
                 hostsEn={template.hostsEn || template.hostsAr}
                 poemAr={template.poemAr}

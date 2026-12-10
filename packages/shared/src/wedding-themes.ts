@@ -10,7 +10,9 @@ export type GalleryFilterCategory =
   | "illustrated"
   | "islamic"
   | "blossom"
-  | "occasions";
+  | "occasions"
+  | "conferences"
+  | "anime-kids";
 
 export type ThemeMotifKey =
   | "silk"
@@ -25,7 +27,10 @@ export type ThemeMotifKey =
   | "pearl-noir"
   | "saffron"
   | "gala"
-  | "honors";
+  | "honors"
+  | "summit"
+  | "anime-eid"
+  | "anime-kids";
 
 export interface CanonicalThemePalette {
   primary: string;
@@ -353,12 +358,12 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     poemAr: "«بارك الله لهما وبارك عليهما وجمع بينهما في خير ومسرة»",
     poemEn: "May blessings grace their sacred union with everlasting joy.",
     motifKey: "palace",
-    sampleCoupleAr: "العنود ومحمد",
-    sampleCoupleEn: "Al-Anoud & Mohammed",
+    sampleCoupleAr: "سارة ومحمد",
+    sampleCoupleEn: "Sara & Mohammed",
     sampleGroomAr: "محمد",
-    sampleBrideAr: "العنود",
+    sampleBrideAr: "سارة",
     sampleGroomEn: "Mohammed",
-    sampleBrideEn: "Al-Anoud",
+    sampleBrideEn: "Sara",
     sampleHostsAr: "عائلة آل خليفة وعائلة الفوزان",
     sampleHostsEn: "Al-Khalifa & Al-Fozan Families",
     sampleVenueAr: "قاعة القصر الذهبي · الدوحة",
@@ -694,14 +699,14 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     poemAr: "«على أصالة نجد وكرم الضيافة نلتقي بكم، لتكتمل ليلة العمر فرحاً وسروراً»",
     poemEn: "Rooted in Najdi grace and timeless hospitality, we welcome you to our joyous evening.",
     motifKey: "najdi",
-    sampleCoupleAr: "بدر والشيهانة",
-    sampleCoupleEn: "Badr & Al-Shihana",
+    sampleCoupleAr: "بدر وسارة",
+    sampleCoupleEn: "Badr & Sara",
     sampleGroomAr: "بدر",
-    sampleBrideAr: "الشيهانة",
+    sampleBrideAr: "سارة",
     sampleGroomEn: "Badr",
-    sampleBrideEn: "Al-Shihana",
-    sampleHostsAr: "عائلة آل سعود وعائلة آل رشيد الكرام",
-    sampleHostsEn: "Al-Saud & Al-Rashid Families",
+    sampleBrideEn: "Sara",
+    sampleHostsAr: "عائلة الفهد وعائلة المنصور الكرام",
+    sampleHostsEn: "Al-Fahad & Al-Mansour Families",
     sampleVenueAr: "قصر البجيري التراثي · الدرعية",
     sampleVenueEn: "Al-Bujairi Heritage Pavilion · Diriyah",
     sampleDateStr: "14 يناير 2027",
@@ -813,6 +818,153 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     },
     showInGallery: true,
   },
+  {
+    slug: "executive-summit",
+    aliases: ["summit", "conference-summit", "corporate-summit"],
+    nameAr: "قمة النخبة للمؤتمرات",
+    nameEn: "Executive Summit",
+    descAr: "تصميم مؤسسي رفيع للمؤتمرات والقمم والمنتديات التنفيذية بلمسات ذهبية داكنة، جدول جلسات، وتأكيد حضور VIP.",
+    descEn: "Executive dark-gold summit invitation suite crafted for conferences, forums, and leadership gatherings with agenda & VIP pass.",
+    category: "CONFERENCE",
+    supportedEventTypes: ["CONFERENCE", "BUSINESS", "GENERAL_GALA"],
+    galleryCategory: "conferences",
+    categoryLabelAr: "المؤتمرات والقمم",
+    categoryLabelEn: "Conferences & Summits",
+    openerVariant: "ROYAL_ENVELOPE",
+    animationProfile: "SUBTLE",
+    coverSvg: "/images/homepage/card_conferences_v3.jpg",
+    artSvg: "/images/homepage/card_conferences_v3.jpg",
+    supportsCouplePhoto: false,
+    recommendedPlanCode: "B2C_PRO",
+    isLuxury: true,
+    badgeAr: "مؤتمرات وقمم",
+    badgeEn: "Executive VIP",
+    openerStyleLabelAr: "منصة الشعار الذهبي",
+    openerStyleLabelEn: "Executive Crest Seal",
+    inspirationTagAr: "قمة تنفيذية",
+    inspirationTagEn: "Summit Pro",
+    poemAr: "«تشريفكم يثري حوارات هذا الملتقى ويثمر نجاحه — أهلاً بكم في قمة النخبة للمؤتمرات»",
+    poemEn: "Your distinguished presence enriches our executive dialogue and shapes the future of innovation.",
+    motifKey: "summit",
+    sampleCoupleAr: "قمة مستقبل الابتكار ٢٠٢٧",
+    sampleCoupleEn: "Future Innovation Summit 2027",
+    sampleGroomAr: "قمة الابتكار",
+    sampleBrideAr: "الملتقى التنفيذي",
+    sampleGroomEn: "Innovation Summit",
+    sampleBrideEn: "Executive Forum",
+    sampleHostsAr: "الهيئة العليا للمؤتمر ومجلس الشركاء",
+    sampleHostsEn: "Executive Organizing Committee & Partners",
+    sampleVenueAr: "مركز الملك عبدالعزيز الدولي للمؤتمرات · الرياض",
+    sampleVenueEn: "International Conference Center · Riyadh",
+    sampleDateStr: "18 أكتوبر 2026",
+    palette: {
+      primary: "#D4AF37",
+      secondary: "#141A24",
+      accent: "#F5DFB0",
+      background: "#0B0E14",
+      text: "#F8FAFC",
+      isLightBackground: false,
+    },
+    showInGallery: true,
+  },
+  {
+    slug: "anime-eid-lanterns",
+    aliases: ["anime-eid", "eid-lanterns"],
+    nameAr: "أفراح العيد أنمي — هلال وفوانيس",
+    nameEn: "Anime Eid Crescent & Lanterns",
+    descAr: "تصميم أنمي ساحر بألوان الشفق الدافئة وهلال العيد والفوانيس المضيئة لتهاني العيد والاجتماعات العائلية.",
+    descEn: "Warm twilight anime illustration featuring glowing Eid lanterns, crescent sky, and joyful family celebration details.",
+    category: "CELEBRATION",
+    supportedEventTypes: ["EID", "CELEBRATION", "GENERAL_GALA"],
+    galleryCategory: "anime-kids",
+    categoryLabelAr: "أنمي الأعياد والأطفال",
+    categoryLabelEn: "Anime Eid & Kids",
+    openerVariant: "FLORAL_ENVELOPE",
+    animationProfile: "ELEGANT",
+    coverSvg: "/images/homepage/card_anime_eid_v3.jpg",
+    artSvg: "/images/homepage/card_anime_eid_v3.jpg",
+    supportsCouplePhoto: false,
+    recommendedPlanCode: "B2C_BASIC",
+    isLuxury: false,
+    badgeAr: "أنمي العيد",
+    badgeEn: "Anime Eid",
+    openerStyleLabelAr: "فانوس وهلال مضيء",
+    openerStyleLabelEn: "Lantern Twilight Seal",
+    inspirationTagAr: "شفق أنمي ساحر",
+    inspirationTagEn: "Anime Lanterns",
+    poemAr: "«تقبل الله منا ومنكم — عيدكم مبارك وعساكم من عواده بالخير والمسرات»",
+    poemEn: "Eid Mubarak! Wishing you and your loved ones radiant joy, peace, and endless blessings.",
+    motifKey: "anime-eid",
+    sampleCoupleAr: "أمسية عيد الفطر السعيد",
+    sampleCoupleEn: "Eid Mubarak Family Gathering",
+    sampleGroomAr: "عيدكم مبارك",
+    sampleBrideAr: "ليلة الهلال والفوانيس",
+    sampleGroomEn: "Eid Mubarak",
+    sampleBrideEn: "Lanterns Night",
+    sampleHostsAr: "عائلة الفهد وعائلة المنصور الكرام",
+    sampleHostsEn: "Al-Fahad & Al-Mansour Families",
+    sampleVenueAr: "استراحة الديوان العائلية · الرياض",
+    sampleVenueEn: "Al-Diwan Family Courtyard · Riyadh",
+    sampleDateStr: "١ شوال ١٤٤٨ هـ",
+    palette: {
+      primary: "#F59E0B",
+      secondary: "#1E1B3A",
+      accent: "#FDE68A",
+      background: "#120F24",
+      text: "#FFFBEB",
+      isLightBackground: false,
+    },
+    showInGallery: true,
+  },
+  {
+    slug: "anime-kids-balloons",
+    aliases: ["anime-kids", "kids-balloons"],
+    nameAr: "مغامرة الأطفال أنمي — بالونات وتخرج صغار",
+    nameEn: "Anime Kids Balloons & Stars",
+    descAr: "بطاقة أنمي مبهجة بألوان السماء والبالونات والنجوم لحفلات الأطفال وتخرج الصغار وأعياد الميلاد.",
+    descEn: "Joyful dreamy anime card with floating pastel balloons, confetti stars, and playful motion for kids parties and junior graduations.",
+    category: "NEWBORN",
+    supportedEventTypes: ["NEWBORN", "BIRTHDAY", "GRADUATION"],
+    galleryCategory: "anime-kids",
+    categoryLabelAr: "أنمي الأعياد والأطفال",
+    categoryLabelEn: "Anime Eid & Kids",
+    openerVariant: "FLORAL_ENVELOPE",
+    animationProfile: "ELEGANT",
+    coverSvg: "/images/homepage/card_anime_kids_v3.jpg",
+    artSvg: "/images/homepage/card_anime_kids_v3.jpg",
+    supportsCouplePhoto: false,
+    recommendedPlanCode: "B2C_BASIC",
+    isLuxury: false,
+    badgeAr: "أنمي أطفال",
+    badgeEn: "Anime Kids",
+    openerStyleLabelAr: "بالونات ونجوم متحركة",
+    openerStyleLabelEn: "Bouncing Balloons",
+    inspirationTagAr: "حركة بالونات مرحة",
+    inspirationTagEn: "Anime Dream",
+    poemAr: "«تمنياتنا لكم بأيامٍ سعيدة تفيض بالبهجة والضحكات والنجاح المشرق»",
+    poemEn: "Balloons, sparkles, and joyful memories — come celebrate our little stars!",
+    motifKey: "anime-kids",
+    sampleCoupleAr: "حفل بالونات وتخرج الصغار",
+    sampleCoupleEn: "Kids Balloons & Junior Stars",
+    sampleGroomAr: "أبطال الصغار",
+    sampleBrideAr: "عالم البالونات",
+    sampleGroomEn: "Little Stars",
+    sampleBrideEn: "Balloon Fiesta",
+    sampleHostsAr: "أفراح طارق وسارة وعائلتهم الكريمة",
+    sampleHostsEn: "Tariq & Sara Family",
+    sampleVenueAr: "حديقة المغامرات السعيدة · جدة",
+    sampleVenueEn: "Happy Adventure Garden · Jeddah",
+    sampleDateStr: "السبت · ٤:٣٠ عصراً",
+    palette: {
+      primary: "#38BDF8",
+      secondary: "#1E293B",
+      accent: "#F472B6",
+      background: "#0F172A",
+      text: "#F8FAFC",
+      isLightBackground: false,
+    },
+    showInGallery: true,
+  },
 ];
 
 export const GALLERY_WEDDING_THEMES = CURATED_WEDDING_THEMES.filter((t) => t.showInGallery);
@@ -851,8 +1003,13 @@ export function resolveThemeReelPreset(theme: CanonicalWeddingTheme): ThemeReelP
   }
   if (
     theme.galleryCategory === "occasions" ||
+    theme.galleryCategory === "conferences" ||
+    theme.galleryCategory === "anime-kids" ||
     theme.category === "GRADUATION" ||
-    theme.category === "GENERAL_GALA"
+    theme.category === "GENERAL_GALA" ||
+    theme.category === "CONFERENCE" ||
+    theme.category === "CELEBRATION" ||
+    theme.category === "NEWBORN"
   ) {
     return { cinemaTheme: "ROYAL_FIREWORKS", soundtrack: "JOYFUL_CHIMES" };
   }
