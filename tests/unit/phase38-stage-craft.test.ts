@@ -9,12 +9,13 @@ function readWebFile(relPath: string): string {
 }
 
 describe("Phase 38 (Stage Craft): Eager Category Fold, Luminous Botanical Stage & Tactile Opener Choreography", () => {
-  it("eagerly loads all 3 homepage category cards with priority and editorial foil polish", () => {
+  it("eagerly loads all 4 homepage category cards with priority and editorial foil polish", () => {
     const file = readWebFile("components/home/FeaturedEventCards.tsx");
 
     expect(file).toContain('data-testid="featured-category-strip"');
-    expect(file).toContain("card_weddings_v2.jpg");
-    expect(file).toContain("card_celebrations_v2.jpg");
+    expect(file).toContain("card_weddings_v3.jpg");
+    expect(file).toContain("card_conferences_v3.jpg");
+    expect(file).toContain("card_anime_eid_v3.jpg");
     expect(file).toContain("card_graduations_v2.jpg");
     expect(file).toContain("priority");
     expect(file).toContain('decoding="sync"');

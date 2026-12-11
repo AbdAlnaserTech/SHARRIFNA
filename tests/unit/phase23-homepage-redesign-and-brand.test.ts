@@ -177,7 +177,7 @@ describe("Phase 23: INVAILIX Approved Homepage Redesign & Brand Assets Suite", (
     it("verifies events/new does not convert celebrations or graduations to weddings", () => {
       expect(eventsNewContent).toContain("resolveEventTypeFromParams");
       expect(eventsNewContent).toContain("getInitialEventMetadata");
-      expect(eventsNewContent).toContain('if (raw === "CELEBRATION" || raw === "CELEBRATIONS") return "PRIVATE";');
+      expect(eventsNewContent).toContain('if (raw === "EID" || raw === "EID_CELEBRATION" || raw === "CELEBRATION" || raw === "CELEBRATIONS") return "PRIVATE";');
       expect(eventsNewContent).toContain('if (raw === "GRADUATION" || raw === "GRADUATIONS") return "GRADUATION";');
       expect(eventsNewContent).toContain("templateIdParam");
     });
