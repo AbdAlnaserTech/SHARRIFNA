@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import Link from "next/link";
 import { useDirection } from "@/providers/DirectionProvider";
 import { Button, Badge } from "@sharrifna/ui";
 import {
@@ -21,6 +22,12 @@ import {
   CheckCircle2,
   XCircle,
   ExternalLink,
+  Download,
+  QrCode,
+  Briefcase,
+  ArrowLeftRight,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import { BrandLogo } from "./brand/BrandLogo";
 import { applyPersonalizationTokens, PersonalizationTokens, normalizeLayerDocument } from "@sharrifna/shared";
@@ -151,6 +158,29 @@ const DEFAULT_SECTIONS: SectionItem[] = [
   { key: "cta", visible: true, order: 11 },
 ];
 
+export function isCorporateNetworkingEvent(
+  eventType?: string | null,
+  templateCategory?: string | null
+): boolean {
+  const combined = `${eventType || ""} ${templateCategory || ""}`.toUpperCase();
+  return (
+    combined.includes("CONFERENCE") ||
+    combined.includes("CORPORATE") ||
+    combined.includes("BUSINESS") ||
+    combined.includes("EXHIBITION")
+  );
+}
+
+const DETERMINISTIC_QR_CELLS = [
+  1, 1, 1, 0, 1, 1, 1,
+  1, 0, 1, 1, 1, 0, 1,
+  1, 1, 1, 0, 1, 1, 1,
+  0, 1, 0, 1, 0, 1, 0,
+  1, 1, 1, 1, 0, 1, 1,
+  1, 0, 1, 0, 1, 0, 1,
+  1, 1, 1, 0, 1, 1, 1,
+] as const;
+
 function CalligraphicSectionDivider({
   label,
   primary,
@@ -214,8 +244,16 @@ export function InvitationRenderer({
   const { locale, direction } = useDirection();
   const isIvory = paperMode === "ivory";
 
-  const resolvedOccasionType = event.eventType || invitation?.template?.category || "WEDDING";
+  const isCorporateEvent = isCorporateNetworkingEvent(
+    event.eventType,
+    invitation?.template?.category
+  );
+  const rawOccasionType = event.eventType || invitation?.template?.category || "WEDDING";
+  const resolvedOccasionType = isCorporateEvent ? "CONFERENCE" : rawOccasionType;
   const occasionBlessing = resolveOccasionBlessing(resolvedOccasionType);
+
+  const [showNetworkingCard, setShowNetworkingCard] = useState(true);
+  const [networkingExchanged, setNetworkingExchanged] = useState(false);
 
   const resolvedBrandLogoUrl =
     brand?.logoUrl ||
@@ -381,6 +419,45 @@ export function InvitationRenderer({
         return "max-w-3xl w-full mx-auto";
     }
   }, [viewport]);
+
+  const vipCardDisplayName =
+    guest?.name ||
+    effectiveTokens.guestName ||
+    (locale === "ar" ? "ضيف كبار الشخصيات VIP" : "Distinguished VIP Delegate");
+
+  const handleDownloadNetworkingVCard = () => {
+    if (typeof window === "undefined") return;
+    const vcfLines = [
+      "BEGIN:VCARD",
+      "VERSION:3.0",
+      `FN:${vipCardDisplayName}`,
+      `ORG:${effectiveTokens.hostName || event.name}`,
+      `TITLE:${locale === "ar" ? "بطاقة تعارف مهني ذكية — VIP" : "Smart VIP Networking Delegate"}`,
+      `NOTE:${event.name} (${event.venueName || "INVAILIX Business Circle"})`,
+      "END:VCARD",
+    ].join("\n");
+    const blob = new Blob([vcfLines], { type: "text/vcard;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${event.slug || "invailix"}-vip-networking.vcf`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleExchangeNetworkingCard = () => {
+    const shareText =
+      locale === "ar"
+        ? `بطاقة التعارف المهني الذكية — ${vipCardDisplayName}\nالفعالية: ${event.name}\nالجهة: ${effectiveTokens.hostName || event.name}\nدائرة الأعمال: /business-circle?tab=smart-networking`
+        : `Smart Networking Card — ${vipCardDisplayName}\nEvent: ${event.name}\nOrganization: ${effectiveTokens.hostName || event.name}\nBusiness Circle: /business-circle?tab=smart-networking`;
+    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(shareText);
+    }
+    setNetworkingExchanged(true);
+    setTimeout(() => setNetworkingExchanged(false), 2600);
+  };
 
   return (
     <div
@@ -1185,6 +1262,213 @@ export function InvitationRenderer({
               return null;
           }
         })}
+
+        {/* Toggleable Smart Business Networking Card for Corporate / Conference / Exhibition VIP Invitations */}
+        {isCorporateEvent && (
+          <ScrollRevealSection
+            animation="fade-up"
+            delayMs={120}
+            bidirectional={scrollEnabled}
+            accentGlow={scrollEnabled}
+            accentColor={primary}
+          >
+            <div
+              data-testid="smart-networking-card-section"
+              className={`p-5 sm:p-6 border shadow-2xl text-start space-y-4 ${radius}`}
+              style={{
+                backgroundColor: secondary,
+                borderColor: primary,
+              }}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div
+                    className="w-10 h-10 rounded-xl flex items-center justify-center border shrink-0"
+                    style={{
+                      borderColor: primary,
+                      backgroundColor: nestedBg,
+                      color: primary,
+                    }}
+                  >
+                    <Briefcase className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="text-sm sm:text-base font-black break-words" style={{ color: text }}>
+                      {locale === "ar"
+                        ? "بطاقة التعارف المهني الذكية — Smart Networking Card"
+                        : "Smart Networking Card — Digital VIP Pass"}
+                    </h4>
+                    <p className={`text-[11px] ${mutedTextClass}`}>
+                      {locale === "ar"
+                        ? "استعرض أو نزّل أو تبادل بطاقة أعمالك الرقمية مع ضيوف القمة والمؤتمر"
+                        : "Preview, download, or exchange your digital business card with VIP attendees"}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  data-testid="smart-networking-toggle-btn"
+                  onClick={() => setShowNetworkingCard((prev) => !prev)}
+                  className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-bold transition cursor-pointer shrink-0"
+                  style={{
+                    borderColor: primary,
+                    color: accent,
+                    backgroundColor: nestedBg,
+                  }}
+                >
+                  <QrCode className="w-4 h-4" style={{ color: primary }} />
+                  <span>
+                    {showNetworkingCard
+                      ? locale === "ar"
+                        ? "إخفاء البطاقة"
+                        : "Hide Pass"
+                      : locale === "ar"
+                      ? "عرض البطاقة الذكية"
+                      : "Show Smart Pass"}
+                  </span>
+                  {showNetworkingCard ? (
+                    <ChevronUp className="w-4 h-4" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
+
+              {showNetworkingCard && (
+                <div
+                  data-testid="smart-networking-pass-preview"
+                  className={`rounded-2xl border p-4 sm:p-5 space-y-4 ${
+                    isIvory
+                      ? "bg-gradient-to-br from-[#FFFDF8] via-[#FAF3E6] to-[#F2E7D3] border-[#D8C7AE]"
+                      : "bg-gradient-to-br from-[#171C26] via-[#12141A] to-[#0B0D11] border-[#D4AF37]/45"
+                  }`}
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex items-start gap-3 min-w-0">
+                      {resolvedBrandLogoUrl ? (
+                        <div
+                          className="w-12 h-12 rounded-xl border p-1 bg-white/5 flex items-center justify-center overflow-hidden shrink-0"
+                          style={{ borderColor: primary }}
+                        >
+                          <img
+                            src={resolvedBrandLogoUrl}
+                            alt={event.name}
+                            className="w-full h-full object-contain"
+                          />
+                        </div>
+                      ) : (
+                        <div
+                          className="w-12 h-12 rounded-xl border flex items-center justify-center shrink-0"
+                          style={{ borderColor: primary, color: primary, backgroundColor: nestedBg }}
+                        >
+                          <ShieldCheck className="w-5 h-5" />
+                        </div>
+                      )}
+                      <div className="min-w-0 space-y-1">
+                        <span
+                          className="inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border"
+                          style={{ borderColor: `${primary}66`, color: accent }}
+                        >
+                          {locale === "ar" ? "تصريح تعارف تنفيذي VIP" : "VIP EXECUTIVE NETWORKING"}
+                        </span>
+                        <div className="text-base sm:text-lg font-black break-words" style={{ color: text }}>
+                          {vipCardDisplayName}
+                        </div>
+                        <div className={`text-xs ${mutedTextClass} break-words`}>
+                          {effectiveTokens.hostName || event.name} · {event.venueName || "INVAILIX Summit"}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Deterministic SVG QR Badge */}
+                    <div
+                      className="p-2 rounded-xl border bg-white shrink-0 self-start sm:self-center"
+                      style={{ borderColor: primary }}
+                      aria-label={locale === "ar" ? "رمز QR للتعارف" : "Networking QR Code"}
+                    >
+                      <svg width="56" height="56" viewBox="0 0 7 7" shapeRendering="crispEdges" aria-hidden="true">
+                        {DETERMINISTIC_QR_CELLS.map((on, idx) =>
+                          on ? (
+                            <rect
+                              key={idx}
+                              x={idx % 7}
+                              y={Math.floor(idx / 7)}
+                              width="1"
+                              height="1"
+                              fill="#0C0A0A"
+                            />
+                          ) : null
+                        )}
+                      </svg>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-white/10">
+                    <button
+                      type="button"
+                      data-testid="smart-networking-download-btn"
+                      onClick={handleDownloadNetworkingVCard}
+                      className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer hover:brightness-105"
+                      style={{
+                        backgroundColor: primary,
+                        color: isIvory ? "#FFFDF9" : "#0C0A0A",
+                      }}
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>{locale === "ar" ? "تنزيل بطاقة الأعمال (.vcf)" : "Download Card (.vcf)"}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      data-testid="smart-networking-exchange-btn"
+                      onClick={handleExchangeNetworkingCard}
+                      className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border text-xs font-bold transition cursor-pointer"
+                      style={{
+                        borderColor: primary,
+                        color: accent,
+                        backgroundColor: nestedBg,
+                      }}
+                    >
+                      {networkingExchanged ? (
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                      ) : (
+                        <ArrowLeftRight className="w-3.5 h-3.5" style={{ color: primary }} />
+                      )}
+                      <span>
+                        {networkingExchanged
+                          ? locale === "ar"
+                            ? "تم نسخ بطاقة التعارف لتبادلها ✓"
+                            : "Networking Card Copied ✓"
+                          : locale === "ar"
+                          ? "تبادل البطاقة الرقمية"
+                          : "Exchange Digital Card"}
+                      </span>
+                    </button>
+
+                    <Link
+                      href="/business-circle?tab=smart-networking"
+                      data-testid="smart-networking-circle-link"
+                      className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-dashed text-xs font-bold transition hover:opacity-90"
+                      style={{
+                        borderColor: `${primary}88`,
+                        color: accent,
+                      }}
+                    >
+                      <Sparkles className="w-3.5 h-3.5" style={{ color: primary }} />
+                      <span>
+                        {locale === "ar"
+                          ? "تطابق التعارف الذكي في Business Circle"
+                          : "Open Smart Matchmaker"}
+                      </span>
+                      <ExternalLink className="w-3 h-3 opacity-80" />
+                    </Link>
+                  </div>
+                </div>
+              )}
+            </div>
+          </ScrollRevealSection>
+        )}
 
         {/* Royal Arched Moments Photo Album ("Our Moments") */}
         <ScrollRevealSection

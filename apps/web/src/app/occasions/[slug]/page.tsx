@@ -26,7 +26,34 @@ import {
   ArrowLeft,
   ArrowRight,
   Wand2,
+  Building2,
 } from "lucide-react";
+
+const DETAIL_KIDS_BALLOONS = [
+  { id: "dkb-1", leftPct: "8%", topPct: "16%", color: "#38BDF8", size: 28, delay: "0s", duration: "5.1s" },
+  { id: "dkb-2", leftPct: "22%", topPct: "52%", color: "#F472B6", size: 24, delay: "0.7s", duration: "5.8s" },
+  { id: "dkb-3", leftPct: "74%", topPct: "14%", color: "#FBBF24", size: 30, delay: "0.4s", duration: "4.8s" },
+  { id: "dkb-4", leftPct: "88%", topPct: "48%", color: "#34D399", size: 25, delay: "1.0s", duration: "5.4s" },
+  { id: "dkb-5", leftPct: "58%", topPct: "22%", color: "#A78BFA", size: 22, delay: "1.4s", duration: "6.0s" },
+] as const;
+
+const DETAIL_EID_LANTERNS = [
+  { id: "del-1", leftPct: "10%", height: 64, color: "#F59E0B", delay: "0s" },
+  { id: "del-2", leftPct: "32%", height: 48, color: "#FDE68A", delay: "0.6s" },
+  { id: "del-3", leftPct: "68%", height: 52, color: "#FBBF24", delay: "0.3s" },
+  { id: "del-4", leftPct: "88%", height: 68, color: "#F59E0B", delay: "0.9s" },
+] as const;
+
+const DETAIL_SPARKLE_TRAILS = [
+  { id: "dst-1", leftPct: "10%", topPct: "22%", size: 15, color: "#FDE68A", delay: "0ms" },
+  { id: "dst-2", leftPct: "26%", topPct: "14%", size: 18, color: "#38BDF8", delay: "70ms" },
+  { id: "dst-3", leftPct: "48%", topPct: "10%", size: 16, color: "#F472B6", delay: "130ms" },
+  { id: "dst-4", leftPct: "72%", topPct: "16%", size: 18, color: "#FBBF24", delay: "50ms" },
+  { id: "dst-5", leftPct: "90%", topPct: "28%", size: 15, color: "#34D399", delay: "160ms" },
+  { id: "dst-6", leftPct: "18%", topPct: "72%", size: 14, color: "#FBBF24", delay: "110ms" },
+  { id: "dst-7", leftPct: "54%", topPct: "80%", size: 16, color: "#38BDF8", delay: "190ms" },
+  { id: "dst-8", leftPct: "84%", topPct: "74%", size: 17, color: "#FDE68A", delay: "220ms" },
+] as const;
 
 export default function OccasionWorldDetailPage({
   params,
@@ -44,6 +71,7 @@ export default function OccasionWorldDetailPage({
   const [customTitle, setCustomTitle] = useState("");
   const [customVenue, setCustomVenue] = useState("");
   const [customDate, setCustomDate] = useState("");
+  const [sparkleTrailTick, setSparkleTrailTick] = useState(0);
 
   useEffect(() => {
     setSelectedCardId(world.cards[0]?.id ?? "");
@@ -52,6 +80,23 @@ export default function OccasionWorldDetailPage({
   const activeCard: OccasionCardPreset = useMemo(() => {
     return world.cards.find((c) => c.id === selectedCardId) ?? world.cards[0]!;
   }, [world, selectedCardId]);
+
+  const isKidsPlayful =
+    world.slug === "kids" || activeCard.templateSlug === "anime-kids-balloons";
+  const isEidLanterns =
+    world.slug === "birthdays" || activeCard.templateSlug === "anime-eid-lanterns";
+
+  const handleSelectCard = (cardId: string) => {
+    setSelectedCardId(cardId);
+    if (
+      world.slug === "kids" ||
+      world.slug === "birthdays" ||
+      cardId === "kids-anime-balloons" ||
+      cardId === "bday-anime-eid"
+    ) {
+      setSparkleTrailTick((t) => t + 1);
+    }
+  };
 
   const reelPreset = useMemo(
     () => resolveOccasionReelPreset(world, activeCard),
@@ -135,6 +180,58 @@ export default function OccasionWorldDetailPage({
             density={40}
           />
 
+          {/* Elevated Playful Floating Balloons for Kids World */}
+          {isKidsPlayful && (
+            <div
+              data-testid="kids-floating-balloons-layer"
+              className="pointer-events-none absolute inset-0 overflow-hidden"
+              aria-hidden="true"
+            >
+              {DETAIL_KIDS_BALLOONS.map((b) => (
+                <span
+                  key={b.id}
+                  className="world-balloon-drift absolute drop-shadow-[0_6px_14px_rgba(56,189,248,0.45)]"
+                  style={{
+                    left: b.leftPct,
+                    top: b.topPct,
+                    animationDelay: b.delay,
+                    animationDuration: b.duration,
+                  }}
+                >
+                  <svg width={b.size} height={b.size * 1.45} viewBox="0 0 24 36">
+                    <ellipse cx="12" cy="11" rx="9" ry="10.5" fill={b.color} fillOpacity="0.92" />
+                    <ellipse cx="9" cy="7.5" rx="2.4" ry="3.5" fill="#FFFFFF" fillOpacity="0.52" />
+                    <path d="M12 22 Q14 28 11 35" fill="none" stroke="#F8FAFC" strokeWidth="1.2" strokeLinecap="round" />
+                  </svg>
+                </span>
+              ))}
+            </div>
+          )}
+
+          {/* Glowing Swaying Lanterns Shimmer for Eid & Celebrations World */}
+          {isEidLanterns && (
+            <div
+              data-testid="eid-glowing-lanterns-layer"
+              className="pointer-events-none absolute inset-0 overflow-hidden"
+              aria-hidden="true"
+            >
+              {DETAIL_EID_LANTERNS.map((l) => (
+                <span
+                  key={l.id}
+                  className="world-lantern-shimmer absolute top-0 origin-top"
+                  style={{ left: l.leftPct, animationDelay: l.delay }}
+                >
+                  <svg width="30" height={l.height} viewBox="0 0 28 60">
+                    <line x1="14" y1="0" x2="14" y2="20" stroke="#FDE68A" strokeWidth="1.3" strokeOpacity="0.75" />
+                    <polygon points="14,18 22,26 19,44 9,44 6,26" fill={l.color} fillOpacity="0.34" stroke="#FDE68A" strokeWidth="1.4" />
+                    <circle cx="14" cy="33" r="4.8" fill="#FEF08A" />
+                    <polygon points="9,44 19,44 14,52" fill={l.color} fillOpacity="0.85" />
+                  </svg>
+                </span>
+              ))}
+            </div>
+          )}
+
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="space-y-3 max-w-2xl min-w-0">
               <div
@@ -173,6 +270,46 @@ export default function OccasionWorldDetailPage({
           </div>
         </section>
 
+        {/* Dedicated Business Circle & AI Brand Kit Banner on /occasions/conferences */}
+        {world.slug === "conferences" && (
+          <section className="pt-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+            <div
+              data-testid="conferences-business-circle-banner"
+              className="rounded-3xl border border-[#D4AF37]/50 bg-gradient-to-r from-[#1A1610] via-[#141923] to-[#12100E] p-5 sm:p-6 shadow-[0_14px_40px_rgba(212,175,55,0.16)] flex flex-col md:flex-row md:items-center justify-between gap-4"
+            >
+              <div className="flex items-start gap-3.5 min-w-0">
+                <div className="w-11 h-11 rounded-2xl bg-[#D4AF37]/15 border border-[#D4AF37]/50 flex items-center justify-center text-[#D4AF37] shrink-0">
+                  <Building2 className="w-5 h-5" />
+                </div>
+                <div className="space-y-1 min-w-0">
+                  <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#FDE68A]">
+                    <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
+                    <span>INVAILIX BUSINESS CIRCLE</span>
+                  </div>
+                  <h2 className="text-base sm:text-lg font-black text-white leading-snug">
+                    {isAr
+                      ? "للمؤسسات المتكررة: فعّل باقات INVAILIX Business Circle وAI Brand Kit"
+                      : "For Recurring Organizations: Activate INVAILIX Business Circle & AI Brand Kit"}
+                  </h2>
+                  <p className="text-xs text-[#D4D0CD] leading-relaxed">
+                    {isAr
+                      ? "هوية شركتك وشعارها وألوانها تُحفظ وتُطبّق تلقائياً على جميع مؤتمراتك مع بطاقات التعارف المهني الذكية لكبار الشخصيات."
+                      : "Save your organization logo and palette once for automatic application across every summit, plus VIP Smart Networking Cards."}
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/business-circle"
+                data-testid="conferences-business-circle-cta"
+                className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-[#D4AF37] via-[#E8C872] to-[#BC9368] text-[#0C0A0A] text-xs sm:text-sm font-black shadow-lg hover:brightness-105 transition shrink-0"
+              >
+                <span>{isAr ? "تفعيل Business Circle الآن" : "Open Business Circle"}</span>
+                <ArrowIcon className="w-4 h-4" />
+              </Link>
+            </div>
+          </section>
+        )}
+
         {/* Interactive Cards & Motion Reel Workspace for This Occasion */}
         <section className="py-12 sm:py-16">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -181,7 +318,7 @@ export default function OccasionWorldDetailPage({
               <WorldRecommendedThemesStrip
                 world={world}
                 activeCardTemplateSlug={activeCard.templateSlug}
-                onSelectCardId={setSelectedCardId}
+                onSelectCardId={handleSelectCard}
               />
 
               <div className="space-y-1">
@@ -202,7 +339,7 @@ export default function OccasionWorldDetailPage({
                     <button
                       key={card.id}
                       type="button"
-                      onClick={() => setSelectedCardId(card.id)}
+                      onClick={() => handleSelectCard(card.id)}
                       className={`min-h-[44px] w-full text-start p-4 rounded-2xl border transition-all cursor-pointer space-y-2 ${
                         selected
                           ? "bg-[#1C1814] border-[#BC9368] shadow-[0_0_25px_rgba(188,147,104,0.2)]"
@@ -345,7 +482,76 @@ export default function OccasionWorldDetailPage({
               </div>
 
               {stageMode === "card" ? (
-                <div className="space-y-4">
+                <div
+                  className="relative space-y-4"
+                  onClick={() => {
+                    if (isKidsPlayful || isEidLanterns) {
+                      setSparkleTrailTick((t) => t + 1);
+                    }
+                  }}
+                >
+                  {(isKidsPlayful || isEidLanterns) && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-2xl border border-[#38BDF8]/35 bg-[#12161E]/85 text-xs">
+                      <span className="font-bold text-[#FDE68A] inline-flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5 text-[#38BDF8]" />
+                        <span>
+                          {isKidsPlayful
+                            ? isAr
+                              ? "بالونات ونجوم متحركة عند فتح البطاقة!"
+                              : "Playful floating balloons & star sparkle trails!"
+                            : isAr
+                            ? "توهج الفوانيس الذهبية وشرارات النجوم!"
+                            : "Glowing lanterns shimmer & star sparkle trails!"}
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        data-testid="kids-eid-replay-sparkles-btn"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSparkleTrailTick((t) => t + 1);
+                        }}
+                        className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#BC9368]/20 border border-[#BC9368]/50 text-[#FDE68A] font-bold hover:bg-[#BC9368]/30 transition cursor-pointer"
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>
+                          {isKidsPlayful
+                            ? isAr
+                              ? "إطلاق البالونات والنجوم ✨"
+                              : "Launch Balloons & Stars ✨"
+                            : isAr
+                            ? "إضاءة الفوانيس والنجوم ✨"
+                            : "Sparkle Lanterns ✨"}
+                        </span>
+                      </button>
+                    </div>
+                  )}
+
+                  {(isKidsPlayful || isEidLanterns) && sparkleTrailTick > 0 && (
+                    <div
+                      key={`detail-sparkle-${sparkleTrailTick}`}
+                      data-testid="kids-eid-sparkle-trail"
+                      className="pointer-events-none absolute inset-0 z-20 overflow-hidden"
+                      aria-hidden="true"
+                    >
+                      {DETAIL_SPARKLE_TRAILS.map((node) => (
+                        <span
+                          key={node.id}
+                          className="world-star-sparkle-trail absolute"
+                          style={{
+                            left: node.leftPct,
+                            top: node.topPct,
+                            animationDelay: node.delay,
+                          }}
+                        >
+                          <svg width={node.size} height={node.size} viewBox="0 0 24 24">
+                            <path d="M12 1 Q12 12 23 12 Q12 12 12 23 Q12 12 1 12 Q12 12 12 1 Z" fill={node.color} />
+                          </svg>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
                   <OccasionOpenerPreviewCard
                     world={world}
                     card={activeCard}
@@ -418,6 +624,56 @@ export default function OccasionWorldDetailPage({
       </main>
 
       <Footer />
+      <style jsx>{`
+        @keyframes worldBalloonDrift {
+          0%, 100% {
+            transform: translateY(0px) rotate(-4deg);
+          }
+          50% {
+            transform: translateY(-18px) rotate(5deg);
+          }
+        }
+        @keyframes worldLanternShimmer {
+          0%, 100% {
+            transform: rotate(-4deg);
+            filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.45));
+          }
+          50% {
+            transform: rotate(4deg);
+            filter: drop-shadow(0 0 20px rgba(253, 230, 138, 0.9));
+          }
+        }
+        @keyframes worldStarSparkleTrail {
+          0% {
+            opacity: 0;
+            transform: scale(0.35) translateY(10px) rotate(0deg);
+          }
+          35% {
+            opacity: 1;
+            transform: scale(1.3) translateY(-8px) rotate(45deg);
+          }
+          100% {
+            opacity: 0;
+            transform: scale(0.55) translateY(-28px) rotate(95deg);
+          }
+        }
+        .world-balloon-drift {
+          animation: worldBalloonDrift 5s ease-in-out infinite;
+        }
+        .world-lantern-shimmer {
+          animation: worldLanternShimmer 3.8s ease-in-out infinite;
+        }
+        .world-star-sparkle-trail {
+          animation: worldStarSparkleTrail 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .world-balloon-drift,
+          .world-lantern-shimmer,
+          .world-star-sparkle-trail {
+            animation: none !important;
+          }
+        }
+      `}</style>
     </div>
   );
 }

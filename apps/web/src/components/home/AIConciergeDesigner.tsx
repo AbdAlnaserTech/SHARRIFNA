@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { useDirection } from "@/providers/DirectionProvider";
 import {
@@ -46,7 +46,55 @@ import {
   Palette,
   Upload,
   Trash2,
+  Building2,
 } from "lucide-react";
+
+interface SavedBrandKitPayload {
+  organizationName?: string | null;
+  logoUrl?: string | null;
+  primaryColor?: string | null;
+  secondaryColor?: string | null;
+  accentColor?: string | null;
+  typography?: string | null;
+  taglineAr?: string | null;
+  taglineEn?: string | null;
+}
+
+function parseSavedBrandKit(raw: unknown): SavedBrandKitPayload | null {
+  if (!raw || typeof raw !== "object") return null;
+  const obj = raw as Record<string, unknown>;
+  const candidate =
+    obj.brandKit && typeof obj.brandKit === "object"
+      ? (obj.brandKit as Record<string, unknown>)
+      : obj;
+  const orgName =
+    typeof candidate.organizationName === "string"
+      ? candidate.organizationName
+      : typeof obj.organizationName === "string"
+      ? obj.organizationName
+      : "";
+  const logoUrl =
+    typeof candidate.logoUrl === "string"
+      ? candidate.logoUrl
+      : typeof candidate.brandLogoUrl === "string"
+      ? candidate.brandLogoUrl
+      : "";
+  const primaryColor = typeof candidate.primaryColor === "string" ? candidate.primaryColor : "";
+  const secondaryColor = typeof candidate.secondaryColor === "string" ? candidate.secondaryColor : "";
+  const accentColor = typeof candidate.accentColor === "string" ? candidate.accentColor : "";
+  const taglineAr = typeof candidate.taglineAr === "string" ? candidate.taglineAr : "";
+  const taglineEn = typeof candidate.taglineEn === "string" ? candidate.taglineEn : "";
+  if (!orgName && !logoUrl && !primaryColor && !accentColor) return null;
+  return {
+    organizationName: orgName || undefined,
+    logoUrl: logoUrl || undefined,
+    primaryColor: primaryColor || undefined,
+    secondaryColor: secondaryColor || undefined,
+    accentColor: accentColor || undefined,
+    taglineAr: taglineAr || undefined,
+    taglineEn: taglineEn || undefined,
+  };
+}
 
 const BRAND_COLOR_PRESETS = [
   { id: "royal-gold", labelAr: "ذهبي ملكي", labelEn: "Royal Gold", primary: "#BC9368", accent: "#FDE68A" },
@@ -84,6 +132,9 @@ export function AIConciergeDesigner({
   const [brandPrimaryColor, setBrandPrimaryColor] = useState<string>(initialWorld.accentColor || "#BC9368");
   const [brandAccentColor, setBrandAccentColor] = useState<string>("#D5B490");
   const [hasCustomBrandColors, setHasCustomBrandColors] = useState(false);
+  const [savedBrandKit, setSavedBrandKit] = useState<SavedBrandKitPayload | null>(null);
+  const [brandKitAppliedLabel, setBrandKitAppliedLabel] = useState<string | null>(null);
+  const [brandKitLoading, setBrandKitLoading] = useState(false);
   const [prompt, setPrompt] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [previewMode, setPreviewMode] = useState<"card" | "video">("card");
@@ -195,6 +246,113 @@ export function AIConciergeDesigner({
       }
     };
     reader.readAsDataURL(file);
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    async function hydrateSavedBrandKit() {
+      let localKit: SavedBrandKitPayload | null = null;
+      if (typeof window !== "undefined") {
+        try {
+          const cached = window.localStorage.getItem("invailix_active_brand_kit");
+          if (cached) {
+            localKit = parseSavedBrandKit(JSON.parse(cached));
+            if (localKit && !cancelled) {
+              setSavedBrandKit(localKit);
+            }
+          }
+        } catch {
+          // Ignore malformed localStorage cache
+        }
+      }
+
+      try {
+        const res = await fetch("/api/v1/business-circle");
+        if (!res.ok) return;
+        const json = await res.json();
+        const apiKit = parseSavedBrandKit(json?.data?.brandKit || json?.data);
+        if (apiKit && !cancelled) {
+          setSavedBrandKit(apiKit);
+        }
+      } catch {
+        if (localKit && !cancelled) {
+          setSavedBrandKit(localKit);
+        }
+      }
+    }
+    void hydrateSavedBrandKit();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const applySavedBrandKit = async () => {
+    setBrandKitLoading(true);
+    let kit = savedBrandKit;
+    try {
+      const res = await fetch("/api/v1/business-circle");
+      if (res.ok) {
+        const json = await res.json();
+        const apiKit = parseSavedBrandKit(json?.data?.brandKit || json?.data);
+        if (apiKit) {
+          kit = apiKit;
+          setSavedBrandKit(apiKit);
+        }
+      }
+    } catch {
+      // Fallback to localStorage below
+    }
+
+    if (!kit && typeof window !== "undefined") {
+      try {
+        const raw = window.localStorage.getItem("invailix_active_brand_kit");
+        if (raw) kit = parseSavedBrandKit(JSON.parse(raw));
+      } catch {
+        // Ignore
+      }
+    }
+
+    if (kit) {
+      if (kit.logoUrl) {
+        setBrandLogoUrl(kit.logoUrl);
+      }
+      if (kit.primaryColor) {
+        setBrandPrimaryColor(kit.primaryColor);
+        setHasCustomBrandColors(true);
+      }
+      if (kit.accentColor) {
+        setBrandAccentColor(kit.accentColor);
+        setHasCustomBrandColors(true);
+      }
+      const orgName = kit.organizationName?.trim() || "";
+      const orgTone = (isAr ? kit.taglineAr : kit.taglineEn)?.trim() || "";
+      if (orgName) {
+        setCwHosts(orgName);
+      }
+      setSpec((prev) => ({
+        ...prev,
+        hostsText: orgName || prev.hostsText,
+        accentColor: kit?.primaryColor || prev.accentColor,
+        secondaryColor: kit?.secondaryColor || prev.secondaryColor,
+        verseAr:
+          kit?.taglineAr && isAr
+            ? `${kit.taglineAr}\n${prev.verseAr}`
+            : prev.verseAr,
+        verseEn:
+          kit?.taglineEn && !isAr
+            ? `${kit.taglineEn}\n${prev.verseEn}`
+            : prev.verseEn,
+      }));
+      setReelEnrichment((prev) => ({
+        ...prev,
+        hostsText: orgName || prev.hostsText,
+        etiquetteText: orgTone || prev.etiquetteText,
+        closingText: orgTone || prev.closingText,
+      }));
+      setShowBrandKit(true);
+      setBrandKitAppliedLabel(orgName || (isAr ? "هوية AI Brand Kit" : "AI Brand Kit"));
+    }
+    setBrandKitLoading(false);
   };
 
   const effectivePrimaryColor = hasCustomBrandColors
@@ -673,6 +831,41 @@ export function AIConciergeDesigner({
                     </span>
                     {showBrandKit ? <ChevronUp className="w-4 h-4 shrink-0" /> : <ChevronDown className="w-4 h-4 shrink-0" />}
                   </button>
+
+                  {/* One-click AI Brand Kit Auto-Apply Pill */}
+                  <div className="px-4 py-2 border-t border-white/10 bg-[#161310] flex flex-wrap items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      data-testid="concierge-apply-brand-kit-pill"
+                      onClick={() => void applySavedBrandKit()}
+                      disabled={brandKitLoading}
+                      className="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#D4AF37]/25 via-[#BC9368]/20 to-[#D4AF37]/25 border border-[#D4AF37]/60 text-[11px] font-black text-[#FDE68A] hover:border-[#FDE68A] hover:brightness-110 transition cursor-pointer disabled:opacity-60"
+                    >
+                      <Building2 className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
+                      <span>
+                        {brandKitLoading
+                          ? isAr
+                            ? "جارٍ جلب الهوية..."
+                            : "Loading Brand Kit..."
+                          : isAr
+                          ? "تطبيق هوية AI Brand Kit المحفوظة ✨"
+                          : "Apply Saved AI Brand Kit ✨"}
+                      </span>
+                    </button>
+                    {brandKitAppliedLabel ? (
+                      <span
+                        data-testid="concierge-brand-kit-applied-badge"
+                        className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-300 bg-emerald-950/50 border border-emerald-500/40 px-2.5 py-1 rounded-full"
+                      >
+                        <CheckCircle2 className="w-3 h-3 shrink-0" />
+                        <span>{isAr ? `مُطبّق: ${brandKitAppliedLabel}` : `Applied: ${brandKitAppliedLabel}`}</span>
+                      </span>
+                    ) : savedBrandKit?.organizationName ? (
+                      <span className="text-[10px] text-[#ABA49D] truncate max-w-[180px]">
+                        {savedBrandKit.organizationName}
+                      </span>
+                    ) : null}
+                  </div>
 
                   {showBrandKit && (
                     <div data-testid="brand-identity-panel" className="p-4 pt-2 border-t border-white/10 space-y-3.5">
@@ -1193,7 +1386,21 @@ export function AIConciergeDesigner({
             {/* Final Conversion Actions */}
             <div className="flex flex-col sm:flex-row gap-3 pt-1">
               <Link
-                href={spec.createEventUrl}
+                href={(() => {
+                  const baseUrl = spec.createEventUrl || "/events/new";
+                  const [pathPart, queryPart = ""] = baseUrl.split("?");
+                  const params = new URLSearchParams(queryPart);
+                  if (brandLogoUrl) params.set("brandLogo", brandLogoUrl);
+                  if (hasCustomBrandColors) {
+                    params.set("color", effectivePrimaryColor);
+                    params.set("accentColor", effectiveAccentColor);
+                  }
+                  if (reelEnrichment.hostsText || spec.hostsText) {
+                    params.set("hosts", reelEnrichment.hostsText || spec.hostsText);
+                  }
+                  const qs = params.toString();
+                  return qs ? `${pathPart}?${qs}` : baseUrl;
+                })()}
                 className="flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-gradient-to-r from-[#BC9368] via-[#D5B490] to-[#977351] text-[#0C0A0A] font-black text-sm shadow-[0_8px_30px_rgba(188,147,104,0.35)] hover:brightness-105 transition"
               >
                 <span>

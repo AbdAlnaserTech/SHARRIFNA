@@ -259,10 +259,13 @@ function WizardContent() {
   const eventTypeParam = searchParams.get("eventType");
   const titleParam = searchParams.get("title");
   const venueParam = searchParams.get("venue");
-  const colorParam = searchParams.get("color");
-  const accentColorParam = searchParams.get("accentColor");
+  const colorParam = searchParams.get("brandPrimaryColor") || searchParams.get("color");
+  const accentColorParam = searchParams.get("brandAccentColor") || searchParams.get("accentColor");
   const secondaryColorParam = searchParams.get("secondaryColor");
-  const logoParam = searchParams.get("brandLogoUrl") || searchParams.get("logo");
+  const logoParam =
+    searchParams.get("brandLogoUrl") ||
+    searchParams.get("brandLogo") ||
+    searchParams.get("logo");
   const verseParam = searchParams.get("verse");
   const openerParam = searchParams.get("opener");
   const hostsParam = searchParams.get("hosts");
@@ -289,6 +292,8 @@ function WizardContent() {
   const [publishError, setPublishError] = useState<string | null>(null);
   const [validationIssues, setValidationIssues] = useState<ValidationErrorItem[]>([]);
   const [brandLogoError, setBrandLogoError] = useState<string | null>(null);
+  const [brandKitImporting, setBrandKitImporting] = useState(false);
+  const [brandKitImportedLabel, setBrandKitImportedLabel] = useState<string | null>(null);
 
   // Resolve initial event type & metadata
   const resolvedInitialType = resolveEventTypeFromParams(eventTypeParam, categoryParam);
@@ -859,6 +864,84 @@ function WizardContent() {
     saveTimeoutRef.current = setTimeout(() => {
       saveDraft(false);
     }, 1500);
+  };
+
+  const handleImportSavedBrandKit = async () => {
+    setBrandKitImporting(true);
+    setBrandLogoError(null);
+    let kit: {
+      organizationName?: string;
+      logoUrl?: string;
+      primaryColor?: string;
+      secondaryColor?: string;
+      accentColor?: string;
+    } | null = null;
+
+    try {
+      const res = await fetch("/api/v1/business-circle");
+      if (res.ok) {
+        const json = await res.json();
+        const candidate = json?.data?.brandKit || json?.data;
+        if (candidate && typeof candidate === "object") {
+          kit = {
+            organizationName: candidate.organizationName || json?.data?.organizationName,
+            logoUrl: candidate.logoUrl || candidate.brandLogoUrl,
+            primaryColor: candidate.primaryColor,
+            secondaryColor: candidate.secondaryColor,
+            accentColor: candidate.accentColor,
+          };
+        }
+      }
+    } catch {
+      // Fall back to localStorage below
+    }
+
+    if (!kit && typeof window !== "undefined") {
+      try {
+        const raw = window.localStorage.getItem("invailix_active_brand_kit");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const candidate = parsed?.brandKit || parsed;
+          if (candidate && typeof candidate === "object") {
+            kit = {
+              organizationName: candidate.organizationName,
+              logoUrl: candidate.logoUrl || candidate.brandLogoUrl,
+              primaryColor: candidate.primaryColor,
+              secondaryColor: candidate.secondaryColor,
+              accentColor: candidate.accentColor,
+            };
+          }
+        }
+      } catch {
+        // Ignore malformed cache
+      }
+    }
+
+    if (kit) {
+      setFormData((prev) => ({
+        ...prev,
+        brandLogoUrl: kit?.logoUrl || prev.brandLogoUrl,
+        primaryColor: kit?.primaryColor || prev.primaryColor,
+        brandPrimaryColor: kit?.primaryColor || prev.brandPrimaryColor,
+        brandAccentColor: kit?.accentColor || prev.brandAccentColor,
+        secondaryColor: kit?.secondaryColor || prev.secondaryColor,
+      }));
+      setBrandKitImportedLabel(
+        kit.organizationName || (locale === "ar" ? "AI Brand Kit" : "AI Brand Kit")
+      );
+      setSaveStatus("saving");
+      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+      saveTimeoutRef.current = setTimeout(() => {
+        saveDraft(false);
+      }, 800);
+    } else {
+      setBrandLogoError(
+        locale === "ar"
+          ? "لم يتم العثور على هوية AI Brand Kit محفوظة بعد — يمكنك حفظها من دائرة الأعمال"
+          : "No saved AI Brand Kit found yet — configure one in Business Circle"
+      );
+    }
+    setBrandKitImporting(false);
   };
 
   const handleAccessModelSelect = (modelId: string) => {
@@ -1557,7 +1640,25 @@ function WizardContent() {
                           : "Upload a brand logo or paste a logo URL, then pick your Primary & Accent brand colors."}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        data-testid="wizard-import-brand-kit-btn"
+                        onClick={() => void handleImportSavedBrandKit()}
+                        disabled={brandKitImporting}
+                        className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#D4AF37]/20 to-[#BC9368]/15 border border-[#D4AF37]/55 text-[11px] font-bold text-[#FDE68A] hover:border-[#FDE68A] transition cursor-pointer disabled:opacity-60"
+                      >
+                        <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
+                        <span>
+                          {brandKitImporting
+                            ? locale === "ar"
+                              ? "جارٍ الاستيراد..."
+                              : "Importing..."
+                            : locale === "ar"
+                            ? "استيراد هوية AI Brand Kit المحفوظة"
+                            : "Import Saved AI Brand Kit"}
+                        </span>
+                      </button>
                       <span
                         className="w-4 h-4 rounded-full border border-white/25"
                         style={{ backgroundColor: formData.brandPrimaryColor }}
@@ -1570,6 +1671,28 @@ function WizardContent() {
                       />
                     </div>
                   </div>
+
+                  {brandKitImportedLabel && (
+                    <div
+                      data-testid="wizard-brand-kit-imported-badge"
+                      className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-950/40 border border-emerald-500/40 text-xs text-emerald-200"
+                    >
+                      <span className="inline-flex items-center gap-1.5 font-bold">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                        <span>
+                          {locale === "ar"
+                            ? `تم استيراد هوية "${brandKitImportedLabel}" بنجاح`
+                            : `Imported "${brandKitImportedLabel}" Brand Kit`}
+                        </span>
+                      </span>
+                      <Link
+                        href="/business-circle?tab=ai-brand-kit"
+                        className="text-[11px] font-bold underline text-[#FDE68A] hover:text-white"
+                      >
+                        {locale === "ar" ? "تعديل الهوية" : "Edit Kit"}
+                      </Link>
+                    </div>
+                  )}
 
                   {/* Logo FileReader Upload + URL Paste + Live Preview */}
                   <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
