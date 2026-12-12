@@ -34,6 +34,16 @@ export const Footer: React.FC = () => {
             </h4>
             <ul className="space-y-2 text-xs">
               <li>
+                <Link
+                  href="/business-circle"
+                  data-testid="footer-business-circle-link"
+                  className="inline-flex items-center gap-1.5 text-[#D5B490] font-semibold hover:text-[#FFFFFF] transition-colors"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-[#BC9368]" />
+                  <span>{locale === "ar" ? "دائرة الأعمال (Business Circle)" : "Business Circle"}</span>
+                </Link>
+              </li>
+              <li>
                 <Link href="/product" className="hover:text-[#BC9368] transition-colors">
                   {locale === "ar" ? "الأنظمة الثمانية الأساسية" : "Eight Core Systems"}
                 </Link>

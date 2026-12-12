@@ -65,6 +65,7 @@ export const Navigation: React.FC = () => {
   const navLinks = [
     { href: "/", labelAr: "الرئيسية", labelEn: "Home" },
     { href: "/occasions", labelAr: "الحفلات والمناسبات", labelEn: "Occasions" },
+    { href: "/business-circle", labelAr: "دائرة الأعمال", labelEn: "Business Circle", isVip: true },
     { href: "/product", labelAr: "الخدمات والأنظمة", labelEn: "Services" },
     { href: "/templates", labelAr: "أعمالنا وتصاميمنا", labelEn: "Our Work" },
     { href: "/pricing", labelAr: "الباقات", labelEn: "Pricing" },
@@ -88,19 +89,25 @@ export const Navigation: React.FC = () => {
           </div>
 
           {/* 2. Desktop Navigation Links (with elegant active bottom underline matching preview) */}
-          <nav className="hidden lg:flex items-center gap-7 xl:gap-9">
+          <nav className="hidden lg:flex items-center gap-4 xl:gap-7">
             {navLinks.map((link) => {
               const isActive = link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
               return (
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`relative py-2 text-sm xl:text-base font-medium transition-colors ${
+                  data-testid={link.isVip ? "nav-business-circle-link" : undefined}
+                  className={`relative py-2 text-sm xl:text-[15px] font-medium whitespace-nowrap transition-colors inline-flex items-center gap-1.5 ${
                     isActive
                       ? "text-[#FFFFFF] font-semibold"
+                      : link.isVip
+                      ? "text-[#E4D3C4] hover:text-[#FFFFFF]"
                       : "text-[#D4D0CD] hover:text-[#FFFFFF]"
                   }`}
                 >
+                  {link.isVip && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#C9A77E] shadow-[0_0_8px_rgba(201,167,126,0.9)] shrink-0" />
+                  )}
                   <span>{locale === "ar" ? link.labelAr : link.labelEn}</span>
                   {isActive && (
                     <span className="absolute bottom-0 inset-x-0 h-0.5 bg-[#C9A77E] rounded-full shadow-[0_0_8px_rgba(201,167,126,0.8)]" />
@@ -227,13 +234,19 @@ export const Navigation: React.FC = () => {
                     key={link.href}
                     href={link.href}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-center justify-between py-3 px-4 rounded-xl text-base sm:text-lg font-semibold transition-all ${
+                    data-testid={link.isVip ? "mobile-nav-business-circle-link" : undefined}
+                    className={`flex items-center justify-between min-h-[44px] py-3 px-4 rounded-xl text-base sm:text-lg font-semibold transition-all ${
                       isActive
                         ? "bg-[#1B1917] text-[#C9A77E] border border-[#C9A77E]/40 shadow-sm"
+                        : link.isVip
+                        ? "bg-[#1B1917]/75 text-[#E4D3C4] border border-[#C9A77E]/25 hover:text-white hover:bg-[#1B1917]"
                         : "text-[#D4D0CD] hover:text-white hover:bg-[#1B1917]/60"
                     }`}
                   >
-                    <span>{locale === "ar" ? link.labelAr : link.labelEn}</span>
+                    <span className="flex items-center gap-2">
+                      {link.isVip && <Sparkles className="w-4 h-4 text-[#C9A77E]" />}
+                      <span>{locale === "ar" ? link.labelAr : link.labelEn}</span>
+                    </span>
                     <ArrowIcon className={`w-4 h-4 ${isActive ? "text-[#C9A77E]" : "text-[#ABA49D]"}`} />
                   </Link>
                 );
