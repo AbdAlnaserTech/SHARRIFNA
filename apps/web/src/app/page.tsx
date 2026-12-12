@@ -21,6 +21,12 @@ import { AIConciergeDesigner } from "@/components/home/AIConciergeDesigner";
 import { SmartEventCalculator } from "@/components/home/SmartEventCalculator";
 import { InteractiveDemoModal } from "@/components/home/InteractiveDemoModal";
 import { TemplatePreviewModal, type TemplateItem } from "@/components/home/TemplatePreviewModal";
+import {
+  ScrollGoldenProgress,
+  TiltCard3D,
+  MotionEntrance,
+  launchLuxuryCelebrationBurst,
+} from "@/components/motion/CinematicMotionEngine";
 import { Button } from "@sharrifna/ui";
 import Image from "next/image";
 import {
@@ -36,6 +42,10 @@ import {
   Palette,
   Building2,
   Baby,
+  Crown,
+  CalendarClock,
+  QrCode,
+  Layers,
 } from "lucide-react";
 
 const CURATED_HOMEPAGE_TEMPLATES = [
@@ -212,6 +222,77 @@ const CURATED_HOMEPAGE_TEMPLATES = [
   },
 ] as const;
 
+const BUSINESS_CIRCLE_PILLARS = [
+  {
+    id: "vip-accounts",
+    badgeAr: "إدارة تنفيذية",
+    badgeEn: "Executive Suite",
+    titleAr: "حسابات الشركات وطاولات VIP",
+    titleEn: "VIP Corporate Accounts & Tables",
+    descAr: "مساحة عمل موحدة للجهات والوزارات مع توزيع طاولات كبار الشخصيات وإطلاق الفعاليات خلال ثوانٍ.",
+    descEn: "Dedicated enterprise workspaces with VIP table routing, concierge check-in, and instant launch.",
+    metricAr: "تفويج VIP خلال ٣ ثوانٍ",
+    metricEn: "3-sec VIP gate routing",
+    previewTitleAr: "قاعة كبار الشخصيات — طاولة A1",
+    previewTitleEn: "Executive Ballroom — Table A1",
+    previewSubAr: "١٢ ضيفاً تنفيذياً • تأكيد فوري عبر الواتساب",
+    previewSubEn: "12 Executive Guests • Instant WhatsApp Pass",
+    icon: Crown,
+    accentHex: "#D5B490",
+  },
+  {
+    id: "ai-brand-kit",
+    badgeAr: "هوية ذكية",
+    badgeEn: "Auto Brand Sync",
+    titleAr: "تطبيق AI Brand Kit التلقائي",
+    titleEn: "AI Brand Kit Auto-Apply",
+    descAr: "احفظ شعار مؤسستك وألوانها ونبرتها الرسمية مرة واحدة ليتم تطبيقها تلقائياً على كل دعوة وفيديو ريلز.",
+    descEn: "Save your logo, royal palette, and formal tone once and auto-apply across every invite and reel.",
+    metricAr: "تطابق ١٠٠٪ مع الهوية",
+    metricEn: "100% Brand consistency",
+    previewTitleAr: "حزمة الهوية المؤسسية المعتمدة",
+    previewTitleEn: "Saved Corporate Brand Kit",
+    previewSubAr: "الشعار + الألوان الذهبية + نبرة الخطاب الرسمي",
+    previewSubEn: "Logo + Executive Palette + Formal Tone",
+    icon: Palette,
+    accentHex: "#E8C89B",
+  },
+  {
+    id: "subscriptions",
+    badgeAr: "فوترة مرنة",
+    badgeEn: "Flexible Billing",
+    titleAr: "اشتراكات شهرية وسنوية",
+    titleEn: "Monthly/Annual Subscriptions",
+    descAr: "باقات متكررة للشركات ومنظمي المؤتمرات بخصم يصل إلى ٢٠٪ سنوياً مع فواتير ضريبية موحدة.",
+    descEn: "Recurring corporate tiers with up to 20% annual savings, team seats, and consolidated VAT invoices.",
+    metricAr: "وفر ٢٠٪ بالاشتراك السنوي",
+    metricEn: "Save 20% on annual plans",
+    previewTitleAr: "خطة Business Circle السنوية",
+    previewTitleEn: "Annual Business Circle Tier",
+    previewSubAr: "فعاليات غير محدودة • رصيد AI متجدد شهرياً",
+    previewSubEn: "Recurring Events • Monthly AI Credits",
+    icon: CalendarClock,
+    accentHex: "#BC9368",
+  },
+  {
+    id: "smart-networking",
+    badgeAr: "تواصل ذكي",
+    badgeEn: "Smart Matchmaking",
+    titleAr: "بطاقات التعارف المهني الذكية",
+    titleEn: "Smart Networking Cards",
+    descAr: "بطاقة أعمال رقمية مشفرة بالـ QR لتبادل جهات الاتصال واكتشاف الشركاء الأنسب في الملتقيات.",
+    descEn: "Interactive digital business cards with QR exchange and AI-assisted executive attendee matching.",
+    metricAr: "تبادل فوري بمسحة QR",
+    metricEn: "Instant QR card exchange",
+    previewTitleAr: "بطاقة التعارف التنفيذية — VIP Pass",
+    previewTitleEn: "Executive Networking Pass — QR",
+    previewSubAr: "تبادل فوري للبيانات • توافق مهني ذكي",
+    previewSubEn: "Instant Contact Sync • Smart Match Score",
+    icon: QrCode,
+    accentHex: "#38BDF8",
+  },
+] as const;
+
 export default function HomePage() {
   const { locale, direction } = useDirection();
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
@@ -221,9 +302,12 @@ export default function HomePage() {
     "all" | "wedding" | "private" | "newborn" | "birthday" | "graduation" | "children" | "corporate" | "exhibition"
   >("all");
   const [pricingAudience, setPricingAudience] = useState<"B2C" | "B2B">("B2C");
+  const [activeBusinessPillar, setActiveBusinessPillar] = useState<string>(BUSINESS_CIRCLE_PILLARS[0].id);
   const [demoModalOpen, setDemoModalOpen] = useState(false);
   const [previewTemplate, setPreviewTemplate] = useState<TemplateItem | null>(null);
   const displayPlans = DEFAULT_PLANS.filter((p) => p.audienceType === pricingAudience).slice(0, 3);
+  const selectedPillar =
+    BUSINESS_CIRCLE_PILLARS.find((p) => p.id === activeBusinessPillar) ?? BUSINESS_CIRCLE_PILLARS[0];
 
   // Rhythmic Scroll Reveals via lightweight IntersectionObserver
   React.useEffect(() => {
@@ -262,6 +346,7 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-[#1B1B1B] text-[#FFFFFF] flex flex-col selection:bg-[#BC9368]/30 overflow-x-hidden">
+      <ScrollGoldenProgress />
       {/* 1. Header Navigation */}
       <Navigation />
 
@@ -469,6 +554,175 @@ export default function HomePage() {
 
       {/* STATION 4: Guided 3-Step AI Copy & Cinema Studio */}
       <AIConciergeDesigner />
+
+      {/* STATION 4.5: INVAILIX Business Circle Enterprise Showcase */}
+      <section
+        id="business-circle"
+        data-testid="home-business-circle-section"
+        dir={direction}
+        className="relative py-14 sm:py-18 bg-gradient-to-b from-[#0E0C0A] via-[#15120E] to-[#110F0D] border-t border-[#BC9368]/25 overflow-hidden"
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(201,167,126,0.14)_0%,_transparent_55%)]"
+        />
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+          <MotionEntrance>
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-5 border-b border-[#BC9368]/20">
+              <div className="space-y-2.5 text-start max-w-2xl">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#221D17] border border-[#BC9368]/45 text-[#E8D5BC] text-xs font-bold foil-border-pulse">
+                  <Building2 className="w-3.5 h-3.5 text-[#D5B490]" />
+                  <span>
+                    {locale === "ar"
+                      ? "INVAILIX Business Circle — دائرة الأعمال والشركات"
+                      : "INVAILIX Business Circle — Enterprise Suite"}
+                  </span>
+                </div>
+                <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-[#FFFFFF] font-arabic leading-snug">
+                  {locale === "ar"
+                    ? "منصة متكاملة للمؤتمرات والفعاليات المؤسسية الفاخرة"
+                    : "Bespoke Event Infrastructure for Enterprises & Conferences"}
+                </h2>
+                <p className="text-xs sm:text-sm text-[#D4D0CD] leading-relaxed">
+                  {locale === "ar"
+                    ? "أطلق فعاليات شركتك بهوية بصرية موحدة، طاولات VIP ذكية، اشتراكات مرنة، وبطاقات تعارف مهنية فورية."
+                    : "Operate recurring corporate events with unified AI brand kits, VIP table orchestration, flexible billing, and smart QR networking."}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 shrink-0">
+                <Link href="/business-circle" data-testid="home-business-circle-cta">
+                  <Button
+                    size="lg"
+                    onClick={() => launchLuxuryCelebrationBurst("conference")}
+                    className="luxury-glow-sweep bg-gradient-to-r from-[#EFE3D0] via-[#D5B490] to-[#BC9368] hover:from-[#F8EFE2] hover:to-[#D5B490] text-[#14100C] font-extrabold text-xs sm:text-sm px-6 py-3 rounded-xl shadow-[0_8px_28px_rgba(188,147,104,0.28)] cursor-pointer"
+                  >
+                    <span>
+                      {locale === "ar" ? "استكشف دائرة الأعمال ✦" : "Explore Business Circle ✦"}
+                    </span>
+                    <ArrowIcon className="w-4 h-4 ms-2" />
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          </MotionEntrance>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+            {BUSINESS_CIRCLE_PILLARS.map((pillar, idx) => {
+              const Icon = pillar.icon;
+              const isActive = selectedPillar.id === pillar.id;
+              return (
+                <MotionEntrance key={pillar.id} delayMs={idx * 70}>
+                  <TiltCard3D
+                    maxTilt={5}
+                    metallicSheen
+                    dataTestId={`business-pillar-card-${pillar.id}`}
+                    className="h-full rounded-2xl"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setActiveBusinessPillar(pillar.id)}
+                      className={`w-full h-full text-start rounded-2xl p-5 transition-all duration-300 border flex flex-col justify-between gap-4 cursor-pointer ${
+                        isActive
+                          ? "bg-gradient-to-br from-[#2A231B] via-[#201B15] to-[#161310] border-[#D5B490] shadow-[0_14px_36px_rgba(188,147,104,0.22)]"
+                          : "bg-[#1C1916]/90 border-[#5A5759]/40 hover:border-[#BC9368]/70"
+                      }`}
+                    >
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <div
+                            className="w-11 h-11 rounded-xl flex items-center justify-center border border-[#BC9368]/40 bg-[#120F0C]"
+                            style={{ color: pillar.accentHex }}
+                          >
+                            <Icon className="w-5 h-5" />
+                          </div>
+                          <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#120F0C]/90 border border-[#BC9368]/30 text-[#E4D3C4]">
+                            {locale === "ar" ? pillar.badgeAr : pillar.badgeEn}
+                          </span>
+                        </div>
+
+                        <h3 className="text-base font-bold text-[#FFFFFF] font-arabic leading-snug">
+                          {locale === "ar" ? pillar.titleAr : pillar.titleEn}
+                        </h3>
+
+                        <p className="text-xs text-[#D4D0CD] leading-relaxed">
+                          {locale === "ar" ? pillar.descAr : pillar.descEn}
+                        </p>
+                      </div>
+
+                      <div className="pt-3 border-t border-white/10 flex items-center justify-between text-[11px]">
+                        <span className="font-semibold text-[#D5B490]">
+                          {locale === "ar" ? pillar.metricAr : pillar.metricEn}
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1 font-bold ${
+                            isActive ? "text-[#FFFFFF]" : "text-[#ABA49D]"
+                          }`}
+                        >
+                          <Layers className="w-3.5 h-3.5 text-[#BC9368]" />
+                          {locale === "ar" ? "معاينة" : "Preview"}
+                        </span>
+                      </div>
+                    </button>
+                  </TiltCard3D>
+                </MotionEntrance>
+              );
+            })}
+          </div>
+
+          {/* Interactive Live Preview Ribbon for Selected Business Circle Pillar */}
+          <MotionEntrance delayMs={180}>
+            <div
+              data-testid="business-circle-live-preview"
+              className="rounded-2xl bg-gradient-to-r from-[#1D1812] via-[#261F17] to-[#1A1611] border border-[#BC9368]/40 p-5 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 shadow-[0_12px_36px_rgba(0,0,0,0.45)]"
+            >
+              <div className="flex items-start sm:items-center gap-4">
+                <div className="w-12 h-12 rounded-2xl bg-[#120F0C] border border-[#D5B490]/50 flex items-center justify-center shrink-0">
+                  <selectedPillar.icon
+                    className="w-6 h-6"
+                    style={{ color: selectedPillar.accentHex }}
+                  />
+                </div>
+                <div className="space-y-1 text-start">
+                  <div className="text-[11px] font-bold text-[#D5B490] uppercase tracking-wider">
+                    {locale === "ar" ? selectedPillar.badgeAr : selectedPillar.badgeEn} •{" "}
+                    {locale === "ar" ? selectedPillar.metricAr : selectedPillar.metricEn}
+                  </div>
+                  <h3 className="text-base sm:text-lg font-bold text-[#FFFFFF] font-arabic">
+                    {locale === "ar"
+                      ? selectedPillar.previewTitleAr
+                      : selectedPillar.previewTitleEn}
+                  </h3>
+                  <p className="text-xs text-[#D4D0CD]">
+                    {locale === "ar"
+                      ? selectedPillar.previewSubAr
+                      : selectedPillar.previewSubEn}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 w-full md:w-auto justify-end">
+                <button
+                  type="button"
+                  onClick={() => launchLuxuryCelebrationBurst("gold")}
+                  className="px-4 py-2.5 rounded-xl bg-[#120F0C] hover:bg-[#1E1914] border border-[#BC9368]/45 text-xs font-bold text-[#E8D5BC] transition cursor-pointer"
+                >
+                  {locale === "ar" ? "تجربة التأثير الاحتفالي ✨" : "Preview Celebration Burst ✨"}
+                </button>
+                <Link href="/business-circle">
+                  <Button
+                    size="sm"
+                    className="bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A] font-bold text-xs px-5 py-2.5 h-auto rounded-xl cursor-pointer"
+                  >
+                    {locale === "ar" ? "دخول دائرة الأعمال" : "Open Business Circle"}
+                    <ArrowIcon className="w-3.5 h-3.5 ms-1.5" />
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          </MotionEntrance>
+        </div>
+      </section>
 
       {/* STATION 5: Streamlined 3-Step Workflow + Smart Estimator + Approved Pricing */}
       <section id="features" className="py-10 sm:py-14 bg-[#141210] border-t border-[#BC9368]/20 scroll-reveal">

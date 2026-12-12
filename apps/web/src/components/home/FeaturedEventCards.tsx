@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useDirection } from "@/providers/DirectionProvider";
+import { TiltCard3D } from "@/components/motion/CinematicMotionEngine";
 
 export interface FeaturedEventCardsProps {
   onSelectCategory?: (category: "wedding" | "conferences" | "celebration" | "graduation") => void;
@@ -33,7 +34,7 @@ export const FeaturedEventCards: React.FC<FeaturedEventCardsProps> = ({ onSelect
       id: "celebration",
       titleEn: "Eid & Celebrations",
       titleAr: "الأعياد والاحتفالات",
-      image: "/images/homepage/card_anime_eid_v3.jpg",
+      image: "/images/homepage/card_anime_eid_v4.jpg",
       href: "/templates?category=occasions",
     },
     {
@@ -56,48 +57,55 @@ export const FeaturedEventCards: React.FC<FeaturedEventCardsProps> = ({ onSelect
           {categories.map((cat) => {
             const title = locale === "ar" ? cat.titleAr : cat.titleEn;
             return (
-              <Link
+              <TiltCard3D
                 key={cat.id}
-                href={cat.href}
-                onClick={() => onSelectCategory && onSelectCategory(cat.id as any)}
-                className="group relative block min-h-[44px] rounded-2xl overflow-hidden border border-[#D8C7AE]/50 hover:border-[#BC9368] shadow-[0_10px_28px_rgba(32,24,18,0.12)] hover:shadow-[0_18px_40px_rgba(32,24,18,0.22)] transition-all duration-300 hover:-translate-y-1 bg-gradient-to-br from-[#2B2219] via-[#211A14] to-[#17120E] aspect-[16/9]"
+                maxTilt={6}
+                metallicSheen
+                dataTestId={`featured-tilt-card-${cat.id}`}
+                className="rounded-2xl"
               >
-                <Image
-                  src={cat.image}
-                  alt={title}
-                  fill
-                  priority
-                  decoding="sync"
-                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                  quality={85}
-                  className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
-                />
+                <Link
+                  href={cat.href}
+                  onClick={() => onSelectCategory && onSelectCategory(cat.id as "wedding" | "conferences" | "celebration" | "graduation")}
+                  className="luxury-glow-sweep group relative block min-h-[44px] rounded-2xl overflow-hidden border border-[#D8C7AE]/60 hover:border-[#BC9368] shadow-[0_10px_28px_rgba(32,24,18,0.12)] hover:shadow-[0_18px_40px_rgba(32,24,18,0.24)] transition-all duration-300 bg-gradient-to-br from-[#2B2219] via-[#211A14] to-[#17120E] aspect-[16/9]"
+                >
+                  <Image
+                    src={cat.image}
+                    alt={title}
+                    fill
+                    priority
+                    decoding="sync"
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                    quality={85}
+                    className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+                  />
 
-                {/* Subtle luxury specular foil sweep on hover */}
-                <div
-                  className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out bg-gradient-to-r from-transparent via-white/15 to-transparent"
-                  aria-hidden="true"
-                />
+                  {/* Subtle luxury specular foil sweep on hover */}
+                  <div
+                    className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 ease-out bg-gradient-to-r from-transparent via-white/20 to-transparent"
+                    aria-hidden="true"
+                  />
 
-                {/* Warm dark gradient along bottom matching editorial fold */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
+                  {/* Warm dark gradient along bottom matching editorial fold */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
 
-                {/* Fine champagne foil hairline framing */}
-                <div
-                  className="pointer-events-none absolute inset-2 rounded-xl border border-[#F4E8DB]/20 group-hover:border-[#D5B490]/55 transition-colors duration-300 z-[5]"
-                  aria-hidden="true"
-                />
+                  {/* Fine champagne foil hairline framing with metallic gold border sweep on hover */}
+                  <div
+                    className="pointer-events-none absolute inset-2 rounded-xl border border-[#F4E8DB]/25 group-hover:border-[#E5C9A3]/80 transition-colors duration-300 z-[5]"
+                    aria-hidden="true"
+                  />
 
-                <div className="absolute inset-x-0 bottom-0 p-4 flex items-end justify-between min-h-[44px] z-10">
-                  <h3 className="font-amiri font-serif text-lg sm:text-xl font-bold text-white tracking-wide group-hover:text-[#EAD8BE] transition-colors leading-tight drop-shadow">
-                    {title}
-                  </h3>
+                  <div className="absolute inset-x-0 bottom-0 p-4 flex items-end justify-between min-h-[44px] z-10">
+                    <h3 className="font-amiri font-serif text-lg sm:text-xl font-bold text-white tracking-wide group-hover:text-[#EAD8BE] transition-colors leading-tight drop-shadow">
+                      {title}
+                    </h3>
 
-                  <div className="w-10 h-10 rounded-full border border-white/75 bg-black/35 backdrop-blur-sm group-hover:bg-[#EAE3D9] group-hover:text-[#17120D] transition-all duration-300 shrink-0 ms-2 flex items-center justify-center text-white">
-                    <ArrowIcon className="w-4 h-4 transition-transform duration-300 group-hover:-translate-x-0.5 rtl:group-hover:-translate-x-0.5 ltr:group-hover:translate-x-0.5" />
+                    <div className="w-10 h-10 rounded-full border border-white/75 bg-black/35 backdrop-blur-sm group-hover:bg-[#EAE3D9] group-hover:text-[#17120D] transition-all duration-300 shrink-0 ms-2 flex items-center justify-center text-white">
+                      <ArrowIcon className="w-4 h-4 transition-transform duration-300 group-hover:-translate-x-0.5 rtl:group-hover:-translate-x-0.5 ltr:group-hover:translate-x-0.5" />
+                    </div>
                   </div>
-                </div>
-              </Link>
+                </Link>
+              </TiltCard3D>
             );
           })}
         </div>

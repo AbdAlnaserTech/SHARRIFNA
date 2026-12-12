@@ -15,7 +15,7 @@ describe("Phase 38 (Stage Craft): Eager Category Fold, Luminous Botanical Stage 
     expect(file).toContain('data-testid="featured-category-strip"');
     expect(file).toContain("card_weddings_v3.jpg");
     expect(file).toContain("card_conferences_v3.jpg");
-    expect(file).toContain("card_anime_eid_v3.jpg");
+    expect(file).toContain("card_anime_eid_v4.jpg");
     expect(file).toContain("card_graduations_v2.jpg");
     expect(file).toContain("priority");
     expect(file).toContain('decoding="sync"');

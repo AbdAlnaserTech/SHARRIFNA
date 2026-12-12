@@ -3,30 +3,45 @@
 import React, { useEffect, useState, useRef } from "react";
 import Image from "next/image";
 import { useDirection } from "@/providers/DirectionProvider";
+import { usePrefersReducedMotion } from "@/components/motion/CinematicMotionEngine";
 
 interface HeroBackgroundLayersProps {
   children?: React.ReactNode;
 }
 
+interface GoldenMote {
+  id: string;
+  top: string;
+  left: string;
+  sizePx: number;
+  delaySec: string;
+  durationSec: string;
+}
+
+const HERO_GOLDEN_MOTES: readonly GoldenMote[] = [
+  { id: "m1", top: "22%", left: "18%", sizePx: 4, delaySec: "0s", durationSec: "7.2s" },
+  { id: "m2", top: "34%", left: "31%", sizePx: 3, delaySec: "1.4s", durationSec: "8.4s" },
+  { id: "m3", top: "16%", left: "49%", sizePx: 5, delaySec: "0.7s", durationSec: "6.8s" },
+  { id: "m4", top: "46%", left: "26%", sizePx: 3, delaySec: "2.2s", durationSec: "7.8s" },
+  { id: "m5", top: "29%", left: "62%", sizePx: 4, delaySec: "1.1s", durationSec: "8.1s" },
+  { id: "m6", top: "58%", left: "41%", sizePx: 3, delaySec: "2.9s", durationSec: "6.9s" },
+  { id: "m7", top: "40%", left: "74%", sizePx: 4, delaySec: "0.4s", durationSec: "7.5s" },
+  { id: "m8", top: "66%", left: "15%", sizePx: 3, delaySec: "1.9s", durationSec: "8.6s" },
+  { id: "m9", top: "24%", left: "82%", sizePx: 3, delaySec: "2.6s", durationSec: "7.1s" },
+  { id: "m10", top: "54%", left: "56%", sizePx: 4, delaySec: "0.9s", durationSec: "8.9s" },
+];
+
 export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
   const { direction } = useDirection();
   const [mouseOffset, setMouseOffset] = useState({ x: 0, y: 0 });
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const reducedMotion = usePrefersReducedMotion();
   const containerRef = useRef<HTMLDivElement>(null);
   const targetOffset = useRef({ x: 0, y: 0 });
   const currentOffset = useRef({ x: 0, y: 0 });
   const isVisible = useRef(true);
 
   useEffect(() => {
-    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReducedMotion(mediaQuery.matches);
-    const handler = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-    mediaQuery.addEventListener("change", handler);
-    return () => mediaQuery.removeEventListener("change", handler);
-  }, []);
-
-  useEffect(() => {
-    if (!containerRef.current) return;
+    if (!containerRef.current || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
@@ -86,17 +101,18 @@ export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
     : `translate3d(${mouseOffset.x * 4}px, ${mouseOffset.y * 3}px, 0) scale(1.02)`;
 
   const isRtl = direction === "rtl";
-  const bgImageSrc = "/images/homepage/hero_ballroom_rtl_v3.jpg";
+  const bgImageSrc = "/images/homepage/hero_ballroom_rtl_v4.jpg";
 
   return (
     <div
       ref={containerRef}
+      data-testid="hero-background-layers"
       className="absolute inset-0 overflow-hidden pointer-events-none select-none z-0 bg-[#0C0A09]"
       aria-hidden="true"
     >
-      {/* 1. Ultra-Luxury Grand Ballroom Background Layer */}
+      {/* 1. Ultra-Luxury Grand Ballroom V4 Background Layer (RTL upright, LTR mirrored) */}
       <div
-        className="absolute inset-0 w-full h-full transition-transform duration-700 ease-out will-change-transform pointer-events-none overflow-hidden"
+        className="absolute inset-0 w-full h-full transition-transform duration-700 ease-out will-change-transform pointer-events-none overflow-hidden venue-fade-in"
         style={{ transform: bgTransform }}
       >
         <div className={`relative w-full h-full ${isRtl ? "" : "scale-x-[-1]"}`}>
@@ -107,36 +123,56 @@ export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
             priority
             sizes="100vw"
             quality={95}
-            className="object-cover object-top md:object-center"
+            className="object-cover object-top md:object-center brightness-[1.04] contrast-[1.03]"
           />
         </div>
 
-        {/* Ambient Top Radial Golden Glow for Chandeliers & Arches */}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(201,167,126,0.24)_0%,_rgba(188,147,104,0.08)_40%,_transparent_70%)]" />
+        {/* Ambient Top Radial Golden Glow for Crystal Chandeliers & Arches */}
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(201,167,126,0.24)_0%,_rgba(188,147,104,0.08)_42%,_transparent_72%)]" />
 
-        {/* Subtle Warm Chandelier Glow Accentuating Glowing Arches */}
+        {/* Subtle Warm Chandelier & Amber Uplight Glow Accentuating Glowing Arches */}
         <div
           className={`absolute inset-0 ${
             isRtl
-              ? "bg-[radial-gradient(circle_at_22%_38%,_rgba(213,180,144,0.16)_0%,_transparent_52%)]"
-              : "bg-[radial-gradient(circle_at_78%_38%,_rgba(213,180,144,0.16)_0%,_transparent_52%)]"
+              ? "bg-[radial-gradient(circle_at_36%_34%,_rgba(242,217,179,0.20)_0%,_rgba(213,180,144,0.07)_34%,_transparent_58%)]"
+              : "bg-[radial-gradient(circle_at_64%_34%,_rgba(242,217,179,0.20)_0%,_rgba(213,180,144,0.07)_34%,_transparent_58%)]"
           }`}
         />
 
-        {/* Directional and Mobile Contrast Vignette */}
+        {/* Deterministic Drifting Ambient Golden Light Motes */}
+        <div className="absolute inset-0 pointer-events-none" data-testid="hero-golden-motes">
+          {HERO_GOLDEN_MOTES.map((mote) => (
+            <span
+              key={mote.id}
+              className={`absolute rounded-full bg-[#F5E1BE] shadow-[0_0_10px_rgba(242,217,179,0.85)] ${
+                reducedMotion ? "opacity-40" : "ambient-mote-float"
+              }`}
+              style={{
+                top: mote.top,
+                left: mote.left,
+                width: `${mote.sizePx}px`,
+                height: `${mote.sizePx}px`,
+                animationDelay: mote.delaySec,
+                animationDuration: mote.durationSec,
+              }}
+            />
+          ))}
+        </div>
+
+        {/* Focused Text-Column Contrast Vignette (leaves center chandeliers & arches bright) */}
         <div
           className={`absolute inset-0 ${
             isRtl
-              ? "bg-gradient-to-l from-[#0C0A09]/92 via-[#0C0A09]/68 to-[#0C0A09]/15 sm:via-[#0C0A09]/50 sm:to-transparent"
-              : "bg-gradient-to-r from-[#0C0A09]/92 via-[#0C0A09]/68 to-[#0C0A09]/15 sm:via-[#0C0A09]/50 sm:to-transparent"
+              ? "bg-gradient-to-l from-[#0C0A09]/88 via-[#0C0A09]/52 via-35% to-transparent"
+              : "bg-gradient-to-r from-[#0C0A09]/88 via-[#0C0A09]/52 via-35% to-transparent"
           }`}
         />
 
-        {/* Top Header Shade */}
-        <div className="absolute top-0 inset-x-0 h-24 sm:h-32 bg-gradient-to-b from-[#0C0A09]/90 to-transparent" />
+        {/* Subtle Top Header Shade preserving crystal chandelier sparkle */}
+        <div className="absolute top-0 inset-x-0 h-16 sm:h-24 bg-gradient-to-b from-[#0C0A09]/70 via-[#0C0A09]/25 to-transparent" />
 
-        {/* Bottom Shade seamlessly transitioning into Dark Luxury Showcase */}
-        <div className="absolute bottom-0 inset-x-0 h-24 sm:h-32 bg-gradient-to-t from-[#0C0A09] via-[#0C0A09]/70 to-transparent" />
+        {/* Bottom Shade seamlessly transitioning into Warm Ivory Category Strip */}
+        <div className="absolute bottom-0 inset-x-0 h-20 sm:h-28 bg-gradient-to-t from-[#0C0A09]/95 via-[#0C0A09]/55 to-transparent" />
       </div>
     </div>
   );

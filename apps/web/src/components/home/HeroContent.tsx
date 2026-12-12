@@ -1,9 +1,10 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Building2, Sparkles } from "lucide-react";
 import { useDirection } from "@/providers/DirectionProvider";
+import { usePrefersReducedMotion } from "@/components/motion/CinematicMotionEngine";
 
 interface HeroContentProps {
   onOpenDemo?: () => void;
@@ -13,6 +14,22 @@ export const HeroContent: React.FC<HeroContentProps> = () => {
   const { locale, direction } = useDirection();
   const isAr = locale === "ar";
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
+  const reducedMotion = usePrefersReducedMotion();
+  const [primaryMagnet, setPrimaryMagnet] = useState({ x: 0, y: 0 });
+  const [secondaryMagnet, setSecondaryMagnet] = useState({ x: 0, y: 0 });
+
+  const handleMagneticMove = (
+    event: React.MouseEvent<HTMLButtonElement>,
+    setter: React.Dispatch<React.SetStateAction<{ x: number; y: number }>>
+  ) => {
+    if (reducedMotion || typeof window === "undefined" || window.innerWidth < 1024) {
+      return;
+    }
+    const rect = event.currentTarget.getBoundingClientRect();
+    const dx = ((event.clientX - rect.left) / rect.width - 0.5) * 8;
+    const dy = ((event.clientY - rect.top) / rect.height - 0.5) * 6;
+    setter({ x: dx, y: dy });
+  };
 
   return (
     <div
@@ -21,7 +38,7 @@ export const HeroContent: React.FC<HeroContentProps> = () => {
     >
       <div className="max-w-2xl text-start space-y-5 sm:space-y-6">
         {/* Single Refined Trust Monogram Pill */}
-        <div className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-[#1B1917]/80 border border-[#C9A77E]/45 text-[#E4D3C4] text-[11px] sm:text-xs font-semibold backdrop-blur-md shadow-sm">
+        <div className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-[#1B1917]/80 border border-[#C9A77E]/45 text-[#E4D3C4] text-[11px] sm:text-xs font-semibold backdrop-blur-md shadow-sm foil-border-pulse">
           <Sparkles className="w-3.5 h-3.5 text-[#C9A77E] shrink-0" />
           <span>
             {isAr
@@ -30,39 +47,56 @@ export const HeroContent: React.FC<HeroContentProps> = () => {
           </span>
         </div>
 
-        {/* Luxury Editorial Headline Preserving Approved Copy */}
+        {/* Luxury Editorial Headline Preserving Approved Copy with Masked Reveal */}
         <h1 className="text-[32px] sm:text-5xl md:text-[54px] lg:text-[60px] font-serif font-normal tracking-tight text-[#FFFFFF] leading-[1.16] sm:leading-[1.1] select-none drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)]">
           {isAr ? (
             <>
-              <span className="block font-amiri font-bold text-white mb-1 sm:mb-2">
-                من أول دعوة
+              <span className="block overflow-hidden pb-1">
+                <span className="block font-amiri font-bold text-white mb-1 sm:mb-2 hero-line-reveal-1">
+                  من أول دعوة
+                </span>
               </span>
-              <span className="block font-amiri font-normal text-[#EAE3D9]">
-                إلى تجربة استثنائية
+              <span className="block overflow-hidden pb-1">
+                <span className="block font-amiri font-normal text-[#EAE3D9] hero-line-reveal-2">
+                  إلى تجربة استثنائية
+                </span>
               </span>
             </>
           ) : (
             <>
-              <span className="block text-white">Moments Made</span>
-              <span className="block text-[#EAE3D9]">Unforgettable</span>
+              <span className="block overflow-hidden pb-1">
+                <span className="block text-white hero-line-reveal-1">Moments Made</span>
+              </span>
+              <span className="block overflow-hidden pb-1">
+                <span className="block text-[#EAE3D9] hero-line-reveal-2">Unforgettable</span>
+              </span>
             </>
           )}
         </h1>
 
         {/* Clean Supporting Subtitle */}
-        <p className="text-sm sm:text-base lg:text-lg text-[#EAE3D9]/90 leading-relaxed max-w-xl font-normal drop-shadow-md">
+        <p className="text-sm sm:text-base lg:text-lg text-[#EAE3D9]/90 leading-relaxed max-w-xl font-normal drop-shadow-md hero-fade-desc">
           {isAr
             ? "صمّم دعوتك بالذكاء الاصطناعي، وأدر ضيوفك وتفاصيل مناسبتك بكل سهولة."
             : "The premier platform for luxury event management, smart invitations, and unforgettable guest experiences."}
         </p>
 
-        {/* Focused 2-Button Pill Hierarchy */}
+        {/* Focused 2-Button Pill Hierarchy with Magnetic + Specular Shimmer Sweep */}
         <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4 w-full sm:w-auto pt-1">
-          <Link href="/e/invailix-royal-wedding" className="inline-block w-full sm:w-auto">
+          <Link href="/e/invailix-royal-wedding" className="inline-block w-full sm:w-auto hero-cta-primary-reveal">
             <button
               type="button"
               data-testid="hero-live-wedding-cta"
-              className="w-full sm:w-auto whitespace-nowrap min-h-[48px] px-7 sm:px-8 py-3 rounded-full bg-gradient-to-r from-[#EFE3D0] to-[#D8C19F] hover:from-[#F8EFE2] hover:to-[#E5CFAF] text-[#17120D] font-extrabold text-sm sm:text-base shadow-[0_6px_28px_rgba(0,0,0,0.45)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 cursor-pointer flex items-center justify-center gap-2.5 group border border-[#F5E9D8]"
+              onMouseMove={(e) => handleMagneticMove(e, setPrimaryMagnet)}
+              onMouseLeave={() => setPrimaryMagnet({ x: 0, y: 0 })}
+              style={
+                reducedMotion
+                  ? undefined
+                  : {
+                      transform: `translate3d(${primaryMagnet.x}px, ${primaryMagnet.y}px, 0)`,
+                    }
+              }
+              className="luxury-glow-sweep w-full sm:w-auto whitespace-nowrap min-h-[48px] px-7 sm:px-8 py-3 rounded-full bg-gradient-to-r from-[#EFE3D0] to-[#D8C19F] hover:from-[#F8EFE2] hover:to-[#E5CFAF] text-[#17120D] font-extrabold text-sm sm:text-base shadow-[0_6px_28px_rgba(0,0,0,0.45)] hover:shadow-[0_10px_32px_rgba(213,180,144,0.35)] active:translate-y-0 transition-all duration-200 cursor-pointer flex items-center justify-center gap-2.5 group border border-[#F5E9D8]"
             >
               <Sparkles className="w-4 h-4 text-[#8C6436] shrink-0" />
               <span>{isAr ? "شاهد دعوة زفاف حية ✨" : "View Live Wedding Invite ✨"}</span>
@@ -70,15 +104,39 @@ export const HeroContent: React.FC<HeroContentProps> = () => {
             </button>
           </Link>
 
-          <Link href="/signup" className="inline-block w-full sm:w-auto">
+          <Link href="/signup" className="inline-block w-full sm:w-auto hero-cta-secondary-reveal">
             <button
               type="button"
               data-testid="hero-design-free-cta"
-              className="w-full sm:w-auto whitespace-nowrap min-h-[48px] px-6 sm:px-7 py-3 rounded-full bg-[#0C0A09]/70 hover:bg-[#1B1917] backdrop-blur-md border border-[#EAE3D9]/45 hover:border-[#EAE3D9] text-[#FFFFFF] font-bold text-sm sm:text-base shadow-[0_4px_20px_rgba(0,0,0,0.45)] transition-all flex items-center justify-center gap-2 cursor-pointer"
+              onMouseMove={(e) => handleMagneticMove(e, setSecondaryMagnet)}
+              onMouseLeave={() => setSecondaryMagnet({ x: 0, y: 0 })}
+              style={
+                reducedMotion
+                  ? undefined
+                  : {
+                      transform: `translate3d(${secondaryMagnet.x}px, ${secondaryMagnet.y}px, 0)`,
+                    }
+              }
+              className="luxury-glow-sweep w-full sm:w-auto whitespace-nowrap min-h-[48px] px-6 sm:px-7 py-3 rounded-full bg-[#0C0A09]/70 hover:bg-[#1B1917] backdrop-blur-md border border-[#EAE3D9]/45 hover:border-[#EAE3D9] text-[#FFFFFF] font-bold text-sm sm:text-base shadow-[0_4px_20px_rgba(0,0,0,0.45)] transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>{isAr ? "صمّم دعوتك مجاناً" : "Design Your Invite Free"}</span>
               <ArrowIcon className="w-4 h-4 text-[#D5B490] shrink-0" />
             </button>
+          </Link>
+        </div>
+
+        {/* Subtle Quick Pill Link to Business Circle */}
+        <div className="pt-1 hero-cta-secondary-reveal">
+          <Link
+            href="/business-circle"
+            data-testid="hero-business-circle-pill"
+            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#161310]/75 hover:bg-[#221D17] border border-[#BC9368]/35 hover:border-[#E5C9A3]/75 text-xs font-semibold text-[#E8D5BC] hover:text-[#FFFFFF] backdrop-blur-md transition-all group"
+          >
+            <Building2 className="w-3.5 h-3.5 text-[#D5B490] shrink-0" />
+            <span>
+              {isAr ? "جديد: دائرة الأعمال والشركات ✦" : "New: INVAILIX Business Circle ✦"}
+            </span>
+            <ArrowIcon className="w-3.5 h-3.5 text-[#D5B490] transition-transform duration-200 group-hover:-translate-x-0.5 rtl:group-hover:-translate-x-0.5 ltr:group-hover:translate-x-0.5" />
           </Link>
         </div>
       </div>

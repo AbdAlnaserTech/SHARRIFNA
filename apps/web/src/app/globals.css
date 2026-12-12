@@ -511,6 +511,116 @@ body {
   will-change: opacity;
 }
 
+/* 8b. Phase 41: Holographic Foil Border Pulse, Bokeh Drift Shimmer, Luxury Glow Sweep & Ambient Motes */
+@keyframes foilBorderPulse {
+  0%, 100% {
+    border-color: rgba(201, 167, 126, 0.35);
+    box-shadow: 0 0 0 0 rgba(213, 180, 144, 0), 0 8px 26px rgba(0, 0, 0, 0.35);
+  }
+  50% {
+    border-color: rgba(242, 217, 179, 0.78);
+    box-shadow: 0 0 22px rgba(213, 180, 144, 0.24), 0 12px 32px rgba(0, 0, 0, 0.45);
+  }
+}
+
+.foil-border-pulse {
+  animation: foilBorderPulse 4.6s ease-in-out infinite;
+}
+
+@keyframes bokehDriftShimmer {
+  0%, 100% {
+    opacity: 0.25;
+    transform: translate3d(0, 0, 0) scale(0.95);
+  }
+  50% {
+    opacity: 0.68;
+    transform: translate3d(6px, -10px, 0) scale(1.1);
+  }
+}
+
+.bokeh-drift-shimmer {
+  animation: bokehDriftShimmer 7.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes luxuryGlowSweep {
+  0% {
+    transform: translateX(-130%) skewX(-18deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.55;
+  }
+  65% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translateX(230%) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+.luxury-glow-sweep {
+  position: relative;
+  overflow: hidden;
+}
+
+.luxury-glow-sweep::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 48%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 248, 232, 0.35) 50%,
+    transparent 100%
+  );
+  transform: translateX(-140%) skewX(-18deg);
+  pointer-events: none;
+}
+
+.luxury-glow-sweep:hover::after {
+  animation: luxuryGlowSweep 1.05s cubic-bezier(0.22, 1, 0.36, 1) 1 forwards;
+}
+
+@keyframes ambientMoteFloat {
+  0%, 100% {
+    opacity: 0.22;
+    transform: translate3d(0, 0, 0) scale(0.9);
+  }
+  45% {
+    opacity: 0.72;
+    transform: translate3d(5px, -14px, 0) scale(1.15);
+  }
+  80% {
+    opacity: 0.38;
+    transform: translate3d(-4px, -22px, 0) scale(1);
+  }
+}
+
+.ambient-mote-float {
+  animation: ambientMoteFloat 7.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes marqueeGlowTrack {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.luxury-marquee-glow {
+  background-size: 200% 200%;
+  animation: marqueeGlowTrack 8s ease-in-out infinite;
+}
+
 /* 9. Accessibility — Prefers Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
   .venue-fade-in,
@@ -534,11 +644,18 @@ body {
   .feature-strip-reveal,
   .scroll-reveal,
   .lux-float,
-  .lux-shimmer-pulse {
+  .lux-shimmer-pulse,
+  .foil-border-pulse,
+  .bokeh-drift-shimmer,
+  .ambient-mote-float,
+  .luxury-marquee-glow {
     animation: none !important;
     transform: none !important;
     opacity: 1 !important;
     transition: none !important;
+  }
+  .luxury-glow-sweep::after {
+    display: none !important;
   }
   .gold-line-anim {
     stroke-dashoffset: 0 !important;
