@@ -1,0 +1,287 @@
+import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import {
+  checkDatabaseConnection,
+  getSession,
+  prisma,
+} from "@sharrifna/database";
+import {
+  BUSINESS_CIRCLE_PLANS,
+  BusinessCirclePatchSchema,
+  BusinessCirclePlanCodeSchema,
+  buildVipEventFromInput,
+  computeBusinessCircleUsage,
+  createErrorResponse,
+  createSuccessResponse,
+  getBusinessCirclePlan,
+  getBusinessCirclePlanPriceSar,
+  getBusinessCircleStore,
+  resolveSessionToken,
+  type BusinessCircleDashboardData,
+  type BusinessCircleGlobalStore,
+} from "@sharrifna/shared";
+
+async function resolveSessionAndDb(request?: Request) {
+  const token = await resolveSessionToken(request, cookies);
+  const session = token ? getSession(token) : null;
+  if (!session) {
+    return { session: null, dbConnected: false };
+  }
+  try {
+    const dbConnected = await checkDatabaseConnection();
+    return { session, dbConnected };
+  } catch {
+    return { session, dbConnected: false };
+  }
+}
+
+function buildPublicPayload(
+  store: BusinessCircleGlobalStore
+): BusinessCircleDashboardData {
+  return {
+    organizationName: store.organizationName,
+    planTier: store.planTier,
+    billingCycle: store.billingCycle,
+    subscription: { ...store.subscription },
+    usage: { ...store.usage },
+    brandKit: { ...store.brandKit },
+    vipEvents: store.vipEvents.map((e) => ({ ...e })),
+    plans: BUSINESS_CIRCLE_PLANS,
+    networkingCards: store.networkingCards.map((c) => ({
+      ...c,
+      interests: [...c.interests],
+    })),
+  };
+}
+
+export async function GET(request?: Request) {
+  try {
+    const store = getBusinessCircleStore();
+    const { session, dbConnected } = await resolveSessionAndDb(request);
+
+    if (session && dbConnected) {
+      try {
+        const org = await prisma.organization.findUnique({
+          where: { id: session.organizationId },
+          include: {
+            subscriptions: {
+              where: { status: "ACTIVE" },
+              include: { plan: true },
+              orderBy: { createdAt: "desc" },
+              take: 1,
+            },
+          },
+        });
+
+        if (org && !org.deletedAt) {
+          store.organizationName = org.name;
+          store.brandKit = {
+            ...store.brandKit,
+            organizationName: org.name,
+            ...(org.logoUrl ? { logoUrl: org.logoUrl } : {}),
+          };
+
+          const parsedPlan = BusinessCirclePlanCodeSchema.safeParse(org.planTier);
+          if (parsedPlan.success) {
+            store.planTier = parsedPlan.data;
+            store.subscription = {
+              ...store.subscription,
+              planCode: parsedPlan.data,
+              priceSar: getBusinessCirclePlanPriceSar(
+                parsedPlan.data,
+                store.billingCycle
+              ),
+            };
+          }
+
+          store.usage = computeBusinessCircleUsage({
+            planCode: store.planTier,
+            vipEvents: store.vipEvents,
+            networkingCards: store.networkingCards,
+            aiCreditsBalance:
+              org.aiCreditBalance > 0
+                ? org.aiCreditBalance
+                : store.usage.aiCreditsBalance,
+          });
+        }
+      } catch {
+        // Fall back gracefully to store state if organization lookup fails
+      }
+    }
+
+    return NextResponse.json(createSuccessResponse(buildPublicPayload(store)));
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error
+        ? err.message
+        : "Failed to load Business Circle workspace";
+    return NextResponse.json(
+      createErrorResponse("INTERNAL_SERVER_ERROR", message),
+      { status: 500 }
+    );
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const rawBody = await request.json().catch(() => null);
+    if (!rawBody || typeof rawBody !== "object") {
+      return NextResponse.json(
+        createErrorResponse("VALIDATION_ERROR", "Invalid JSON payload"),
+        { status: 400 }
+      );
+    }
+
+    const parsed = BusinessCirclePatchSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      const details = parsed.error.issues.map((issue) => ({
+        field: issue.path.join("."),
+        issue: issue.message,
+      }));
+      return NextResponse.json(
+        createErrorResponse(
+          "VALIDATION_ERROR",
+          "Invalid Business Circle update payload",
+          details
+        ),
+        { status: 400 }
+      );
+    }
+
+    const store = getBusinessCircleStore();
+    const { session, dbConnected } = await resolveSessionAndDb(request);
+    const input = parsed.data;
+
+    if (input.action === "UPDATE_BRAND_KIT") {
+      const updatedBrandKit = {
+        ...store.brandKit,
+        ...input.brandKit,
+      };
+      store.brandKit = updatedBrandKit;
+      store.organizationName = updatedBrandKit.organizationName;
+
+      if (session && dbConnected) {
+        try {
+          await prisma.organization.update({
+            where: { id: session.organizationId },
+            data: {
+              name: updatedBrandKit.organizationName,
+              logoUrl: updatedBrandKit.logoUrl || null,
+            },
+          });
+          await prisma.auditLog.create({
+            data: {
+              organizationId: session.organizationId,
+              userId: session.userId,
+              action: "BUSINESS_CIRCLE_BRAND_KIT_UPDATED",
+              entityType: "ORGANIZATION",
+              entityId: session.organizationId,
+              metadata: updatedBrandKit,
+            },
+          });
+        } catch {
+          // Keep store updated even if DB write encounters transient error
+        }
+      }
+    } else if (input.action === "SWITCH_SUBSCRIPTION") {
+      const targetPlan = getBusinessCirclePlan(input.planCode);
+      const targetPrice = getBusinessCirclePlanPriceSar(
+        targetPlan.code,
+        input.billingCycle
+      );
+
+      store.planTier = targetPlan.code;
+      store.billingCycle = input.billingCycle;
+      store.subscription = {
+        ...store.subscription,
+        planCode: targetPlan.code,
+        billingCycle: input.billingCycle,
+        status: "ACTIVE",
+        priceSar: targetPrice,
+        renewsAt: new Date(
+          Date.now() +
+            (input.billingCycle === "ANNUAL" ? 365 : 30) * 24 * 60 * 60 * 1000
+        ).toISOString(),
+      };
+      store.usage = computeBusinessCircleUsage({
+        planCode: targetPlan.code,
+        vipEvents: store.vipEvents,
+        networkingCards: store.networkingCards,
+        aiCreditsBalance: targetPlan.entitlements.aiCreditsMonthly,
+      });
+
+      if (session && dbConnected) {
+        try {
+          await prisma.organization.update({
+            where: { id: session.organizationId },
+            data: {
+              planTier: targetPlan.code,
+            },
+          });
+          await prisma.auditLog.create({
+            data: {
+              organizationId: session.organizationId,
+              userId: session.userId,
+              action: "BUSINESS_CIRCLE_SUBSCRIPTION_SWITCHED",
+              entityType: "SUBSCRIPTION",
+              entityId: store.subscription.id,
+              metadata: {
+                planCode: targetPlan.code,
+                billingCycle: input.billingCycle,
+                priceSar: targetPrice,
+              },
+            },
+          });
+        } catch {
+          // Non-blocking audit persistence
+        }
+      }
+    } else if (input.action === "CREATE_VIP_EVENT") {
+      const createdEvent = buildVipEventFromInput(
+        input.vipEvent,
+        Date.now()
+      );
+      store.vipEvents = [createdEvent, ...store.vipEvents];
+      store.usage = computeBusinessCircleUsage({
+        planCode: store.planTier,
+        vipEvents: store.vipEvents,
+        networkingCards: store.networkingCards,
+        aiCreditsBalance: store.usage.aiCreditsBalance,
+      });
+
+      if (session && dbConnected) {
+        try {
+          await prisma.auditLog.create({
+            data: {
+              organizationId: session.organizationId,
+              userId: session.userId,
+              action: "BUSINESS_CIRCLE_VIP_EVENT_CREATED",
+              entityType: "EVENT",
+              entityId: createdEvent.id,
+              metadata: {
+                titleAr: createdEvent.titleAr,
+                eventType: createdEvent.eventType,
+                venueName: createdEvent.venueName,
+                vipSeatsTotal: createdEvent.vipSeatsTotal,
+                vipTablesCount: createdEvent.vipTablesCount,
+              },
+            },
+          });
+        } catch {
+          // Non-blocking audit persistence
+        }
+      }
+    }
+
+    return NextResponse.json(createSuccessResponse(buildPublicPayload(store)));
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error
+        ? err.message
+        : "Failed to update Business Circle workspace";
+    return NextResponse.json(
+      createErrorResponse("INTERNAL_SERVER_ERROR", message),
+      { status: 500 }
+    );
+  }
+}
