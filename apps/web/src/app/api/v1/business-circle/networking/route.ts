@@ -17,7 +17,7 @@ import {
   type NetworkingCardProfile,
 } from "@sharrifna/shared";
 
-export async function GET(request?: Request) {
+export async function GET(request: Request) {
   try {
     const store = getBusinessCircleStore();
     let requestedCardId: string | undefined;

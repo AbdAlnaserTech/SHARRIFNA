@@ -54,7 +54,7 @@ function buildPublicPayload(
   };
 }
 
-export async function GET(request?: Request) {
+export async function GET(request: Request) {
   try {
     const store = getBusinessCircleStore();
     const { session, dbConnected } = await resolveSessionAndDb(request);
