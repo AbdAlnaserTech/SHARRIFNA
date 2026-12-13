@@ -75,7 +75,7 @@ export const HeroContent: React.FC<HeroContentProps> = () => {
         </h1>
 
         {/* Clean Supporting Subtitle */}
-        <p className="text-sm sm:text-base lg:text-lg text-[#EAE3D9]/90 leading-relaxed max-w-xl font-normal drop-shadow-md hero-fade-desc">
+        <p className="text-sm sm:text-base lg:text-lg text-[#F5EFE6] leading-relaxed max-w-md font-normal drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] hero-fade-desc">
           {isAr
             ? "صمّم دعوتك بالذكاء الاصطناعي، وأدر ضيوفك وتفاصيل مناسبتك بكل سهولة."
             : "The premier platform for luxury event management, smart invitations, and unforgettable guest experiences."}

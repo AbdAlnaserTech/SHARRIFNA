@@ -123,29 +123,30 @@ export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
             priority
             sizes="100vw"
             quality={95}
-            className="object-cover object-top md:object-center brightness-[1.04] contrast-[1.03]"
+            className="object-cover object-top md:object-center brightness-[0.80] contrast-[1.02] saturate-[0.98]"
           />
         </div>
 
-        {/* Ambient Top Radial Golden Glow for Crystal Chandeliers & Arches */}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(201,167,126,0.24)_0%,_rgba(188,147,104,0.08)_42%,_transparent_72%)]" />
+        {/* Calm Evening Veil (~12%) + Chandelier Glare Softening preserving ivory & champagne gold */}
+        <div className="absolute inset-0 bg-[#0C0A09]/12" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_38%_32%_at_50%_18%,_rgba(12,10,9,0.34)_0%,_rgba(12,10,9,0.14)_56%,_transparent_100%)]" />
 
-        {/* Subtle Warm Chandelier & Amber Uplight Glow Accentuating Glowing Arches */}
+        {/* Whisper-Soft Champagne Ambient Kiss Along Lower Ballroom Arches (Zero Highlight Clipping) */}
         <div
           className={`absolute inset-0 ${
             isRtl
-              ? "bg-[radial-gradient(circle_at_36%_34%,_rgba(242,217,179,0.20)_0%,_rgba(213,180,144,0.07)_34%,_transparent_58%)]"
-              : "bg-[radial-gradient(circle_at_64%_34%,_rgba(242,217,179,0.20)_0%,_rgba(213,180,144,0.07)_34%,_transparent_58%)]"
+              ? "bg-[radial-gradient(circle_at_32%_56%,_rgba(213,180,144,0.08)_0%,_transparent_48%)]"
+              : "bg-[radial-gradient(circle_at_68%_56%,_rgba(213,180,144,0.08)_0%,_transparent_48%)]"
           }`}
         />
 
         {/* Deterministic Drifting Ambient Golden Light Motes */}
-        <div className="absolute inset-0 pointer-events-none" data-testid="hero-golden-motes">
+        <div className="absolute inset-0 pointer-events-none opacity-70" data-testid="hero-golden-motes">
           {HERO_GOLDEN_MOTES.map((mote) => (
             <span
               key={mote.id}
-              className={`absolute rounded-full bg-[#F5E1BE] shadow-[0_0_10px_rgba(242,217,179,0.85)] ${
-                reducedMotion ? "opacity-40" : "ambient-mote-float"
+              className={`absolute rounded-full bg-[#F5E1BE] shadow-[0_0_8px_rgba(242,217,179,0.55)] ${
+                reducedMotion ? "opacity-35" : "ambient-mote-float"
               }`}
               style={{
                 top: mote.top,
@@ -159,17 +160,18 @@ export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
           ))}
         </div>
 
-        {/* Focused Text-Column Contrast Vignette (leaves center chandeliers & arches bright) */}
+        {/* Gradual Charcoal-Black Directional Scrim behind Headlines & Subtitle (keeps tables, flowers & arches open) */}
+        <div className="absolute inset-0 bg-[#0C0A09]/35 md:bg-transparent" />
         <div
           className={`absolute inset-0 ${
             isRtl
-              ? "bg-gradient-to-l from-[#0C0A09]/88 via-[#0C0A09]/52 via-35% to-transparent"
-              : "bg-gradient-to-r from-[#0C0A09]/88 via-[#0C0A09]/52 via-35% to-transparent"
+              ? "bg-[linear-gradient(270deg,_rgba(12,10,9,0.96)_0%,_rgba(12,10,9,0.88)_26%,_rgba(12,10,9,0.68)_44%,_rgba(12,10,9,0.32)_60%,_rgba(12,10,9,0)_78%)]"
+              : "bg-[linear-gradient(90deg,_rgba(12,10,9,0.96)_0%,_rgba(12,10,9,0.88)_26%,_rgba(12,10,9,0.68)_44%,_rgba(12,10,9,0.32)_60%,_rgba(12,10,9,0)_78%)]"
           }`}
         />
 
-        {/* Subtle Top Header Shade preserving crystal chandelier sparkle */}
-        <div className="absolute top-0 inset-x-0 h-16 sm:h-24 bg-gradient-to-b from-[#0C0A09]/70 via-[#0C0A09]/25 to-transparent" />
+        {/* Subtle Top Header Shade softening top edge cleanly */}
+        <div className="absolute top-0 inset-x-0 h-20 sm:h-28 bg-gradient-to-b from-[#0C0A09]/78 via-[#0C0A09]/34 to-transparent" />
 
         {/* Bottom Shade seamlessly transitioning into Warm Ivory Category Strip */}
         <div className="absolute bottom-0 inset-x-0 h-20 sm:h-28 bg-gradient-to-t from-[#0C0A09]/95 via-[#0C0A09]/55 to-transparent" />
