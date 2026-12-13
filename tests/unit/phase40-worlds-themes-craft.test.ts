@@ -116,12 +116,12 @@ describe("Phase 40 (Worlds & Themes Craft): Conferences, Anime Eid/Kids, Neutral
 
   it("Edit #4b & #4d: wires Anime Eid/Kids images into worlds and forbids marriage verses on non-wedding worlds/themes", () => {
     const kidsWorld = resolveExtendedOccasionWorld("kids");
-    expect(kidsWorld.heroImage).toBe("/images/homepage/card_anime_kids_v3.jpg");
+    expect(kidsWorld.heroImage).toBe("/images/homepage/card_anime_kids_v4.jpg");
     expect(
       kidsWorld.cards.some(
         (c) =>
           c.templateSlug === "anime-kids-balloons" &&
-          c.cardImage === "/images/homepage/card_anime_kids_v3.jpg"
+          c.cardImage === "/images/homepage/card_anime_kids_v4.jpg"
       )
     ).toBe(true);
 
@@ -130,7 +130,7 @@ describe("Phase 40 (Worlds & Themes Craft): Conferences, Anime Eid/Kids, Neutral
       birthdaysWorld.cards.some(
         (c) =>
           c.templateSlug === "anime-eid-lanterns" &&
-          c.cardImage === "/images/homepage/card_anime_eid_v3.jpg"
+          c.cardImage === "/images/homepage/card_anime_eid_v4.jpg"
       )
     ).toBe(true);
 
