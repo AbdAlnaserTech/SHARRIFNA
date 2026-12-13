@@ -202,28 +202,28 @@ const INTEREST_TAG_SUGGESTIONS = [
 const DEFAULT_GROWTH_PLAN: CirclePlan = {
   code: "CIRCLE_GROWTH",
   name: "Circle Growth",
-  nameAr: "سيركل جروث — الأكثر طلباً للشركات",
+  nameAr: "باقة النمو المؤسسي",
   badgeAr: "الأكثر اختياراً",
   badgeEn: "Most Popular",
-  descriptionAr: "منظومة متكاملة للمؤتمرات والمنتديات مع مطابقة تعارف ذكية وتعدد البوابات.",
-  descriptionEn: "Full conference & summit orchestration with AI matchmaking and multi-gate control.",
-  monthlyPriceSar: 3490,
-  annualPriceSar: 34760,
-  eventsLimit: 24,
-  vipSeatsLimit: 2500,
-  aiCreditsIncluded: 500,
+  descriptionAr: "مصممة للجهات والشركات المتوسطة لتشغيل المؤتمرات والمنتديات والتعارف المهني الذكي.",
+  descriptionEn: "Engineered for mid-market enterprises running multi-gate summits and AI executive matchmaking.",
+  monthlyPriceSar: 1999,
+  annualPriceSar: 19990,
+  eventsLimit: 20,
+  vipSeatsLimit: 1500,
+  aiCreditsIncluded: 450,
   recommended: true,
   featuresAr: [
-    "حتى 24 فعالية وملتقى مؤسسي",
-    "2,500 مقعد VIP وتوزيع طاولات ذكي",
-    "AI Brand Kit مع تطبيق فوري على الاستوديو والفيديو",
-    "نظام التعارف الذكي (Smart Matchmaker) بالذكاء الاصطناعي",
+    "حتى ٢٠ فعالية رسمية وقمة تنفيذية",
+    "حتى ١٬٥٠٠ مقعد VIP مع توزيع طاولات ذكي",
+    "٤٥٠ رصيد ذكاء اصطناعي شهرياً",
+    "١٥٠ بطاقة تعارف مع محرك المطابقة الذكي",
   ],
   featuresEn: [
-    "Up to 24 executive summits & corporate events",
-    "2,500 VIP seats & ceremonial table allocation",
-    "Instant AI Brand Kit sync across Studio & Reels",
-    "AI Smart Matchmaker for executive networking",
+    "Up to 20 formal events & executive summits",
+    "Up to 1,500 VIP seats with smart table orchestration",
+    "450 monthly AI credits across Studio & Concierge",
+    "150 digital networking cards + Smart Matchmaker",
   ],
 };
 
@@ -231,54 +231,54 @@ const DEFAULT_PLANS: CirclePlan[] = [
   {
     code: "CIRCLE_STARTER",
     name: "Circle Starter",
-    nameAr: "سيركل ستارتر — للجهات الناشئة",
-    badgeAr: "تأسيس مؤسسي",
-    badgeEn: "Foundation",
-    descriptionAr: "انطلاقة أنيقة للجهات والشركات لإدارة فعالياتها الرسمية بهوية موحدة.",
-    descriptionEn: "Refined B2B foundation for organizations launching branded executive gatherings.",
-    monthlyPriceSar: 1490,
-    annualPriceSar: 14840,
-    eventsLimit: 6,
-    vipSeatsLimit: 500,
+    nameAr: "باقة البداية المؤسسية",
+    badgeAr: "للشركات الصاعدة",
+    badgeEn: "Starter",
+    descriptionAr: "مثالية للشركات الناشئة والجهات التي تنظم فعاليات تنفيذية ربع سنوية بهوية موحدة.",
+    descriptionEn: "Tailored for growing teams hosting quarterly executive briefings with unified brand identity.",
+    monthlyPriceSar: 799,
+    annualPriceSar: 7990,
+    eventsLimit: 5,
+    vipSeatsLimit: 300,
     aiCreditsIncluded: 120,
     featuresAr: [
-      "حتى 6 فعاليات رسمية سنوياً / شهرياً حسب الدورة",
-      "500 مقعد كبار الشخصيات (VIP) وبوابات QR",
-      "هوية بصرية ذكية AI Brand Kit واحدة",
-      "بطاقات تعارف رقمية مع رمز QR فوري",
+      "حتى ٥ فعاليات تنفيذية ومؤتمرات سنوياً",
+      "حتى ٣٠٠ مقعد VIP وبوابات QR ذكية",
+      "١٢٠ رصيد ذكاء اصطناعي شهرياً",
+      "٢٥ بطاقة تعارف رقمية للقيادات",
     ],
     featuresEn: [
-      "Up to 6 formal corporate events",
-      "500 VIP seats with smart QR gate validation",
-      "1 AI Brand Kit profile with Studio sync",
-      "Executive digital networking cards with QR",
+      "Up to 5 corporate events & summits per year",
+      "Up to 300 VIP seats with QR gate admission",
+      "120 monthly AI Concierge & Copywriter credits",
+      "25 digital executive networking cards",
     ],
   },
   DEFAULT_GROWTH_PLAN,
   {
     code: "CIRCLE_ENTERPRISE",
     name: "Circle Enterprise",
-    nameAr: "سيركل إنتربرايز — للهيئات والمجموعات",
-    badgeAr: "بروتوكول سيادي",
-    badgeEn: "Enterprise SLA",
-    descriptionAr: "سعة غير محدودة، بوابات استقبال متعددة القاعات، ومدير بروتوكول مخصص.",
-    descriptionEn: "High-capacity sovereign protocol suite with multi-hall gates and dedicated SLA.",
-    monthlyPriceSar: 7990,
-    annualPriceSar: 79580,
-    eventsLimit: 120,
-    vipSeatsLimit: 15000,
+    nameAr: "باقة المؤسسات الكبرى",
+    badgeAr: "حلول سيادية وكبرى",
+    badgeEn: "Enterprise",
+    descriptionAr: "منظومة متكاملة للجهات الحكومية والشركات القابضة والقمم الدولية متعددة البوابات.",
+    descriptionEn: "Full-scale hospitality & accreditation suite for ministries, holdings, and international summits.",
+    monthlyPriceSar: 4999,
+    annualPriceSar: 49990,
+    eventsLimit: 100,
+    vipSeatsLimit: 10000,
     aiCreditsIncluded: 2000,
     featuresAr: [
-      "حتى 120 فعالية ومؤتمر دولي",
-      "15,000 مقعد VIP وبوابات دخول متزامنة متعددة",
-      "2,000 رصيد ذكاء اصطناعي وتقارير تنفيذية حية",
-      "تكامل مخصص وصلاحيات فريق العمل المؤسسي",
+      "حتى ١٠٠ فعالية ومؤتمر دولي سنوياً",
+      "حتى ١٠٬٠٠٠ مقعد VIP وبوابات دخول متعددة",
+      "٢٬٠٠٠ رصيد ذكاء اصطناعي شهرياً",
+      "١٬٠٠٠ بطاقة تعارف تنفيذية مع مطابقة AI",
     ],
     featuresEn: [
-      "Up to 120 summits & international expos",
-      "15,000 VIP seats & multi-gate live telemetry",
-      "2,000 AI credits & executive analytics",
-      "Dedicated protocol concierge & team RBAC",
+      "Up to 100 global summits & institutional events",
+      "Up to 10,000 VIP seats with multi-gate QR",
+      "2,000 monthly AI credits with priority routing",
+      "1,000 executive networking cards + AI Matchmaker",
     ],
   },
 ];
@@ -450,7 +450,7 @@ function normalizePlans(rawPlans: unknown): CirclePlan[] {
 
   return rawPlans.map((item: any, idx: number) => {
     const fallback: CirclePlan =
-      DEFAULT_PLANS.find((p) => p.code === item?.code || p.name === item?.name) ??
+      DEFAULT_PLANS.find((p) => p.code === item?.code || p.name === item?.nameEn || p.name === item?.name) ??
       DEFAULT_PLANS[idx % DEFAULT_PLANS.length] ??
       DEFAULT_GROWTH_PLAN;
     const monthly =
@@ -472,7 +472,7 @@ function normalizePlans(rawPlans: unknown): CirclePlan[] {
 
     return {
       code: String(item?.code || fallback.code),
-      name: String(item?.name || fallback.name),
+      name: String(item?.nameEn || item?.name || fallback.name),
       nameAr: String(item?.nameAr || fallback.nameAr),
       badgeAr: String(item?.badgeAr || fallback.badgeAr),
       badgeEn: String(item?.badgeEn || fallback.badgeEn),
@@ -480,14 +480,36 @@ function normalizePlans(rawPlans: unknown): CirclePlan[] {
       descriptionEn: String(item?.descriptionEn || item?.description || fallback.descriptionEn),
       monthlyPriceSar: monthly,
       annualPriceSar: annual,
-      eventsLimit: Number(item?.eventsLimit ?? fallback.eventsLimit),
-      vipSeatsLimit: Number(item?.vipSeatsLimit ?? fallback.vipSeatsLimit),
-      aiCreditsIncluded: Number(item?.aiCreditsIncluded ?? fallback.aiCreditsIncluded),
+      eventsLimit: Number(item?.entitlements?.maxEvents ?? item?.eventsLimit ?? fallback.eventsLimit),
+      vipSeatsLimit: Number(item?.entitlements?.maxVipSeats ?? item?.vipSeatsLimit ?? fallback.vipSeatsLimit),
+      aiCreditsIncluded: Number(
+        item?.entitlements?.aiCreditsMonthly ?? item?.aiCreditsIncluded ?? fallback.aiCreditsIncluded
+      ),
       featuresAr: Array.isArray(item?.featuresAr) ? item.featuresAr : fallback.featuresAr,
       featuresEn: Array.isArray(item?.featuresEn) ? item.featuresEn : fallback.featuresEn,
-      recommended: Boolean(item?.recommended ?? fallback.recommended),
+      recommended: Boolean(item?.highlighted ?? item?.recommended ?? fallback.recommended),
     };
   });
+}
+
+function normalizeVipEvents(rawEvents: unknown): CircleVipEvent[] {
+  if (!Array.isArray(rawEvents) || rawEvents.length === 0) {
+    return INITIAL_FALLBACK_DATA.vipEvents;
+  }
+
+  return rawEvents.map((ev: any, i: number) => ({
+    id: String(ev?.id || `vip-ev-${i + 1}`),
+    title: String(ev?.title || ev?.titleAr || ev?.titleEn || ev?.name || "VIP Summit"),
+    eventDate: String(ev?.eventDate || "2027-01-20").slice(0, 10),
+    venueName: String(ev?.venueName || ev?.venueNameEn || "Executive Ballroom"),
+    category: String(ev?.category || ev?.eventType || "CONFERENCE"),
+    status: String(ev?.status || "ACTIVE"),
+    vipTables: Number(ev?.vipTables ?? ev?.vipTablesCount ?? 12),
+    vipSeats: Number(ev?.vipSeats ?? ev?.vipSeatsTotal ?? 120),
+    confirmedRsvps: Number(ev?.confirmedRsvps ?? ev?.vipSeatsConfirmed ?? 85),
+    gatesCount: Number(ev?.gatesCount ?? ev?.qrGatesCount ?? 2),
+    slug: ev?.slug ? String(ev.slug) : undefined,
+  }));
 }
 
 function normalizeNetworkingCards(rawCards: unknown): NetworkingCard[] {
@@ -498,8 +520,8 @@ function normalizeNetworkingCards(rawCards: unknown): NetworkingCard[] {
   return rawCards.map((c: any, idx: number) => ({
     id: String(c?.id || `card-${idx + 1}`),
     fullName: String(c?.fullName || c?.name || "Executive Member"),
-    title: String(c?.title || c?.role || "Executive Director"),
-    company: String(c?.company || c?.organizationName || "INVAILIX Circle"),
+    title: String(c?.jobTitle || c?.title || c?.role || "Executive Director"),
+    company: String(c?.companyName || c?.company || c?.organizationName || "INVAILIX Circle"),
     industry: String(c?.industry || "Corporate Leadership"),
     email: String(c?.email || "executive@invailix.com"),
     phone: String(c?.phone || "+966 50 000 0000"),
@@ -513,7 +535,11 @@ function normalizeNetworkingCards(rawCards: unknown): NetworkingCard[] {
           .map((s: string) => s.trim())
           .filter(Boolean)
       : ["AI & EventTech", "Corporate Protocol"],
-    cardToken: c?.cardToken ? String(c.cardToken) : `IBC-${9000 + idx + 1}`,
+    cardToken: c?.qrPayload
+      ? String(c.qrPayload)
+      : c?.cardToken
+      ? String(c.cardToken)
+      : `IBC-${9000 + idx + 1}`,
   }));
 }
 
@@ -528,7 +554,11 @@ function computeSmartMatches(
   return candidates
     .map((candidate, idx) => {
       const apiMatch = Array.isArray(apiMatches)
-        ? apiMatches.find((m) => m?.cardId === candidate.id || m?.id === candidate.id)
+        ? apiMatches.find(
+            (m) =>
+              (m?.cardId === activeCard.id && m?.peerCardId === candidate.id) ||
+              (!m?.peerCardId && (m?.cardId === candidate.id || m?.id === candidate.id))
+          )
         : undefined;
 
       const shared = candidate.interests.filter((interest) =>
@@ -545,7 +575,9 @@ function computeSmartMatches(
         Math.max(64, Math.round(58 + jaccard * 38 + (candidate.industry === activeCard.industry ? 6 : 0)))
       );
       const compatibility =
-        typeof apiMatch?.compatibility === "number"
+        typeof apiMatch?.matchScore === "number"
+          ? apiMatch.matchScore
+          : typeof apiMatch?.compatibility === "number"
           ? apiMatch.compatibility
           : typeof apiMatch?.compatibilityScore === "number"
           ? apiMatch.compatibilityScore
@@ -569,13 +601,15 @@ function computeSmartMatches(
         compatibility,
         sharedInterests: effectiveShared,
         reasonAr:
-          effectiveShared.length > 0
+          (apiMatch?.reasonAr ? String(apiMatch.reasonAr) : null) ||
+          (effectiveShared.length > 0
             ? `تقاطع قيادي مباشر في ${effectiveShared.slice(0, 2).join(" و ")} مع تكامل قطاعي`
-            : `فرصة شراكة تنفيذية في قطاع ${candidate.industry}`,
+            : `فرصة شراكة تنفيذية في قطاع ${candidate.industry}`),
         reasonEn:
-          effectiveShared.length > 0
+          (apiMatch?.reasonEn ? String(apiMatch.reasonEn) : null) ||
+          (effectiveShared.length > 0
             ? `Strong leadership overlap in ${effectiveShared.slice(0, 2).join(" & ")}`
-            : `High-value executive synergy in ${candidate.industry}`,
+            : `High-value executive synergy in ${candidate.industry}`),
         _order: idx,
       };
     })
@@ -693,22 +727,7 @@ export default function BusinessCirclePage() {
               INITIAL_FALLBACK_DATA.brandKit.taglineEn,
           };
 
-          const normalizedEvents: CircleVipEvent[] =
-            Array.isArray(d.vipEvents) && d.vipEvents.length > 0
-              ? d.vipEvents.map((ev: any, i: number) => ({
-                  id: String(ev?.id || `vip-ev-${i + 1}`),
-                  title: String(ev?.title || ev?.name || "VIP Summit"),
-                  eventDate: String(ev?.eventDate || "2027-01-20").slice(0, 10),
-                  venueName: String(ev?.venueName || "Executive Ballroom"),
-                  category: String(ev?.category || ev?.eventType || "CONFERENCE"),
-                  status: String(ev?.status || "ACTIVE"),
-                  vipTables: Number(ev?.vipTables ?? 12),
-                  vipSeats: Number(ev?.vipSeats ?? 120),
-                  confirmedRsvps: Number(ev?.confirmedRsvps ?? 85),
-                  gatesCount: Number(ev?.gatesCount ?? 2),
-                  slug: ev?.slug ? String(ev.slug) : undefined,
-                }))
-              : INITIAL_FALLBACK_DATA.vipEvents;
+          const normalizedEvents = normalizeVipEvents(d.vipEvents);
 
           const normalizedCards = normalizeNetworkingCards(d.networkingCards);
           const cycle: BillingCycle =
@@ -825,7 +844,7 @@ export default function BusinessCirclePage() {
     }
 
     setIsSyncing(true);
-    const payloadVipEvent = {
+    const localVipEvent = {
       title: vipEventDraft.title.trim(),
       eventDate: vipEventDraft.eventDate,
       venueName: vipEventDraft.venueName.trim(),
@@ -835,29 +854,41 @@ export default function BusinessCirclePage() {
       gatesCount: Number(vipEventDraft.gatesCount) || 2,
     };
 
+    const serverVipEventPayload = {
+      titleAr: localVipEvent.title,
+      titleEn: localVipEvent.title,
+      eventType: localVipEvent.category,
+      venueName: localVipEvent.venueName,
+      eventDate: localVipEvent.eventDate,
+      vipSeatsTotal: localVipEvent.vipSeats,
+      vipTablesCount: localVipEvent.vipTables,
+      qrGatesCount: localVipEvent.gatesCount,
+    };
+
     try {
       const res = await fetch("/api/v1/business-circle", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "CREATE_VIP_EVENT",
-          vipEvent: payloadVipEvent,
+          vipEvent: serverVipEventPayload,
         }),
       });
 
-      let createdEvent: CircleVipEvent = {
+      const createdEvent: CircleVipEvent = {
         id: `vip-evt-${circleData.vipEvents.length + 1}`,
-        ...payloadVipEvent,
+        ...localVipEvent,
         status: "ACTIVE",
-        confirmedRsvps: Math.round(payloadVipEvent.vipSeats * 0.45),
+        confirmedRsvps: Math.round(localVipEvent.vipSeats * 0.45),
       };
 
       if (res.ok) {
         const json = await res.json();
         if (json?.success && json?.data?.vipEvents) {
+          const normalized = normalizeVipEvents(json.data.vipEvents);
           setCircleData((prev) => ({
             ...prev,
-            vipEvents: json.data.vipEvents,
+            vipEvents: normalized,
             usage: json.data.usage || {
               ...prev.usage,
               eventsUsed: prev.usage.eventsUsed + 1,
@@ -1074,13 +1105,13 @@ export default function BusinessCirclePage() {
       .map((s) => s.trim())
       .filter(Boolean);
 
-    const payload = {
+    const localCardFields = {
       fullName: newCardDraft.fullName.trim(),
       title: newCardDraft.title.trim(),
-      company: newCardDraft.company.trim() || circleData.organizationName,
+      company: newCardDraft.company.trim() || circleData.organizationName || "INVAILIX Circle",
       industry: newCardDraft.industry.trim() || "Corporate Leadership",
       email: newCardDraft.email.trim() || "executive@invailix.com",
-      phone: newCardDraft.phone.trim() || "+966 50 112 4400",
+      phone: newCardDraft.phone.trim() || "+966501124400",
       linkedinUrl: newCardDraft.linkedinUrl.trim() || undefined,
       bio:
         newCardDraft.bio.trim() ||
@@ -1090,18 +1121,29 @@ export default function BusinessCirclePage() {
       interests: parsedInterests.length > 0 ? parsedInterests : ["AI & EventTech"],
     };
 
+    const serverNetworkingPayload = {
+      fullName: localCardFields.fullName,
+      jobTitle: localCardFields.title,
+      companyName: localCardFields.company,
+      email: localCardFields.email,
+      phone: localCardFields.phone,
+      interests: localCardFields.interests,
+      cardTheme: "OBSIDIAN_GOLD",
+    };
+
     try {
       const res = await fetch("/api/v1/business-circle/networking", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(serverNetworkingPayload),
       });
 
       let addedCard: NetworkingCard = {
         id: `card-exec-${circleData.networkingCards.length + 1}`,
-        ...payload,
+        ...localCardFields,
         cardToken: `IBC-${9041 + circleData.networkingCards.length}`,
       };
+      let updatedCardsList: NetworkingCard[] | null = null;
 
       if (res.ok) {
         const json = await res.json();
@@ -1109,6 +1151,9 @@ export default function BusinessCirclePage() {
           const returnedCard = json.data.card || json.data;
           if (returnedCard && returnedCard.id) {
             addedCard = normalizeNetworkingCards([returnedCard])[0] ?? addedCard;
+          }
+          if (Array.isArray(json.data.networkingCards) && json.data.networkingCards.length > 0) {
+            updatedCardsList = normalizeNetworkingCards(json.data.networkingCards);
           }
           if (Array.isArray(json.data.matches)) {
             setApiMatches(json.data.matches);
@@ -1118,10 +1163,12 @@ export default function BusinessCirclePage() {
 
       setCircleData((prev) => ({
         ...prev,
-        networkingCards: [addedCard, ...prev.networkingCards],
+        networkingCards: updatedCardsList ?? [addedCard, ...prev.networkingCards],
         usage: {
           ...prev.usage,
-          networkingCardsCount: prev.usage.networkingCardsCount + 1,
+          networkingCardsCount: updatedCardsList
+            ? updatedCardsList.length
+            : prev.usage.networkingCardsCount + 1,
         },
       }));
       setSelectedCardId(addedCard.id);

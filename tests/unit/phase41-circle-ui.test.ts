@@ -56,6 +56,11 @@ describe("Phase 41 (Business Circle UI & Navigation): /business-circle Flagship 
     expect(circlePage).toContain('href="/events/new?eventType=CONFERENCE"');
     expect(circlePage).toContain("إطلاق فعالية رسمية بهوية الجهة");
     expect(circlePage).toContain('action: "CREATE_VIP_EVENT"');
+    expect(circlePage).toContain("normalizeVipEvents");
+    expect(circlePage).toContain("titleAr:");
+    expect(circlePage).toContain("vipSeatsTotal:");
+    expect(circlePage).toContain("vipTablesCount:");
+    expect(circlePage).toContain("qrGatesCount:");
     expect(circlePage).toContain('data-testid="vip-event-create-form"');
   });
 
@@ -102,6 +107,7 @@ describe("Phase 41 (Business Circle UI & Navigation): /business-circle Flagship 
     expect(circlePage).toContain("Circle Starter");
     expect(circlePage).toContain("Circle Growth");
     expect(circlePage).toContain("Circle Enterprise");
+    expect(circlePage).toContain("entitlements?.maxEvents");
     expect(circlePage).toContain("تفعيل / ترقية الاشتراك");
     expect(circlePage).toContain('action: "SWITCH_SUBSCRIPTION"');
   });
@@ -123,6 +129,10 @@ describe("Phase 41 (Business Circle UI & Navigation): /business-circle Flagship 
     expect(circlePage).toContain('data-testid="networking-card-create-form"');
     expect(circlePage).toContain('data-testid="smart-matchmaker-panel"');
     expect(circlePage).toContain("computeSmartMatches");
+    expect(circlePage).toContain("jobTitle:");
+    expect(circlePage).toContain("companyName:");
+    expect(circlePage).toContain("peerCardId");
+    expect(circlePage).toContain("matchScore");
     expect(circlePage).toContain("{match.compatibility}%");
     expect(circlePage).toContain("sharedInterests");
   });
