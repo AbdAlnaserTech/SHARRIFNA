@@ -35,13 +35,20 @@ describe("Phase 41: Business Circle Backend & Architecture", () => {
 
     expect(starter.monthlyPriceSar).toBe(799);
     expect(starter.annualPriceSar).toBe(7990);
-    expect(growth.monthlyPriceSar).toBe(1999);
-    expect(growth.annualPriceSar).toBe(19990);
-    expect(enterprise.monthlyPriceSar).toBe(4999);
-    expect(enterprise.annualPriceSar).toBe(49990);
+    expect(starter.pricingMode).toBe("FIXED");
+    expect(starter.annualSavingsPercent).toBe(17);
 
-    expect(getBusinessCirclePlanPriceSar("CIRCLE_GROWTH", "MONTHLY")).toBe(1999);
-    expect(getBusinessCirclePlanPriceSar("CIRCLE_GROWTH", "ANNUAL")).toBe(19990);
+    expect(growth.monthlyPriceSar).toBe(1699);
+    expect(growth.annualPriceSar).toBe(16990);
+    expect(growth.pricingMode).toBe("FIXED");
+    expect(growth.annualSavingsPercent).toBe(17);
+
+    expect(enterprise.pricingMode).toBe("CUSTOM_QUOTE");
+    expect(enterprise.annualStartingFrom).toBe(true);
+    expect(enterprise.annualPriceSar).toBe(34990);
+
+    expect(getBusinessCirclePlanPriceSar("CIRCLE_GROWTH", "MONTHLY")).toBe(1699);
+    expect(getBusinessCirclePlanPriceSar("CIRCLE_GROWTH", "ANNUAL")).toBe(16990);
 
     for (const plan of BUSINESS_CIRCLE_PLANS) {
       expect(plan.entitlements.maxEvents).toBeGreaterThan(0);
@@ -198,8 +205,28 @@ describe("Phase 41: Business Circle Backend & Architecture", () => {
     expect(brandJson.data.organizationName).toBe("شركة أفق القابضة");
     expect(brandJson.data.brandKit.primaryColor).toBe("#D4AF37");
 
-    // SWITCH_SUBSCRIPTION to ENTERPRISE ANNUAL
+    // SWITCH_SUBSCRIPTION to STARTER ANNUAL (7,990 SAR, ~17% saved)
     const subPatchRes = await patchBusinessCircle(
+      new Request("http://localhost:3000/api/v1/business-circle", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "SWITCH_SUBSCRIPTION",
+          planCode: "CIRCLE_STARTER",
+          billingCycle: "ANNUAL",
+        }),
+      })
+    );
+    expect(subPatchRes.status).toBe(200);
+    const subJson = await subPatchRes.json();
+    expect(subJson.data.planTier).toBe("CIRCLE_STARTER");
+    expect(subJson.data.billingCycle).toBe("ANNUAL");
+    expect(subJson.data.subscription.priceSar).toBe(7990);
+    expect(subJson.data.usage.eventsLimit).toBe(5);
+    expect(subJson.data.usage.aiCreditsBalance).toBe(120);
+
+    // Self-serve SWITCH_SUBSCRIPTION to ENTERPRISE must require Custom Quote (400)
+    const entBlockedRes = await patchBusinessCircle(
       new Request("http://localhost:3000/api/v1/business-circle", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -210,13 +237,7 @@ describe("Phase 41: Business Circle Backend & Architecture", () => {
         }),
       })
     );
-    expect(subPatchRes.status).toBe(200);
-    const subJson = await subPatchRes.json();
-    expect(subJson.data.planTier).toBe("CIRCLE_ENTERPRISE");
-    expect(subJson.data.billingCycle).toBe("ANNUAL");
-    expect(subJson.data.subscription.priceSar).toBe(49990);
-    expect(subJson.data.usage.eventsLimit).toBe(100);
-    expect(subJson.data.usage.aiCreditsBalance).toBe(2000);
+    expect(entBlockedRes.status).toBe(400);
 
     // CREATE_VIP_EVENT
     const evtPatchRes = await patchBusinessCircle(

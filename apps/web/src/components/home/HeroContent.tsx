@@ -33,10 +33,10 @@ export const HeroContent: React.FC<HeroContentProps> = () => {
 
   return (
     <div
-      className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-14 sm:pt-32 sm:pb-16 lg:pt-36 lg:pb-20 w-full"
+      className="relative z-10 max-w-7xl 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-12 pt-24 pb-12 sm:pt-32 sm:pb-16 md:pt-36 md:pb-20 lg:pt-40 lg:pb-24 xl:pt-44 xl:pb-28 w-full"
       dir={direction}
     >
-      <div className="max-w-2xl text-start space-y-5 sm:space-y-6">
+      <div className="max-w-xl lg:max-w-2xl xl:max-w-[660px] text-start space-y-5 sm:space-y-6">
         {/* Single Refined Trust Monogram Pill */}
         <div className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-[#1B1917]/80 border border-[#C9A77E]/45 text-[#E4D3C4] text-[11px] sm:text-xs font-semibold backdrop-blur-md shadow-sm foil-border-pulse">
           <Sparkles className="w-3.5 h-3.5 text-[#C9A77E] shrink-0" />
@@ -48,7 +48,7 @@ export const HeroContent: React.FC<HeroContentProps> = () => {
         </div>
 
         {/* Luxury Editorial Headline Preserving Approved Copy with Masked Reveal */}
-        <h1 className="text-[32px] sm:text-5xl md:text-[54px] lg:text-[60px] font-serif font-normal tracking-tight text-[#FFFFFF] leading-[1.16] sm:leading-[1.1] select-none drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)]">
+        <h1 className="text-[32px] sm:text-5xl md:text-[52px] lg:text-[58px] xl:text-[64px] 2xl:text-[72px] font-serif font-normal tracking-tight text-[#FFFFFF] leading-[1.16] sm:leading-[1.1] select-none drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)]">
           {isAr ? (
             <>
               <span className="block overflow-hidden pb-1">
@@ -75,7 +75,7 @@ export const HeroContent: React.FC<HeroContentProps> = () => {
         </h1>
 
         {/* Clean Supporting Subtitle */}
-        <p className="text-sm sm:text-base lg:text-lg text-[#F5EFE6] leading-relaxed max-w-md font-normal drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] hero-fade-desc">
+        <p className="text-sm sm:text-base md:text-lg xl:text-xl text-[#F5EFE6] leading-relaxed max-w-md xl:max-w-xl font-normal drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] hero-fade-desc">
           {isAr
             ? "صمّم دعوتك بالذكاء الاصطناعي، وأدر ضيوفك وتفاصيل مناسبتك بكل سهولة."
             : "The premier platform for luxury event management, smart invitations, and unforgettable guest experiences."}

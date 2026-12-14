@@ -8,6 +8,7 @@ export type CinemaThemeId =
   | "ZAFAF_GOLDEN_ARCH"
   | "PACEWALK_3D_UNSEAL"
   | "DREAM_LIGHT_RAYS"
+  | "ANIME_STORY_ART"
   | "CUSTOM_PHOTO";
 
 export type SoundtrackMood =
@@ -89,6 +90,14 @@ export const CINEMA_THEMES_META: CinemaThemeMeta[] = [
     badgeEn: "Grand Hall",
     accentHex: "#D8AE7F",
   },
+  {
+    id: "ANIME_STORY_ART",
+    labelAr: "عالم الأنمي القصصي",
+    labelEn: "Anime Story World",
+    badgeAr: "رسوم أصلية",
+    badgeEn: "Anime Art",
+    accentHex: "#F59E0B",
+  },
 ];
 
 export const SOUNDTRACK_MOODS_META: SoundtrackMoodMeta[] = [
@@ -152,6 +161,7 @@ export const CINEMA_THEME_BACKDROPS: Record<CinemaThemeId, string | null> = {
   ZAFAF_GOLDEN_ARCH: "/images/cinema/princess_palace_arch.jpg",
   PACEWALK_3D_UNSEAL: "/images/cinema/hand_in_hand_silk.jpg",
   DREAM_LIGHT_RAYS: "/hero/luxury_venue_bg.jpg",
+  ANIME_STORY_ART: "/images/anime/anime_soccer_striker.jpg",
   CUSTOM_PHOTO: null,
 };
 
@@ -163,6 +173,7 @@ export const CINEMA_THEME_BACKDROPS_WEBP: Record<CinemaThemeId, string | null> =
   ZAFAF_GOLDEN_ARCH: "/images/cinema/princess_palace_arch.webp",
   PACEWALK_3D_UNSEAL: "/images/cinema/hand_in_hand_silk.webp",
   DREAM_LIGHT_RAYS: "/hero/luxury_venue_bg.jpg",
+  ANIME_STORY_ART: "/images/anime/anime_soccer_striker.jpg",
   CUSTOM_PHOTO: null,
 };
 
@@ -1368,37 +1379,59 @@ export function renderCinemaFrame({
         ctx.fillText(script.subtitle, width / 2, afterTitleY + 12);
       }
 
-      // Animated Sparkling Faceted Diamond Ring Crest
+      // Animated Crest: Celebratory multi-point star for Anime Story Art, Sparkling Diamond Ring for weddings/galas
       ctx.globalAlpha = diamondAlpha;
       const gemY = isTall ? height * 0.705 : height * 0.725;
       const gemPulse = 0.9 + 0.14 * Math.sin(elapsedMs * 0.008);
       ctx.save();
       ctx.translate(width / 2, gemY);
       ctx.scale(gemPulse, gemPulse);
-      ctx.strokeStyle = "#FDE68A";
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.arc(0, 8, 13, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.fillStyle = "rgba(255, 255, 255, 0.28)";
-      ctx.beginPath();
-      ctx.moveTo(0, -18);
-      ctx.lineTo(12, -7);
-      ctx.lineTo(0, 1);
-      ctx.lineTo(-12, -7);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      const spRot = elapsedMs * 0.002;
-      ctx.rotate(spRot);
-      ctx.strokeStyle = "#FFFFFF";
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(-22, 0);
-      ctx.lineTo(22, 0);
-      ctx.moveTo(0, -22);
-      ctx.lineTo(0, 22);
-      ctx.stroke();
+      if (cinemaTheme === "ANIME_STORY_ART") {
+        const starRot = elapsedMs * 0.0014;
+        ctx.rotate(starRot);
+        ctx.strokeStyle = "#FDE68A";
+        ctx.fillStyle = "rgba(250, 204, 21, 0.34)";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 === 0 ? 18 : 8;
+          const a = (i * Math.PI) / 5 - Math.PI / 2;
+          if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+          else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#38BDF8";
+        ctx.beginPath();
+        ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.strokeStyle = "#FDE68A";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(0, 8, 13, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(255, 255, 255, 0.28)";
+        ctx.beginPath();
+        ctx.moveTo(0, -18);
+        ctx.lineTo(12, -7);
+        ctx.lineTo(0, 1);
+        ctx.lineTo(-12, -7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        const spRot = elapsedMs * 0.002;
+        ctx.rotate(spRot);
+        ctx.strokeStyle = "#FFFFFF";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(-22, 0);
+        ctx.lineTo(22, 0);
+        ctx.moveTo(0, -22);
+        ctx.lineTo(0, 22);
+        ctx.stroke();
+      }
       ctx.restore();
 
       ctx.globalAlpha = s1Alpha;

@@ -30,6 +30,8 @@ export * from "./occasion-worlds";
 export * from "./ai-concierge";
 export * from "./ai-copywriter";
 export * from "./business-circle";
+export * from "./anime-storyboards";
+export * from "./ai-credits-policy";
 
 // Environment Schema
 export const envSchema = z.object({
@@ -76,6 +78,7 @@ export type ApiErrorCode =
   | "CAPACITY_EXCEEDED"
   | "PAYMENT_FAILED"
   | "INSUFFICIENT_AI_CREDITS"
+  | "CUSTOM_QUOTE_REQUIRED"
   | "EXPORT_TOO_LARGE"
   | "SERVICE_UNAVAILABLE";
 

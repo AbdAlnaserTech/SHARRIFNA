@@ -6,20 +6,19 @@ const WEB_SRC_DIR = path.resolve(process.cwd(), "apps/web/src");
 const HOMEPAGE_PUBLIC_DIR = path.resolve(process.cwd(), "apps/web/public/images/homepage");
 
 describe("Phase 40: Hero Backdrop, 4-Sector Category Fold, Product Copy & Neutral Names", () => {
-  it("uses hero_ballroom_rtl_v4.jpg with LTR scale-x-[-1] mirroring and warm golden scrims", () => {
+  it("uses hero_ballroom_crimson_v5.jpg with LTR scale-x-[-1] mirroring and responsive scrims", () => {
     const heroBg = fs.readFileSync(
       path.join(WEB_SRC_DIR, "components/home/HeroBackgroundLayers.tsx"),
       "utf8"
     );
 
-    expect(heroBg).toContain("/images/homepage/hero_ballroom_rtl_v4.jpg");
+    expect(heroBg).toContain("/images/homepage/hero_ballroom_crimson_v5.jpg");
     expect(heroBg).not.toContain("hero_ballroom_rtl_v2.jpg");
     expect(heroBg).not.toContain("hero_ballroom_ltr_v2.jpg");
     expect(heroBg).toContain('isRtl ? "" : "scale-x-[-1]"');
     expect(heroBg).toContain("style={{ transform: bgTransform }}");
-    expect(heroBg).toContain("hero_ballroom_rtl_v4.jpg");
 
-    const heroAssetPath = path.join(HOMEPAGE_PUBLIC_DIR, "hero_ballroom_rtl_v4.jpg");
+    const heroAssetPath = path.join(HOMEPAGE_PUBLIC_DIR, "hero_ballroom_crimson_v5.jpg");
     expect(fs.existsSync(heroAssetPath)).toBe(true);
     expect(fs.statSync(heroAssetPath).size).toBeGreaterThan(50000);
   });

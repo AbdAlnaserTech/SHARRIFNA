@@ -43,7 +43,7 @@ export async function POST(request: Request) {
     const itemType = (body.itemType || (body.planCode ? "PLAN" : "TEMPLATE")) as "PLAN" | "TEMPLATE";
     const planCode = body.planCode || (body.planId ? body.planId : null);
     const templateId = body.templateId || null;
-    const billingCycle = body.billingCycle || "PER_EVENT";
+    const billingCycle = body.billingCycle || undefined;
     const returnUrl = body.returnUrl || "/dashboard";
 
     const moyasarConfig = {
@@ -79,6 +79,16 @@ export async function POST(request: Request) {
         );
       }
 
+      if (plan.billingModel === "CUSTOM" || plan.priceMinor === null) {
+        return NextResponse.json(
+          createErrorResponse(
+            "CUSTOM_QUOTE_REQUIRED",
+            `باقة ${plan.name} تخضع للاتفاق المخصص — يرجى التواصل لطلب عرض سعر.`
+          ),
+          { status: 400 }
+        );
+      }
+
       // Create subscription invoice on server
       const checkoutSession = await createSubscriptionCheckoutSession({
         organizationId: session.organizationId,
@@ -101,6 +111,7 @@ export async function POST(request: Request) {
           itemType: "PLAN",
           invoiceReference: checkoutSession.invoiceReference,
           financials: checkoutSession.financials,
+          taxProfile: checkoutSession.taxProfile,
           plan: {
             id: plan.id,
             code: plan.code,
@@ -198,6 +209,7 @@ export async function POST(request: Request) {
         },
         invoiceReference: sandboxSession.invoiceReference || simulationInvoiceRef,
         financials: sandboxSession.financials,
+        taxProfile: sandboxSession.taxProfile,
         paymentSession: {
           provider: moyasarConfig.isConfigured ? "MOYASAR" : "MOCK",
           invoiceReference: sandboxSession.invoiceReference || simulationInvoiceRef,

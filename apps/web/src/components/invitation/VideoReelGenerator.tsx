@@ -297,8 +297,12 @@ export function VideoReelGenerator({
   // Preload cinema backdrop image
   useEffect(() => {
     const targetSrc =
-      cinemaTheme === "CUSTOM_PHOTO"
-        ? customPhotoDataUrl || coverImageUrl || resolveCinemaBackdrop("PRINCESS_PALACE") || CINEMA_THEME_BACKDROPS.PRINCESS_PALACE
+      cinemaTheme === "CUSTOM_PHOTO" || cinemaTheme === "ANIME_STORY_ART"
+        ? customPhotoDataUrl ||
+          coverImageUrl ||
+          resolveCinemaBackdrop(cinemaTheme) ||
+          CINEMA_THEME_BACKDROPS[cinemaTheme] ||
+          CINEMA_THEME_BACKDROPS.PRINCESS_PALACE
         : resolveCinemaBackdrop(cinemaTheme) || CINEMA_THEME_BACKDROPS[cinemaTheme] || coverImageUrl;
 
     if (!targetSrc) {

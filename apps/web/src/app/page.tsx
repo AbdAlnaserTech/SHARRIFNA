@@ -102,7 +102,7 @@ const CURATED_HOMEPAGE_TEMPLATES = [
     venueAr: "استقبال خاص — الرياض",
     sealLabel: "مبارك المولود",
     guestSpec: "عائلي وتبريكات خاصة",
-    imageSrc: "/templates/newborn.jpg",
+    imageSrc: "/images/newborn/newborn_celestial_moon.jpg",
     icon: Baby,
     accentColor: "#E0C097",
   },
@@ -351,7 +351,7 @@ export default function HomePage() {
       <Navigation />
 
       {/* STATION 1: Cinematic Ballroom Hero + Warm Ivory 4-Category Strip + Feature Ribbon */}
-      <section className="relative overflow-hidden min-h-[470px] sm:min-h-[520px] lg:min-h-[560px] flex flex-col justify-center">
+      <section className="relative overflow-hidden min-h-[540px] sm:min-h-[580px] md:min-h-[600px] lg:min-h-[620px] xl:min-h-[680px] 2xl:min-h-[750px] flex flex-col justify-center">
         <HeroBackgroundLayers />
         <HeroContent onOpenDemo={() => setDemoModalOpen(true)} />
       </section>

@@ -7,8 +7,12 @@ import { Footer } from "@/components/Footer";
 import { useDirection } from "@/providers/DirectionProvider";
 import {
   ALL_OCCASION_WORLDS,
+  ALL_INTERACTIVE_STORYBOARDS,
+  ANIME_STORYBOARDS,
   resolveExtendedOccasionWorld,
   resolveOccasionReelPreset,
+  resolveAnimeStoryboard,
+  type AnimeHeroSlug,
   type OccasionCardPreset,
 } from "@sharrifna/shared";
 import {
@@ -16,6 +20,7 @@ import {
   WorldRecommendedThemesStrip,
 } from "@/components/home/OccasionWorldsExplorer";
 import { InvitationOpeningExperience } from "@/components/invitation/InvitationOpeningExperience";
+import { AnimeStoryInvitation } from "@/components/invitation/AnimeStoryInvitation";
 import { VideoReelGenerator } from "@/components/invitation/VideoReelGenerator";
 import { AmbientParticlesCanvas } from "@/components/invitation/AmbientParticlesCanvas";
 import { AIConciergeDesigner } from "@/components/home/AIConciergeDesigner";
@@ -72,10 +77,30 @@ export default function OccasionWorldDetailPage({
   const [customVenue, setCustomVenue] = useState("");
   const [customDate, setCustomDate] = useState("");
   const [sparkleTrailTick, setSparkleTrailTick] = useState(0);
+  const [selectedAnimeSlug, setSelectedAnimeSlug] = useState<AnimeHeroSlug | null>(
+    world.slug === "kids" ? "anime-sea-captain" : null
+  );
+  const [customAnimeCharacterUrl, setCustomAnimeCharacterUrl] = useState<string | null>(null);
+  const [useAnimeReel, setUseAnimeReel] = useState(false);
 
   useEffect(() => {
     setSelectedCardId(world.cards[0]?.id ?? "");
+    setSelectedAnimeSlug(world.slug === "kids" ? "anime-sea-captain" : null);
+    setCustomAnimeCharacterUrl(null);
+    setUseAnimeReel(false);
   }, [world]);
+
+  useEffect(() => {
+    if (selectedCardId === "kids-newborn") {
+      setSelectedAnimeSlug("newborn-celestial-moon");
+      setUseAnimeReel(false);
+    }
+  }, [selectedCardId]);
+
+  const selectedAnimeStory = useMemo(
+    () => (selectedAnimeSlug ? resolveAnimeStoryboard(selectedAnimeSlug) : null),
+    [selectedAnimeSlug]
+  );
 
   const activeCard: OccasionCardPreset = useMemo(() => {
     return world.cards.find((c) => c.id === selectedCardId) ?? world.cards[0]!;
@@ -552,6 +577,100 @@ export default function OccasionWorldDetailPage({
                     </div>
                   )}
 
+                  {(isKidsPlayful || isEidLanterns) && (
+                    <div
+                      data-testid="anime-storyboards-showcase-panel"
+                      className="rounded-3xl border border-[#38BDF8]/35 bg-[#12161E]/90 p-3.5 sm:p-4 space-y-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="text-[11px] font-bold text-[#FDE68A]">
+                            {isAr
+                              ? "✨ عالم أبطال الأنمي القصصي (٩ مشاهد تفاعلية + بوستر ورقي)"
+                              : "✨ Interactive 9-Scene Anime Storyboards + Parchment Cards"}
+                          </p>
+                          <p className="text-[11px] text-[#D4D0CD]">
+                            {isAr
+                              ? "اختر بطلاً لمعاينة القصة المتحركة بأزرار المراحل التسع أو رفع صورة شخصية خاصة"
+                              : "Select a hero to explore the 9-scene storyboard reel or upload a custom photo"}
+                          </p>
+                        </div>
+                        {selectedAnimeStory && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedAnimeSlug(null)}
+                            className="min-h-[36px] px-3 py-1 rounded-xl border border-white/15 bg-black/40 text-[11px] font-bold text-[#D4D0CD] hover:text-white cursor-pointer"
+                          >
+                            {isAr ? "إخفاء معاينة الأنمي" : "Hide Anime Preview"}
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {ALL_INTERACTIVE_STORYBOARDS.map((story) => {
+                          const isCurrent = selectedAnimeSlug === story.slug;
+                          return (
+                            <button
+                              key={story.slug}
+                              type="button"
+                              data-testid={`occasion-anime-chip-${story.slug}`}
+                              onClick={() => {
+                                setSelectedAnimeSlug(story.slug);
+                                setUseAnimeReel(false);
+                              }}
+                              className={`min-h-[38px] inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-[11px] font-bold border transition cursor-pointer ${
+                                isCurrent
+                                  ? "bg-[#BC9368] text-[#0C0A0A] border-[#FDE68A]"
+                                  : "bg-[#1A1715] text-[#F5EFEA] border-white/10 hover:border-[#BC9368]/60"
+                              }`}
+                            >
+                              <img
+                                src={story.imagePath}
+                                alt={isAr ? story.titleAr : story.titleEn}
+                                className="w-5 h-5 rounded-full object-cover"
+                              />
+                              <span>{isAr ? story.titleAr : story.titleEn}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {selectedAnimeStory && (
+                        <div className="pt-2 space-y-3">
+                          <AnimeStoryInvitation
+                            key={selectedAnimeStory.slug}
+                            storyboard={selectedAnimeStory}
+                            honoreeName={customTitle.trim() || (isAr ? selectedAnimeStory.sampleHonoreeAr : selectedAnimeStory.sampleHonoreeEn)}
+                            dateStr={customDate.trim() || selectedAnimeStory.defaultDateStr}
+                            venue={customVenue.trim() || (isAr ? selectedAnimeStory.defaultVenueAr : selectedAnimeStory.defaultVenueEn)}
+                            hostsText={effectiveHosts}
+                            customCharacterImageUrl={customAnimeCharacterUrl}
+                            onCustomCharacterUpload={setCustomAnimeCharacterUrl}
+                            onGenerateVideoClick={() => {
+                              setUseAnimeReel(true);
+                              setStageMode("video");
+                            }}
+                            locale={locale}
+                          />
+                          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                            <Link
+                              href={`/templates/${selectedAnimeStory.slug}`}
+                              className="min-h-[40px] inline-flex items-center gap-1.5 text-xs font-bold text-[#FDE68A] hover:underline"
+                            >
+                              <span>{isAr ? "فتح صفحة هذا القالب كاملة والمقارنة ←" : "Open Full Hero Template →"}</span>
+                            </Link>
+                            <Link
+                              href={`/events/new?world=${world.slug}&eventType=${world.eventType}&templateId=${selectedAnimeStory.slug}`}
+                              className="min-h-[40px] inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[#BC9368] text-[#0C0A0A] text-xs font-extrabold hover:opacity-95 transition"
+                            >
+                              <span>{isAr ? "اعتمد هذا البطل لدعوتك" : "Use This Anime Hero"}</span>
+                            </Link>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   <OccasionOpenerPreviewCard
                     world={world}
                     card={activeCard}
@@ -604,12 +723,28 @@ export default function OccasionWorldDetailPage({
                   dateStr={effectiveDate}
                   hostsText={effectiveHosts}
                   particleMood={activeCard.particleMood}
-                  defaultCinemaTheme={reelPreset.cinemaTheme}
-                  defaultSoundtrack={reelPreset.soundtrackMood}
-                  accentColor={activeCard.accentColor}
-                  secondaryColor={activeCard.secondaryColor}
+                  defaultCinemaTheme={
+                    useAnimeReel && selectedAnimeStory ? "ANIME_STORY_ART" : reelPreset.cinemaTheme
+                  }
+                  defaultSoundtrack={
+                    useAnimeReel && selectedAnimeStory ? "JOYFUL_CHIMES" : reelPreset.soundtrackMood
+                  }
+                  accentColor={
+                    useAnimeReel && selectedAnimeStory
+                      ? selectedAnimeStory.primaryHex
+                      : activeCard.accentColor
+                  }
+                  secondaryColor={
+                    useAnimeReel && selectedAnimeStory
+                      ? selectedAnimeStory.secondaryHex
+                      : activeCard.secondaryColor
+                  }
                   backgroundColor={activeCard.backgroundColor}
-                  coverImageUrl={activeCard.cardImage ?? world.heroImage}
+                  coverImageUrl={
+                    useAnimeReel && selectedAnimeStory
+                      ? customAnimeCharacterUrl || selectedAnimeStory.imagePath
+                      : activeCard.cardImage ?? world.heroImage
+                  }
                   locale={locale}
                 />
               )}

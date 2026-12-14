@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { globalRateLimiter, RateLimitCategory, logger } from "@sharrifna/shared";
+import { globalRateLimiter, RateLimitCategory, logger } from "@sharrifna/shared/edge";
 
 // Dynamic trusted origins for CORS reflecting only verified deployment hosts (Custom domain: PENDING_OWNER_CONFIRMATION)
 export function getAllowedOrigins(): Set<string> {
@@ -14,7 +14,8 @@ export function getAllowedOrigins(): Set<string> {
     }
   }
 
-  // Verified active deployment host on Vercel
+  // Verified active deployment hosts on Vercel
+  origins.add("https://invailix.vercel.app");
   origins.add("https://sharrifna.vercel.app");
 
   if (!isStrictRemoteProd) {
@@ -54,10 +55,14 @@ export function isTrustedHost(hostWithPort: string): boolean {
   }
 
   // 3. Official Vercel deployment domains & project previews
-  if (host === "sharrifna.vercel.app" || host === "sharrifna-staging.vercel.app") {
+  if (
+    host === "invailix.vercel.app" ||
+    host === "sharrifna.vercel.app" ||
+    host === "sharrifna-staging.vercel.app"
+  ) {
     return true;
   }
-  if (host.endsWith(".vercel.app") && host.startsWith("sharrifna")) {
+  if (host.endsWith(".vercel.app") && (host.startsWith("invailix") || host.startsWith("sharrifna"))) {
     return true;
   }
 

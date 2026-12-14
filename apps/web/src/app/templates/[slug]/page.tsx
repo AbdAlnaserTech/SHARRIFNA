@@ -6,8 +6,9 @@ import { useRouter } from "next/navigation";
 import { useDirection } from "@/providers/DirectionProvider";
 import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
-import { DEFAULT_PLANS, resolveWeddingTheme, GALLERY_WEDDING_THEMES, resolveOccasionWorld, resolveThemeReelPreset } from "@sharrifna/shared";
+import { DEFAULT_PLANS, resolveWeddingTheme, GALLERY_WEDDING_THEMES, resolveOccasionWorld, resolveThemeReelPreset, resolveAnimeStoryboard } from "@sharrifna/shared";
 import { RoyalPhoneEnvelopeShowcase } from "@/components/invitation/RoyalPhoneEnvelopeShowcase";
+import { AnimeStoryInvitation } from "@/components/invitation/AnimeStoryInvitation";
 import {
   CheckCircle2,
   Smartphone,
@@ -825,8 +826,11 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
   const luxuryPriceSar = ((luxuryPlan?.priceMinor ?? 89900) / 100).toFixed(2);
   const selectedPriceSar = selectedPlanCode === "B2C_LUXURY" ? luxuryPriceSar : proPriceSar;
 
-  // Interactive Viewport State: "mobile" (390px) or "tablet" (768px) & Simulator Mode
-  const [viewportMode, setViewportMode] = useState<"mobile" | "tablet">("mobile");
+  const animeStoryboard = useMemo(() => resolveAnimeStoryboard(template.slug), [template.slug]);
+  // Interactive Viewport State: "mobile" (390px) or "tablet" (768px+) & Simulator Mode
+  const [viewportMode, setViewportMode] = useState<"mobile" | "tablet">(
+    () => (resolveAnimeStoryboard(template.slug) ? "tablet" : "mobile")
+  );
   const [simulatorMode, setSimulatorMode] = useState<"device" | "video">("device");
   const [simulatorResetKey, setSimulatorResetKey] = useState(0);
   const templateWorld = useMemo(
@@ -834,13 +838,23 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
     [template.category]
   );
   const reelPreset = useMemo(() => resolveThemeReelPreset(curatedTheme), [curatedTheme]);
-  const quickCompareThemes = useMemo(
-    () =>
-      GALLERY_WEDDING_THEMES.filter((t) =>
-        ["silk-ribbon", "diriyah-najdi", "pearl-zafaf", "saffron-mehfil", "palace-gates"].includes(t.slug)
-      ).slice(0, 5),
-    []
-  );
+  const [customAnimeCharacterUrl, setCustomAnimeCharacterUrl] = useState<string | null>(null);
+  useEffect(() => {
+    setCustomAnimeCharacterUrl(null);
+  }, [template.slug]);
+
+  const quickCompareThemes = useMemo(() => {
+    if (animeStoryboard?.occasionKind === "NEWBORN") {
+      return GALLERY_WEDDING_THEMES.filter((t) => t.galleryCategory === "newborn");
+    }
+    return animeStoryboard
+      ? GALLERY_WEDDING_THEMES.filter((t) =>
+          ["anime-sea-captain", "anime-soccer-striker", "anime-sky-hero", "anime-ninja-scroll", "anime-ocean-coral"].includes(t.slug)
+        ).slice(0, 5)
+      : GALLERY_WEDDING_THEMES.filter((t) =>
+          ["silk-ribbon", "diriyah-najdi", "pearl-zafaf", "saffron-mehfil", "palace-gates"].includes(t.slug)
+        ).slice(0, 5);
+  }, [animeStoryboard]);
 
   // Interactive RSVP toast state
   const [rsvpToast, setRsvpToast] = useState<string | null>(null);
@@ -1022,7 +1036,15 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                   </button>
                 </div>
                 <VideoReelGenerator
-                  title={locale === "ar" ? `${template.groomNameAr} & ${template.brideNameAr}` : `${template.groomNameEn || template.groomNameAr} & ${template.brideNameEn || template.brideNameAr}`}
+                  title={
+                    template.category === "WEDDING"
+                      ? locale === "ar"
+                        ? `${template.groomNameAr} & ${template.brideNameAr}`
+                        : `${template.groomNameEn || template.groomNameAr} & ${template.brideNameEn || template.brideNameAr}`
+                      : locale === "ar"
+                      ? curatedTheme.sampleCoupleAr || template.titleAr
+                      : curatedTheme.sampleCoupleEn || template.titleEn
+                  }
                   subtitle={locale === "ar" ? template.titleAr : template.titleEn}
                   verse={locale === "ar" ? template.poemAr : template.poemEn || template.poemAr}
                   venue={locale === "ar" ? template.venueAr : template.venueEn || template.venueAr}
@@ -1042,67 +1064,91 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                   accentColor={template.themeColor}
                   secondaryColor={template.accentColor || "#F4E8DB"}
                   backgroundColor={template.secondaryColor || "#0B0B0F"}
-                  coverImageUrl={template.coverPreviewImg || template.bgImage || null}
+                  coverImageUrl={customAnimeCharacterUrl || template.coverPreviewImg || template.bgImage || null}
                   locale={locale === "en" ? "en" : "ar"}
                 />
               </div>
             )}
 
-            {/* Mobile / Tablet Tactile Phone Envelope Experience (Zaffa Flow) */}
+            {/* Mobile / Tablet Tactile Phone Envelope Experience (Zaffa Flow) OR 9-Scene Anime Storyboard */}
             <div
               className={`relative transition-all duration-500 ease-out justify-center w-full ${
                 simulatorMode === "video" ? "hidden" : "flex"
               }`}
             >
-              <RoyalPhoneEnvelopeShowcase
-                key={`${template.slug}-${simulatorResetKey}`}
-                slug={template.slug}
-                titleAr={template.titleAr}
-                titleEn={template.titleEn}
-                coupleAr={
-                  template.category === "WEDDING"
-                    ? `${template.groomNameAr} & ${template.brideNameAr}`
-                    : curatedTheme.sampleCoupleAr || template.titleAr
-                }
-                coupleEn={
-                  template.category === "WEDDING"
-                    ? `${template.groomNameEn || template.groomNameAr} & ${template.brideNameEn || template.brideNameAr}`
-                    : curatedTheme.sampleCoupleEn || template.titleEn
-                }
-                hostsAr={template.hostsAr}
-                hostsEn={template.hostsEn || template.hostsAr}
-                poemAr={template.poemAr}
-                poemEn={template.poemEn || template.poemAr}
-                venueAr={template.venueAr}
-                venueEn={template.venueEn || template.venueAr}
-                cityAr={template.cityAr || "المملكة العربية السعودية"}
-                cityEn={template.cityEn || "Saudi Arabia"}
-                eventDate={template.eventDate}
-                hijriDateAr={template.hijriDateAr}
-                dateStrAr={template.hijriDateAr || curatedTheme.sampleDateStr}
-                dateStrEn={new Date(template.eventDate).toLocaleDateString("en-US", {
-                  month: "long",
-                  day: "numeric",
-                  year: "numeric",
-                  timeZone: "UTC",
-                })}
-                openerVariant={curatedTheme.openerVariant}
-                accentColor={template.themeColor || "#BC9368"}
-                secondaryColor={template.secondaryColor || "#252322"}
-                artImageUrl={template.bgImage || curatedTheme.artSvg}
-                coverImageUrl={template.coverPreviewImg || curatedTheme.coverSvg}
-                defaultPaperMode="ivory"
-                locale={locale === "en" ? "en" : "ar"}
-                viewportMode={viewportMode}
-                onToggleLocale={(nextLoc) => setLocale(nextLoc)}
-                onRsvpConfirm={() => {
-                  setRsvpToast(
-                    locale === "ar"
-                      ? "تمت محاكاة تأكيد الحضور وإصدار تصريح الدخول بنجاح!"
-                      : "Simulated RSVP confirmation!"
-                  );
-                }}
-              />
+              {animeStoryboard ? (
+                <div className={viewportMode === "tablet" ? "w-full max-w-3xl" : "w-full max-w-[440px]"}>
+                  <AnimeStoryInvitation
+                    key={`${template.slug}-${simulatorResetKey}`}
+                    storyboard={animeStoryboard}
+                    honoreeName={locale === "ar" ? curatedTheme.sampleGroomAr : curatedTheme.sampleGroomEn}
+                    dateStr={locale === "ar" ? (template.hijriDateAr || curatedTheme.sampleDateStr) : template.eventDate.split("T")[0]}
+                    venue={locale === "ar" ? template.venueAr : template.venueEn || template.venueAr}
+                    hostsText={locale === "ar" ? template.hostsAr : template.hostsEn || template.hostsAr}
+                    customCharacterImageUrl={customAnimeCharacterUrl}
+                    onCustomCharacterUpload={setCustomAnimeCharacterUrl}
+                    onRsvpClick={() =>
+                      setRsvpToast(
+                        locale === "ar"
+                          ? "تمت محاكاة تأكيد الحضور لبطاقة الأنمي التفاعلية!"
+                          : "Anime birthday RSVP simulated!"
+                      )
+                    }
+                    onGenerateVideoClick={() => setSimulatorMode("video")}
+                    locale={locale === "en" ? "en" : "ar"}
+                  />
+                </div>
+              ) : (
+                <RoyalPhoneEnvelopeShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  slug={template.slug}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  coupleAr={
+                    template.category === "WEDDING"
+                      ? `${template.groomNameAr} & ${template.brideNameAr}`
+                      : curatedTheme.sampleCoupleAr || template.titleAr
+                  }
+                  coupleEn={
+                    template.category === "WEDDING"
+                      ? `${template.groomNameEn || template.groomNameAr} & ${template.brideNameEn || template.brideNameAr}`
+                      : curatedTheme.sampleCoupleEn || template.titleEn
+                  }
+                  hostsAr={template.hostsAr}
+                  hostsEn={template.hostsEn || template.hostsAr}
+                  poemAr={template.poemAr}
+                  poemEn={template.poemEn || template.poemAr}
+                  venueAr={template.venueAr}
+                  venueEn={template.venueEn || template.venueAr}
+                  cityAr={template.cityAr || "المملكة العربية السعودية"}
+                  cityEn={template.cityEn || "Saudi Arabia"}
+                  eventDate={template.eventDate}
+                  hijriDateAr={template.hijriDateAr}
+                  dateStrAr={template.hijriDateAr || curatedTheme.sampleDateStr}
+                  dateStrEn={new Date(template.eventDate).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  openerVariant={curatedTheme.openerVariant}
+                  accentColor={template.themeColor || "#BC9368"}
+                  secondaryColor={template.secondaryColor || "#252322"}
+                  artImageUrl={template.bgImage || curatedTheme.artSvg}
+                  coverImageUrl={template.coverPreviewImg || curatedTheme.coverSvg}
+                  defaultPaperMode="ivory"
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة تأكيد الحضور وإصدار تصريح الدخول بنجاح!"
+                        : "Simulated RSVP confirmation!"
+                    );
+                  }}
+                />
+              )}
             </div>
 
             {/* Simulated RSVP Toast */}

@@ -3,10 +3,24 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BRAND_PALETTE } from "@sharrifna/shared";
+import {
+  AI_PROVIDER_COST_BENCHMARKS,
+  BRAND_PALETTE,
+  DEFAULT_AI_SERVICE_COSTS,
+  DEFAULT_AI_SERVICE_SPECS,
+  DEFAULT_AI_TOPUP_PACKS,
+  DEFAULT_LOW_CREDIT_THRESHOLD_PCT,
+  DEFAULT_PLAN_MONTHLY_CREDITS,
+  TAX_SETTING_KEYS,
+  computeBusinessCircleProfitabilityStudy,
+  computeInclusiveVatBreakdown,
+  type AITopUpPack,
+  type AIServiceKey,
+  type BusinessCirclePlanCode,
+} from "@sharrifna/shared";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { Alert, Button, Badge } from "@sharrifna/ui";
-import { ShieldAlert, Activity, Server, ArrowLeft, RefreshCw, CheckCircle2 } from "lucide-react";
+import { ShieldAlert, Activity, Server, ArrowLeft, RefreshCw, CheckCircle2, ReceiptText, Coins, Gift, TrendingUp } from "lucide-react";
 
 type AdminTab = "dashboard" | "events" | "organizations" | "users" | "plans" | "ai_credits" | "reports" | "settings";
 
@@ -22,6 +36,25 @@ export default function AdminConsolePage() {
   const [aiAdjustments, setAiAdjustments] = useState<any[]>([]);
   const [settings, setSettings] = useState<any[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [vatRegistered, setVatRegistered] = useState<boolean>(false);
+  const [companyTaxNumber, setCompanyTaxNumber] = useState<string>("");
+  const [isSavingTaxSetting, setIsSavingTaxSetting] = useState<boolean>(false);
+  const [taxFeedback, setTaxFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  // AI Credits Governance & Profitability State (Tab 5)
+  const [govServiceCosts, setGovServiceCosts] = useState<Record<AIServiceKey, number>>({
+    ...DEFAULT_AI_SERVICE_COSTS,
+  });
+  const [govPlanQuotas, setGovPlanQuotas] = useState<Record<BusinessCirclePlanCode, number>>({
+    ...DEFAULT_PLAN_MONTHLY_CREDITS,
+  });
+  const [govTopUpPacks, setGovTopUpPacks] = useState<AITopUpPack[]>(() =>
+    DEFAULT_AI_TOPUP_PACKS.map((p) => ({ ...p }))
+  );
+  const [govThresholdPct, setGovThresholdPct] = useState<number>(DEFAULT_LOW_CREDIT_THRESHOLD_PCT);
+  const [aiProfitabilityReport, setAiProfitabilityReport] = useState<any>(null);
+  const [isSavingAiGovernance, setIsSavingAiGovernance] = useState<boolean>(false);
+  const [aiGovFeedback, setAiGovFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   // Create User Modal States (Super Admin Unlimited Control)
   const [showCreateUserModal, setShowCreateUserModal] = useState(false);
@@ -99,9 +132,41 @@ export default function AdminConsolePage() {
       } else if (activeTab === "ai_credits") {
         if (json.success) setAiAdjustments(json.data || []);
         else setErrorMessage(json.error?.message || "فشل تحميل سجل الرصيد");
+
+        try {
+          const [govRes, orgsRes] = await Promise.all([
+            fetch("/api/v1/admin/ai-credits/governance"),
+            fetch("/api/v1/admin/organizations"),
+          ]);
+          const govJson = await govRes.json().catch(() => null);
+          if (govJson?.success && govJson?.data) {
+            setAiProfitabilityReport(govJson.data);
+            const g = govJson.data.governance;
+            if (g?.serviceCosts) setGovServiceCosts(g.serviceCosts);
+            if (g?.planMonthlyCredits) setGovPlanQuotas(g.planMonthlyCredits);
+            if (Array.isArray(g?.topUpPacks)) setGovTopUpPacks(g.topUpPacks);
+            if (typeof g?.lowCreditThresholdPct === "number") {
+              setGovThresholdPct(g.lowCreditThresholdPct);
+            }
+          }
+          const orgsJson = await orgsRes.json().catch(() => null);
+          if (orgsJson?.success && orgsJson?.data?.organizations) {
+            setOrganizations(orgsJson.data.organizations);
+          }
+        } catch {
+          // Non-blocking governance telemetry load
+        }
       } else if (activeTab === "settings") {
-        if (json.success) setSettings(json.data || []);
-        else setErrorMessage(json.error?.message || "فشل تحميل إعدادات المنصة");
+        if (json.success) {
+          const rows = Array.isArray(json.data) ? json.data : [];
+          setSettings(rows);
+          const vatRow = rows.find((s: any) => s.key === TAX_SETTING_KEYS.VAT_REGISTERED);
+          const tinRow = rows.find((s: any) => s.key === TAX_SETTING_KEYS.COMPANY_TAX_NUMBER);
+          setVatRegistered(vatRow?.value === "true" || vatRow?.value === "1");
+          setCompanyTaxNumber(typeof tinRow?.value === "string" ? tinRow.value : "");
+        } else {
+          setErrorMessage(json.error?.message || "فشل تحميل إعدادات المنصة");
+        }
       }
     } catch (err: any) {
       setErrorMessage(err.message || "حدث خطأ أثناء الاتصال بالخادم");
@@ -198,6 +263,133 @@ export default function AdminConsolePage() {
       setModalError(err.message || "فشل الاتصال بالخادم");
     } finally {
       setIsSubmittingPlan(false);
+    }
+  }
+
+  // Handle Official Tax Registration Toggle (15% VAT)
+  async function handleToggleVatRegistration(nextEnabled: boolean) {
+    setIsSavingTaxSetting(true);
+    setTaxFeedback(null);
+    try {
+      const res = await fetch("/api/v1/admin/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          key: TAX_SETTING_KEYS.VAT_REGISTERED,
+          value: nextEnabled ? "true" : "false",
+          isPublic: true,
+          description: "تفعيل النظام الضريبي وضريبة القيمة المضافة 15% عند تسجيل الشركة رسمياً",
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setTaxFeedback({
+          type: "error",
+          text: json.error?.message || "تعذر تحديث حالة النظام الضريبي",
+        });
+        return;
+      }
+
+      if (nextEnabled) {
+        await fetch("/api/v1/admin/settings", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            key: TAX_SETTING_KEYS.VAT_RATE_PERCENT,
+            value: "15",
+            isPublic: true,
+            description: "نسبة ضريبة القيمة المضافة المعتمدة بالمملكة العربية السعودية (15%)",
+          }),
+        });
+      }
+
+      setVatRegistered(nextEnabled);
+      setTaxFeedback({
+        type: "success",
+        text: nextEnabled
+          ? "تم تفعيل النظام الضريبي (15%) — ستظهر عبارة «الأسعار شاملة ضريبة القيمة المضافة» وتفصيل الضريبة في الفواتير فوراً."
+          : "تم ضبط المنصة على وضع ما قبل التسجيل الضريبي (ضريبة 0% وإخفاء شارة شمول الضريبة).",
+      });
+      fetchInitialData();
+    } catch (err: any) {
+      setTaxFeedback({ type: "error", text: err.message || "فشل الاتصال بالخادم" });
+    } finally {
+      setIsSavingTaxSetting(false);
+    }
+  }
+
+  async function handleSaveTaxNumber(e: React.FormEvent) {
+    e.preventDefault();
+    setIsSavingTaxSetting(true);
+    setTaxFeedback(null);
+    try {
+      const res = await fetch("/api/v1/admin/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          key: TAX_SETTING_KEYS.COMPANY_TAX_NUMBER,
+          value: companyTaxNumber.trim(),
+          isPublic: true,
+          description: "الرقم الضريبي للمنشأة الظاهر في الفواتير الإلكترونية (ZATCA TIN)",
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setTaxFeedback({
+          type: "error",
+          text: json.error?.message || "تعذر حفظ الرقم الضريبي",
+        });
+        return;
+      }
+      setTaxFeedback({
+        type: "success",
+        text: "تم حفظ الرقم الضريبي بنجاح.",
+      });
+      fetchInitialData();
+    } catch (err: any) {
+      setTaxFeedback({ type: "error", text: err.message || "فشل الاتصال بالخادم" });
+    } finally {
+      setIsSavingTaxSetting(false);
+    }
+  }
+
+  async function handleSaveAiGovernance(e?: React.FormEvent) {
+    if (e) e.preventDefault();
+    setIsSavingAiGovernance(true);
+    setAiGovFeedback(null);
+    try {
+      const res = await fetch("/api/v1/admin/ai-credits/governance", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          serviceCosts: govServiceCosts,
+          planMonthlyCredits: govPlanQuotas,
+          topUpPacks: govTopUpPacks.map((p) => ({
+            ...p,
+            priceMinor: Math.round(Number(p.priceSar) * 100),
+          })),
+          lowCreditThresholdPct: govThresholdPct,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setAiGovFeedback({
+          type: "error",
+          text: json.error?.message || "تعذر حفظ إعدادات رصيد وتكاليف الذكاء الاصطناعي",
+        });
+        return;
+      }
+      if (json.data?.report) {
+        setAiProfitabilityReport((prev: any) => ({ ...(prev || {}), ...json.data.report }));
+      }
+      setAiGovFeedback({
+        type: "success",
+        text: "تم حفظ سياسة الرصيد وحصص الباقات وأسعار الشحن الإضافي وتحديث صلاحيات الباقات بنجاح.",
+      });
+    } catch (err: any) {
+      setAiGovFeedback({ type: "error", text: err.message || "فشل الاتصال بالخادم" });
+    } finally {
+      setIsSavingAiGovernance(false);
     }
   }
 
@@ -666,17 +858,335 @@ export default function AdminConsolePage() {
                 </div>
               )}
 
-              {/* TAB 5: AI CREDITS LEDGER */}
+              {/* TAB 5: AI CREDITS GOVERNANCE, COST & PROFITABILITY */}
               {activeTab === "ai_credits" && (
                 <div className="space-y-6">
-                  <div>
-                    <h1 className="text-2xl font-bold mb-1">سجل تعديلات رصيد الذكاء الاصطناعي</h1>
-                    <p className="text-sm text-[#D4D0CD]">
-                      سجل تدقيق غير قابل للتعديل يوثق جميع التعديلات اليدوية لرصيد المشتركين
-                    </p>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h1 className="text-2xl font-bold mb-1">حوكمة رصيد الذكاء الاصطناعي وتكاليف التشغيل</h1>
+                      <p className="text-sm text-[#D4D0CD]">
+                        تعديل حصص الباقات، نقاط الخدمات، أسعار الرصيد الإضافي، متابعة الاستهلاك الفعلي وهامش الربح، ومنح الرصيد الترويجي
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      data-testid="admin-save-ai-governance-btn"
+                      disabled={isSavingAiGovernance}
+                      onClick={() => handleSaveAiGovernance()}
+                      className="bg-[#BC9368] text-[#1B1B1B] hover:bg-[#D5B490] font-bold text-xs px-5 py-2.5"
+                    >
+                      {isSavingAiGovernance ? "جاري الحفظ..." : "حفظ جميع إعدادات الرصيد والأسعار ✓"}
+                    </Button>
                   </div>
 
+                  {aiGovFeedback && (
+                    <div
+                      className={`p-3 rounded-xl text-xs border ${
+                        aiGovFeedback.type === "success"
+                          ? "bg-emerald-950/40 border-emerald-500/40 text-emerald-300"
+                          : "bg-red-950/40 border-red-500/40 text-red-300"
+                      }`}
+                    >
+                      {aiGovFeedback.text}
+                    </div>
+                  )}
+
+                  {/* 1. Plan Monthly Credits & Alert Threshold */}
+                  <div
+                    data-testid="admin-plan-credits-editor"
+                    className="bg-[#252322] border border-[#3A3837] rounded-xl p-5 space-y-4"
+                  >
+                    <h2 className="text-base font-bold text-white flex items-center gap-2">
+                      <Coins className="w-4 h-4 text-[#BC9368]" />
+                      <span>1. الرصيد الشهري المخصص لكل باقة (يتجدد شهرياً حتى للمشتركين سنوياً)</span>
+                    </h2>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                      {(["CIRCLE_STARTER", "CIRCLE_GROWTH", "CIRCLE_ENTERPRISE"] as BusinessCirclePlanCode[]).map(
+                        (code) => (
+                          <div key={code} className="bg-[#1B1B1B] border border-[#3A3837] rounded-lg p-3 space-y-1.5">
+                            <label className="block font-bold text-[#D5B490] font-mono">{code}</label>
+                            <input
+                              type="number"
+                              min={10}
+                              data-testid={`admin-plan-quota-input-${code}`}
+                              value={govPlanQuotas[code]}
+                              onChange={(e) =>
+                                setGovPlanQuotas((prev) => ({
+                                  ...prev,
+                                  [code]: Math.max(10, parseInt(e.target.value || "0", 10) || 0),
+                                }))
+                              }
+                              className="w-full px-3 py-1.5 rounded bg-[#252322] border border-[#3A3837] focus:border-[#BC9368] text-white font-mono"
+                            />
+                            <span className="text-[11px] text-[#8A8786] block">نقطة / شهر</span>
+                          </div>
+                        )
+                      )}
+                      <div className="bg-[#1B1B1B] border border-[#3A3837] rounded-lg p-3 space-y-1.5">
+                        <label className="block font-bold text-amber-300">نسبة إشعار اقتراب النفاد (%)</label>
+                        <input
+                          type="number"
+                          min={5}
+                          max={50}
+                          data-testid="admin-low-credit-threshold-input"
+                          value={govThresholdPct}
+                          onChange={(e) =>
+                            setGovThresholdPct(Math.max(5, Math.min(50, parseInt(e.target.value || "20", 10) || 20)))
+                          }
+                          className="w-full px-3 py-1.5 rounded bg-[#252322] border border-[#3A3837] focus:border-[#BC9368] text-white font-mono"
+                        />
+                        <span className="text-[11px] text-[#8A8786] block">ينبّه العميل عندما يتبقى ≤ {govThresholdPct}%</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 2. Per-Service Points Consumption Editor */}
+                  <div
+                    data-testid="admin-service-costs-editor"
+                    className="bg-[#252322] border border-[#3A3837] rounded-xl p-5 space-y-4"
+                  >
+                    <h2 className="text-base font-bold text-white">2. تعديل عدد النقاط المستهلكة لكل خدمة</h2>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                      {DEFAULT_AI_SERVICE_SPECS.map((spec) => (
+                        <div key={spec.key} className="bg-[#1B1B1B] border border-[#3A3837] rounded-lg p-3 space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-bold text-white">{spec.labelAr}</span>
+                            <span className="font-mono text-[10px] text-[#8A8786]">{spec.key}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="number"
+                              min={0}
+                              data-testid={`admin-service-cost-input-${spec.key}`}
+                              value={govServiceCosts[spec.key] ?? spec.credits}
+                              onChange={(e) =>
+                                setGovServiceCosts((prev) => ({
+                                  ...prev,
+                                  [spec.key]: Math.max(0, parseInt(e.target.value || "0", 10) || 0),
+                                }))
+                              }
+                              className="w-24 px-2.5 py-1.5 rounded bg-[#252322] border border-[#3A3837] focus:border-[#BC9368] text-white font-mono"
+                            />
+                            <span className="text-[#D4D0CD]">نقطة · حد التكلفة ≤ {spec.maxReserveCeilingSar.toFixed(2)} ر.س</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 3. Top-Up Packs Prices & Credits Editor */}
+                  <div
+                    data-testid="admin-topup-packs-editor"
+                    className="bg-[#252322] border border-[#3A3837] rounded-xl p-5 space-y-4"
+                  >
+                    <h2 className="text-base font-bold text-white">3. تعديل أسعار ونقاط باقات الرصيد الإضافي (Top-Up)</h2>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                      {govTopUpPacks.map((pack, idx) => (
+                        <div key={pack.code} className="bg-[#1B1B1B] border border-[#3A3837] rounded-lg p-3.5 space-y-2.5">
+                          <div className="font-bold text-[#D5B490]">{pack.nameAr}</div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <label className="text-[11px] text-[#8A8786] block mb-1">النقاط</label>
+                              <input
+                                type="number"
+                                min={10}
+                                data-testid={`admin-topup-credits-${pack.code}`}
+                                value={pack.credits}
+                                onChange={(e) => {
+                                  const val = Math.max(10, parseInt(e.target.value || "10", 10) || 10);
+                                  setGovTopUpPacks((prev) =>
+                                    prev.map((row, rIdx) => (rIdx === idx ? { ...row, credits: val } : row))
+                                  );
+                                }}
+                                className="w-full px-2.5 py-1.5 rounded bg-[#252322] border border-[#3A3837] text-white font-mono"
+                              />
+                            </div>
+                            <div>
+                              <label className="text-[11px] text-[#8A8786] block mb-1">السعر (ر.س)</label>
+                              <input
+                                type="number"
+                                min={1}
+                                data-testid={`admin-topup-price-${pack.code}`}
+                                value={pack.priceSar}
+                                onChange={(e) => {
+                                  const val = Math.max(1, parseFloat(e.target.value || "1") || 1);
+                                  setGovTopUpPacks((prev) =>
+                                    prev.map((row, rIdx) =>
+                                      rIdx === idx ? { ...row, priceSar: val, priceMinor: Math.round(val * 100) } : row
+                                    )
+                                  );
+                                }}
+                                className="w-full px-2.5 py-1.5 rounded bg-[#252322] border border-[#3A3837] text-white font-mono"
+                              />
+                            </div>
+                          </div>
+                          <div className="text-[11px] text-emerald-300 font-mono">
+                            سعر النقطة: {(pack.priceSar / Math.max(1, pack.credits)).toFixed(2)} ر.س
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 4. Profitability, Provider Benchmarks & Live Margin Guard */}
+                  <div
+                    data-testid="admin-ai-profitability-monitor"
+                    className="bg-[#252322] border border-[#BC9368]/40 rounded-xl p-5 space-y-5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h2 className="text-base font-bold text-white flex items-center gap-2">
+                        <TrendingUp className="w-4 h-4 text-[#BC9368]" />
+                        <span>4. دراسة التكاليف الفعلية للذكاء الاصطناعي وهامش الربحية للباقات</span>
+                      </h2>
+                      <span className="text-[11px] text-[#D4D0CD]">
+                        {vatRegistered ? "محتسب بعد خصم ضريبة القيمة المضافة 15% من الإيراد" : "الوضع الحالي: ما قبل التسجيل الضريبي (0% VAT)"}
+                      </span>
+                    </div>
+
+                    {/* Live Usage Totals */}
+                    {aiProfitabilityReport?.summary && (
+                      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                        <div className="bg-[#1B1B1B] border border-[#3A3837] rounded-lg p-3">
+                          <div className="text-[#8A8786]">إجمالي طلبات AI المسجلة</div>
+                          <div className="text-lg font-bold text-white mt-1 tabular-nums">
+                            {aiProfitabilityReport.summary.totalAiCalls}
+                          </div>
+                        </div>
+                        <div className="bg-[#1B1B1B] border border-[#3A3837] rounded-lg p-3">
+                          <div className="text-[#8A8786]">عمليات فشلت وأُعيدت (0 خصم)</div>
+                          <div className="text-lg font-bold text-emerald-300 mt-1 tabular-nums">
+                            {aiProfitabilityReport.summary.failedReleasedCalls}
+                          </div>
+                        </div>
+                        <div className="bg-[#1B1B1B] border border-[#3A3837] rounded-lg p-3">
+                          <div className="text-[#8A8786]">النقاط المستهلكة فعلياً</div>
+                          <div className="text-lg font-bold text-amber-300 mt-1 tabular-nums">
+                            {aiProfitabilityReport.summary.totalCreditsConsumed}
+                          </div>
+                        </div>
+                        <div className="bg-[#1B1B1B] border border-[#3A3837] rounded-lg p-3">
+                          <div className="text-[#8A8786]">التكلفة التقديرية للمزودين</div>
+                          <div className="text-lg font-bold text-[#D5B490] mt-1 font-mono tabular-nums">
+                            {Number(aiProfitabilityReport.summary.totalActualCostSar || 0).toFixed(4)} ر.س
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Live Profitability Table Across Plans */}
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-right text-xs">
+                        <thead className="bg-[#1B1B1B] text-[#D4D0CD]">
+                          <tr>
+                            <th className="p-3">الباقة</th>
+                            <th className="p-3">الرصيد الشهري</th>
+                            <th className="p-3">صافي الإيراد الشهري (سنوي/12)</th>
+                            <th className="p-3">التكلفة الحالية القصوى (Gemini)</th>
+                            <th className="p-3">السقف التحوطي (صور+فيديو سحابي)</th>
+                            <th className="p-3">هامش الربح الأدنى</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#3A3837]">
+                          {computeBusinessCircleProfitabilityStudy({
+                            governance: {
+                              serviceCosts: govServiceCosts,
+                              planMonthlyCredits: govPlanQuotas,
+                              topUpPacks: govTopUpPacks,
+                              lowCreditThresholdPct: govThresholdPct,
+                            },
+                            vatRegistered,
+                          }).map((row) => (
+                            <tr key={row.planCode} className="hover:bg-[#1F1D1D]">
+                              <td className="p-3 font-bold text-white">{row.planNameEn}</td>
+                              <td className="p-3 font-mono text-[#D5B490]">{row.monthlyCredits} نقطة/شهر</td>
+                              <td className="p-3 font-mono">{row.effectiveMonthlyRevenuePreVatSar.toFixed(2)} ر.س</td>
+                              <td className="p-3 font-mono text-emerald-300">{row.actualGeminiMaxCostSar.toFixed(2)} ر.س ({row.actualGrossMarginPct}%)</td>
+                              <td className="p-3 font-mono text-amber-300">{row.extremeCloudVideoMaxCostSar.toFixed(2)} ر.س</td>
+                              <td className="p-3">
+                                <span
+                                  className={`px-2 py-0.5 rounded font-bold ${
+                                    row.sustainableMarginOk
+                                      ? "bg-emerald-950/60 text-emerald-300 border border-emerald-500/40"
+                                      : "bg-red-950/60 text-red-300 border border-red-500/40"
+                                  }`}
+                                >
+                                  {row.extremeScenarioMarginPct}% {row.sustainableMarginOk ? "✓ آمن" : "⚠ مرتفع"}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {/* Platform AI Providers Cost Table */}
+                    <div className="space-y-2">
+                      <div className="text-xs font-bold text-[#D5B490]">مزودو الذكاء الاصطناعي في المنصة وأسعار التشغيل الفعلية:</div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 text-[11px]">
+                        {AI_PROVIDER_COST_BENCHMARKS.map((b) => (
+                          <div key={b.providerId} className="bg-[#1B1B1B] border border-[#3A3837] rounded-lg p-3 space-y-1">
+                            <div className="font-bold text-white">{b.providerNameAr}</div>
+                            <div className="font-mono text-[10px] text-[#BC9368]">{b.modelId}</div>
+                            <div className="text-[#D4D0CD]">{b.roleInPlatformAr}</div>
+                            <div className="font-mono text-emerald-300 pt-1">
+                              متوسط العملية: {b.typicalCallCostSar.toFixed(4)} ر.س · {b.runtimeStatusAr}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Grant Free/Promo Credits Directly to Organizations */}
+                    <div className="space-y-2 pt-2 border-t border-[#3A3837]">
+                      <div className="flex items-center justify-between">
+                        <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                          <Gift className="w-4 h-4 text-[#BC9368]" />
+                          <span>متابعة أرصدة العملاء ومنح رصيد مجاني / ترويجي</span>
+                        </div>
+                      </div>
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-right text-xs">
+                          <thead className="bg-[#1B1B1B] text-[#D4D0CD]">
+                            <tr>
+                              <th className="p-2.5">المنظمة</th>
+                              <th className="p-2.5">الباقة</th>
+                              <th className="p-2.5">الرصيد المتبقي</th>
+                              <th className="p-2.5">إجراء ترويجي</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#3A3837]">
+                            {organizations.slice(0, 12).map((org) => (
+                              <tr key={org.id} className="hover:bg-[#1F1D1D]">
+                                <td className="p-2.5 font-semibold text-white">{org.name}</td>
+                                <td className="p-2.5 font-mono text-[#D5B490]">{org.planTier}</td>
+                                <td className="p-2.5 font-mono">{org.aiCreditBalance} نقطة</td>
+                                <td className="p-2.5">
+                                  <button
+                                    type="button"
+                                    data-testid={`admin-promo-grant-btn-${org.id}`}
+                                    onClick={() => {
+                                      setSelectedOrgForAdjustment(org);
+                                      setAdjustmentAmount("50");
+                                      setAdjustmentReason("منح رصيد ترويجي مجاني للعميل");
+                                    }}
+                                    className="px-2.5 py-1 rounded bg-[#BC9368]/20 hover:bg-[#BC9368] text-[#D5B490] hover:text-[#1B1B1B] border border-[#BC9368]/40 font-bold transition cursor-pointer"
+                                  >
+                                    + منح رصيد مجاني / ترويجي
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Audit Ledger Table */}
                   <div className="bg-[#252322] border border-[#3A3837] rounded-xl overflow-hidden">
+                    <div className="px-4 py-3 border-b border-[#3A3837] text-sm font-bold text-white">
+                      سجل تدقيق تعديلات ومنح رصيد الذكاء الاصطناعي
+                    </div>
                     <table className="w-full text-right text-sm">
                       <thead className="bg-[#1F1D1D] text-[#D4D0CD] border-b border-[#3A3837]">
                         <tr>
@@ -753,8 +1263,110 @@ export default function AdminConsolePage() {
               {activeTab === "settings" && (
                 <div className="space-y-6">
                   <div>
-                    <h1 className="text-2xl font-bold mb-1">إعدادات المنصة وحالات الطوارئ</h1>
-                    <p className="text-sm text-[#D4D0CD]">التحكم المركزي في معايير التشغيل ومفاتيح الطوارئ العامة</p>
+                    <h1 className="text-2xl font-bold mb-1">إعدادات المنصة والنظام الضريبي</h1>
+                    <p className="text-sm text-[#D4D0CD]">التحكم المركزي في التفعيل الضريبي (15% VAT)، معايير التشغيل ومفاتيح الطوارئ</p>
+                  </div>
+
+                  {/* Tax System & Official VAT Registration Card */}
+                  <div
+                    data-testid="admin-vat-settings-card"
+                    className="bg-[#252322] border border-[#BC9368]/45 rounded-xl p-6 space-y-5"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#3A3837] pb-4">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <ReceiptText className="w-5 h-5 text-[#BC9368]" />
+                          <h2 className="text-lg font-bold text-white">
+                            النظام الضريبي وضريبة القيمة المضافة (15% VAT)
+                          </h2>
+                        </div>
+                        <p className="text-xs text-[#D4D0CD]">
+                          فعّل هذا الخيار عند تسجيل الشركة ضريبياً رسمياً ليتم احتساب 15% داخل الأسعار المعتمدة، وإظهار عبارة «الأسعار شاملة ضريبة القيمة المضافة»، وتفصيل قبل الضريبة والضريبة والإجمالي في الفواتير الإلكترونية.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        data-testid="admin-toggle-vat-btn"
+                        disabled={isSavingTaxSetting}
+                        onClick={() => handleToggleVatRegistration(!vatRegistered)}
+                        className={`shrink-0 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                          vatRegistered
+                            ? "bg-emerald-600 hover:bg-emerald-500 text-white"
+                            : "bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A]"
+                        }`}
+                      >
+                        {vatRegistered
+                          ? "✓ النظام الضريبي مفعّل (إيقاف)"
+                          : "تفعيل النظام الضريبي الرسمي (15%)"}
+                      </button>
+                    </div>
+
+                    {taxFeedback && (
+                      <div
+                        className={`p-3 rounded-lg text-xs border ${
+                          taxFeedback.type === "success"
+                            ? "bg-emerald-950/40 border-emerald-500/40 text-emerald-300"
+                            : "bg-red-950/40 border-red-500/40 text-red-300"
+                        }`}
+                      >
+                        {taxFeedback.text}
+                      </div>
+                    )}
+
+                    <form onSubmit={handleSaveTaxNumber} className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
+                      <div className="flex-1 space-y-1">
+                        <label className="text-xs text-[#D4D0CD] block">
+                          الرقم الضريبي للمنشأة (اختياري — يظهر في الفاتورة الإلكترونية بعد التفعيل)
+                        </label>
+                        <input
+                          type="text"
+                          value={companyTaxNumber}
+                          onChange={(e) => setCompanyTaxNumber(e.target.value)}
+                          placeholder="3XXXXXXXXXXXXX3"
+                          className="w-full px-3.5 py-2 rounded-lg bg-[#1B1B1B] border border-[#3A3837] focus:border-[#BC9368] outline-none text-xs font-mono text-white"
+                        />
+                      </div>
+                      <Button
+                        type="submit"
+                        data-testid="admin-save-tax-number-btn"
+                        disabled={isSavingTaxSetting}
+                        variant="outline"
+                        className="border-[#BC9368]/60 text-[#D5B490] hover:bg-[#BC9368] hover:text-[#0C0A0A] text-xs font-bold py-2 px-5"
+                      >
+                        حفظ الرقم الضريبي
+                      </Button>
+                    </form>
+
+                    {/* Live Preview of Electronic Invoice Split under Current Toggle */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 text-xs">
+                      {[
+                        { label: "Circle Starter (شهري — 799 ر.س)", grossMinor: 79900 },
+                        { label: "Circle Growth (شهري — 1,699 ر.س)", grossMinor: 169900 },
+                      ].map((row) => {
+                        const split = computeInclusiveVatBreakdown({
+                          grossMinor: row.grossMinor,
+                          vatRegistered,
+                          vatRatePercent: 15,
+                        });
+                        return (
+                          <div key={row.label} className="rounded-lg bg-[#1B1B1B] border border-[#3A3837] p-3 space-y-1">
+                            <div className="font-bold text-[#D5B490]">{row.label}</div>
+                            <div className="flex justify-between text-[#A9A4A6]">
+                              <span>قبل الضريبة:</span>
+                              <span className="font-mono text-white">{split.subtotalSar.toFixed(2)} ر.س</span>
+                            </div>
+                            <div className="flex justify-between text-[#A9A4A6]">
+                              <span>الضريبة ({split.vatRatePercent}%):</span>
+                              <span className="font-mono text-white">{split.vatSar.toFixed(2)} ر.س</span>
+                            </div>
+                            <div className="flex justify-between font-bold border-t border-[#3A3837] pt-1 text-emerald-300">
+                              <span>الإجمالي:</span>
+                              <span className="font-mono">{split.totalSar.toFixed(2)} ر.س</span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
 
                   <div className="bg-[#252322] border border-[#3A3837] rounded-xl p-6 space-y-4">
@@ -802,6 +1414,24 @@ export default function AdminConsolePage() {
             )}
 
             <form onSubmit={handleAdjustAICredits} className="space-y-4">
+              <div className="flex flex-wrap gap-1.5">
+                {[25, 50, 100, 250].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => {
+                      setAdjustmentAmount(String(preset));
+                      if (!adjustmentReason.trim()) {
+                        setAdjustmentReason("منح رصيد ترويجي مجاني للعميل");
+                      }
+                    }}
+                    className="px-2.5 py-1 rounded-md bg-[#1B1B1B] border border-[#BC9368]/40 text-[11px] font-bold text-[#D5B490] hover:bg-[#BC9368] hover:text-[#1B1B1B] cursor-pointer"
+                  >
+                    +{preset} رصيد ترويجي 🎁
+                  </button>
+                ))}
+              </div>
+
               <div>
                 <label className="block text-xs text-[#D4D0CD] mb-1">
                   مقدار التعديل (موجب للإضافة، سالب للخصم)

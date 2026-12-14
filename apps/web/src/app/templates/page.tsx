@@ -9,10 +9,12 @@ import { Footer } from "@/components/Footer";
 import { InvitationOpeningExperience } from "@/components/invitation/InvitationOpeningExperience";
 import { InvitationRenderer } from "@/components/InvitationRenderer";
 import { VideoReelGenerator } from "@/components/invitation/VideoReelGenerator";
+import { AnimeStoryInvitation } from "@/components/invitation/AnimeStoryInvitation";
 import {
   GALLERY_WEDDING_THEMES,
   resolveOccasionWorld,
   resolveThemeReelPreset,
+  resolveAnimeStoryboard,
   type CanonicalWeddingTheme,
 } from "@sharrifna/shared";
 import {
@@ -35,7 +37,8 @@ type FilterCategory =
   | "blossom"
   | "occasions"
   | "conferences"
-  | "anime-kids";
+  | "anime-kids"
+  | "newborn";
 
 function getOpenerChipLabel(item: CanonicalWeddingTheme, isAr: boolean): string {
   if (isAr && item.openerStyleLabelAr) return item.openerStyleLabelAr;
@@ -473,47 +476,72 @@ function DualPhoneCard({
   );
 }
 
+function resolveFilterCategoryFromQuery(queryCat?: string | null): string {
+  if (!queryCat) return "all";
+  const normalized = queryCat.trim().toLowerCase();
+  if (normalized === "all" || normalized === "wedding" || normalized === "weddings") {
+    return "all";
+  }
+  if (normalized.includes("paint") || normalized.includes("illustrat") || normalized.includes("عالم")) {
+    return "illustrated";
+  }
+  if (normalized.includes("seal") || normalized.includes("wax") || normalized.includes("ختم")) {
+    return "wax-sealed";
+  }
+  if (normalized.includes("islam") || normalized.includes("إسلام")) {
+    return "islamic";
+  }
+  if (normalized.includes("flower") || normalized.includes("blossom") || normalized.includes("زهر")) {
+    return "blossom";
+  }
+  if (normalized.includes("conf") || normalized.includes("corp") || normalized.includes("summit") || normalized.includes("مؤتمر") || normalized.includes("شرك")) {
+    return "conferences";
+  }
+  if (
+    normalized.includes("newborn") ||
+    normalized.includes("baby") ||
+    normalized.includes("molud") ||
+    normalized.includes("مولود") ||
+    normalized.includes("بشارة")
+  ) {
+    return "newborn";
+  }
+  if (normalized.includes("anime") || normalized.includes("eid") || normalized.includes("kid") || normalized.includes("أنمي") || normalized.includes("عيد") || normalized.includes("أطفال")) {
+    return "anime-kids";
+  }
+  if (normalized.includes("occasion") || normalized.includes("gala") || normalized.includes("grad") || normalized.includes("celebrat")) {
+    return "occasions";
+  }
+  return normalized;
+}
+
 function TemplatesContent() {
   const { locale, direction } = useDirection();
   const router = useRouter();
   const isRtl = direction === "rtl";
   const searchParams = useSearchParams();
+  const queryCat = searchParams.get("category");
 
-  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [selectedCategory, setSelectedCategory] = useState<string>(() =>
+    resolveFilterCategoryFromQuery(queryCat)
+  );
   const [previewingTemplate, setPreviewingTemplate] = useState<CanonicalWeddingTheme | null>(null);
   const [previewTab, setPreviewTab] = useState<"card" | "video">("card");
+  const [customModalAnimeImg, setCustomModalAnimeImg] = useState<string | null>(null);
 
   const openQuickPreview = (item: CanonicalWeddingTheme, initialTab: "card" | "video" = "card") => {
     setPreviewTab(initialTab);
+    setCustomModalAnimeImg(null);
     setPreviewingTemplate(item);
   };
 
-  const queryCat = searchParams.get("category");
+  const previewAnimeStoryboard = useMemo(
+    () => (previewingTemplate ? resolveAnimeStoryboard(previewingTemplate.slug) : null),
+    [previewingTemplate]
+  );
+
   useEffect(() => {
-    if (!queryCat) {
-      setSelectedCategory("all");
-      return;
-    }
-    const normalized = queryCat.trim().toLowerCase();
-    if (normalized === "all" || normalized === "wedding" || normalized === "weddings") {
-      setSelectedCategory("all");
-    } else if (normalized.includes("paint") || normalized.includes("illustrat") || normalized.includes("عالم")) {
-      setSelectedCategory("illustrated");
-    } else if (normalized.includes("seal") || normalized.includes("wax") || normalized.includes("ختم")) {
-      setSelectedCategory("wax-sealed");
-    } else if (normalized.includes("islam") || normalized.includes("إسلام")) {
-      setSelectedCategory("islamic");
-    } else if (normalized.includes("flower") || normalized.includes("blossom") || normalized.includes("زهر")) {
-      setSelectedCategory("blossom");
-    } else if (normalized.includes("conf") || normalized.includes("corp") || normalized.includes("summit") || normalized.includes("مؤتمر") || normalized.includes("شرك")) {
-      setSelectedCategory("conferences");
-    } else if (normalized.includes("anime") || normalized.includes("eid") || normalized.includes("kid") || normalized.includes("أنمي") || normalized.includes("عيد") || normalized.includes("أطفال")) {
-      setSelectedCategory("anime-kids");
-    } else if (normalized.includes("occasion") || normalized.includes("gala") || normalized.includes("grad") || normalized.includes("celebrat")) {
-      setSelectedCategory("occasions");
-    } else {
-      setSelectedCategory(normalized);
-    }
+    setSelectedCategory(resolveFilterCategoryFromQuery(queryCat));
   }, [queryCat]);
 
   // Dynamically derived filter counts from curated catalog (zero fabricated numbers)
@@ -532,6 +560,7 @@ function TemplatesContent() {
       { id: "occasions" as const, labelAr: `الاحتفالات والتخرج (${countOf("occasions")})`, labelEn: `Occasions & Honors (${countOf("occasions")})` },
       { id: "conferences" as const, labelAr: `المؤتمرات والقمم (${countOf("conferences")})`, labelEn: `Conferences & Summits (${countOf("conferences")})` },
       { id: "anime-kids" as const, labelAr: `أنمي الأعياد والأطفال (${countOf("anime-kids")})`, labelEn: `Anime Eid & Kids (${countOf("anime-kids")})` },
+      { id: "newborn" as const, labelAr: `قدوم مولود (${countOf("newborn")})`, labelEn: `Newborn Arrival (${countOf("newborn")})` },
     ];
   }, []);
 
@@ -633,7 +662,7 @@ function TemplatesContent() {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pt-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6 pt-4">
             {filteredTemplates.map((item) => (
               <DualPhoneCard
                 key={item.slug}
@@ -682,7 +711,9 @@ function TemplatesContent() {
           onClick={() => setPreviewingTemplate(null)}
         >
           <div
-            className="w-full max-w-xl bg-[#161413] border border-[#BC9368]/50 rounded-3xl overflow-hidden shadow-2xl my-8"
+            className={`w-full ${
+              previewAnimeStoryboard ? "max-w-4xl" : "max-w-xl"
+            } bg-[#161413] border border-[#BC9368]/50 rounded-3xl overflow-hidden shadow-2xl my-8`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-5 py-4 border-b border-[#5A5759]/30 flex flex-wrap items-center justify-between gap-3 text-white">
@@ -736,63 +767,80 @@ function TemplatesContent() {
 
             <div className="p-4 max-h-[70vh] overflow-y-auto bg-[#0C0A0A]">
               {previewTab === "card" ? (
-                <InvitationOpeningExperience
-                  variant={previewingTemplate.openerVariant || "ROYAL_ENVELOPE"}
-                  particleMood={
-                    previewingTemplate.slug === "anime-kids-balloons"
-                      ? "FLOATING_BALLOONS"
-                      : previewingTemplate.slug === "anime-eid-lanterns"
-                      ? "FIREWORKS_SPARKS"
-                      : previewingTemplate.category === "CONFERENCE"
-                      ? "GOLD_CONFETTI"
-                      : resolveOccasionWorld(previewingTemplate.category).particleMood
-                  }
-                  showScratchDateReveal={true}
-                  allowVariantSwitch={true}
-                  recipientName={locale === "ar" ? "ضيفنا الكريم" : "Honored Guest"}
-                  hostsText={locale === "ar" ? previewingTemplate.sampleHostsAr : previewingTemplate.sampleHostsEn}
-                  coupleNames={locale === "ar" ? previewingTemplate.sampleCoupleAr : previewingTemplate.sampleCoupleEn}
-                  coverImageUrl={previewingTemplate.coverSvg}
-                  eventDate="2026-11-20T20:00:00Z"
-                >
-                  <InvitationRenderer
-                    event={{
-                      id: `preview-${previewingTemplate.slug}`,
-                      name: locale === "ar" ? previewingTemplate.sampleCoupleAr : previewingTemplate.sampleCoupleEn,
-                      slug: previewingTemplate.slug,
-                      eventType: previewingTemplate.category,
-                      accessModel: "INVITE_ONLY",
-                      startDateTime: "2026-11-20T20:00:00Z",
-                      venueName: locale === "ar" ? previewingTemplate.sampleVenueAr : previewingTemplate.sampleVenueEn,
-                      venueAddress: locale === "ar" ? "الرياض، المملكة العربية السعودية" : "Riyadh, Saudi Arabia",
-                    }}
-                    brand={{
-                      primaryColor: previewingTemplate.palette.primary,
-                      secondaryColor: previewingTemplate.palette.secondary,
-                      accentColor: previewingTemplate.palette.accent,
-                      backgroundColor: previewingTemplate.palette.background,
-                      textColor: previewingTemplate.palette.text,
-                    }}
-                    invitation={{
-                      template: previewingTemplate,
-                      layoutConfig: {
-                        openerVariant: previewingTemplate.openerVariant,
-                        weddingDetails: {
-                          groomName: locale === "ar" ? previewingTemplate.sampleGroomAr : previewingTemplate.sampleGroomEn,
-                          brideName: locale === "ar" ? previewingTemplate.sampleBrideAr : previewingTemplate.sampleBrideEn,
-                          hostsText: locale === "ar" ? previewingTemplate.sampleHostsAr : previewingTemplate.sampleHostsEn,
+                previewAnimeStoryboard ? (
+                  <div className="w-full max-w-3xl mx-auto">
+                    <AnimeStoryInvitation
+                      key={previewingTemplate.slug}
+                      storyboard={previewAnimeStoryboard}
+                      honoreeName={locale === "ar" ? previewingTemplate.sampleGroomAr : previewingTemplate.sampleGroomEn}
+                      dateStr={previewingTemplate.sampleDateStr}
+                      venue={locale === "ar" ? previewingTemplate.sampleVenueAr : previewingTemplate.sampleVenueEn}
+                      hostsText={locale === "ar" ? previewingTemplate.sampleHostsAr : previewingTemplate.sampleHostsEn}
+                      customCharacterImageUrl={customModalAnimeImg}
+                      onCustomCharacterUpload={setCustomModalAnimeImg}
+                      onGenerateVideoClick={() => setPreviewTab("video")}
+                      locale={locale === "en" ? "en" : "ar"}
+                    />
+                  </div>
+                ) : (
+                  <InvitationOpeningExperience
+                    variant={previewingTemplate.openerVariant || "ROYAL_ENVELOPE"}
+                    particleMood={
+                      previewingTemplate.slug === "anime-kids-balloons"
+                        ? "FLOATING_BALLOONS"
+                        : previewingTemplate.slug === "anime-eid-lanterns"
+                        ? "FIREWORKS_SPARKS"
+                        : previewingTemplate.category === "CONFERENCE"
+                        ? "GOLD_CONFETTI"
+                        : resolveOccasionWorld(previewingTemplate.category).particleMood
+                    }
+                    showScratchDateReveal={true}
+                    allowVariantSwitch={true}
+                    recipientName={locale === "ar" ? "ضيفنا الكريم" : "Honored Guest"}
+                    hostsText={locale === "ar" ? previewingTemplate.sampleHostsAr : previewingTemplate.sampleHostsEn}
+                    coupleNames={locale === "ar" ? previewingTemplate.sampleCoupleAr : previewingTemplate.sampleCoupleEn}
+                    coverImageUrl={previewingTemplate.coverSvg}
+                    eventDate="2026-11-20T20:00:00Z"
+                  >
+                    <InvitationRenderer
+                      event={{
+                        id: `preview-${previewingTemplate.slug}`,
+                        name: locale === "ar" ? previewingTemplate.sampleCoupleAr : previewingTemplate.sampleCoupleEn,
+                        slug: previewingTemplate.slug,
+                        eventType: previewingTemplate.category,
+                        accessModel: "INVITE_ONLY",
+                        startDateTime: "2026-11-20T20:00:00Z",
+                        venueName: locale === "ar" ? previewingTemplate.sampleVenueAr : previewingTemplate.sampleVenueEn,
+                        venueAddress: locale === "ar" ? "الرياض، المملكة العربية السعودية" : "Riyadh, Saudi Arabia",
+                      }}
+                      brand={{
+                        primaryColor: previewingTemplate.palette.primary,
+                        secondaryColor: previewingTemplate.palette.secondary,
+                        accentColor: previewingTemplate.palette.accent,
+                        backgroundColor: previewingTemplate.palette.background,
+                        textColor: previewingTemplate.palette.text,
+                      }}
+                      invitation={{
+                        template: previewingTemplate,
+                        layoutConfig: {
+                          openerVariant: previewingTemplate.openerVariant,
+                          weddingDetails: {
+                            groomName: locale === "ar" ? previewingTemplate.sampleGroomAr : previewingTemplate.sampleGroomEn,
+                            brideName: locale === "ar" ? previewingTemplate.sampleBrideAr : previewingTemplate.sampleBrideEn,
+                            hostsText: locale === "ar" ? previewingTemplate.sampleHostsAr : previewingTemplate.sampleHostsEn,
+                          },
                         },
-                      },
-                    }}
-                    guest={{
-                      id: "preview-guest",
-                      name: locale === "ar" ? "الأستاذ عبدالله بن فهد" : "Abdullah Al-Fahad",
-                      rsvpStatus: "PENDING",
-                    }}
-                    viewport="mobile"
-                    previewMode={true}
-                  />
-                </InvitationOpeningExperience>
+                      }}
+                      guest={{
+                        id: "preview-guest",
+                        name: locale === "ar" ? "الأستاذ عبدالله بن فهد" : "Abdullah Al-Fahad",
+                        rsvpStatus: "PENDING",
+                      }}
+                      viewport="mobile"
+                      previewMode={true}
+                    />
+                  </InvitationOpeningExperience>
+                )
               ) : (
                 <VideoReelGenerator
                   title={locale === "ar" ? previewingTemplate.sampleCoupleAr : previewingTemplate.sampleCoupleEn}
@@ -815,7 +863,7 @@ function TemplatesContent() {
                   accentColor={previewingTemplate.palette.primary}
                   secondaryColor={previewingTemplate.palette.secondary}
                   backgroundColor={previewingTemplate.palette.background}
-                  coverImageUrl={previewingTemplate.coverSvg || previewingTemplate.artSvg}
+                  coverImageUrl={customModalAnimeImg || previewingTemplate.coverSvg || previewingTemplate.artSvg}
                   locale={locale === "en" ? "en" : "ar"}
                 />
               )}

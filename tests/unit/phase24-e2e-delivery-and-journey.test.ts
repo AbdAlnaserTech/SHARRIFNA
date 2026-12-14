@@ -225,7 +225,7 @@ describe("Phase 24: End-to-End Delivery & Customer Journey (Steps 1 to 10)", () 
       expect(productContent).toContain("منظومة التذاكر المجانية والمدفوعة");
       expect(productContent).toContain("بوابات التحضير ومسح الرمز");
       expect(productContent).toContain("إدارة الطاولات والمقاعد المرقمة");
-      expect(productContent).toContain("مساعد الذكاء الاصطناعي التشغيلي");
+      expect(productContent).toContain("المساعد الذكي");
       expect(productContent).toContain("التقارير والتحليلات وسجلات التدقيق");
 
       // Direct Action Links

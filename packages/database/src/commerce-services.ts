@@ -16,7 +16,10 @@ import {
   adjustAICredits,
   checkGuestLimitForEvent,
   checkTeamMemberLimit,
+  getPlatformTaxProfile,
+  setPlatformSetting,
 } from "./services";
+import { getAiGovernanceConfig } from "./ai-credits-governance-services";
 import { ENTITLEMENT_KEYS } from "@sharrifna/shared";
 
 // ==========================================
@@ -127,9 +130,9 @@ export function calculateOrderFinancials(input: OrderFinancialsInput): OrderFina
 
 export interface SubscriptionFinancialsInput {
   planPriceMinor: number;
-  billingCycle?: "PER_EVENT" | "MONTHLY" | "YEARLY" | "CUSTOM";
+  billingCycle?: "PER_EVENT" | "MONTHLY" | "YEARLY" | "ANNUAL" | "CUSTOM";
   vatPercent?: number; // default 15%
-  isVatInclusive?: boolean; // true for B2C consumer pricing where VAT is included in face price
+  isVatInclusive?: boolean; // true for B2C consumer / Circle inclusive pricing where VAT is inside face price
 }
 
 export interface SubscriptionFinancialsOutput {
@@ -142,13 +145,13 @@ export interface SubscriptionFinancialsOutput {
 
 /**
  * Computes integer minor unit pricing for SaaS subscriptions.
- * Annual discount: 12 months for the price of 10 months (2 months free).
- * VAT: 15% Saudi VAT.
- * If isVatInclusive (B2C): Total is fixed to advertised price, subtotal = round(total / 1.15), vat = total - subtotal.
- * If not isVatInclusive (B2B): Subtotal is base price, vat = round(subtotal * 0.15), total = subtotal + vat.
+ * Annual discount: 12 months for the price of 10 months (2 months free, ~17% saved).
+ * VAT: 15% Saudi VAT when registered (0% prior to registration).
+ * If isVatInclusive: Total is fixed to advertised price, subtotal = round(total / 1.15), vat = total - subtotal.
+ * If not isVatInclusive: Subtotal is base price, vat = round(subtotal * 0.15), total = subtotal + vat.
  */
 export function calculateSubscriptionFinancials(input: SubscriptionFinancialsInput): SubscriptionFinancialsOutput {
-  const cycle = input.billingCycle || "PER_EVENT";
+  const cycle = input.billingCycle === "ANNUAL" ? "YEARLY" : (input.billingCycle || "PER_EVENT");
   const basePrice = Math.max(0, input.planPriceMinor);
   const vatRate = input.vatPercent !== undefined ? input.vatPercent : 15;
 
@@ -269,7 +272,7 @@ export async function recordPaymentWebhookEventDurable(
 export async function createSubscriptionCheckoutSession(data: {
   organizationId: string;
   planId: string;
-  billingCycle?: "PER_EVENT" | "MONTHLY" | "YEARLY";
+  billingCycle?: "PER_EVENT" | "MONTHLY" | "YEARLY" | "ANNUAL";
   userId: string;
   returnUrl?: string;
 }) {
@@ -283,19 +286,31 @@ export async function createSubscriptionCheckoutSession(data: {
   if (!plan) throw new Error("Plan not found");
   if (!plan.isActive) throw new Error("Selected plan is not currently active");
 
-  // If plan is PER_EVENT and caller requested MONTHLY or YEARLY without an approved recurring schedule:
-  if (data.billingCycle && data.billingCycle !== "PER_EVENT" && plan.billingModel === "PER_EVENT") {
+  if (plan.billingModel === "CUSTOM" || plan.priceMinor === null) {
     throw new Error(
-      `RECURRING_SCHEDULE_PENDING: Plan ${plan.code} is priced per event (${(plan.priceMinor || 0) / 100} SAR). Recurring ${data.billingCycle.toLowerCase()} subscriptions are pending owner approval of dedicated pricing schedules.`
+      `CUSTOM_QUOTE_REQUIRED: باقة ${plan.name} تخضع للاتفاق المخصص — يرجى التقديم عبر زر طلب عرض سعر.`
     );
   }
 
-  const billingCycle = data.billingCycle || (plan.billingModel as "PER_EVENT" | "MONTHLY" | "YEARLY") || "PER_EVENT";
+  const normalizedInputCycle = data.billingCycle === "ANNUAL" ? "YEARLY" : data.billingCycle;
+
+  // If plan is PER_EVENT and caller requested MONTHLY or YEARLY without an approved recurring schedule:
+  if (normalizedInputCycle && normalizedInputCycle !== "PER_EVENT" && plan.billingModel === "PER_EVENT") {
+    throw new Error(
+      `RECURRING_SCHEDULE_PENDING: Plan ${plan.code} is priced per event (${(plan.priceMinor || 0) / 100} SAR). Recurring ${normalizedInputCycle.toLowerCase()} subscriptions are pending owner approval of dedicated pricing schedules.`
+    );
+  }
+
+  const billingCycle = (normalizedInputCycle || plan.billingModel || "PER_EVENT") as "PER_EVENT" | "MONTHLY" | "YEARLY";
   const priceMinor = plan.priceMinor || 0;
-  const isVatInclusive = plan.audienceType === "B2C";
+  const taxProfile = await getPlatformTaxProfile();
+  const isCirclePlan = String(plan.code || "").startsWith("CIRCLE_");
+  const isVatInclusive = plan.audienceType === "B2C" || isCirclePlan;
+  const vatPercent = taxProfile.vatRegistered ? taxProfile.vatRatePercent : 0;
   const financials = calculateSubscriptionFinancials({
     planPriceMinor: priceMinor,
     billingCycle,
+    vatPercent,
     isVatInclusive,
   });
 
@@ -359,6 +374,7 @@ export async function createSubscriptionCheckoutSession(data: {
   return {
     invoiceReference,
     financials,
+    taxProfile,
     plan: {
       id: plan.id,
       code: plan.code,
@@ -485,22 +501,48 @@ export async function processSubscriptionPaymentSuccess(data: {
     memoryStore.subscriptionInvoices.set(invoice.id, invoice);
   }
 
-  // 3. Auto-grant AI Credits included in the plan
+  // 3. Auto-grant Monthly AI Credits included in the plan (synced with Admin governance)
   let aiCreditsGranted = 0;
   const plan = invoice.plan || (await getPlanById(invoice.planId)) || (await getPlanByCode(invoice.planId));
   if (plan && plan.entitlements) {
+    const governance = await getAiGovernanceConfig().catch(() => null);
+    const govQuota =
+      governance &&
+      (plan.code === "CIRCLE_STARTER" ||
+        plan.code === "CIRCLE_GROWTH" ||
+        plan.code === "CIRCLE_ENTERPRISE")
+        ? governance.planMonthlyCredits[plan.code as "CIRCLE_STARTER" | "CIRCLE_GROWTH" | "CIRCLE_ENTERPRISE"]
+        : null;
     const aiCreditEnt = plan.entitlements.find(
       (e: any) => e.featureKey === ENTITLEMENT_KEYS.AI_CREDITS_INCLUDED
     );
-    if (aiCreditEnt && aiCreditEnt.integerValue && aiCreditEnt.integerValue > 0) {
-      aiCreditsGranted = aiCreditEnt.integerValue;
+    const grantAmount =
+      typeof govQuota === "number" && govQuota > 0
+        ? govQuota
+        : aiCreditEnt?.integerValue || 0;
+
+    if (grantAmount > 0) {
+      aiCreditsGranted = grantAmount;
       try {
         await adjustAICredits({
           organizationId: invoice.organizationId,
           adminUserId: data.adminUserId || "system_subscription_grant",
           amount: aiCreditsGranted,
-          reason: `باقة ${plan.name}: رصيد ذكاء اصطناعي مشمول`,
+          reason: `باقة ${plan.name}: رصيد ذكاء اصطناعي شهري مشمول`,
           reference: invoice.invoiceReference,
+        });
+        const periodKey = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
+        await setPlatformSetting({
+          key: `AI_RENEWAL_${invoice.organizationId}_${periodKey}`.toUpperCase(),
+          value: JSON.stringify({
+            grantedAt: now.toISOString(),
+            planCode: plan.code,
+            billingMode: invoice.billingCycle,
+            creditsGranted: aiCreditsGranted,
+            sourceInvoice: invoice.invoiceReference,
+          }),
+          isPublic: false,
+          description: "Initial subscription monthly AI credit grant lock",
         });
       } catch (e) {
         // Credits adjustment logged; does not block subscription activation
@@ -624,6 +666,7 @@ export async function getOrganizationBillingSummary(organizationId: string) {
 
   const subscription = await getActiveOrganizationSubscription(organizationId);
   const entitlements = await getOrganizationEntitlements(organizationId);
+  const taxProfile = await getPlatformTaxProfile();
 
   const connected = await checkDatabaseConnection();
   let eventsCount = 0;
@@ -715,9 +758,12 @@ export async function getOrganizationBillingSummary(organizationId: string) {
           isVerified: bankAccount.isVerified,
         }
       : null,
+    taxProfile,
     recentInvoices: invoices.map((inv) => ({
       id: inv.id,
       reference: inv.invoiceReference,
+      subtotalMinor: inv.subtotalMinor,
+      vatMinor: inv.vatMinor,
       totalMinor: inv.totalMinor,
       currency: inv.currency,
       status: inv.status,

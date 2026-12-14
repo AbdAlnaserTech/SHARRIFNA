@@ -1,21 +1,35 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useDirection } from "@/providers/DirectionProvider";
 import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
 import { DEFAULT_PLANS, ENTITLEMENT_KEYS } from "@sharrifna/shared";
 import { Button, Badge } from "@sharrifna/ui";
-import { Check, Sparkles, Shield, ArrowRight, ArrowLeft, Building2, User } from "lucide-react";
+import { Check, CheckCircle2, Sparkles, Shield, ArrowRight, ArrowLeft, Building2, User } from "lucide-react";
 
 export default function PricingPage() {
   const { locale, direction } = useDirection();
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
 
   const [audienceType, setAudienceType] = useState<"B2C" | "B2B">("B2C");
+  const [vatRegistered, setVatRegistered] = useState<boolean>(false);
 
-  const plans = DEFAULT_PLANS.filter((p) => p.audienceType === audienceType);
+  useEffect(() => {
+    fetch("/api/v1/settings/tax", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (json?.success && json?.data) {
+          setVatRegistered(Boolean(json.data.vatRegistered));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const plans = DEFAULT_PLANS.filter(
+    (p) => p.audienceType === audienceType && !p.code.startsWith("CIRCLE_")
+  );
 
   const formatPrice = (plan: (typeof DEFAULT_PLANS)[0]) => {
     if (plan.priceMinor === null) {
@@ -30,9 +44,13 @@ export default function PricingPage() {
       return locale === "ar" ? "اتفاقية مخصصة" : "Tailored SLA";
     }
     if (plan.audienceType === "B2C") {
-      return locale === "ar" ? "ريال / للمناسبة (شامل ضريبة 15%)" : "SAR / event (15% VAT incl.)";
+      return vatRegistered
+        ? locale === "ar" ? "ريال / للمناسبة (شامل الضريبة 15%)" : "SAR / event (15% VAT incl.)"
+        : locale === "ar" ? "ريال / للمناسبة" : "SAR / event";
     }
-    return locale === "ar" ? "ريال / للفعالية (تضاف 15% ضريبة على الفاتورة)" : "SAR / event (+15% VAT on invoice)";
+    return vatRegistered
+      ? locale === "ar" ? "ريال / للفعالية (تضاف 15% ضريبة على الفاتورة)" : "SAR / event (+15% VAT on invoice)"
+      : locale === "ar" ? "ريال / للفعالية" : "SAR / event";
   };
 
   return (
@@ -97,7 +115,15 @@ export default function PricingPage() {
           </div>
         </div>
 
-        {/* Dynamic Plan Cards Grid */}
+          {/* Dynamic Plan Cards Grid */}
+        {vatRegistered && (
+          <div className="flex justify-center">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-950/40 border border-emerald-500/40 text-xs font-bold text-emerald-300">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>{locale === "ar" ? "الأسعار شاملة ضريبة القيمة المضافة" : "Prices include 15% VAT"}</span>
+            </div>
+          </div>
+        )}
         <div className={`grid grid-cols-1 md:grid-cols-2 ${plans.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"} gap-6`}>
           {plans.map((plan) => {
             const isFeatured = audienceType === "B2C" ? plan.code === "B2C_PRO" : plan.code === "B2B_BUSINESS";
@@ -173,7 +199,7 @@ export default function PricingPage() {
                 </div>
 
                 <div className="pt-6">
-                  <Link href={plan.priceMinor === null ? "/contact" : `/checkout?plan=${plan.code}`}>
+                  <Link href={plan.priceMinor === null ? "/contact?plan=B2B_ENTERPRISE" : `/checkout?plan=${plan.code}`}>
                     <Button
                       variant={isFeatured ? "primary" : "outline"}
                       className={`w-full text-xs font-bold py-2.5 rounded-xl ${
@@ -183,7 +209,7 @@ export default function PricingPage() {
                       }`}
                     >
                       {plan.priceMinor === null
-                        ? locale === "ar" ? "طلب عرض سعر خاص" : "Contact Sales"
+                        ? locale === "ar" ? "طلب عرض سعر" : "Request Quote"
                         : locale === "ar" ? "شراء واختيار الباقة" : "Checkout Plan"}
                       <ArrowIcon className="w-3.5 h-3.5 ms-1" />
                     </Button>
@@ -193,6 +219,34 @@ export default function PricingPage() {
             );
           })}
         </div>
+
+        {/* Business Circle Subscriptions Callout when viewing B2B */}
+        {audienceType === "B2B" && (
+          <div className="rounded-3xl bg-gradient-to-r from-[#221D17] via-[#28221B] to-[#1A1612] border border-[#BC9368]/45 p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="space-y-2 max-w-2xl">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#120F0C] border border-[#BC9368]/40 text-[11px] font-bold text-[#E5C794]">
+                <Building2 className="w-3.5 h-3.5 text-[#BC9368]" />
+                <span>{locale === "ar" ? "INVAILIX Business Circle — اشتراكات دائرة الأعمال" : "INVAILIX Business Circle Subscriptions"}</span>
+              </span>
+              <h2 className="text-xl sm:text-2xl font-bold text-white font-arabic">
+                {locale === "ar"
+                  ? "اشتراكات شهرية وسنوية للشركات والمؤسسات (توفير 17% سنوياً)"
+                  : "Monthly & Annual Corporate Subscriptions (~17% Annual Savings)"}
+              </h2>
+              <p className="text-xs sm:text-sm text-[#D4D0CD]">
+                {locale === "ar"
+                  ? "Circle Starter من 799 ر.س/شهر (7,990 ر.س/سنة) • Circle Growth بـ 1,699 ر.س/شهر (16,990 ر.س/سنة) • Circle Enterprise حسب الاتفاق ويبدأ السنوي من 34,990 ر.س."
+                  : "Circle Starter from 799 SAR/mo (7,990 SAR/yr) • Circle Growth at 1,699 SAR/mo (16,990 SAR/yr) • Circle Enterprise by custom agreement starting from 34,990 SAR/yr."}
+              </p>
+            </div>
+            <Link href="/business-circle?tab=subscriptions" className="shrink-0">
+              <Button className="bg-gradient-to-r from-[#BC9368] to-[#D5B490] text-[#0C0A0A] font-bold text-xs sm:text-sm px-6 py-3 h-auto rounded-xl shadow-lg">
+                <span>{locale === "ar" ? "استعراض باقات دائرة الأعمال" : "Explore Business Circle Plans"}</span>
+                <ArrowIcon className="w-4 h-4 ms-2" />
+              </Button>
+            </Link>
+          </div>
+        )}
       </main>
 
       <Footer />

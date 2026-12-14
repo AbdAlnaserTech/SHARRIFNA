@@ -1,17 +1,18 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useDirection } from "@/providers/DirectionProvider";
 import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
 import { Card, CardHeader, CardTitle, CardContent, Button, Input } from "@sharrifna/ui";
-import { Mail, Phone, MapPin, Send, CheckCircle2, MessageSquare, ArrowRight, ArrowLeft } from "lucide-react";
+import { Mail, Phone, MapPin, Send, CheckCircle2, MessageSquare, ArrowRight, ArrowLeft, Building2 } from "lucide-react";
 
 export default function ContactPage() {
   const { locale, direction } = useDirection();
   const BackArrow = direction === "rtl" ? ArrowRight : ArrowLeft;
 
+  const [isEnterpriseQuote, setIsEnterpriseQuote] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -20,6 +21,31 @@ export default function ContactPage() {
     subject: "",
     message: "",
   });
+
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const plan = params.get("plan");
+      if (plan === "CIRCLE_ENTERPRISE" || plan === "B2B_ENTERPRISE") {
+        setIsEnterpriseQuote(true);
+        setFormData((prev) => ({
+          ...prev,
+          sector: "CORPORATE",
+          subject:
+            locale === "ar"
+              ? "طلب عرض سعر — باقة Circle Enterprise (دائرة الأعمال)"
+              : "Quote Request — Circle Enterprise Plan",
+          message:
+            prev.message ||
+            (locale === "ar"
+              ? "نرغب في طلب عرض سعر مخصص لباقة Circle Enterprise (الاشتراك السنوي يبدأ من 34,990 ريال). عدد الفعاليات المتوقعة: ... ، عدد الضيوف/المقاعد: ..."
+              : "We would like to request a custom agreement quote for Circle Enterprise (annual subscription starting from 34,990 SAR). Expected events: ..., Expected VIP seats: ..."),
+        }));
+      }
+    } catch {
+      // Ignore query errors
+    }
+  }, [locale]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -121,9 +147,25 @@ export default function ContactPage() {
           <div className="lg:col-span-2">
             <Card variant="elevated" className="border-[#5A5759]/30 bg-[#252322]">
               <CardHeader>
-                <CardTitle className="text-lg text-[#FFFFFF]">
-                  {locale === "ar" ? "إرسال رسالة مباشرة للمنظومة" : "Submit an Inquiry"}
+                <CardTitle className="text-lg text-[#FFFFFF] flex items-center gap-2">
+                  {isEnterpriseQuote && <Building2 className="w-5 h-5 text-[#BC9368]" />}
+                  <span>
+                    {isEnterpriseQuote
+                      ? locale === "ar"
+                        ? "طلب عرض سعر — باقة Circle Enterprise"
+                        : "Request Custom Quote — Circle Enterprise"
+                      : locale === "ar"
+                      ? "إرسال رسالة مباشرة للمنظومة"
+                      : "Submit an Inquiry"}
+                  </span>
                 </CardTitle>
+                {isEnterpriseQuote && (
+                  <p className="text-xs text-[#E5C794] mt-1">
+                    {locale === "ar"
+                      ? "الاشتراك حسب الاتفاق والتخصيص المؤسسي (الاشتراك السنوي يبدأ من 34,990 ريال)."
+                      : "Bespoke institutional agreement (annual subscription starts from 34,990 SAR)."}
+                  </p>
+                )}
               </CardHeader>
               <CardContent>
                 {submitted ? (

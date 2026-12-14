@@ -6,6 +6,8 @@ import {
   reserveAICreditsAtomically,
   settleAICreditsAtomically,
   releaseAICreditReservation,
+  getAiGovernanceConfig,
+  syncOrgAiWalletBalance,
 } from "@sharrifna/database";
 import { requireEventAccess } from "@sharrifna/auth";
 import { createSuccessResponse, createErrorResponse, defaultAIGateway, AI_CREDIT_COSTS } from "@sharrifna/shared";
@@ -63,8 +65,10 @@ export async function POST(request: Request, { params }: RouteParams) {
     return NextResponse.json(createErrorResponse("VALIDATION_ERROR", "Current copy cannot be empty"), { status: 400 });
   }
 
-  // 1. Atomic credit reservation / hold (Budget Authorization)
-  const requiredCredits = AI_CREDIT_COSTS.REWRITE_COPY || 1;
+  // 1. Atomic credit reservation / hold (Budget Authorization using live governance)
+  const gov = await getAiGovernanceConfig().catch(() => null);
+  const requiredCredits = gov?.serviceCosts?.REWRITE_COPY ?? AI_CREDIT_COSTS.REWRITE_COPY ?? 1;
+  await syncOrgAiWalletBalance(session.organizationId).catch(() => {});
   let reservation;
   try {
     reservation = await reserveAICreditsAtomically({
@@ -160,8 +164,9 @@ export async function POST(request: Request, { params }: RouteParams) {
       requestReference,
       operationId,
       actualCredits: requiredCredits,
-      providerCostMinor: aiOutput.providerCostMinor || 50,
+      providerCostMinor: aiOutput.providerCostMinor || 1,
     });
+    await syncOrgAiWalletBalance(session.organizationId, settlement.remainingBalance).catch(() => {});
 
     return NextResponse.json(
       createSuccessResponse({

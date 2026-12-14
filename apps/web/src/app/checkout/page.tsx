@@ -41,6 +41,7 @@ function CheckoutContent() {
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
 
   const planParam = searchParams.get("plan");
+  const billingCycleParam = searchParams.get("billingCycle");
   const templateIdParam = searchParams.get("templateId") || searchParams.get("template");
   const categoryParam = searchParams.get("category");
   const eventTypeParam = searchParams.get("eventType");
@@ -101,6 +102,7 @@ function CheckoutContent() {
           body: JSON.stringify({
             itemType,
             planCode: planParam || (templateIdParam && categoryParam === "WEDDING" ? "B2C_PRO" : null),
+            billingCycle: billingCycleParam || undefined,
             templateId: templateIdParam || null,
             returnUrl: typeof window !== "undefined" ? window.location.href : "/dashboard",
           }),
@@ -128,7 +130,11 @@ function CheckoutContent() {
                 setCompletedInvoice({
                   reference: inv.invoiceReference,
                   paidAt: inv.paidAt || new Date().toISOString(),
+                  taxProfile: inv.taxProfile,
                   financials: {
+                    subtotalMinor: inv.subtotalMinor,
+                    vatMinor: inv.vatMinor,
+                    totalMinor: inv.totalMinor,
                     subtotalFormatted: (inv.subtotalMinor / 100).toFixed(2),
                     vatFormatted: (inv.vatMinor / 100).toFixed(2),
                     totalFormatted: (inv.totalMinor / 100).toFixed(2),
@@ -153,7 +159,7 @@ function CheckoutContent() {
     }
 
     initSession();
-  }, [authChecked, user, planParam, templateIdParam, categoryParam, invoiceParam, statusParam]);
+  }, [authChecked, user, planParam, billingCycleParam, templateIdParam, categoryParam, invoiceParam, statusParam]);
 
   // Current URL for redirect retention
   const currentUrl = typeof window !== "undefined" ? window.location.pathname + window.location.search : "/checkout";
@@ -197,7 +203,12 @@ function CheckoutContent() {
               setCompletedInvoice({
                 reference: invoiceRef,
                 paidAt: inv.paidAt || new Date().toISOString(),
-                financials: sessionData?.financials,
+                taxProfile: inv.taxProfile,
+                financials: {
+                  subtotalMinor: inv.subtotalMinor,
+                  vatMinor: inv.vatMinor,
+                  totalMinor: inv.totalMinor,
+                },
               });
               return;
             }
@@ -226,11 +237,25 @@ function CheckoutContent() {
   const isPlanMode = Boolean(planParam) || sessionData?.itemType === "PLAN";
   const planInfo = sessionData?.plan;
   const templateInfo = sessionData?.template;
-  const financials = sessionData?.financials;
+  const financials = completedInvoice?.financials || sessionData?.financials;
+  const taxProfile = completedInvoice?.taxProfile || sessionData?.taxProfile;
+  const taxRegistered = Boolean(
+    taxProfile?.vatRegistered || (financials?.vatMinor ?? 0) > 0
+  );
+  const vatRatePercent = taxProfile?.vatRatePercent ?? 15;
 
-  const totalSar = financials?.totalMinor ? financials.totalMinor / 100 : planParam === "B2C_PRO" ? 449 : 0;
-  const subtotalSar = financials?.subtotalMinor ? financials.subtotalMinor / 100 : 390.43;
-  const vatSar = financials?.vatMinor ? financials.vatMinor / 100 : 58.57;
+  const totalSar =
+    typeof financials?.totalMinor === "number"
+      ? financials.totalMinor / 100
+      : planParam === "B2C_PRO"
+      ? 449
+      : 0;
+  const subtotalSar =
+    typeof financials?.subtotalMinor === "number"
+      ? financials.subtotalMinor / 100
+      : totalSar;
+  const vatSar =
+    typeof financials?.vatMinor === "number" ? financials.vatMinor / 100 : 0;
 
   return (
     <div className="min-h-screen bg-[#1B1B1B] text-[#FFFFFF] flex flex-col selection:bg-[#BC9368]/30 font-arabic">
@@ -350,11 +375,33 @@ function CheckoutContent() {
                 </span>
               </div>
               <div className="flex justify-between items-center text-[#A9A4A6]">
-                <span>{locale === "ar" ? "المبلغ الإجمالي المسدد:" : "Total Paid Amount:"}</span>
+                <span>{locale === "ar" ? "قيمة الاشتراك قبل الضريبة:" : "Pre-Tax Subscription:"}</span>
+                <span className="font-mono font-bold text-white">
+                  {subtotalSar.toFixed(2)} {locale === "ar" ? "ر.س" : "SAR"}
+                </span>
+              </div>
+              <div className="flex justify-between items-center text-[#A9A4A6]">
+                <span>
+                  {locale === "ar"
+                    ? `ضريبة القيمة المضافة (${taxRegistered ? vatRatePercent : 0}%):`
+                    : `VAT (${taxRegistered ? vatRatePercent : 0}%):`}
+                </span>
+                <span className="font-mono font-bold text-[#E5C794]">
+                  {vatSar.toFixed(2)} {locale === "ar" ? "ر.س" : "SAR"}
+                </span>
+              </div>
+              <div className="flex justify-between items-center text-[#A9A4A6]">
+                <span>{locale === "ar" ? "الإجمالي المسدد في الفاتورة:" : "Total Paid Amount:"}</span>
                 <span className="font-bold text-emerald-400 font-mono">
                   {totalSar.toFixed(2)} {locale === "ar" ? "ريال سعودي" : "SAR"}
                 </span>
               </div>
+              {taxRegistered && taxProfile?.taxNumber && (
+                <div className="flex justify-between items-center text-[#A9A4A6]">
+                  <span>{locale === "ar" ? "الرقم الضريبي:" : "Tax Number:"}</span>
+                  <span className="font-mono text-white">{taxProfile.taxNumber}</span>
+                </div>
+              )}
               <div className="flex justify-between items-center text-[#A9A4A6] pt-1 border-t border-[#5A5759]/20">
                 <span>{locale === "ar" ? "حالة الفاتورة:" : "Invoice Status:"}</span>
                 <Badge variant="gold" className="text-[10px]">
@@ -630,14 +677,26 @@ function CheckoutContent() {
             <div className="lg:col-span-5 space-y-6">
               <Card variant="elevated" className="border-[#BC9368]/60 sticky top-24">
                 <CardHeader>
-                  <CardTitle className="text-base font-bold text-white flex items-center justify-between">
-                    <span>{locale === "ar" ? "ملخص الفاتورة المعتمدة" : "Official Invoice Summary"}</span>
-                    <Badge variant="gold" className="text-[10px]">
-                      {locale === "ar" ? "شامل ضريبة 15%" : "15% VAT Included"}
-                    </Badge>
+                  <CardTitle className="text-base font-bold text-white flex items-center justify-between gap-2">
+                    <span>{locale === "ar" ? "ملخص الفاتورة الإلكترونية" : "Electronic Invoice Summary"}</span>
+                    {taxRegistered ? (
+                      <Badge variant="gold" className="text-[10px]">
+                        {locale === "ar" ? "الأسعار شاملة ضريبة القيمة المضافة" : `${vatRatePercent}% VAT Included`}
+                      </Badge>
+                    ) : (
+                      <Badge variant="neutral" className="text-[10px]">
+                        {locale === "ar" ? "قبل التسجيل الضريبي (0% ضريبة)" : "Pre-Tax Registration"}
+                      </Badge>
+                    )}
                   </CardTitle>
                   <CardDescription className="text-xs text-[#A9A4A6]">
-                    {locale === "ar" ? "حسابات رسمية مطابقة لنظام هيئة الزكاة والضريبة والجمارك (ZATCA)" : "Compliant with ZATCA electronic invoicing standard"}
+                    {taxRegistered
+                      ? locale === "ar"
+                        ? "فاتورة إلكترونية مفصّلة تتضمن قيمة الاشتراك قبل الضريبة، ضريبة 15%، والإجمالي."
+                        : "Itemized e-invoice showing net pre-tax subscription, 15% VAT, and total."
+                      : locale === "ar"
+                      ? "المبالغ المعروضة قبل تفعيل التسجيل الضريبي — وتظهر الضريبة تلقائياً بعد التفعيل من الإدارة."
+                      : "Company tax registration not yet active — VAT is currently 0.00 SAR."}
                   </CardDescription>
                 </CardHeader>
 
@@ -654,26 +713,41 @@ function CheckoutContent() {
                     </span>
                     <span className="text-[10px] text-[#D5B490] block">
                       {isPlanMode
-                        ? (locale === "ar" ? "لكل مناسبة (PER_EVENT) — سداد لمرة واحدة" : "Per Event — One-time fee")
-                        : (locale === "ar" ? "ترخيص استخدام للمناسبة" : "Single Event License")}
+                        ? financials?.billingCycle === "YEARLY"
+                          ? locale === "ar" ? "اشتراك سنوي (توفير 17% تقريباً)" : "Annual Subscription (~17% saved)"
+                          : financials?.billingCycle === "MONTHLY"
+                          ? locale === "ar" ? "اشتراك شهري متجدد" : "Monthly Subscription"
+                          : locale === "ar" ? "لكل مناسبة (PER_EVENT) — سداد لمرة واحدة" : "Per Event — One-time fee"
+                        : locale === "ar" ? "ترخيص استخدام للمناسبة" : "Single Event License"}
                     </span>
                   </div>
 
                   {/* Numbers Breakdown */}
                   <div className="space-y-2 text-xs border-t border-[#5A5759]/20 pt-3">
                     <div className="flex justify-between items-center text-[#D4D0CD]">
-                      <span>{locale === "ar" ? "المبلغ الأساسي (قبل الضريبة):" : "Net Base Subtotal:"}</span>
-                      <span className="font-mono font-bold text-white">{subtotalSar.toFixed(2)} {locale === "ar" ? "ر.س" : "SAR"}</span>
+                      <span>{locale === "ar" ? "قيمة الاشتراك قبل الضريبة:" : "Pre-Tax Subscription:"}</span>
+                      <span data-testid="checkout-subtotal" className="font-mono font-bold text-white">{subtotalSar.toFixed(2)} {locale === "ar" ? "ر.س" : "SAR"}</span>
                     </div>
 
                     <div className="flex justify-between items-center text-[#D4D0CD]">
-                      <span>{locale === "ar" ? "ضريبة القيمة المضافة (15% ZATCA):" : "VAT (15% ZATCA):"}</span>
-                      <span className="font-mono font-bold text-white">{vatSar.toFixed(2)} {locale === "ar" ? "ر.س" : "SAR"}</span>
+                      <span>
+                        {locale === "ar"
+                          ? `ضريبة القيمة المضافة (${taxRegistered ? vatRatePercent : 0}%):`
+                          : `VAT (${taxRegistered ? vatRatePercent : 0}%):`}
+                      </span>
+                      <span data-testid="checkout-vat" className="font-mono font-bold text-white">{vatSar.toFixed(2)} {locale === "ar" ? "ر.س" : "SAR"}</span>
                     </div>
+
+                    {taxRegistered && taxProfile?.taxNumber && (
+                      <div className="flex justify-between items-center text-[11px] text-[#ABA49D]">
+                        <span>{locale === "ar" ? "الرقم الضريبي للمنشأة:" : "VAT Registration Number:"}</span>
+                        <span className="font-mono text-white">{taxProfile.taxNumber}</span>
+                      </div>
+                    )}
 
                     <div className="flex justify-between items-center text-sm font-bold text-white pt-3 border-t border-[#BC9368]/30">
                       <span>{locale === "ar" ? "الإجمالي المستحق للسداد:" : "Total Payable (Gross):"}</span>
-                      <span className="text-xl font-mono text-[#D5B490]">
+                      <span data-testid="checkout-total" className="text-xl font-mono text-[#D5B490]">
                         {totalSar.toFixed(2)} {locale === "ar" ? "ر.س" : "SAR"}
                       </span>
                     </div>
@@ -688,7 +762,11 @@ function CheckoutContent() {
                         className="w-full bg-gradient-to-r from-[#BC9368] to-[#977351] hover:from-[#D5B490] hover:to-[#BC9368] text-[#0C0A0A] font-bold text-xs py-3 rounded-xl shadow-lg"
                       >
                         <ShieldCheck className="w-4 h-4 me-2 shrink-0" />
-                        <span>{locale === "ar" ? "تأكيد الشراء والتفعيل الفوري (449 ر.س)" : "Confirm & Activate (449 SAR)"}</span>
+                        <span>
+                          {locale === "ar"
+                            ? `تأكيد الشراء والتفعيل الفوري (${totalSar.toLocaleString()} ر.س)`
+                            : `Confirm & Activate (${totalSar.toLocaleString()} SAR)`}
+                        </span>
                       </Button>
                     ) : (
                       <Link href={`/login?returnUrl=${encodeURIComponent(currentUrl)}`}>

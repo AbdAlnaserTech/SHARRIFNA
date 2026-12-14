@@ -7,6 +7,20 @@ import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
 import { TopToast } from "@/components/ui/TopToast";
 import {
+  DEFAULT_AI_SERVICE_COSTS,
+  DEFAULT_AI_SERVICE_SPECS,
+  DEFAULT_AI_TOPUP_PACKS,
+  DEFAULT_PLAN_MONTHLY_CREDITS,
+  ZERO_COST_MANUAL_OPERATIONS,
+  buildDefaultTaxProfile,
+  computeAiLowCreditAlert,
+  computeInclusiveVatBreakdown,
+  type AITopUpPack,
+  type BusinessCirclePlanCode,
+  type TaxRegistrationProfile,
+} from "@sharrifna/shared";
+import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Award,
@@ -15,18 +29,22 @@ import {
   Calendar,
   Check,
   CheckCircle2,
+  Coins,
   Crown,
   ExternalLink,
+  FileText,
   FlipHorizontal,
   Linkedin,
   Mail,
   MapPin,
+  MessageSquare,
   Palette,
   Phone,
   Plus,
   QrCode,
   RefreshCw,
   Save,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
   TrendingUp,
@@ -59,6 +77,10 @@ interface CircleUsage {
   vipSeatsUsed: number;
   vipSeatsLimit: number;
   aiCreditsBalance: number;
+  aiCreditsMonthlyQuota?: number;
+  aiCreditsConsumed?: number;
+  aiCreditsTopUpAdded?: number;
+  nextMonthlyRenewalAt?: string;
   networkingCardsCount: number;
 }
 
@@ -95,6 +117,9 @@ interface CirclePlan {
   badgeEn: string;
   descriptionAr: string;
   descriptionEn: string;
+  pricingMode?: "FIXED" | "CUSTOM_QUOTE";
+  annualSavingsPercent?: number;
+  annualStartingFrom?: boolean;
   monthlyPriceSar: number;
   annualPriceSar: number;
   eventsLimit: number;
@@ -141,6 +166,7 @@ interface BusinessCircleData {
   vipEvents: CircleVipEvent[];
   plans: CirclePlan[];
   networkingCards: NetworkingCard[];
+  taxProfile: TaxRegistrationProfile;
 }
 
 const BRAND_KIT_STORAGE_KEY = "invailix_active_brand_kit";
@@ -207,8 +233,11 @@ const DEFAULT_GROWTH_PLAN: CirclePlan = {
   badgeEn: "Most Popular",
   descriptionAr: "مصممة للجهات والشركات المتوسطة لتشغيل المؤتمرات والمنتديات والتعارف المهني الذكي.",
   descriptionEn: "Engineered for mid-market enterprises running multi-gate summits and AI executive matchmaking.",
-  monthlyPriceSar: 1999,
-  annualPriceSar: 19990,
+  pricingMode: "FIXED",
+  annualSavingsPercent: 17,
+  annualStartingFrom: false,
+  monthlyPriceSar: 1699,
+  annualPriceSar: 16990,
   eventsLimit: 20,
   vipSeatsLimit: 1500,
   aiCreditsIncluded: 450,
@@ -236,6 +265,9 @@ const DEFAULT_PLANS: CirclePlan[] = [
     badgeEn: "Starter",
     descriptionAr: "مثالية للشركات الناشئة والجهات التي تنظم فعاليات تنفيذية ربع سنوية بهوية موحدة.",
     descriptionEn: "Tailored for growing teams hosting quarterly executive briefings with unified brand identity.",
+    pricingMode: "FIXED",
+    annualSavingsPercent: 17,
+    annualStartingFrom: false,
     monthlyPriceSar: 799,
     annualPriceSar: 7990,
     eventsLimit: 5,
@@ -261,10 +293,13 @@ const DEFAULT_PLANS: CirclePlan[] = [
     nameAr: "باقة المؤسسات الكبرى",
     badgeAr: "حلول سيادية وكبرى",
     badgeEn: "Enterprise",
-    descriptionAr: "منظومة متكاملة للجهات الحكومية والشركات القابضة والقمم الدولية متعددة البوابات.",
-    descriptionEn: "Full-scale hospitality & accreditation suite for ministries, holdings, and international summits.",
-    monthlyPriceSar: 4999,
-    annualPriceSar: 49990,
+    descriptionAr: "منظومة متكاملة للجهات الحكومية والشركات القابضة — الاشتراك حسب الاتفاق والسنوي يبدأ من ٣٤٬٩٩٠ ريال.",
+    descriptionEn: "Full-scale hospitality & accreditation suite for ministries, holdings, and international summits — custom agreement starting from 34,990 SAR/year.",
+    pricingMode: "CUSTOM_QUOTE",
+    annualSavingsPercent: 0,
+    annualStartingFrom: true,
+    monthlyPriceSar: 0,
+    annualPriceSar: 34990,
     eventsLimit: 100,
     vipSeatsLimit: 10000,
     aiCreditsIncluded: 2000,
@@ -367,6 +402,7 @@ const INITIAL_FALLBACK_DATA: BusinessCircleData = {
     },
   ],
   plans: DEFAULT_PLANS,
+  taxProfile: buildDefaultTaxProfile(),
   networkingCards: [
     DEFAULT_PRIMARY_CARD,
     {
@@ -468,7 +504,7 @@ function normalizePlans(rawPlans: unknown): CirclePlan[] {
         ? item.priceAnnualSar
         : typeof item?.annualPriceMinor === "number"
         ? Math.round(item.annualPriceMinor / 100)
-        : Math.round(monthly * 12 * 0.83);
+        : fallback.annualPriceSar;
 
     return {
       code: String(item?.code || fallback.code),
@@ -478,6 +514,12 @@ function normalizePlans(rawPlans: unknown): CirclePlan[] {
       badgeEn: String(item?.badgeEn || fallback.badgeEn),
       descriptionAr: String(item?.descriptionAr || item?.description || fallback.descriptionAr),
       descriptionEn: String(item?.descriptionEn || item?.description || fallback.descriptionEn),
+      pricingMode: item?.pricingMode || fallback.pricingMode || "FIXED",
+      annualSavingsPercent:
+        typeof item?.annualSavingsPercent === "number"
+          ? item.annualSavingsPercent
+          : fallback.annualSavingsPercent ?? 17,
+      annualStartingFrom: Boolean(item?.annualStartingFrom ?? fallback.annualStartingFrom),
       monthlyPriceSar: monthly,
       annualPriceSar: annual,
       eventsLimit: Number(item?.entitlements?.maxEvents ?? item?.eventsLimit ?? fallback.eventsLimit),
@@ -649,9 +691,25 @@ export default function BusinessCirclePage() {
   );
   const [mockupMode, setMockupMode] = useState<"dark" | "ivory">("dark");
 
-  // Tab 3: Subscription billing toggle
+  // Tab 3: Subscription billing toggle & AI Wallet state
   const [selectedBillingCycle, setSelectedBillingCycle] =
     useState<BillingCycle>("ANNUAL");
+  const [creditsConsumed, setCreditsConsumed] = useState<number>(35);
+  const [creditsTopUpAdded, setCreditsTopUpAdded] = useState<number>(0);
+  const [monthlyCreditsQuota, setMonthlyCreditsQuota] = useState<number>(450);
+  const [lowCreditThresholdPct, setLowCreditThresholdPct] = useState<number>(20);
+  const [nextMonthlyRenewalAt, setNextMonthlyRenewalAt] = useState<string>("2027-02-01");
+  const [serviceCostsMap, setServiceCostsMap] = useState<Record<string, number>>({
+    ...DEFAULT_AI_SERVICE_COSTS,
+  });
+  const [planQuotasMap, setPlanQuotasMap] = useState<Record<BusinessCirclePlanCode, number>>({
+    ...DEFAULT_PLAN_MONTHLY_CREDITS,
+  });
+  const [topUpPacks, setTopUpPacks] = useState<AITopUpPack[]>(() =>
+    DEFAULT_AI_TOPUP_PACKS.map((p) => ({ ...p }))
+  );
+  const [creditOpSeq, setCreditOpSeq] = useState<number>(1);
+  const [lastAiActionNotice, setLastAiActionNotice] = useState<string | null>(null);
 
   // Tab 4: Smart Networking & 3D Card state
   const [selectedCardId, setSelectedCardId] = useState<string>(
@@ -698,9 +756,10 @@ export default function BusinessCirclePage() {
   const hydrateFromServer = useCallback(async () => {
     setIsLoading(true);
     try {
-      const [circleRes, networkingRes] = await Promise.allSettled([
+      const [circleRes, networkingRes, creditsRes] = await Promise.allSettled([
         fetch("/api/v1/business-circle", { cache: "no-store" }),
         fetch("/api/v1/business-circle/networking", { cache: "no-store" }),
+        fetch("/api/v1/business-circle/credits", { cache: "no-store" }),
       ]);
 
       let nextData = { ...INITIAL_FALLBACK_DATA };
@@ -749,6 +808,10 @@ export default function BusinessCirclePage() {
               vipSeatsUsed: Number(d.usage?.vipSeatsUsed ?? 940),
               vipSeatsLimit: Number(d.usage?.vipSeatsLimit ?? 2500),
               aiCreditsBalance: Number(d.usage?.aiCreditsBalance ?? 415),
+              aiCreditsMonthlyQuota: Number(d.usage?.aiCreditsMonthlyQuota ?? 450),
+              aiCreditsConsumed: Number(d.usage?.aiCreditsConsumed ?? 35),
+              aiCreditsTopUpAdded: Number(d.usage?.aiCreditsTopUpAdded ?? 0),
+              nextMonthlyRenewalAt: d.usage?.nextMonthlyRenewalAt || "2027-02-01",
               networkingCardsCount: Number(
                 d.usage?.networkingCardsCount ?? normalizedCards.length
               ),
@@ -757,7 +820,57 @@ export default function BusinessCirclePage() {
             vipEvents: normalizedEvents,
             plans: normalizePlans(d.plans),
             networkingCards: normalizedCards,
+            taxProfile: d.taxProfile
+              ? buildDefaultTaxProfile({
+                  vatRegistered: Boolean(d.taxProfile.vatRegistered),
+                  vatRatePercent: Number(d.taxProfile.vatRatePercent ?? 15),
+                  taxNumber: d.taxProfile.taxNumber ?? null,
+                })
+              : buildDefaultTaxProfile(),
           };
+
+          if (d.aiGovernance) {
+            if (d.aiGovernance.serviceCosts) setServiceCostsMap(d.aiGovernance.serviceCosts);
+            if (d.aiGovernance.planMonthlyCredits) setPlanQuotasMap(d.aiGovernance.planMonthlyCredits);
+            if (Array.isArray(d.aiGovernance.topUpPacks) && d.aiGovernance.topUpPacks.length > 0) {
+              setTopUpPacks(d.aiGovernance.topUpPacks);
+            }
+            if (typeof d.aiGovernance.lowCreditThresholdPct === "number") {
+              setLowCreditThresholdPct(d.aiGovernance.lowCreditThresholdPct);
+            }
+          }
+        }
+      }
+
+      if (creditsRes.status === "fulfilled" && creditsRes.value.ok) {
+        const crJson = await creditsRes.value.json();
+        if (crJson?.success && crJson?.data) {
+          const cw = crJson.data;
+          if (typeof cw.creditsRemaining === "number") {
+            nextData.usage.aiCreditsBalance = cw.creditsRemaining;
+          }
+          if (typeof cw.monthlyQuota === "number") {
+            setMonthlyCreditsQuota(cw.monthlyQuota);
+          }
+          if (typeof cw.creditsConsumed === "number") {
+            setCreditsConsumed(cw.creditsConsumed);
+          }
+          if (typeof cw.topUpCreditsAdded === "number") {
+            setCreditsTopUpAdded(cw.topUpCreditsAdded);
+          }
+          if (typeof cw.nextMonthlyRenewalAt === "string") {
+            setNextMonthlyRenewalAt(cw.nextMonthlyRenewalAt.slice(0, 10));
+          }
+          if (cw.governance) {
+            if (cw.governance.serviceCosts) setServiceCostsMap(cw.governance.serviceCosts);
+            if (cw.governance.planMonthlyCredits) setPlanQuotasMap(cw.governance.planMonthlyCredits);
+            if (Array.isArray(cw.governance.topUpPacks) && cw.governance.topUpPacks.length > 0) {
+              setTopUpPacks(cw.governance.topUpPacks);
+            }
+            if (typeof cw.governance.lowCreditThresholdPct === "number") {
+              setLowCreditThresholdPct(cw.governance.lowCreditThresholdPct);
+            }
+          }
         }
       }
 
@@ -805,6 +918,20 @@ export default function BusinessCirclePage() {
   }, []);
 
   useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const tabParam = params.get("tab") as CircleTabId | null;
+      if (
+        tabParam &&
+        ["accounts-vip", "ai-brand-kit", "subscriptions", "smart-networking"].includes(
+          tabParam
+        )
+      ) {
+        setActiveTab(tabParam);
+      }
+    } catch {
+      // Ignore query parsing issues
+    }
     hydrateFromServer();
   }, [hydrateFromServer]);
 
@@ -1029,9 +1156,13 @@ export default function BusinessCirclePage() {
         }),
       });
 
+      const resolvedQuota =
+        planQuotasMap[plan.code as BusinessCirclePlanCode] ?? plan.aiCreditsIncluded;
+
       if (res.ok) {
         const json = await res.json();
         if (json?.success && json?.data) {
+          const nextBal = Number(json.data.usage?.aiCreditsBalance ?? resolvedQuota);
           setCircleData((prev) => ({
             ...prev,
             planTier: json.data.planTier || plan.code,
@@ -1045,9 +1176,11 @@ export default function BusinessCirclePage() {
               ...prev.usage,
               eventsLimit: plan.eventsLimit,
               vipSeatsLimit: plan.vipSeatsLimit,
-              aiCreditsBalance: plan.aiCreditsIncluded,
+              aiCreditsBalance: nextBal,
             },
           }));
+          setMonthlyCreditsQuota(resolvedQuota);
+          setCreditsConsumed(Number(json.data.usage?.aiCreditsConsumed ?? 0));
         }
       } else {
         setCircleData((prev) => ({
@@ -1063,14 +1196,16 @@ export default function BusinessCirclePage() {
             ...prev.usage,
             eventsLimit: plan.eventsLimit,
             vipSeatsLimit: plan.vipSeatsLimit,
-            aiCreditsBalance: plan.aiCreditsIncluded,
+            aiCreditsBalance: resolvedQuota,
           },
         }));
+        setMonthlyCreditsQuota(resolvedQuota);
+        setCreditsConsumed(0);
       }
 
       showToast(
         isAr
-          ? `تم تفعيل باقة ${plan.name} (${selectedBillingCycle === "ANNUAL" ? "سنوي" : "شهري"}) بنجاح`
+          ? `تم تفعيل باقة ${plan.name} (${selectedBillingCycle === "ANNUAL" ? "سنوي — يتجدد رصيد AI شهرياً" : "شهري"}) بنجاح`
           : `Activated ${plan.name} (${selectedBillingCycle}) plan successfully!`,
         "success"
       );
@@ -1081,6 +1216,121 @@ export default function BusinessCirclePage() {
           : `Updated preview to ${plan.name}.`,
         "info"
       );
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  // Tab 3 Action: Purchase Top-Up Credits Pack
+  const handlePurchaseTopUpPack = async (pack: AITopUpPack) => {
+    setIsSyncing(true);
+    setLastAiActionNotice(null);
+    try {
+      const res = await fetch("/api/v1/business-circle/credits", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "PURCHASE_TOPUP",
+          packCode: pack.code,
+        }),
+      });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.success && json?.data) {
+        const nextBal = Number(json.data.newBalance ?? circleData.usage.aiCreditsBalance + pack.credits);
+        setCircleData((prev) => ({
+          ...prev,
+          usage: { ...prev.usage, aiCreditsBalance: nextBal },
+        }));
+        setCreditsTopUpAdded((t) => t + pack.credits);
+        setLastAiActionNotice(
+          isAr
+            ? `تم شحن +${pack.credits} نقطة إضافية بنجاح (المرجع: ${json.data.invoiceReference}). الرصيد المتاح الآن: ${nextBal} نقطة.`
+            : `Credited +${pack.credits} extra AI points (${json.data.invoiceReference}). New balance: ${nextBal}.`
+        );
+        showToast(
+          isAr
+            ? `تم إضافة ${pack.credits} نقطة إلى رصيد الذكاء الاصطناعي!`
+            : `Added ${pack.credits} AI credits to wallet!`,
+          "success"
+        );
+      } else {
+        showToast(json?.error?.message || "تعذر إتمام شحن الرصيد", "error");
+      }
+    } catch {
+      showToast(isAr ? "حدث خطأ أثناء الاتصال بالخادم" : "Network error", "error");
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  // Protected AI Action Execution / Pre-Cost & Failure Safety Verification
+  const handleExecuteProtectedAiAction = async (
+    serviceKey: string,
+    simulateFailure = false
+  ) => {
+    setIsSyncing(true);
+    const nextSeq = creditOpSeq + 1;
+    setCreditOpSeq(nextSeq);
+    const opId = `circle-op-${serviceKey.toLowerCase()}-${nextSeq}`;
+    try {
+      const res = await fetch("/api/v1/business-circle/credits", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "EXECUTE_AI_ACTION",
+          serviceKey,
+          operationId: opId,
+          simulateFailure,
+        }),
+      });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.success && json?.data) {
+        const d = json.data;
+        if (typeof d.remainingBalance === "number") {
+          setCircleData((prev) => ({
+            ...prev,
+            usage: { ...prev.usage, aiCreditsBalance: d.remainingBalance },
+          }));
+        }
+        if (typeof d.creditsConsumed === "number") {
+          setCreditsConsumed(d.creditsConsumed);
+        }
+        const deducted = Number(d.creditsDeducted ?? 0);
+        setLastAiActionNotice(
+          deducted === 0
+            ? isAr
+              ? "عملية مجانية (0 نقاط مخصومة): تعديل النصوص أو إعادة الإرسال لا يستهلك رصيد AI."
+              : "Free manual/resend operation (0 credits deducted)."
+            : isAr
+            ? `تم التنفيذ وخصم ${deducted} نقطة — المتبقي الآن ${d.remainingBalance} نقطة.`
+            : `Executed successfully (-${deducted} credits). Remaining: ${d.remainingBalance}.`
+        );
+        showToast(
+          deducted === 0
+            ? isAr
+              ? "تم التنفيذ مجاناً (0 نقاط)"
+              : "Completed free (0 credits)"
+            : isAr
+            ? `تم خصم ${deducted} نقطة بنجاح`
+            : `Deducted ${deducted} credits`,
+          "success"
+        );
+      } else {
+        const msg =
+          json?.error?.message ||
+          (isAr
+            ? "لم يُخصم أي رصيد (0 نقاط)"
+            : "0 credits deducted on technical failure");
+        setLastAiActionNotice(msg);
+        showToast(msg, "error");
+      }
+    } catch {
+      setLastAiActionNotice(
+        isAr
+          ? "فشل الاتصال تقنياً — حماية تلقائية: لم يُخصم أي رصيد (0 نقاط)."
+          : "Connection failed — 0 credits deducted."
+      );
+      showToast(isAr ? "تعذر الاتصال — 0 نقاط مخصومة" : "Failed — 0 deducted", "error");
     } finally {
       setIsSyncing(false);
     }
@@ -1348,11 +1598,16 @@ export default function BusinessCirclePage() {
                     <ShieldCheck className="w-3.5 h-3.5 text-[#BC9368]" />
                     <span>{activePlanMeta.name}</span>
                   </span>
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#141210] border border-[#5A5759]/40 text-xs text-[#ABA49D] tabular-nums">
+                  <span
+                    data-testid="hero-ai-credits-pill"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#141210] border border-[#5A5759]/40 text-xs text-[#ABA49D] tabular-nums"
+                  >
                     <Sparkles className="w-3.5 h-3.5 text-[#BC9368]" />
                     <span>
                       {circleData.usage.aiCreditsBalance.toLocaleString()}{" "}
-                      {isAr ? "رصيد ذكاء" : "AI Credits"}
+                      {isAr ? "متبقي" : "Remaining"} ·{" "}
+                      {creditsConsumed.toLocaleString()}{" "}
+                      {isAr ? "مستهلك" : "Consumed"}
                     </span>
                   </span>
                 </div>
@@ -2530,18 +2785,35 @@ export default function BusinessCirclePage() {
                   >
                     <span>
                       {isAr
-                        ? "سنوي — وفّر 17%"
-                        : "Annual — Save 17%"}
+                        ? "سنوي — وفّر 17% تقريباً"
+                        : "Annual — Save ~17%"}
                     </span>
                     <Zap className="w-3.5 h-3.5" />
                   </button>
                 </div>
+                {circleData.taxProfile?.vatRegistered && (
+                  <div
+                    data-testid="tax-inclusive-notice"
+                    className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-950/40 border border-emerald-500/40 text-xs font-bold text-emerald-300"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      {isAr
+                        ? "الأسعار شاملة ضريبة القيمة المضافة"
+                        : "Prices include 15% VAT"}
+                    </span>
+                  </div>
+                )}
               </div>
 
               {/* 3 B2B Plan Cards */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {circleData.plans.map((plan) => {
+                  const isEnterpriseQuote =
+                    plan.pricingMode === "CUSTOM_QUOTE" ||
+                    plan.code === "CIRCLE_ENTERPRISE";
                   const isCurrent =
+                    !isEnterpriseQuote &&
                     circleData.planTier === plan.code &&
                     circleData.billingCycle === selectedBillingCycle;
                   const price =
@@ -2584,25 +2856,52 @@ export default function BusinessCirclePage() {
                         </p>
 
                         <div className="py-3 border-y border-[#1B1B1B]">
-                          <div className="flex items-baseline gap-2">
-                            <span className="text-3xl sm:text-4xl font-bold text-[#FFFFFF] tabular-nums">
-                              {price.toLocaleString()}
-                            </span>
-                            <span className="text-xs text-[#D5B490] font-semibold">
+                          {isEnterpriseQuote ? (
+                            <>
+                              <div className="flex items-baseline gap-2 flex-wrap">
+                                <span className="text-2xl sm:text-3xl font-bold text-[#FFFFFF]">
+                                  {isAr ? "حسب الاتفاق" : "Custom Quote"}
+                                </span>
+                                <span className="text-xs text-[#D5B490] font-semibold">
+                                  {isAr ? "اتفاقية مؤسسية مخصصة" : "Tailored Agreement"}
+                                </span>
+                              </div>
+                              <div className="text-[11px] text-[#E5C794] mt-1.5 font-semibold tabular-nums">
+                                {isAr
+                                  ? `الاشتراك السنوي يبدأ من ${plan.annualPriceSar.toLocaleString()} ريال`
+                                  : `Annual subscription starts from ${plan.annualPriceSar.toLocaleString()} SAR`}
+                              </div>
+                            </>
+                          ) : (
+                            <>
+                              <div className="flex items-baseline gap-2">
+                                <span className="text-3xl sm:text-4xl font-bold text-[#FFFFFF] tabular-nums">
+                                  {price.toLocaleString()}
+                                </span>
+                                <span className="text-xs text-[#D5B490] font-semibold">
+                                  {isAr
+                                    ? selectedBillingCycle === "ANNUAL"
+                                      ? "ريال / سنوياً"
+                                      : "ريال / شهرياً"
+                                    : selectedBillingCycle === "ANNUAL"
+                                    ? "SAR / year"
+                                    : "SAR / month"}
+                                </span>
+                              </div>
+                              {selectedBillingCycle === "ANNUAL" && (
+                                <div className="text-[11px] text-emerald-300 mt-1 tabular-nums">
+                                  {isAr
+                                    ? `يعادل ${effectiveMonthly.toLocaleString()} ر.س شهرياً (التوفير السنوي 17% تقريباً)`
+                                    : `Equivalent to ${effectiveMonthly.toLocaleString()} SAR/mo (~17% annual savings)`}
+                                </div>
+                              )}
+                            </>
+                          )}
+                          {circleData.taxProfile?.vatRegistered && !isEnterpriseQuote && (
+                            <div className="text-[10px] text-[#ABA49D] mt-1">
                               {isAr
-                                ? selectedBillingCycle === "ANNUAL"
-                                  ? "ر.س / سنوياً"
-                                  : "ر.س / شهرياً"
-                                : selectedBillingCycle === "ANNUAL"
-                                ? "SAR / year"
-                                : "SAR / month"}
-                            </span>
-                          </div>
-                          {selectedBillingCycle === "ANNUAL" && (
-                            <div className="text-[11px] text-emerald-300 mt-1 tabular-nums">
-                              {isAr
-                                ? `يعادل ${effectiveMonthly.toLocaleString()} ر.س شهرياً (توفير 17%)`
-                                : `Equivalent to ${effectiveMonthly.toLocaleString()} SAR/mo (17% saved)`}
+                                ? "شامل ضريبة القيمة المضافة (15%)"
+                                : "Includes 15% VAT"}
                             </div>
                           )}
                         </div>
@@ -2619,41 +2918,511 @@ export default function BusinessCirclePage() {
                         </ul>
                       </div>
 
-                      <button
-                        type="button"
-                        disabled={isSyncing || isCurrent}
-                        data-testid={`switch-plan-btn-${plan.code}`}
-                        onClick={() => handleSwitchSubscription(plan)}
-                        className={`mt-6 w-full min-h-[46px] px-4 py-3 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                          isCurrent
-                            ? "bg-emerald-950/50 border border-emerald-500/40 text-emerald-300 cursor-default"
-                            : plan.recommended
-                            ? "bg-gradient-to-r from-[#BC9368] to-[#D5B490] text-[#0C0A0A] hover:brightness-105 shadow-lg"
-                            : "bg-[#171513] hover:bg-[#2E2B29] border border-[#BC9368]/45 text-[#FFFFFF]"
-                        }`}
-                      >
-                        {isCurrent ? (
-                          <>
-                            <CheckCircle2 className="w-4 h-4" />
-                            <span>
-                              {isAr ? "الاشتراك النشط حالياً" : "Current Active Plan"}
-                            </span>
-                          </>
-                        ) : (
-                          <>
-                            <TrendingUp className="w-4 h-4" />
-                            <span>
-                              {isAr
-                                ? "تفعيل / ترقية الاشتراك"
-                                : "Activate / Upgrade Plan"}
-                            </span>
-                          </>
-                        )}
-                      </button>
+                      {isEnterpriseQuote ? (
+                        <Link
+                          href={`/contact?plan=CIRCLE_ENTERPRISE&cycle=${selectedBillingCycle}`}
+                          data-testid="request-quote-btn-CIRCLE_ENTERPRISE"
+                          className="mt-6 w-full min-h-[46px] px-4 py-3 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-all bg-gradient-to-r from-[#2D261F] to-[#1A1612] hover:from-[#3A3026] hover:to-[#241E18] border border-[#BC9368]/65 text-[#E5C794] shadow-md"
+                        >
+                          <MessageSquare className="w-4 h-4" />
+                          <span>{isAr ? "طلب عرض سعر" : "Request Quote"}</span>
+                          <ArrowIcon className="w-4 h-4" />
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={isSyncing || isCurrent}
+                          data-testid={`switch-plan-btn-${plan.code}`}
+                          onClick={() => handleSwitchSubscription(plan)}
+                          className={`mt-6 w-full min-h-[46px] px-4 py-3 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                            isCurrent
+                              ? "bg-emerald-950/50 border border-emerald-500/40 text-emerald-300 cursor-default"
+                              : plan.recommended
+                              ? "bg-gradient-to-r from-[#BC9368] to-[#D5B490] text-[#0C0A0A] hover:brightness-105 shadow-lg"
+                              : "bg-[#171513] hover:bg-[#2E2B29] border border-[#BC9368]/45 text-[#FFFFFF]"
+                          }`}
+                        >
+                          {isCurrent ? (
+                            <>
+                              <CheckCircle2 className="w-4 h-4" />
+                              <span>
+                                {isAr ? "الاشتراك النشط حالياً" : "Current Active Plan"}
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              <TrendingUp className="w-4 h-4" />
+                              <span>
+                                {isAr
+                                  ? "تفعيل / ترقية الاشتراك"
+                                  : "Activate / Upgrade Plan"}
+                              </span>
+                            </>
+                          )}
+                        </button>
+                      )}
                     </div>
                   );
                 })}
               </div>
+
+              {/* Electronic Invoice Preview Card for Active / Selected Plan */}
+              {(() => {
+                const selectedFixedPlan =
+                  circleData.plans.find(
+                    (p) =>
+                      p.code === circleData.planTier &&
+                      p.pricingMode !== "CUSTOM_QUOTE"
+                  ) ??
+                  circleData.plans.find((p) => p.code === "CIRCLE_GROWTH") ??
+                  circleData.plans[0]!;
+                const selectedPriceSar =
+                  selectedBillingCycle === "ANNUAL"
+                    ? selectedFixedPlan.annualPriceSar
+                    : selectedFixedPlan.monthlyPriceSar;
+                const vatRegistered = Boolean(
+                  circleData.taxProfile?.vatRegistered
+                );
+                const taxRatePercent =
+                  circleData.taxProfile?.vatRatePercent ?? 15;
+                const invBreakdown = computeInclusiveVatBreakdown({
+                  grossMinor: selectedPriceSar * 100,
+                  vatRegistered,
+                  vatRatePercent: taxRatePercent,
+                });
+                const checkoutCycle =
+                  selectedBillingCycle === "ANNUAL" ? "YEARLY" : "MONTHLY";
+
+                return (
+                  <div
+                    data-testid="circle-electronic-invoice-preview"
+                    className="rounded-2xl bg-[#181614] border border-[#BC9368]/35 p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6"
+                  >
+                    <div className="space-y-2 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <FileText className="w-4 h-4 text-[#BC9368]" />
+                        <h4 className="text-sm sm:text-base font-bold text-white">
+                          {isAr
+                            ? `معاينة الفاتورة الإلكترونية — ${selectedFixedPlan.name}`
+                            : `Electronic Invoice Breakdown — ${selectedFixedPlan.name}`}
+                        </h4>
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#252322] border border-[#BC9368]/40 text-[#D5B490]">
+                          {vatRegistered
+                            ? isAr
+                              ? "الأسعار شاملة ضريبة القيمة المضافة"
+                              : "Prices include 15% VAT"
+                            : isAr
+                            ? "قبل التسجيل الضريبي (0% ضريبة)"
+                            : "Pre-Tax Registration (0% VAT)"}
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#ABA49D]">
+                        {isAr
+                          ? "توضح الفاتورة الإلكترونية قيمة الاشتراك قبل الضريبة، وقيمة ضريبة القيمة المضافة (15% عند التفعيل من لوحة الإدارة)، والإجمالي المستحق."
+                          : "Itemized e-invoice showing pre-tax subscription fee, 15% VAT (once tax registration is enabled in Admin), and total due."}
+                      </p>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+                        <div className="rounded-xl bg-[#252322] border border-white/10 p-3">
+                          <div className="text-[11px] text-[#ABA49D]">
+                            {isAr
+                              ? "قيمة الاشتراك قبل الضريبة"
+                              : "Pre-Tax Subscription"}
+                          </div>
+                          <div
+                            data-testid="circle-invoice-subtotal"
+                            className="text-sm sm:text-base font-bold text-white font-mono mt-0.5 tabular-nums"
+                          >
+                            {invBreakdown.subtotalSar.toLocaleString(undefined, {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })}{" "}
+                            {isAr ? "ر.س" : "SAR"}
+                          </div>
+                        </div>
+                        <div className="rounded-xl bg-[#252322] border border-white/10 p-3">
+                          <div className="text-[11px] text-[#ABA49D]">
+                            {isAr
+                              ? `ضريبة القيمة المضافة (${invBreakdown.vatRatePercent}%)`
+                              : `VAT (${invBreakdown.vatRatePercent}%)`}
+                          </div>
+                          <div
+                            data-testid="circle-invoice-vat"
+                            className="text-sm sm:text-base font-bold text-[#E5C794] font-mono mt-0.5 tabular-nums"
+                          >
+                            {invBreakdown.vatSar.toLocaleString(undefined, {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })}{" "}
+                            {isAr ? "ر.س" : "SAR"}
+                          </div>
+                        </div>
+                        <div className="rounded-xl bg-[#252322] border border-[#BC9368]/45 p-3">
+                          <div className="text-[11px] text-[#D5B490]">
+                            {isAr ? "الإجمالي في الفاتورة" : "Invoice Total"}
+                          </div>
+                          <div
+                            data-testid="circle-invoice-total"
+                            className="text-sm sm:text-base font-bold text-emerald-300 font-mono mt-0.5 tabular-nums"
+                          >
+                            {invBreakdown.totalSar.toLocaleString(undefined, {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })}{" "}
+                            {isAr ? "ر.س" : "SAR"}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="shrink-0 flex flex-col gap-2">
+                      <Link
+                        href={`/checkout?plan=${selectedFixedPlan.code}&billingCycle=${checkoutCycle}`}
+                        className="min-h-[44px] px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#BC9368] to-[#D5B490] text-[#0C0A0A] text-xs font-bold inline-flex items-center justify-center gap-2 hover:brightness-105 shadow-md"
+                      >
+                        <FileText className="w-4 h-4" />
+                        <span>
+                          {isAr
+                            ? "إصدار الفاتورة الرسمية والدفع"
+                            : "Proceed to Official E-Invoice"}
+                        </span>
+                        <ArrowIcon className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {/* AI Credits Wallet Breakdown, Monthly Renewal Notice, Pre-Execution Costs & Top-Up Packs */}
+              {(() => {
+                const walletQuota = Math.max(
+                  1,
+                  planQuotasMap[circleData.planTier as BusinessCirclePlanCode] ??
+                    monthlyCreditsQuota
+                );
+                const walletTotalPool = Math.max(
+                  walletQuota + creditsTopUpAdded,
+                  circleData.usage.aiCreditsBalance
+                );
+                const lowAlert = computeAiLowCreditAlert({
+                  remainingCredits: circleData.usage.aiCreditsBalance,
+                  monthlyQuota: walletQuota,
+                  thresholdPct: lowCreditThresholdPct,
+                });
+
+                return (
+                  <div
+                    data-testid="circle-ai-wallet-section"
+                    className="space-y-6"
+                  >
+                    {/* Low-Credit Warning Alert */}
+                    {lowAlert.isLow && (
+                      <div
+                        data-testid="low-credit-alert-banner"
+                        className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                          lowAlert.isDepleted
+                            ? "bg-red-950/40 border-red-500/50 text-red-200"
+                            : "bg-amber-950/40 border-amber-500/50 text-amber-200"
+                        }`}
+                      >
+                        <div className="flex items-start gap-2.5 text-xs sm:text-sm font-semibold">
+                          <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
+                          <span>
+                            {isAr ? lowAlert.messageAr : lowAlert.messageEn}
+                          </span>
+                        </div>
+                        <a
+                          href="#ai-topup-packs"
+                          className="shrink-0 min-h-[40px] px-4 py-2 rounded-xl bg-amber-500 text-[#0C0A0A] text-xs font-bold inline-flex items-center justify-center"
+                        >
+                          {isAr ? "شحن رصيد إضافي الآن" : "Top Up Credits Now"}
+                        </a>
+                      </div>
+                    )}
+
+                    {/* Consumed vs Remaining Wallet Overview */}
+                    <div className="rounded-3xl bg-[#252322] border border-[#BC9368]/35 p-5 sm:p-7 space-y-5">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                          <h3 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+                            <Coins className="w-5 h-5 text-[#BC9368]" />
+                            <span>
+                              {isAr
+                                ? "محفظة رصيد الذكاء الاصطناعي وتكلفة الخدمات"
+                                : "AI Credits Wallet, Monthly Renewal & Pre-Execution Costs"}
+                            </span>
+                          </h3>
+                          <p className="text-xs text-[#ABA49D] mt-1">
+                            {isAr
+                              ? `يتجدد الرصيد الشهري (${walletQuota.toLocaleString()} نقطة) تلقائياً كل شهر حتى للمشتركين سنوياً · موعد التجديد القادم: ${nextMonthlyRenewalAt}`
+                              : `Monthly quota (${walletQuota.toLocaleString()} credits) renews every month even for annual plans · Next renewal: ${nextMonthlyRenewalAt}`}
+                          </p>
+                        </div>
+                        <span
+                          data-testid="annual-monthly-renewal-badge"
+                          className="shrink-0 px-3 py-1.5 rounded-full bg-emerald-950/40 border border-emerald-500/40 text-xs font-bold text-emerald-300"
+                        >
+                          {isAr
+                            ? "✓ تجديد شهري تلقائي حتى للاشتراك السنوي"
+                            : "✓ Renews Monthly Even on Annual Plan"}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div className="rounded-2xl bg-[#161412] border border-[#5A5759]/30 p-4">
+                          <div className="text-[11px] text-[#ABA49D]">
+                            {isAr ? "الحصة الشهرية للباقة" : "Monthly Quota"}
+                          </div>
+                          <div
+                            data-testid="wallet-monthly-quota"
+                            className="text-xl font-black text-white mt-1 tabular-nums"
+                          >
+                            {walletQuota.toLocaleString()}{" "}
+                            <span className="text-xs text-[#BC9368]">
+                              {isAr ? "نقطة/شهر" : "pts/mo"}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="rounded-2xl bg-[#161412] border border-[#5A5759]/30 p-4">
+                          <div className="text-[11px] text-[#ABA49D]">
+                            {isAr ? "الرصيد المستهلك" : "Credits Consumed"}
+                          </div>
+                          <div
+                            data-testid="wallet-credits-consumed"
+                            className="text-xl font-black text-amber-300 mt-1 tabular-nums"
+                          >
+                            {creditsConsumed.toLocaleString()}{" "}
+                            <span className="text-xs text-[#ABA49D]">
+                              {isAr ? "نقطة" : "pts"}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="rounded-2xl bg-[#161412] border border-[#BC9368]/45 p-4">
+                          <div className="text-[11px] text-[#D5B490]">
+                            {isAr ? "الرصيد المتبقي المتاح" : "Credits Remaining"}
+                          </div>
+                          <div
+                            data-testid="wallet-credits-remaining"
+                            className="text-xl font-black text-emerald-300 mt-1 tabular-nums"
+                          >
+                            {circleData.usage.aiCreditsBalance.toLocaleString()}{" "}
+                            <span className="text-xs text-[#D5B490]">
+                              {isAr ? "نقطة" : "pts"}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="rounded-2xl bg-[#161412] border border-[#5A5759]/30 p-4">
+                          <div className="text-[11px] text-[#ABA49D]">
+                            {isAr ? "الرصيد الإضافي المشحون" : "Top-Up Added"}
+                          </div>
+                          <div
+                            data-testid="wallet-topup-added"
+                            className="text-xl font-black text-[#D5B490] mt-1 tabular-nums"
+                          >
+                            +{creditsTopUpAdded.toLocaleString()}{" "}
+                            <span className="text-xs text-[#ABA49D]">
+                              {isAr ? "من إجمالي " + walletTotalPool : "of " + walletTotalPool}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {lastAiActionNotice && (
+                        <div
+                          data-testid="ai-action-feedback-banner"
+                          className="rounded-xl bg-[#161412] border border-[#BC9368]/40 p-3 text-xs text-[#F5EFEA]"
+                        >
+                          {lastAiActionNotice}
+                        </div>
+                      )}
+
+                      {/* Service Points Matrix + Pre-Execution Cost & Zero-Deduct Protection */}
+                      <div
+                        data-testid="ai-service-cost-matrix"
+                        className="space-y-3 pt-2"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h4 className="text-sm font-bold text-[#F5EFEA]">
+                            {isAr
+                              ? "جدول استهلاك النقاط قبل تنفيذ عملية التوليد (شفافية كاملة)"
+                              : "Pre-Execution AI Service Cost Schedule"}
+                          </h4>
+                          <span className="text-[11px] text-[#D5B490]">
+                            {isAr
+                              ? "لا يُخصم أي رصيد عند فشل التوليد تقنياً أو عند التعديل اليدوي"
+                              : "0 credits deducted on technical failure or manual edit"}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                          {DEFAULT_AI_SERVICE_SPECS.filter(
+                            (s) => s.isPrimaryBusinessCircleMetric
+                          ).map((spec) => {
+                            const liveCost =
+                              serviceCostsMap[spec.key] ?? spec.credits;
+                            return (
+                              <div
+                                key={spec.key}
+                                data-testid={`service-cost-card-${spec.key}`}
+                                className="rounded-2xl bg-[#161412] border border-[#5A5759]/30 p-4 flex flex-col justify-between gap-3"
+                              >
+                                <div className="space-y-1">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="text-xs sm:text-sm font-bold text-white">
+                                      {isAr ? spec.labelAr : spec.labelEn}
+                                    </span>
+                                    <span className="px-2.5 py-0.5 rounded-full bg-[#BC9368]/20 border border-[#BC9368]/50 text-[11px] font-black text-[#FDE68A] tabular-nums shrink-0">
+                                      {liveCost}{" "}
+                                      {isAr ? "نقاط" : "pts"}
+                                    </span>
+                                  </div>
+                                  <p className="text-[11px] text-[#ABA49D] leading-relaxed">
+                                    {isAr ? spec.descriptionAr : spec.descriptionEn}
+                                  </p>
+                                </div>
+                                <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/5">
+                                  <button
+                                    type="button"
+                                    disabled={isSyncing}
+                                    data-testid={`test-ai-exec-btn-${spec.key}`}
+                                    onClick={() =>
+                                      handleExecuteProtectedAiAction(spec.key, false)
+                                    }
+                                    className="px-3 py-1.5 rounded-lg bg-[#252322] hover:bg-[#BC9368] text-[#D5B490] hover:text-[#0C0A0A] border border-[#BC9368]/40 text-[11px] font-bold transition cursor-pointer"
+                                  >
+                                    {isAr
+                                      ? `تنفيذ (${liveCost} ${liveCost === 1 ? "نقطة" : "نقاط"})`
+                                      : `Run (${liveCost} pts)`}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={isSyncing}
+                                    data-testid={`test-ai-fail-safe-btn-${spec.key}`}
+                                    onClick={() =>
+                                      handleExecuteProtectedAiAction(spec.key, true)
+                                    }
+                                    className="px-2.5 py-1.5 rounded-lg bg-[#1F1A1A] hover:bg-red-950/50 text-[#ABA49D] hover:text-red-200 border border-white/10 text-[10px] font-semibold transition cursor-pointer"
+                                  >
+                                    {isAr ? "اختبار حماية الفشل (0 خصم)" : "Fail-Safe Test"}
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        {/* Zero-Cost Guarantees Strip */}
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 pt-1">
+                          {ZERO_COST_MANUAL_OPERATIONS.map((freeOp) => (
+                            <div
+                              key={freeOp.key}
+                              data-testid={`zero-cost-policy-${freeOp.key}`}
+                              className="rounded-xl bg-emerald-950/25 border border-emerald-500/30 px-3.5 py-2.5 flex items-center justify-between gap-2 text-[11px]"
+                            >
+                              <span className="text-emerald-200 font-semibold">
+                                {isAr ? freeOp.labelAr : freeOp.labelEn}
+                              </span>
+                              <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-black shrink-0">
+                                0 {isAr ? "نقاط" : "pts"}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Extra AI Credits Top-Up Packs */}
+                    <div
+                      id="ai-topup-packs"
+                      data-testid="ai-topup-packs-section"
+                      className="rounded-3xl bg-[#252322] border border-[#BC9368]/35 p-5 sm:p-7 space-y-4"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h3 className="text-lg font-bold text-white">
+                            {isAr
+                              ? "شراء رصيد ذكاء اصطناعي إضافي (Top-Up Packs)"
+                              : "Purchase Extra AI Credit Top-Up Packs"}
+                          </h3>
+                          <p className="text-xs text-[#ABA49D]">
+                            {isAr
+                              ? "تُضاف فوراً إلى محفظتك عند نفاد الرصيد الشهري وتخضع لنفس الإعدادات الضريبية."
+                              : "Added instantly to your wallet whenever you need extra capacity."}
+                          </p>
+                        </div>
+                        {circleData.taxProfile?.vatRegistered && (
+                          <span className="px-3 py-1 rounded-full bg-emerald-950/40 border border-emerald-500/40 text-[11px] font-bold text-emerald-300">
+                            {isAr ? "الأسعار شاملة ضريبة القيمة المضافة" : "Prices include 15% VAT"}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        {topUpPacks.map((pack) => {
+                          const vatSplit = computeInclusiveVatBreakdown({
+                            grossMinor: pack.priceMinor || Math.round(pack.priceSar * 100),
+                            vatRegistered: Boolean(circleData.taxProfile?.vatRegistered),
+                            vatRatePercent: circleData.taxProfile?.vatRatePercent ?? 15,
+                          });
+                          return (
+                            <div
+                              key={pack.code}
+                              data-testid={`topup-pack-card-${pack.code}`}
+                              className={`rounded-2xl bg-[#161412] p-5 flex flex-col justify-between gap-4 border ${
+                                pack.popular
+                                  ? "border-[#BC9368]"
+                                  : "border-[#5A5759]/35"
+                              }`}
+                            >
+                              <div className="space-y-2">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#BC9368]/20 text-[#D5B490]">
+                                    {isAr ? pack.badgeAr : pack.badgeEn}
+                                  </span>
+                                  <span className="text-xs font-mono text-[#ABA49D]">
+                                    {(pack.priceSar / Math.max(1, pack.credits)).toFixed(2)}{" "}
+                                    {isAr ? "ر.س/نقطة" : "SAR/pt"}
+                                  </span>
+                                </div>
+                                <div className="text-base font-bold text-white">
+                                  {isAr ? pack.nameAr : pack.nameEn}
+                                </div>
+                                <div className="text-2xl font-black text-[#D5B490] tabular-nums">
+                                  {pack.priceSar.toLocaleString()}{" "}
+                                  <span className="text-xs font-semibold text-[#ABA49D]">
+                                    {isAr ? "ر.س" : "SAR"}
+                                  </span>
+                                </div>
+                                {circleData.taxProfile?.vatRegistered && (
+                                  <div className="text-[10px] text-[#ABA49D] font-mono">
+                                    {isAr
+                                      ? `قبل الضريبة ${vatSplit.subtotalSar.toFixed(2)} + ضريبة ${vatSplit.vatSar.toFixed(2)} ر.س`
+                                      : `Excl. VAT ${vatSplit.subtotalSar.toFixed(2)} + VAT ${vatSplit.vatSar.toFixed(2)}`}
+                                  </div>
+                                )}
+                              </div>
+
+                              <button
+                                type="button"
+                                disabled={isSyncing}
+                                data-testid={`buy-topup-btn-${pack.code}`}
+                                onClick={() => handlePurchaseTopUpPack(pack)}
+                                className="w-full min-h-[42px] rounded-xl bg-gradient-to-r from-[#BC9368] to-[#D5B490] text-[#0C0A0A] text-xs font-extrabold hover:brightness-105 transition cursor-pointer"
+                              >
+                                {isAr
+                                  ? `شحن +${pack.credits.toLocaleString()} نقطة الآن`
+                                  : `Top Up +${pack.credits.toLocaleString()} Credits`}
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
             </section>
           )}
 
@@ -2886,10 +3655,25 @@ export default function BusinessCirclePage() {
                             : `Ranked compatibility matches for ${activeNetworkingCard.fullName}`}
                         </p>
                       </div>
-                      <span className="px-2.5 py-1 rounded-full bg-[#171513] border border-[#BC9368]/35 text-[11px] font-bold text-[#D5B490] tabular-nums">
-                        {smartMatches.length}{" "}
-                        {isAr ? "تطابق ذكي" : "Ranked Matches"}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="px-2.5 py-1 rounded-full bg-[#171513] border border-[#BC9368]/35 text-[11px] font-bold text-[#D5B490] tabular-nums">
+                          {smartMatches.length}{" "}
+                          {isAr ? "تطابق ذكي" : "Ranked Matches"}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={isSyncing}
+                          data-testid="run-smart-matchmaker-ai-btn"
+                          onClick={() =>
+                            handleExecuteProtectedAiAction("SMART_MATCHMAKING", false)
+                          }
+                          className="min-h-[34px] px-3 py-1 rounded-full bg-[#BC9368]/20 hover:bg-[#BC9368] border border-[#BC9368]/50 text-[11px] font-bold text-[#FDE68A] hover:text-[#0C0A0A] transition cursor-pointer"
+                        >
+                          {isAr
+                            ? `تحليل ذكي (${serviceCostsMap.SMART_MATCHMAKING ?? 1} نقطة)`
+                            : `Run AI Match (${serviceCostsMap.SMART_MATCHMAKING ?? 1} pt)`}
+                        </button>
+                      </div>
                     </div>
 
                     <div className="space-y-3">

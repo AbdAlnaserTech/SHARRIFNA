@@ -27,6 +27,95 @@ export type BusinessCirclePlanEntitlements = z.infer<
   typeof BusinessCirclePlanEntitlementsSchema
 >;
 
+export const TAX_SETTING_KEYS = {
+  VAT_REGISTERED: "VAT_REGISTERED",
+  VAT_RATE_PERCENT: "VAT_RATE_PERCENT",
+  COMPANY_TAX_NUMBER: "COMPANY_TAX_NUMBER",
+} as const;
+
+export const DEFAULT_VAT_RATE_PERCENT = 15;
+
+export interface TaxRegistrationProfile {
+  vatRegistered: boolean;
+  vatRatePercent: number;
+  taxNumber: string | null;
+  vatIncludedNoticeAr: string;
+  vatIncludedNoticeEn: string;
+}
+
+export interface InvoiceTaxBreakdown {
+  vatRegistered: boolean;
+  vatRatePercent: number;
+  subtotalMinor: number;
+  vatMinor: number;
+  totalMinor: number;
+  subtotalSar: number;
+  vatSar: number;
+  totalSar: number;
+}
+
+export function buildDefaultTaxProfile(overrides?: {
+  vatRegistered?: boolean;
+  vatRatePercent?: number;
+  taxNumber?: string | null;
+}): TaxRegistrationProfile {
+  const vatRegistered = Boolean(overrides?.vatRegistered);
+  const vatRatePercent =
+    typeof overrides?.vatRatePercent === "number" && Number.isFinite(overrides.vatRatePercent)
+      ? overrides.vatRatePercent
+      : DEFAULT_VAT_RATE_PERCENT;
+  return {
+    vatRegistered,
+    vatRatePercent,
+    taxNumber: overrides?.taxNumber?.trim() ? overrides.taxNumber.trim() : null,
+    vatIncludedNoticeAr: "الأسعار شاملة ضريبة القيمة المضافة",
+    vatIncludedNoticeEn: "Prices include 15% VAT",
+  };
+}
+
+/**
+ * Extracts Pre-Tax (Subtotal), VAT (15%), and Total (Gross) from an inclusive price
+ * once official VAT registration is active; returns 0% VAT before registration.
+ */
+export function computeInclusiveVatBreakdown(params: {
+  grossMinor: number;
+  vatRegistered: boolean;
+  vatRatePercent?: number;
+}): InvoiceTaxBreakdown {
+  const totalMinor = Math.max(0, Math.round(params.grossMinor));
+  const configuredRate =
+    typeof params.vatRatePercent === "number" && Number.isFinite(params.vatRatePercent) && params.vatRatePercent >= 0
+      ? params.vatRatePercent
+      : DEFAULT_VAT_RATE_PERCENT;
+
+  if (!params.vatRegistered || configuredRate === 0) {
+    return {
+      vatRegistered: false,
+      vatRatePercent: 0,
+      subtotalMinor: totalMinor,
+      vatMinor: 0,
+      totalMinor,
+      subtotalSar: Number((totalMinor / 100).toFixed(2)),
+      vatSar: 0,
+      totalSar: Number((totalMinor / 100).toFixed(2)),
+    };
+  }
+
+  const subtotalMinor = Math.round(totalMinor / (1 + configuredRate / 100));
+  const vatMinor = totalMinor - subtotalMinor;
+
+  return {
+    vatRegistered: true,
+    vatRatePercent: configuredRate,
+    subtotalMinor,
+    vatMinor,
+    totalMinor,
+    subtotalSar: Number((subtotalMinor / 100).toFixed(2)),
+    vatSar: Number((vatMinor / 100).toFixed(2)),
+    totalSar: Number((totalMinor / 100).toFixed(2)),
+  };
+}
+
 export interface BusinessCirclePlan {
   code: BusinessCirclePlanCode;
   nameAr: string;
@@ -35,6 +124,9 @@ export interface BusinessCirclePlan {
   descriptionEn: string;
   badgeAr: string;
   badgeEn: string;
+  pricingMode: "FIXED" | "CUSTOM_QUOTE";
+  annualSavingsPercent: number;
+  annualStartingFrom?: boolean;
   monthlyPriceSar: number;
   annualPriceSar: number;
   monthlyPriceMinor: number;
@@ -57,6 +149,9 @@ export const BUSINESS_CIRCLE_PLANS: readonly BusinessCirclePlan[] = [
       "Tailored for growing teams hosting quarterly executive briefings with unified brand identity.",
     badgeAr: "للشركات الصاعدة",
     badgeEn: "Starter",
+    pricingMode: "FIXED",
+    annualSavingsPercent: 17,
+    annualStartingFrom: false,
     monthlyPriceSar: 799,
     annualPriceSar: 7990,
     monthlyPriceMinor: 79900,
@@ -96,10 +191,13 @@ export const BUSINESS_CIRCLE_PLANS: readonly BusinessCirclePlan[] = [
       "Engineered for mid-market enterprises running multi-gate summits and AI executive matchmaking.",
     badgeAr: "الأكثر اختياراً",
     badgeEn: "Most Popular",
-    monthlyPriceSar: 1999,
-    annualPriceSar: 19990,
-    monthlyPriceMinor: 199900,
-    annualPriceMinor: 1999000,
+    pricingMode: "FIXED",
+    annualSavingsPercent: 17,
+    annualStartingFrom: false,
+    monthlyPriceSar: 1699,
+    annualPriceSar: 16990,
+    monthlyPriceMinor: 169900,
+    annualPriceMinor: 1699000,
     currency: "SAR",
     highlighted: true,
     entitlements: {
@@ -130,15 +228,18 @@ export const BUSINESS_CIRCLE_PLANS: readonly BusinessCirclePlan[] = [
     nameAr: "باقة المؤسسات الكبرى",
     nameEn: "Circle Enterprise",
     descriptionAr:
-      "منظومة متكاملة للجهات الحكومية والشركات القابضة والقمم الدولية متعددة البوابات.",
+      "منظومة متكاملة للجهات الحكومية والشركات القابضة والقمم الدولية — الاشتراك حسب الاتفاق والسنوي يبدأ من ٣٤٬٩٩٠ ريال.",
     descriptionEn:
-      "Full-scale hospitality & accreditation suite for ministries, holdings, and international summits.",
+      "Full-scale hospitality & accreditation suite for ministries, holdings, and international summits — custom agreement starting from 34,990 SAR/year.",
     badgeAr: "حلول سيادية وكبرى",
     badgeEn: "Enterprise",
-    monthlyPriceSar: 4999,
-    annualPriceSar: 49990,
-    monthlyPriceMinor: 499900,
-    annualPriceMinor: 4999000,
+    pricingMode: "CUSTOM_QUOTE",
+    annualSavingsPercent: 0,
+    annualStartingFrom: true,
+    monthlyPriceSar: 0,
+    annualPriceSar: 34990,
+    monthlyPriceMinor: 0,
+    annualPriceMinor: 3499000,
     currency: "SAR",
     highlighted: false,
     entitlements: {
@@ -154,14 +255,14 @@ export const BUSINESS_CIRCLE_PLANS: readonly BusinessCirclePlan[] = [
       "حتى ١٠٬٠٠٠ مقعد VIP وبوابات دخول متعددة",
       "٢٬٠٠٠ رصيد ذكاء اصطناعي شهرياً",
       "١٬٠٠٠ بطاقة تعارف تنفيذية مع مطابقة AI",
-      "سجل تدقيق مؤسسي ودعم أولوية مخصص",
+      "اتفاقية مخصصة وسجل تدقيق ودعم أولوية SLA",
     ],
     featuresEn: [
       "Up to 100 global summits & institutional events",
       "Up to 10,000 VIP seats with multi-gate QR",
       "2,000 monthly AI credits with priority routing",
       "1,000 executive networking cards + AI Matchmaker",
-      "Enterprise AuditLog & dedicated concierge SLA",
+      "Custom institutional agreement & dedicated SLA",
     ],
   },
 ] as const;
@@ -756,6 +857,10 @@ export interface BusinessCircleUsage {
   vipSeatsUsed: number;
   vipSeatsLimit: number;
   aiCreditsBalance: number;
+  aiCreditsMonthlyQuota?: number;
+  aiCreditsConsumed?: number;
+  aiCreditsTopUpAdded?: number;
+  nextMonthlyRenewalAt?: string;
   networkingCardsCount: number;
   networkingCardsLimit: number;
 }
@@ -770,6 +875,24 @@ export interface BusinessCircleDashboardData {
   vipEvents: BusinessCircleVipEvent[];
   plans: readonly BusinessCirclePlan[];
   networkingCards: NetworkingCardProfile[];
+  taxProfile?: TaxRegistrationProfile;
+  aiGovernance?: {
+    serviceCosts: Record<string, number>;
+    planMonthlyCredits: Record<BusinessCirclePlanCode, number>;
+    topUpPacks: Array<{
+      id: string;
+      code: string;
+      nameAr: string;
+      nameEn: string;
+      credits: number;
+      priceSar: number;
+      priceMinor: number;
+      badgeAr: string;
+      badgeEn: string;
+      popular?: boolean;
+    }>;
+    lowCreditThresholdPct: number;
+  };
 }
 
 export const BusinessCirclePatchSchema = z.discriminatedUnion("action", [
@@ -797,21 +920,37 @@ export function computeBusinessCircleUsage(params: {
   vipEvents: readonly BusinessCircleVipEvent[];
   networkingCards: readonly NetworkingCardProfile[];
   aiCreditsBalance?: number;
+  aiCreditsMonthlyQuota?: number;
+  aiCreditsConsumed?: number;
+  aiCreditsTopUpAdded?: number;
+  nextMonthlyRenewalAt?: string;
 }): BusinessCircleUsage {
   const plan = getBusinessCirclePlan(params.planCode);
   const vipSeatsUsed = params.vipEvents.reduce(
     (sum, evt) => sum + evt.vipSeatsConfirmed,
     0
   );
+  const monthlyQuota =
+    typeof params.aiCreditsMonthlyQuota === "number"
+      ? params.aiCreditsMonthlyQuota
+      : plan.entitlements.aiCreditsMonthly;
+  const aiCreditsBalance =
+    typeof params.aiCreditsBalance === "number"
+      ? params.aiCreditsBalance
+      : monthlyQuota;
   return {
     eventsUsed: params.vipEvents.length,
     eventsLimit: plan.entitlements.maxEvents,
     vipSeatsUsed,
     vipSeatsLimit: plan.entitlements.maxVipSeats,
-    aiCreditsBalance:
-      typeof params.aiCreditsBalance === "number"
-        ? params.aiCreditsBalance
-        : plan.entitlements.aiCreditsMonthly,
+    aiCreditsBalance,
+    aiCreditsMonthlyQuota: monthlyQuota,
+    aiCreditsConsumed:
+      typeof params.aiCreditsConsumed === "number"
+        ? params.aiCreditsConsumed
+        : Math.max(0, monthlyQuota - aiCreditsBalance),
+    aiCreditsTopUpAdded: params.aiCreditsTopUpAdded ?? 0,
+    nextMonthlyRenewalAt: params.nextMonthlyRenewalAt ?? "2027-02-01T00:00:00.000Z",
     networkingCardsCount: params.networkingCards.length,
     networkingCardsLimit: plan.entitlements.maxNetworkingCards,
   };
@@ -849,6 +988,7 @@ export function buildInitialBusinessCircleState(): BusinessCircleDashboardData {
     vipEvents,
     plans: BUSINESS_CIRCLE_PLANS,
     networkingCards,
+    taxProfile: buildDefaultTaxProfile(),
   };
 }
 

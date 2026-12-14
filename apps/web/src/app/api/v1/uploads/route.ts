@@ -45,6 +45,10 @@ function detectAllowedImageFormat(buf: Buffer): { ext: ".png" | ".jpg" | ".webp"
   return null;
 }
 
+function shouldUseInlineServerlessFallback(): boolean {
+  return Boolean(process.env.VERCEL && !process.env.STORAGE_LOCAL_DIR);
+}
+
 export async function POST(request: Request) {
   const cookieStore = await cookies();
   const token = cookieStore.get("sharrifna_session")?.value;
@@ -88,6 +92,24 @@ export async function POST(request: Request) {
 
     const safeOrgId = (session.organizationId || "org_default").replace(/[^a-zA-Z0-9_-]/g, "") || "org_default";
     const fileName = `${crypto.randomUUID()}${detected.ext}`;
+
+    // On Vercel Serverless without a configured durable object store / writable mount,
+    // writing into process.cwd()/.uploads triggers EROFS (read-only filesystem).
+    // Return a validated base64 data URI when no local dir is attached so assets remain persistent.
+    if (shouldUseInlineServerlessFallback()) {
+      const dataUrl = `data:${detected.mimeType};base64,${bytes.toString("base64")}`;
+      return NextResponse.json(
+        createSuccessResponse({
+          url: dataUrl,
+          fileName,
+          mimeType: detected.mimeType,
+          size: bytes.length,
+          storageMode: "INLINE_SERVERLESS",
+        }),
+        { status: 201 }
+      );
+    }
+
     const orgDir = path.join(getUploadsRoot(), safeOrgId);
 
     await fs.mkdir(orgDir, { recursive: true });
@@ -99,6 +121,7 @@ export async function POST(request: Request) {
         fileName,
         mimeType: detected.mimeType,
         size: bytes.length,
+        storageMode: "LOCAL_DISK",
       }),
       { status: 201 }
     );

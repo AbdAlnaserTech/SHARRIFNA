@@ -101,7 +101,7 @@ export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
     : `translate3d(${mouseOffset.x * 4}px, ${mouseOffset.y * 3}px, 0) scale(1.02)`;
 
   const isRtl = direction === "rtl";
-  const bgImageSrc = "/images/homepage/hero_ballroom_rtl_v4.jpg";
+  const bgImageSrc = "/images/homepage/hero_ballroom_crimson_v5.jpg";
 
   return (
     <div
@@ -110,7 +110,7 @@ export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
       className="absolute inset-0 overflow-hidden pointer-events-none select-none z-0 bg-[#0C0A09]"
       aria-hidden="true"
     >
-      {/* 1. Ultra-Luxury Grand Ballroom V4 Background Layer (RTL upright, LTR mirrored) */}
+      {/* 1. Crimson Floral & Candlelight Grand Ballroom V5 Backdrop (RTL upright, LTR mirrored) */}
       <div
         className="absolute inset-0 w-full h-full transition-transform duration-700 ease-out will-change-transform pointer-events-none overflow-hidden venue-fade-in"
         style={{ transform: bgTransform }}
@@ -121,27 +121,24 @@ export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
             alt=""
             fill
             priority
-            sizes="100vw"
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 100vw, 100vw"
             quality={95}
-            className="object-cover object-top md:object-center brightness-[0.80] contrast-[1.02] saturate-[0.98]"
+            className="object-cover object-[20%_46%] sm:object-[32%_46%] md:object-[42%_48%] lg:object-center xl:object-center brightness-[0.94] contrast-[1.03] saturate-[1.04]"
           />
         </div>
 
-        {/* Calm Evening Veil (~12%) + Chandelier Glare Softening preserving ivory & champagne gold */}
-        <div className="absolute inset-0 bg-[#0C0A09]/12" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_38%_32%_at_50%_18%,_rgba(12,10,9,0.34)_0%,_rgba(12,10,9,0.14)_56%,_transparent_100%)]" />
-
-        {/* Whisper-Soft Champagne Ambient Kiss Along Lower Ballroom Arches (Zero Highlight Clipping) */}
+        {/* Gentle Chandelier Glow Balance + Ultra-Wide Outer Vignette */}
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_transparent_58%,_rgba(12,10,9,0.52)_100%)]" />
         <div
           className={`absolute inset-0 ${
             isRtl
-              ? "bg-[radial-gradient(circle_at_32%_56%,_rgba(213,180,144,0.08)_0%,_transparent_48%)]"
-              : "bg-[radial-gradient(circle_at_68%_56%,_rgba(213,180,144,0.08)_0%,_transparent_48%)]"
+              ? "bg-[radial-gradient(circle_at_24%_58%,_rgba(213,180,144,0.08)_0%,_transparent_46%)]"
+              : "bg-[radial-gradient(circle_at_76%_58%,_rgba(213,180,144,0.08)_0%,_transparent_46%)]"
           }`}
         />
 
         {/* Deterministic Drifting Ambient Golden Light Motes */}
-        <div className="absolute inset-0 pointer-events-none opacity-70" data-testid="hero-golden-motes">
+        <div className="absolute inset-0 pointer-events-none opacity-65" data-testid="hero-golden-motes">
           {HERO_GOLDEN_MOTES.map((mote) => (
             <span
               key={mote.id}
@@ -160,21 +157,21 @@ export const HeroBackgroundLayers: React.FC<HeroBackgroundLayersProps> = () => {
           ))}
         </div>
 
-        {/* Gradual Charcoal-Black Directional Scrim behind Headlines & Subtitle (keeps tables, flowers & arches open) */}
-        <div className="absolute inset-0 bg-[#0C0A09]/35 md:bg-transparent" />
+        {/* Mobile/Tablet Vertical Readability Veil + Smooth Directional Scrim for Laptop/Large Displays */}
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,_rgba(12,10,9,0.52)_0%,_rgba(12,10,9,0.68)_52%,_rgba(12,10,9,0.92)_100%)] md:bg-none" />
         <div
           className={`absolute inset-0 ${
             isRtl
-              ? "bg-[linear-gradient(270deg,_rgba(12,10,9,0.96)_0%,_rgba(12,10,9,0.88)_26%,_rgba(12,10,9,0.68)_44%,_rgba(12,10,9,0.32)_60%,_rgba(12,10,9,0)_78%)]"
-              : "bg-[linear-gradient(90deg,_rgba(12,10,9,0.96)_0%,_rgba(12,10,9,0.88)_26%,_rgba(12,10,9,0.68)_44%,_rgba(12,10,9,0.32)_60%,_rgba(12,10,9,0)_78%)]"
+              ? "md:bg-[linear-gradient(270deg,_rgba(12,10,9,0.92)_0%,_rgba(12,10,9,0.78)_26%,_rgba(12,10,9,0.46)_44%,_rgba(12,10,9,0.14)_60%,_rgba(12,10,9,0)_76%)]"
+              : "md:bg-[linear-gradient(90deg,_rgba(12,10,9,0.92)_0%,_rgba(12,10,9,0.78)_26%,_rgba(12,10,9,0.46)_44%,_rgba(12,10,9,0.14)_60%,_rgba(12,10,9,0)_76%)]"
           }`}
         />
 
         {/* Subtle Top Header Shade softening top edge cleanly */}
-        <div className="absolute top-0 inset-x-0 h-20 sm:h-28 bg-gradient-to-b from-[#0C0A09]/78 via-[#0C0A09]/34 to-transparent" />
+        <div className="absolute top-0 inset-x-0 h-20 sm:h-28 bg-gradient-to-b from-[#0C0A09]/76 via-[#0C0A09]/30 to-transparent" />
 
         {/* Bottom Shade seamlessly transitioning into Warm Ivory Category Strip */}
-        <div className="absolute bottom-0 inset-x-0 h-20 sm:h-28 bg-gradient-to-t from-[#0C0A09]/95 via-[#0C0A09]/55 to-transparent" />
+        <div className="absolute bottom-0 inset-x-0 h-20 sm:h-28 bg-gradient-to-t from-[#0C0A09]/92 via-[#0C0A09]/45 to-transparent" />
       </div>
     </div>
   );

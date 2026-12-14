@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import {
+  getPlatformTaxProfile,
   getSession,
   getSubscriptionInvoiceByReference,
   processSubscriptionPaymentSuccess,
@@ -75,6 +76,9 @@ export async function GET(request: Request, { params }: RouteParams) {
       }
     }
 
+    const taxProfile = await getPlatformTaxProfile().catch(() => null);
+    const hasInvoiceVat = (invoice.vatMinor || 0) > 0;
+
     return NextResponse.json(
       createSuccessResponse({
         id: invoice.id,
@@ -86,6 +90,21 @@ export async function GET(request: Request, { params }: RouteParams) {
         totalMinor: invoice.totalMinor,
         currency: invoice.currency || "SAR",
         paidAt: invoice.paidAt,
+        taxProfile: taxProfile
+          ? {
+              ...taxProfile,
+              appliedOnInvoice: hasInvoiceVat,
+              appliedVatPercent: hasInvoiceVat ? taxProfile.vatRatePercent : 0,
+            }
+          : {
+              vatRegistered: hasInvoiceVat,
+              vatRatePercent: hasInvoiceVat ? 15 : 0,
+              taxNumber: null,
+              appliedOnInvoice: hasInvoiceVat,
+              appliedVatPercent: hasInvoiceVat ? 15 : 0,
+              vatIncludedNoticeAr: "الأسعار شاملة ضريبة القيمة المضافة",
+              vatIncludedNoticeEn: "Prices include 15% VAT",
+            },
         plan: invoice.plan
           ? {
               id: invoice.plan.id,

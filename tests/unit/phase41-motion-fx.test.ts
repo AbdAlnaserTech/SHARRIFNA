@@ -47,10 +47,10 @@ describe("Phase 41: Cinematic Motion Engine, V4 Ballroom Hero & Business Circle 
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
   });
 
-  it("upgrades HeroBackgroundLayers to hero_ballroom_rtl_v4.jpg with LTR mirroring and deterministic golden motes", () => {
+  it("upgrades HeroBackgroundLayers to hero_ballroom_crimson_v5.jpg with LTR mirroring and deterministic golden motes", () => {
     const heroBg = readWebFile("components/home/HeroBackgroundLayers.tsx");
 
-    expect(heroBg).toContain("/images/homepage/hero_ballroom_rtl_v4.jpg");
+    expect(heroBg).toContain("/images/homepage/hero_ballroom_crimson_v5.jpg");
     expect(heroBg).toContain('isRtl ? "" : "scale-x-[-1]"');
     expect(heroBg).toContain("HERO_GOLDEN_MOTES");
     expect(heroBg).toContain('data-testid="hero-golden-motes"');
@@ -58,9 +58,9 @@ describe("Phase 41: Cinematic Motion Engine, V4 Ballroom Hero & Business Circle 
     expect(heroBg).not.toContain("Math.random");
     expect(heroBg).not.toContain("Date.now");
 
-    const v4HeroPath = path.join(HOMEPAGE_PUBLIC_DIR, "hero_ballroom_rtl_v4.jpg");
-    expect(fs.existsSync(v4HeroPath)).toBe(true);
-    expect(fs.statSync(v4HeroPath).size).toBeGreaterThan(50000);
+    const v5HeroPath = path.join(HOMEPAGE_PUBLIC_DIR, "hero_ballroom_crimson_v5.jpg");
+    expect(fs.existsSync(v5HeroPath)).toBe(true);
+    expect(fs.statSync(v5HeroPath).size).toBeGreaterThan(50000);
   });
 
   it("adds shimmer sweep and Business Circle quick pill to HeroContent while preserving approved copy", () => {

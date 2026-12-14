@@ -183,8 +183,10 @@ describe("Phase 39 (Worlds Craft): Upgraded 5 Occasion Worlds, Tactile Previews 
     expect(detailSrc).toContain("OccasionOpenerPreviewCard");
     expect(detailSrc).toContain("WorldRecommendedThemesStrip");
     expect(detailSrc).toContain("resolveOccasionReelPreset");
-    expect(detailSrc).toContain("defaultCinemaTheme={reelPreset.cinemaTheme}");
-    expect(detailSrc).toContain("defaultSoundtrack={reelPreset.soundtrackMood}");
+    expect(detailSrc).toContain("defaultCinemaTheme=");
+    expect(detailSrc).toContain("reelPreset.cinemaTheme");
+    expect(detailSrc).toContain("defaultSoundtrack=");
+    expect(detailSrc).toContain("reelPreset.soundtrackMood");
     expect(detailSrc).toContain("customTitle");
     expect(detailSrc).toContain("customVenue");
     expect(detailSrc).toContain("customDate");

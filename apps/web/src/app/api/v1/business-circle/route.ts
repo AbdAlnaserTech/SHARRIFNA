@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import {
   checkDatabaseConnection,
+  getAiGovernanceConfig,
+  getPlatformTaxProfile,
   getSession,
   prisma,
 } from "@sharrifna/database";
@@ -9,6 +11,7 @@ import {
   BUSINESS_CIRCLE_PLANS,
   BusinessCirclePatchSchema,
   BusinessCirclePlanCodeSchema,
+  buildDefaultTaxProfile,
   buildVipEventFromInput,
   computeBusinessCircleUsage,
   createErrorResponse,
@@ -19,6 +22,7 @@ import {
   resolveSessionToken,
   type BusinessCircleDashboardData,
   type BusinessCircleGlobalStore,
+  type TaxRegistrationProfile,
 } from "@sharrifna/shared";
 
 async function resolveSessionAndDb(request?: Request) {
@@ -36,7 +40,9 @@ async function resolveSessionAndDb(request?: Request) {
 }
 
 function buildPublicPayload(
-  store: BusinessCircleGlobalStore
+  store: BusinessCircleGlobalStore,
+  taxProfile: TaxRegistrationProfile = buildDefaultTaxProfile(),
+  aiGovernance?: BusinessCircleDashboardData["aiGovernance"]
 ): BusinessCircleDashboardData {
   return {
     organizationName: store.organizationName,
@@ -51,13 +57,19 @@ function buildPublicPayload(
       ...c,
       interests: [...c.interests],
     })),
+    taxProfile,
+    aiGovernance,
   };
 }
 
 export async function GET(request: Request) {
   try {
     const store = getBusinessCircleStore();
-    const { session, dbConnected } = await resolveSessionAndDb(request);
+    const [{ session, dbConnected }, taxProfile, aiGovernance] = await Promise.all([
+      resolveSessionAndDb(request),
+      getPlatformTaxProfile().catch(() => buildDefaultTaxProfile()),
+      getAiGovernanceConfig().catch(() => undefined),
+    ]);
 
     if (session && dbConnected) {
       try {
@@ -102,6 +114,7 @@ export async function GET(request: Request) {
               org.aiCreditBalance > 0
                 ? org.aiCreditBalance
                 : store.usage.aiCreditsBalance,
+            aiCreditsMonthlyQuota: aiGovernance?.planMonthlyCredits?.[store.planTier],
           });
         }
       } catch {
@@ -109,7 +122,16 @@ export async function GET(request: Request) {
       }
     }
 
-    return NextResponse.json(createSuccessResponse(buildPublicPayload(store)));
+    if (aiGovernance) {
+      store.usage = {
+        ...store.usage,
+        aiCreditsMonthlyQuota:
+          aiGovernance.planMonthlyCredits[store.planTier] ??
+          store.usage.aiCreditsMonthlyQuota,
+      };
+    }
+
+    return NextResponse.json(createSuccessResponse(buildPublicPayload(store, taxProfile, aiGovernance)));
   } catch (err: unknown) {
     const message =
       err instanceof Error
@@ -149,7 +171,11 @@ export async function PATCH(request: Request) {
     }
 
     const store = getBusinessCircleStore();
-    const { session, dbConnected } = await resolveSessionAndDb(request);
+    const [{ session, dbConnected }, taxProfile, aiGovernance] = await Promise.all([
+      resolveSessionAndDb(request),
+      getPlatformTaxProfile().catch(() => buildDefaultTaxProfile()),
+      getAiGovernanceConfig().catch(() => undefined),
+    ]);
     const input = parsed.data;
 
     if (input.action === "UPDATE_BRAND_KIT") {
@@ -185,6 +211,15 @@ export async function PATCH(request: Request) {
       }
     } else if (input.action === "SWITCH_SUBSCRIPTION") {
       const targetPlan = getBusinessCirclePlan(input.planCode);
+      if (targetPlan.pricingMode === "CUSTOM_QUOTE") {
+        return NextResponse.json(
+          createErrorResponse(
+            "CUSTOM_QUOTE_REQUIRED",
+            "باقة Circle Enterprise تخضع للاتفاق المخصص (تبدأ من 34,990 ر.س سنوياً) — يرجى التقديم عبر زر طلب عرض سعر."
+          ),
+          { status: 400 }
+        );
+      }
       const targetPrice = getBusinessCirclePlanPriceSar(
         targetPlan.code,
         input.billingCycle
@@ -203,11 +238,17 @@ export async function PATCH(request: Request) {
             (input.billingCycle === "ANNUAL" ? 365 : 30) * 24 * 60 * 60 * 1000
         ).toISOString(),
       };
+      const nextQuota =
+        aiGovernance?.planMonthlyCredits?.[targetPlan.code] ??
+        targetPlan.entitlements.aiCreditsMonthly;
       store.usage = computeBusinessCircleUsage({
         planCode: targetPlan.code,
         vipEvents: store.vipEvents,
         networkingCards: store.networkingCards,
-        aiCreditsBalance: targetPlan.entitlements.aiCreditsMonthly,
+        aiCreditsBalance: nextQuota,
+        aiCreditsMonthlyQuota: nextQuota,
+        aiCreditsConsumed: 0,
+        aiCreditsTopUpAdded: 0,
       });
 
       if (session && dbConnected) {
@@ -273,7 +314,7 @@ export async function PATCH(request: Request) {
       }
     }
 
-    return NextResponse.json(createSuccessResponse(buildPublicPayload(store)));
+    return NextResponse.json(createSuccessResponse(buildPublicPayload(store, taxProfile, aiGovernance)));
   } catch (err: unknown) {
     const message =
       err instanceof Error

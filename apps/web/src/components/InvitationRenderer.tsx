@@ -30,10 +30,11 @@ import {
   ChevronUp,
 } from "lucide-react";
 import { BrandLogo } from "./brand/BrandLogo";
-import { applyPersonalizationTokens, PersonalizationTokens, normalizeLayerDocument } from "@sharrifna/shared";
+import { applyPersonalizationTokens, PersonalizationTokens, normalizeLayerDocument, resolveAnimeStoryboard } from "@sharrifna/shared";
 import { InvitationCanvasCard } from "./InvitationCanvasCard";
 import { AddToCalendar } from "./invitation/AddToCalendar";
 import { ScrollRevealSection } from "./invitation/ScrollRevealSection";
+import { AnimeStoryInvitation } from "./invitation/AnimeStoryInvitation";
 import { ScratchDateReveal } from "./invitation/ScratchDateReveal";
 import { MonthlyWeddingCalendar } from "./invitation/MonthlyWeddingCalendar";
 import { VenueRouteMapCard } from "./invitation/VenueRouteMapCard";
@@ -336,6 +337,13 @@ export function InvitationRenderer({
     return null;
   }, [invitation?.layoutConfig, event, brand, invitation]);
 
+  const animeStoryboard = useMemo(
+    () =>
+      resolveAnimeStoryboard(invitation?.template?.slug) ||
+      resolveAnimeStoryboard(event?.slug),
+    [invitation?.template?.slug, event?.slug]
+  );
+
   // Operational Date & Time (UTC-pinned for deterministic SSR hydration)
   const eventDate = new Date(event.startDateTime);
   const isValidDate = !isNaN(eventDate.getTime());
@@ -604,8 +612,31 @@ export function InvitationRenderer({
                       </div>
                     )}
 
+                    {/* Interactive 9-Scene Anime Storyboard + Poster Card (for animated anime hero templates) */}
+                    {!layerDoc && animeStoryboard && (
+                      <div className="w-full max-w-lg lg:max-w-4xl mx-auto my-2 text-start">
+                        <AnimeStoryInvitation
+                          storyboard={animeStoryboard}
+                          honoreeName={String(effectiveTokens.groomName || event.name)}
+                          dateStr={formattedDate || undefined}
+                          timeStr={formattedTime || undefined}
+                          venue={event.venueName || event.venueAddress || undefined}
+                          hostsText={
+                            effectiveTokens.hostName ? String(effectiveTokens.hostName) : undefined
+                          }
+                          customCharacterImageUrl={
+                            effectiveTokens.couplePhotoUrl
+                              ? String(effectiveTokens.couplePhotoUrl)
+                              : null
+                          }
+                          onRsvpClick={onRsvpClick}
+                          locale={locale === "en" ? "en" : "ar"}
+                        />
+                      </div>
+                    )}
+
                     {/* Curated Template Artwork Vignette (when selected template has signature artSvg & no overriding layer canvas) */}
-                    {!layerDoc && templateArtSvg && (
+                    {!layerDoc && !animeStoryboard && templateArtSvg && (
                       <div
                         className="max-w-sm mx-auto rounded-2xl overflow-hidden border shadow-xl p-2"
                         style={{
@@ -635,9 +666,10 @@ export function InvitationRenderer({
                     {/* Headline, Couple Names Calligraphy & Subheadline */}
                     <div className="space-y-3 px-2">
                       {/* Dedicated Couple Names Calligraphy Crest for Weddings */}
-                      {((invitation?.layoutConfig?.weddingDetails?.groomName &&
-                        invitation?.layoutConfig?.weddingDetails?.brideName) ||
-                        (effectiveTokens?.groomName && effectiveTokens?.brideName)) && (
+                      {!animeStoryboard &&
+                        ((invitation?.layoutConfig?.weddingDetails?.groomName &&
+                          invitation?.layoutConfig?.weddingDetails?.brideName) ||
+                          (effectiveTokens?.groomName && effectiveTokens?.brideName)) && (
                         <div className="py-2 space-y-1.5">
                           <span
                             className={`text-[10px] sm:text-xs font-bold uppercase tracking-widest px-3.5 py-1 rounded-full border inline-block shadow-sm ${

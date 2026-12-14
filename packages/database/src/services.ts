@@ -58,6 +58,9 @@ import {
   validateExportRequest,
   buildPdfFromJpeg,
   getStudioPlanCapabilities,
+  TAX_SETTING_KEYS,
+  buildDefaultTaxProfile,
+  type TaxRegistrationProfile,
   type ExportFormat,
   type ExportCapability,
   type StudioPlanCapabilities,
@@ -111,6 +114,9 @@ export {
   validateExportRequest,
   buildPdfFromJpeg,
   getStudioPlanCapabilities,
+  TAX_SETTING_KEYS,
+  buildDefaultTaxProfile,
+  type TaxRegistrationProfile,
   type ExportFormat,
   type ExportCapability,
   type StudioPlanCapabilities,
@@ -9547,6 +9553,11 @@ export async function assignOrganizationPlan(data: {
       },
     });
 
+    await (prisma as any).organization.update({
+      where: { id: data.organizationId },
+      data: { planTier: plan.code, updatedAt: new Date() },
+    }).catch(() => {});
+
     logAudit({
       userId: data.adminUserId,
       action: "ORGANIZATION_PLAN_ASSIGNED",
@@ -9589,6 +9600,11 @@ export async function assignOrganizationPlan(data: {
     plan,
   };
   memoryStore.organizationSubscriptions.set(subId, sub);
+  const memOrg = memoryStore.organizations.get(data.organizationId);
+  if (memOrg) {
+    memOrg.planTier = plan.code;
+    memOrg.updatedAt = now;
+  }
 
   logAudit({
     userId: data.adminUserId,
@@ -10095,6 +10111,30 @@ export async function getAllPlatformSettings(onlyPublic = false) {
   let list = Array.from(memoryStore.platformSettings.values());
   if (onlyPublic) list = list.filter((s) => s.isPublic);
   return list.sort((a, b) => a.key.localeCompare(b.key));
+}
+
+export async function getPlatformTaxProfile(): Promise<TaxRegistrationProfile> {
+  const [vatRegisteredRaw, vatRateRaw, taxNumberRaw] = await Promise.all([
+    getPlatformSetting(TAX_SETTING_KEYS.VAT_REGISTERED, "false"),
+    getPlatformSetting(TAX_SETTING_KEYS.VAT_RATE_PERCENT, "15"),
+    getPlatformSetting(TAX_SETTING_KEYS.COMPANY_TAX_NUMBER, ""),
+  ]);
+
+  const vatRegistered =
+    vatRegisteredRaw === "true" ||
+    vatRegisteredRaw === "1" ||
+    vatRegisteredRaw === "enabled";
+  const parsedRate = Number.parseFloat(vatRateRaw || "15");
+  const vatRatePercent =
+    Number.isFinite(parsedRate) && parsedRate >= 0 && parsedRate <= 100
+      ? parsedRate
+      : 15;
+
+  return buildDefaultTaxProfile({
+    vatRegistered,
+    vatRatePercent,
+    taxNumber: taxNumberRaw || null,
+  });
 }
 
 // User Admin Management
@@ -12481,6 +12521,7 @@ export async function getEventExportData(
 export * from "./phase-c-services";
 export * from "./intelligence-services";
 export * from "./commerce-services";
+export * from "./ai-credits-governance-services";
 
 // ==========================================
 // Phase D: Guest Synchronization & Self-Service
