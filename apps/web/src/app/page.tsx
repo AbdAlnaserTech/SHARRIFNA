@@ -370,7 +370,7 @@ export default function HomePage() {
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-white/10">
             <div className="space-y-2 text-start">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#252322] border border-[#BC9368]/35">
-                <Sparkles className="w-3.5 h-3.5 text-[#BC9368]" />
+                <Layers className="w-3.5 h-3.5 text-[#BC9368]" />
                 <span className="text-xs font-semibold text-[#D5B490]">
                   {locale === "ar" ? "العوالم التفاعلية والقوالب الفاخرة" : "Interactive Worlds & Curated Themes"}
                 </span>
@@ -707,7 +707,7 @@ export default function HomePage() {
                   onClick={() => launchLuxuryCelebrationBurst("gold")}
                   className="px-4 py-2.5 rounded-xl bg-[#120F0C] hover:bg-[#1E1914] border border-[#BC9368]/45 text-xs font-bold text-[#E8D5BC] transition cursor-pointer"
                 >
-                  {locale === "ar" ? "تجربة التأثير الاحتفالي ✨" : "Preview Celebration Burst ✨"}
+                  {locale === "ar" ? "تجربة التأثير الاحتفالي" : "Preview Celebration Burst"}
                 </button>
                 <Link href="/business-circle">
                   <Button

@@ -18,6 +18,8 @@ import {
 } from "@sharrifna/ui";
 import {
   Users,
+  Crown,
+  Loader2,
   Ticket,
   QrCode,
   CheckCircle2,
@@ -126,7 +128,7 @@ export function EventCommandCenter({ eventId, onNavigateTab, onEventUpdated }: E
   if (isLoading || !data) {
     return (
       <div className="p-12 text-center space-y-3 bg-[#252322] rounded-2xl border border-[#5A5759]/30">
-        <Sparkles className="w-8 h-8 text-[#BC9368] animate-spin mx-auto" />
+        <Loader2 className="w-8 h-8 text-[#BC9368] animate-spin mx-auto" />
         <p className="text-xs text-[#D4D0CD]">
           {locale === "ar" ? "جارٍ جمع مؤشرات مركز العمليات الميدانية..." : "Compiling Event Command Center telemetry..."}
         </p>
@@ -199,7 +201,7 @@ export function EventCommandCenter({ eventId, onNavigateTab, onEventUpdated }: E
       <div className="bg-[#252322] p-4 rounded-2xl border border-[#5A5759]/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-[#BC9368]/15 border border-[#BC9368]/40 flex items-center justify-center text-[#BC9368] shrink-0">
-            <Sparkles className="w-5 h-5" />
+            <Crown className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
@@ -244,7 +246,7 @@ export function EventCommandCenter({ eventId, onNavigateTab, onEventUpdated }: E
           onClick={() => setIsPlanModalOpen(true)}
           className="border-[#BC9368]/50 text-[#D5B490] hover:text-[#FFFFFF] hover:border-[#BC9368] text-xs shrink-0"
         >
-          <Sparkles className="w-3.5 h-3.5 me-1.5 text-[#BC9368]" />
+          <Crown className="w-3.5 h-3.5 me-1.5 text-[#BC9368]" />
           <span>{locale === "ar" ? "ترقية الباقة والاشتراك" : "Upgrade Plan"}</span>
         </Button>
       </div>

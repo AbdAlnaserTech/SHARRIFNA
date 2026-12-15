@@ -106,7 +106,7 @@ describe("Phase 41 (Anime V4, AI Brand Kit Auto-Apply & VIP Smart Networking Pas
     expect(conciergeSrc).toContain("/api/v1/business-circle");
     expect(conciergeSrc).toContain("invailix_active_brand_kit");
     expect(conciergeSrc).toContain('data-testid="concierge-apply-brand-kit-pill"');
-    expect(conciergeSrc).toContain("تطبيق هوية AI Brand Kit المحفوظة ✨");
+    expect(conciergeSrc).toContain('"تطبيق هوية AI Brand Kit المحفوظة"');
     expect(conciergeSrc).toContain("applySavedBrandKit");
     expect(conciergeSrc).toContain("brandLogo");
 

@@ -253,7 +253,7 @@ export function AnimeStoryInvitation({
               className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#BC9368] to-[#D5B490] text-[#0C0A0A] text-[11px] font-extrabold inline-flex items-center gap-1.5 cursor-pointer hover:brightness-105"
             >
               <Film className="w-3.5 h-3.5" />
-              <span>{isAr ? "توليد فيديو ريلز 🎬" : "Create Video Reel 🎬"}</span>
+              <span>{isAr ? "توليد فيديو ريلز" : "Create Video Reel"}</span>
             </button>
           )}
         </div>
@@ -296,7 +296,7 @@ export function AnimeStoryInvitation({
                   color: storyboard.accentHex,
                 }}
               >
-                ✨ {isAr ? storyboard.archetypeLabelAr : storyboard.archetypeLabelEn}
+                {isAr ? storyboard.archetypeLabelAr : storyboard.archetypeLabelEn}
               </span>
               <span className="px-2.5 py-1 rounded-full bg-black/60 text-[10px] font-semibold text-white/90 border border-white/15">
                 {isNewborn
@@ -399,11 +399,11 @@ export function AnimeStoryInvitation({
               <span className="inline-block px-3 py-1 rounded-full bg-black/70 text-[10px] text-[#FDE68A] border border-white/15">
                 {isNewborn
                   ? isAr
-                    ? `قدوم ${effectiveHonoree} أنار الدار بهجةً وسروراً ✨`
-                    : `Our world glows brighter welcoming ${effectiveHonoree} ✨`
+                    ? `قدوم ${effectiveHonoree} أنار الدار بهجةً وسروراً`
+                    : `Our world glows brighter welcoming ${effectiveHonoree}`
                   : isAr
-                  ? `وجودكم يزيد احتفال ${effectiveHonoree} فرحاً وسعادة ✨`
-                  : `Your presence brings extra joy to ${effectiveHonoree} ✨`}
+                  ? `وجودكم يزيد احتفال ${effectiveHonoree} فرحاً وسعادة`
+                  : `Your presence brings extra joy to ${effectiveHonoree}`}
               </span>
             </div>
           </div>

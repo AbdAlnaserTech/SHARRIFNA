@@ -42,6 +42,7 @@ import {
   Clock,
   CheckCircle2,
   AlertCircle,
+  MapPin,
 } from "lucide-react";
 
 export default function DashboardPage() {
@@ -505,7 +506,10 @@ export default function DashboardPage() {
                     </div>
 
                     {evt.venueName && (
-                      <p className="text-[11px] text-[#ABA49D] line-clamp-1">📍 {evt.venueName}</p>
+                      <p className="inline-flex items-center gap-1 text-[11px] text-[#ABA49D] line-clamp-1">
+                        <MapPin className="w-3 h-3 text-[#BC9368] shrink-0" />
+                        <span>{evt.venueName}</span>
+                      </p>
                     )}
                   </div>
 

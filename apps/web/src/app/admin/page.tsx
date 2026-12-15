@@ -20,7 +20,28 @@ import {
 } from "@sharrifna/shared";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { Alert, Button, Badge } from "@sharrifna/ui";
-import { ShieldAlert, Activity, Server, ArrowLeft, RefreshCw, CheckCircle2, ReceiptText, Coins, Gift, TrendingUp } from "lucide-react";
+import {
+  ShieldAlert,
+  Activity,
+  Server,
+  ArrowLeft,
+  ArrowUpRight,
+  RefreshCw,
+  CheckCircle2,
+  ReceiptText,
+  Coins,
+  Gift,
+  TrendingUp,
+  BarChart3,
+  Plus,
+  CalendarDays,
+  Building2,
+  Users,
+  Layers,
+  Settings,
+  AlertTriangle,
+  Download,
+} from "lucide-react";
 
 type AdminTab = "dashboard" | "events" | "organizations" | "users" | "plans" | "ai_credits" | "reports" | "settings";
 
@@ -410,13 +431,15 @@ export default function AdminConsolePage() {
             href="/analyst"
             className="flex items-center gap-1.5 text-emerald-300 hover:text-white transition-colors py-1.5 px-3 rounded-lg border border-emerald-500/40 bg-emerald-950/30"
           >
-            <span>📊 مركز المحلل (BI)</span>
+            <BarChart3 className="w-3.5 h-3.5 text-emerald-300" />
+            <span>مركز المحلل (BI)</span>
           </Link>
           <Link
             href="/events/new"
             className="flex items-center gap-1.5 text-[#0C0A0A] font-bold bg-[#BC9368] hover:bg-[#D5B490] transition-colors py-1.5 px-3 rounded-lg"
           >
-            <span>✨ إنشاء فعالية مفتوحة</span>
+            <Plus className="w-3.5 h-3.5" />
+            <span>إنشاء فعالية مفتوحة</span>
           </Link>
           <Link
             href="/admin/health"
@@ -447,83 +470,91 @@ export default function AdminConsolePage() {
         <nav className="w-full md:w-64 bg-[#0C0A0A]/60 border-b md:border-b-0 md:border-l border-[#333130] p-3 md:p-4 flex flex-row md:flex-col gap-1.5 md:gap-1 overflow-x-auto md:overflow-visible">
           <button
             onClick={() => setActiveTab("dashboard")}
-            className={`shrink-0 md:w-full whitespace-nowrap md:whitespace-normal text-right px-4 py-2.5 rounded-lg text-xs md:text-sm font-medium transition-all ${
+            className={`shrink-0 md:w-full whitespace-nowrap md:whitespace-normal text-right px-4 py-2.5 rounded-lg text-xs md:text-sm font-medium transition-all flex items-center gap-2.5 ${
               activeTab === "dashboard"
                 ? "bg-[#BC9368] text-[#1B1B1B] font-semibold"
                 : "text-[#D4D0CD] hover:bg-[#252322] hover:text-[#FFFFFF]"
             }`}
           >
-            📊 نظرة عامة ومؤشرات
+            <BarChart3 className="w-4 h-4 shrink-0" />
+            <span>نظرة عامة ومؤشرات</span>
           </button>
           <button
             onClick={() => setActiveTab("events")}
-            className={`shrink-0 md:w-full whitespace-nowrap md:whitespace-normal text-right px-4 py-2.5 rounded-lg text-xs md:text-sm font-medium transition-all ${
+            className={`shrink-0 md:w-full whitespace-nowrap md:whitespace-normal text-right px-4 py-2.5 rounded-lg text-xs md:text-sm font-medium transition-all flex items-center gap-2.5 ${
               activeTab === "events"
                 ? "bg-[#BC9368] text-[#1B1B1B] font-semibold"
                 : "text-[#D4D0CD] hover:bg-[#252322] hover:text-[#FFFFFF]"
             }`}
           >
-            🗓️ كافة المناسبات والفعاليات
+            <CalendarDays className="w-4 h-4 shrink-0" />
+            <span>كافة المناسبات والفعاليات</span>
           </button>
           <button
             onClick={() => setActiveTab("organizations")}
-            className={`shrink-0 md:w-full whitespace-nowrap md:whitespace-normal text-right px-4 py-2.5 rounded-lg text-xs md:text-sm font-medium transition-all ${
+            className={`shrink-0 md:w-full whitespace-nowrap md:whitespace-normal text-right px-4 py-2.5 rounded-lg text-xs md:text-sm font-medium transition-all flex items-center gap-2.5 ${
               activeTab === "organizations"
                 ? "bg-[#BC9368] text-[#1B1B1B] font-semibold"
                 : "text-[#D4D0CD] hover:bg-[#252322] hover:text-[#FFFFFF]"
             }`}
           >
-            🏢 المنظمات والمشتركون
+            <Building2 className="w-4 h-4 shrink-0" />
+            <span>المنظمات والمشتركون</span>
           </button>
           <button
             onClick={() => setActiveTab("users")}
-            className={`shrink-0 md:w-full whitespace-nowrap md:whitespace-normal text-right px-4 py-2.5 rounded-lg text-xs md:text-sm font-medium transition-all ${
+            className={`shrink-0 md:w-full whitespace-nowrap md:whitespace-normal text-right px-4 py-2.5 rounded-lg text-xs md:text-sm font-medium transition-all flex items-center gap-2.5 ${
               activeTab === "users"
                 ? "bg-[#BC9368] text-[#1B1B1B] font-semibold"
                 : "text-[#D4D0CD] hover:bg-[#252322] hover:text-[#FFFFFF]"
             }`}
           >
-            👥 المستخدمون والصلاحيات
+            <Users className="w-4 h-4 shrink-0" />
+            <span>المستخدمون والصلاحيات</span>
           </button>
           <button
             onClick={() => setActiveTab("plans")}
-            className={`shrink-0 md:w-full whitespace-nowrap md:whitespace-normal text-right px-4 py-2.5 rounded-lg text-xs md:text-sm font-medium transition-all ${
+            className={`shrink-0 md:w-full whitespace-nowrap md:whitespace-normal text-right px-4 py-2.5 rounded-lg text-xs md:text-sm font-medium transition-all flex items-center gap-2.5 ${
               activeTab === "plans"
                 ? "bg-[#BC9368] text-[#1B1B1B] font-semibold"
                 : "text-[#D4D0CD] hover:bg-[#252322] hover:text-[#FFFFFF]"
             }`}
           >
-            💎 الباقات والميزات (Catalog)
+            <Layers className="w-4 h-4 shrink-0" />
+            <span>الباقات والميزات (Catalog)</span>
           </button>
           <button
             onClick={() => setActiveTab("ai_credits")}
-            className={`shrink-0 md:w-full whitespace-nowrap md:whitespace-normal text-right px-4 py-2.5 rounded-lg text-xs md:text-sm font-medium transition-all ${
+            className={`shrink-0 md:w-full whitespace-nowrap md:whitespace-normal text-right px-4 py-2.5 rounded-lg text-xs md:text-sm font-medium transition-all flex items-center gap-2.5 ${
               activeTab === "ai_credits"
                 ? "bg-[#BC9368] text-[#1B1B1B] font-semibold"
                 : "text-[#D4D0CD] hover:bg-[#252322] hover:text-[#FFFFFF]"
             }`}
           >
-            ⚡ سجل رصيد الذكاء الاصطناعي
+            <Coins className="w-4 h-4 shrink-0" />
+            <span>سجل رصيد الذكاء الاصطناعي</span>
           </button>
           <button
             onClick={() => setActiveTab("reports")}
-            className={`shrink-0 md:w-full whitespace-nowrap md:whitespace-normal text-right px-4 py-2.5 rounded-lg text-xs md:text-sm font-medium transition-all ${
+            className={`shrink-0 md:w-full whitespace-nowrap md:whitespace-normal text-right px-4 py-2.5 rounded-lg text-xs md:text-sm font-medium transition-all flex items-center gap-2.5 ${
               activeTab === "reports"
                 ? "bg-[#BC9368] text-[#1B1B1B] font-semibold"
                 : "text-[#D4D0CD] hover:bg-[#252322] hover:text-[#FFFFFF]"
             }`}
           >
-            📈 التقارير التشغيلية والمالية
+            <TrendingUp className="w-4 h-4 shrink-0" />
+            <span>التقارير التشغيلية والمالية</span>
           </button>
           <button
             onClick={() => setActiveTab("settings")}
-            className={`shrink-0 md:w-full whitespace-nowrap md:whitespace-normal text-right px-4 py-2.5 rounded-lg text-xs md:text-sm font-medium transition-all ${
+            className={`shrink-0 md:w-full whitespace-nowrap md:whitespace-normal text-right px-4 py-2.5 rounded-lg text-xs md:text-sm font-medium transition-all flex items-center gap-2.5 ${
               activeTab === "settings"
                 ? "bg-[#BC9368] text-[#1B1B1B] font-semibold"
                 : "text-[#D4D0CD] hover:bg-[#252322] hover:text-[#FFFFFF]"
             }`}
           >
-            ⚙️ إعدادات المنصة وحالات الطوارئ
+            <Settings className="w-4 h-4 shrink-0" />
+            <span>إعدادات المنصة وحالات الطوارئ</span>
           </button>
         </nav>
 
@@ -531,7 +562,10 @@ export default function AdminConsolePage() {
         <main className="flex-1 p-6 md:p-8 overflow-y-auto">
           {errorMessage && (
             <div className="mb-6 p-4 rounded-xl bg-red-950/40 border border-red-500/30 text-red-300 text-sm flex items-center justify-between">
-              <span>⚠️ {errorMessage}</span>
+              <span className="flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>{errorMessage}</span>
+              </span>
               <button onClick={() => setErrorMessage(null)} className="text-red-400 hover:text-red-200">
                 ✕
               </button>
@@ -659,9 +693,10 @@ export default function AdminConsolePage() {
                               {ev.slug && (
                                 <Link
                                   href={`/e/${ev.slug}`}
-                                  className="text-xs px-2.5 py-1.5 rounded bg-[#3A3837] text-white hover:bg-[#4A4746] font-bold transition"
+                                  className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded bg-[#3A3837] text-white hover:bg-[#4A4746] font-bold transition"
                                 >
-                                  صفحة الضيوف ↗
+                                  <span>صفحة الضيوف</span>
+                                  <ArrowUpRight className="w-3.5 h-3.5" />
                                 </Link>
                               )}
                             </td>
@@ -1110,7 +1145,7 @@ export default function AdminConsolePage() {
                                       : "bg-red-950/60 text-red-300 border border-red-500/40"
                                   }`}
                                 >
-                                  {row.extremeScenarioMarginPct}% {row.sustainableMarginOk ? "✓ آمن" : "⚠ مرتفع"}
+                                  {row.extremeScenarioMarginPct}% {row.sustainableMarginOk ? "✓ آمن" : "تنبيه: مرتفع"}
                                 </span>
                               </td>
                             </tr>
@@ -1250,9 +1285,10 @@ export default function AdminConsolePage() {
                       <a
                         href="/api/v1/admin/reports/commerce?format=csv"
                         download
-                        className="w-full text-center py-2.5 rounded-lg bg-[#BC9368] text-[#1B1B1B] font-semibold text-sm hover:bg-[#D5B490] transition-colors"
+                        className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-[#BC9368] text-[#1B1B1B] font-semibold text-sm hover:bg-[#D5B490] transition-colors"
                       >
-                        📥 تصدير ملف CSV
+                        <Download className="w-4 h-4" />
+                        <span>تصدير ملف CSV</span>
                       </a>
                     </div>
                   </div>
@@ -1425,9 +1461,10 @@ export default function AdminConsolePage() {
                         setAdjustmentReason("منح رصيد ترويجي مجاني للعميل");
                       }
                     }}
-                    className="px-2.5 py-1 rounded-md bg-[#1B1B1B] border border-[#BC9368]/40 text-[11px] font-bold text-[#D5B490] hover:bg-[#BC9368] hover:text-[#1B1B1B] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#1B1B1B] border border-[#BC9368]/40 text-[11px] font-bold text-[#D5B490] hover:bg-[#BC9368] hover:text-[#1B1B1B] cursor-pointer"
                   >
-                    +{preset} رصيد ترويجي 🎁
+                    <Gift className="w-3.5 h-3.5" />
+                    <span>+{preset} رصيد ترويجي</span>
                   </button>
                 ))}
               </div>

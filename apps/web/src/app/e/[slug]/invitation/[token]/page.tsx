@@ -462,8 +462,8 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
                         ? "إخفاء فيديو الدعوة المتحرك"
                         : "Hide Video Story"
                       : locale === "ar"
-                      ? "🎬 مشاهدة وتنزيل فيديو الدعوة المتحرك"
-                      : "🎬 Watch & Save Animated Video Reel"}
+                      ? "مشاهدة وتنزيل فيديو الدعوة المتحرك"
+                      : "Watch & Save Animated Video Reel"}
                   </span>
                 </button>
               </div>

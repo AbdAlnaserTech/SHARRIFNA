@@ -208,39 +208,39 @@ function buildWhatsappTemplate(params: {
 }): string {
   if (params.isAr) {
     return [
-      `✨ *${params.blessing}* ✨`,
+      `*${params.blessing}*`,
       ``,
       params.hosts,
-      `🌹 *${params.headline}* 🌹`,
+      `*${params.headline}*`,
       ``,
       `«${params.verse}»`,
       ``,
-      `📅 *التاريخ:* ${params.dateStr}`,
-      `🕰️ *الوقت:* ${params.timeStr}`,
-      `📍 *المكان:* ${params.venue}`,
+      `— *التاريخ:* ${params.dateStr}`,
+      `— *الوقت:* ${params.timeStr}`,
+      `— *المكان:* ${params.venue}`,
       ``,
-      `💌 لتأكيد الحضور واستلام تصريح الدخول (QR):`,
+      `لتأكيد الحضور واستلام تصريح الدخول (QR):`,
       `[رابط_الدعوة_الخاص]`,
       ``,
-      `🤍 *${params.etiquette}*`,
+      `*${params.etiquette}*`,
     ].join("\n");
   }
   return [
-    `✨ *${params.blessing}* ✨`,
+    `*${params.blessing}*`,
     ``,
     params.hosts,
-    `🌹 *${params.headline}* 🌹`,
+    `*${params.headline}*`,
     ``,
     `"${params.verse}"`,
     ``,
-    `📅 *Date:* ${params.dateStr}`,
-    `🕰️ *Time:* ${params.timeStr}`,
-    `📍 *Venue:* ${params.venue}`,
+    `— *Date:* ${params.dateStr}`,
+    `— *Time:* ${params.timeStr}`,
+    `— *Venue:* ${params.venue}`,
     ``,
-    `💌 Confirm RSVP & unlock your digital Gate Pass:`,
+    `Confirm RSVP & unlock your digital Gate Pass:`,
     `[INVITATION_LINK]`,
     ``,
-    `🤍 *${params.etiquette}*`,
+    `*${params.etiquette}*`,
   ].join("\n");
 }
 

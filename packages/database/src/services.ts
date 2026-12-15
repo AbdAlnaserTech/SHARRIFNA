@@ -8674,7 +8674,7 @@ export const SYSTEM_MESSAGE_TEMPLATES = [
     name: "دعوة رسمية خاصة - واتساب",
     description: "قالب دعوة خاص بالضيوف يشمل رابط الدعوة التفاعلية والاسم",
     subject: null,
-    content: "مرحباً {{guest_name}}،\n\nيسرنا دعوتكم لحضور {{event_name}}.\n\n📅 التاريخ: {{event_date}}\n⏰ الوقت: {{event_time}}\n📍 المكان: {{venue_name}}\n\nلرؤية تفاصيل الدعوة وتأكيد الحضور:\n{{invitation_link}}\n\nنتشرف بحضوركم!",
+    content: "مرحباً {{guest_name}}،\n\nيسرنا دعوتكم لحضور {{event_name}}.\n\n- التاريخ: {{event_date}}\n- الوقت: {{event_time}}\n- المكان: {{venue_name}}\n\nلرؤية تفاصيل الدعوة وتأكيد الحضور:\n{{invitation_link}}\n\nنتشرف بحضوركم!",
     isSystem: true,
   },
   {

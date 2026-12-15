@@ -14,6 +14,7 @@ import {
   QrCode,
   Download,
   RefreshCw,
+  Loader2,
   Sparkles,
   TrendingUp,
   FileSpreadsheet,
@@ -105,7 +106,7 @@ export function EventReportsManager({ eventId, eventTitle }: EventReportsManager
     return (
       <Card className="py-16 text-center bg-[#252322] border-[#5A5759]/30">
         <div className="space-y-3">
-          <Sparkles className="w-8 h-8 text-[#BC9368] animate-spin mx-auto" />
+          <Loader2 className="w-8 h-8 text-[#BC9368] animate-spin mx-auto" />
           <p className="text-xs text-[#D4D0CD]">
             {locale === "ar" ? "جارٍ جمع وتحليل تقارير المناسبة..." : "Compiling Event Analytics & Reports..."}
           </p>

@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useDirection } from "@/providers/DirectionProvider";
 import { Button, Input, Card, CardHeader, CardTitle, CardDescription, CardContent } from "@sharrifna/ui";
-import { Sparkles, ArrowRight, ArrowLeft, AlertCircle, CheckCircle2, KeyRound } from "lucide-react";
+import { ArrowRight, ArrowLeft, AlertCircle, CheckCircle2, KeyRound } from "lucide-react";
 
 export default function ForgotPasswordPage() {
   const { locale, direction } = useDirection();
@@ -49,7 +49,7 @@ export default function ForgotPasswordPage() {
         <div className="text-center mb-8">
           <Link href="/" className="inline-flex items-center gap-2 group mb-3">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#BC9368] to-[#977351] flex items-center justify-center text-[#0C0A0A] font-bold">
-              <Sparkles className="w-5 h-5 text-[#0C0A0A]" />
+              <KeyRound className="w-5 h-5 text-[#0C0A0A]" />
             </div>
             <span className="text-2xl font-bold tracking-tight text-[#FFFFFF]">
               {locale === "ar" ? "إنفايليكس" : "INVAILIX"}

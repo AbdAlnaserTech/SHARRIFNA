@@ -52,6 +52,7 @@ import {
   LayoutGrid,
   SlidersHorizontal,
   Film,
+  Loader2,
 } from "lucide-react";
 import {
   getSectorProfileByEventType,
@@ -196,7 +197,7 @@ function EventWorkspaceInner({ id }: { id: string }) {
     return (
       <div className="min-h-screen bg-[#1B1B1B] text-[#FFFFFF] flex items-center justify-center">
         <div className="text-center space-y-3">
-          <Sparkles className="w-8 h-8 text-[#BC9368] animate-spin mx-auto" />
+          <Loader2 className="w-8 h-8 text-[#BC9368] animate-spin mx-auto" />
           <p className="text-xs text-[#D4D0CD]">
             {locale === "ar" ? "جارٍ تحميل مساحة عمل المناسبة..." : "Loading Event Workspace..."}
           </p>
@@ -613,7 +614,7 @@ export default function EventWorkspacePage({ params }: { params: Promise<{ id: s
     <Suspense
       fallback={
         <div className="min-h-screen bg-[#1B1B1B] text-[#FFFFFF] flex items-center justify-center">
-          <Sparkles className="w-8 h-8 text-[#BC9368] animate-spin mx-auto" />
+          <Loader2 className="w-8 h-8 text-[#BC9368] animate-spin mx-auto" />
         </div>
       }
     >

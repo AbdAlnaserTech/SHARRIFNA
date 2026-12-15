@@ -207,8 +207,8 @@ export const InteractiveDemoModal: React.FC<InteractiveDemoModalProps> = ({
                         ? `سعادة / ${displayName} المحترم`
                         : `Dear ${displayName},`
                       : isAr
-                      ? `مرحباً بضيفنا الكريم / ${displayName} ✨`
-                      : `Warmest Greetings / ${displayName} ✨`}
+                      ? `مرحباً بضيفنا الكريم / ${displayName}`
+                      : `Warmest Greetings / ${displayName}`}
                   </div>
                   <p>
                     {guestMode === "corporate"

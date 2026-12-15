@@ -18,6 +18,7 @@ import {
 } from "@sharrifna/ui";
 import {
   Check,
+  Loader2,
   ArrowRight,
   ArrowLeft,
   Sparkles,
@@ -2094,7 +2095,7 @@ export default function CreateEventWizardPage() {
     <Suspense
       fallback={
         <div className="min-h-screen bg-[#1B1B1B] text-[#FFFFFF] flex items-center justify-center">
-          <Sparkles className="w-8 h-8 text-[#BC9368] animate-spin" />
+          <Loader2 className="w-8 h-8 text-[#BC9368] animate-spin" />
         </div>
       }
     >

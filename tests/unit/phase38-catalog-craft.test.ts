@@ -111,7 +111,7 @@ describe("Phase 38: Luxury Themes Catalog, Opener Spotlight & Dual-Phone Gallery
     expect(file).toContain("ThemeCoverFoilOverlay");
     expect(file).toContain("resolveThemeReelPreset");
     expect(file).toContain("defaultCinemaTheme={resolveThemeReelPreset(previewingTemplate).cinemaTheme}");
-    expect(file).toContain("اضغطوا لفتح الدعوة ✨");
+    expect(file).toContain('"اضغطوا لفتح الدعوة"');
     expect(file).toContain("min-h-[44px]");
     expect(file).toContain("GALLERY_WEDDING_THEMES.length");
     expect(file).not.toContain("Math.random");

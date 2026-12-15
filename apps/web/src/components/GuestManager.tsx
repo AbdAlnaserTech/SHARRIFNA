@@ -39,6 +39,7 @@ import {
   Sparkles,
   Share2,
   AlertCircle,
+  AlertTriangle,
   Download,
 } from "lucide-react";
 
@@ -1171,11 +1172,13 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
                 </div>
 
                 {previewResult?.duplicateWarnings?.length > 0 && (
-                  <div className="p-2.5 rounded bg-[#FF9500]/10 border border-[#FF9500]/40 text-[#FF9500] text-[11px]">
-                    ⚠️{" "}
-                    {locale === "ar"
-                      ? "تم رصد أرقام أو بريد مكرر مسبقاً في هذه المناسبة"
-                      : "Duplicate contacts detected in this event"}
+                  <div className="p-2.5 rounded bg-[#FF9500]/10 border border-[#FF9500]/40 text-[#FF9500] text-[11px] flex items-center gap-1.5">
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      {locale === "ar"
+                        ? "تم رصد أرقام أو بريد مكرر مسبقاً في هذه المناسبة"
+                        : "Duplicate contacts detected in this event"}
+                    </span>
                   </div>
                 )}
 

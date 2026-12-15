@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Info } from "lucide-react";
 import { cn } from "../utils";
 
 export interface ToastMessage {
@@ -59,7 +60,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             <div className="shrink-0 mt-0.5">
               {t.type === "success" && <span className="text-emerald-400">✓</span>}
               {t.type === "error" && <span className="text-rose-400">✕</span>}
-              {(!t.type || t.type === "info") && <span className="text-[#BC9368]">ℹ</span>}
+              {(!t.type || t.type === "info") && <Info className="w-4 h-4 text-[#BC9368]" />}
             </div>
             <div className="flex-1">
               {t.title && <h6 className="font-bold text-white mb-0.5">{t.title}</h6>}

@@ -848,8 +848,8 @@ export function AIConciergeDesigner({
                             ? "جارٍ جلب الهوية..."
                             : "Loading Brand Kit..."
                           : isAr
-                          ? "تطبيق هوية AI Brand Kit المحفوظة ✨"
-                          : "Apply Saved AI Brand Kit ✨"}
+                          ? "تطبيق هوية AI Brand Kit المحفوظة"
+                          : "Apply Saved AI Brand Kit"}
                       </span>
                     </button>
                     {brandKitAppliedLabel ? (
@@ -1346,11 +1346,13 @@ export function AIConciergeDesigner({
                     {isAr ? spec.verseAr : spec.verseEn}
                   </p>
                   <div className="pt-2 flex flex-wrap justify-center gap-3 text-xs text-[#D4D0CD]">
-                    <span className="px-3 py-1.5 rounded-xl bg-black/45 border border-white/10">
-                      📅 {spec.dateHint}
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/45 border border-white/10">
+                      <Calendar className="w-3.5 h-3.5 text-[#BC9368]" />
+                      <span>{spec.dateHint}</span>
                     </span>
-                    <span className="px-3 py-1.5 rounded-xl bg-black/45 border border-white/10">
-                      📍 {spec.venueName}
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/45 border border-white/10">
+                      <MapPin className="w-3.5 h-3.5 text-[#BC9368]" />
+                      <span>{spec.venueName}</span>
                     </span>
                   </div>
                 </div>

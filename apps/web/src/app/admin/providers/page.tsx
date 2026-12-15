@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { Plug } from "lucide-react";
 
 interface ProviderCardProps {
   id: string;
@@ -163,7 +164,7 @@ export default function AdminProvidersPage() {
   const handleResetCircuit = (id: string) => {
     // Privilege boundary check: SUPPORT / ANALYST cannot mutate provider reliability state
     if (currentRole !== "SUPER_ADMIN" && currentRole !== "SYSTEM_ADMIN") {
-      setMessage(`❌ خطأ في الصلاحيات: دورك (${currentRole}) لا يملك صلاحية إعادة تعيين قواطع الدائرة.`);
+      setMessage(`خطأ في الصلاحيات: دورك (${currentRole}) لا يملك صلاحية إعادة تعيين قواطع الدائرة.`);
       return;
     }
 
@@ -184,7 +185,9 @@ export default function AdminProvidersPage() {
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-[#5A5759]/40 pb-6">
           <div>
             <div className="flex items-center gap-3">
-              <span className="text-2xl">🔌</span>
+              <div className="w-9 h-9 rounded-lg bg-[#BC9368]/15 border border-[#BC9368]/40 flex items-center justify-center text-[#BC9368]">
+                <Plug className="w-5 h-5" />
+              </div>
               <h1 className="text-2xl font-bold text-[#FFFFFF]">مصفوفة مزودي الخدمات والربط الخارجي</h1>
             </div>
             <p className="text-sm text-[#D4D0CD] mt-1">

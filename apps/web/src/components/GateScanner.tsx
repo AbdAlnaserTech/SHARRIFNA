@@ -24,6 +24,7 @@ import {
   Sparkles,
   ArrowRight,
   ArrowLeft,
+  Armchair,
 } from "lucide-react";
 
 interface GateScannerProps {
@@ -663,7 +664,7 @@ export function GateScanner({ eventId }: GateScannerProps) {
                     <div className="p-3.5 rounded-xl bg-gradient-to-r from-[#BC9368]/20 via-[#BC9368]/10 to-transparent border border-[#BC9368]/50 text-start space-y-2">
                       <div className="flex items-center justify-between">
                         <span className="text-[11px] font-bold text-[#BC9368] flex items-center gap-1.5">
-                          <span>💺</span>
+                          <Armchair className="w-3.5 h-3.5" />
                           <span>{locale === "ar" ? "بيانات المقعد المخصص" : "Reserved Seat"}</span>
                         </span>
                         <span className="text-[10px] px-2 py-0.5 rounded-md bg-[#BC9368]/20 text-[#E6CFA8] font-bold">

@@ -64,6 +64,7 @@ import {
   Film,
   Wand2,
   Square,
+  Music,
 } from "lucide-react";
 import {
   PersonalizationTokens,
@@ -4390,8 +4391,9 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
                     </span>
                   )}
                   {activeSoundMeta && (
-                    <span className="text-[11px] text-[#D4D0CD]">
-                      ♪ {locale === "ar" ? activeSoundMeta.labelAr : activeSoundMeta.labelEn}
+                    <span className="inline-flex items-center gap-1 text-[11px] text-[#D4D0CD]">
+                      <Music className="w-3 h-3 text-[#BC9368]" />
+                      <span>{locale === "ar" ? activeSoundMeta.labelAr : activeSoundMeta.labelEn}</span>
                     </span>
                   )}
                 </div>

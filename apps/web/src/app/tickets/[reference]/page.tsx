@@ -14,6 +14,7 @@ import {
   Share2,
   AlertCircle,
   Sparkles,
+  Loader2,
   ShieldCheck,
   Printer,
   Copy,
@@ -63,7 +64,7 @@ export default function PublicTicketViewPage({ params }: { params: Promise<{ ref
     return (
       <div className="min-h-screen bg-[#1B1B1B] text-[#FFFFFF] flex items-center justify-center">
         <div className="text-center space-y-3">
-          <Sparkles className="w-8 h-8 text-[#BC9368] animate-spin mx-auto" />
+          <Loader2 className="w-8 h-8 text-[#BC9368] animate-spin mx-auto" />
           <p className="text-xs text-[#D4D0CD]">
             {locale === "ar" ? "جارٍ جلب بطاقة الدخول المعتمدة..." : "Loading Verified Admission Pass..."}
           </p>

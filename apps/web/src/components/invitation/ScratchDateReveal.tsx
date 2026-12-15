@@ -463,8 +463,8 @@ export function ScratchDateReveal({
             }`}
           >
             {locale === "ar"
-              ? "✨ ننتظر حضوركم وتشريفكم في هذا اليوم المميز"
-              : "✨ Save the date — we can't wait to celebrate with you"}
+              ? "ننتظر حضوركم وتشريفكم في هذا اليوم المميز"
+              : "Save the date — we can't wait to celebrate with you"}
           </div>
         )}
       </div>

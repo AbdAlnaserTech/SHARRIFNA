@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { Accessibility, AlertTriangle, Armchair, DoorOpen } from "lucide-react";
 import {
   type VenueMapDetails,
   type VenueSectionItem,
@@ -221,7 +222,7 @@ export function AttendeeSeatPicker({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 rounded-2xl bg-[#252322] border border-[#5A5759]/30">
         <div>
           <h3 className="text-base font-bold text-[#FFFFFF] flex items-center gap-2">
-            <span>🎭</span>
+            <Armchair className="w-4 h-4 text-[#BC9368]" />
             <span>{locale === "ar" ? "اختيار المقاعد المرقمة" : "Select Your Seats"}</span>
           </h3>
           <p className="text-xs text-[#D4D0CD] mt-0.5">
@@ -245,7 +246,7 @@ export function AttendeeSeatPicker({
       {error && (
         <div className="p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="text-sm">⚠️</span>
+            <AlertTriangle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
           <button
@@ -273,8 +274,8 @@ export function AttendeeSeatPicker({
           <span>{locale === "ar" ? "كبار الشخصيات VIP" : "VIP"}</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <div className="w-4 h-4 rounded bg-sky-600 text-[#FFFFFF] flex items-center justify-center text-[9px]">
-            ♿
+          <div className="w-4 h-4 rounded bg-sky-600 text-[#FFFFFF] flex items-center justify-center">
+            <Accessibility className="w-3 h-3" />
           </div>
           <span>{locale === "ar" ? "ذوي الإعاقة (ميسر)" : "Accessible"}</span>
         </div>
@@ -316,8 +317,9 @@ export function AttendeeSeatPicker({
                   <span className="text-[10px] text-[#ABA49D]">({section.capacity} مقعداً)</span>
                 </div>
                 {section.gateName && (
-                  <span className="text-[10px] text-[#BC9368] bg-[#BC9368]/10 px-2 py-0.5 rounded-full border border-[#BC9368]/30">
-                    🚪 {section.gateName}
+                  <span className="inline-flex items-center gap-1 text-[10px] text-[#BC9368] bg-[#BC9368]/10 px-2 py-0.5 rounded-full border border-[#BC9368]/30">
+                    <DoorOpen className="w-3 h-3" />
+                    <span>{section.gateName}</span>
                   </span>
                 )}
               </div>
@@ -359,7 +361,7 @@ export function AttendeeSeatPicker({
                           const isCompanion = seat.category === "COMPANION";
 
                           let buttonStyle = "bg-[#333130] text-[#FFFFFF] hover:border-[#BC9368] border-[#5A5759]/40";
-                          let labelText = seat.seatIndex.toString();
+                          let labelText: React.ReactNode = seat.seatIndex.toString();
 
                           if (isSelected) {
                             buttonStyle = "bg-emerald-500 text-white font-bold border-emerald-400 scale-105 shadow-md shadow-emerald-500/30";
@@ -372,7 +374,7 @@ export function AttendeeSeatPicker({
                             buttonStyle = "bg-rose-950/20 text-rose-500/40 border-transparent cursor-not-allowed";
                           } else if (isWheelchair) {
                             buttonStyle = "bg-sky-900/60 text-sky-200 border-sky-500/50 hover:bg-sky-800";
-                            labelText = "♿";
+                            labelText = <Accessibility className="w-3.5 h-3.5" />;
                           } else if (isCompanion) {
                             buttonStyle = "bg-sky-950/40 text-sky-300 border-sky-500/30 hover:bg-sky-900/40";
                           } else if (isVip) {
@@ -425,7 +427,7 @@ export function AttendeeSeatPicker({
                 >
                   <span>{s.sectionName} — {s.seatNumber}</span>
                   {s.category === "VIP" && <span className="text-[10px] text-amber-400">★</span>}
-                  {s.category === "WHEELCHAIR_ACCESSIBLE" && <span className="text-[10px] text-sky-400">♿</span>}
+                  {s.category === "WHEELCHAIR_ACCESSIBLE" && <Accessibility className="w-3 h-3 text-sky-400" />}
                 </span>
               ))}
             </div>

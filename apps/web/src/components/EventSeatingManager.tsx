@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useTransition } from "react";
+import { Armchair, CheckCircle2, LayoutGrid, MapPin, Shuffle, Utensils } from "lucide-react";
 import type {
   EventTableWithGuests,
   SeatingPlanOverview,
@@ -13,11 +14,11 @@ interface EventSeatingManagerProps {
 }
 
 const SHAPE_LABELS: Record<TableShape, { ar: string; icon: string }> = {
-  ROUND: { ar: "دائرية", icon: "⭕" },
+  ROUND: { ar: "دائرية", icon: "○" },
   RECTANGULAR: { ar: "مستطيلة", icon: "▭" },
   U_SHAPE: { ar: "شكل U", icon: "⊔" },
-  LONG: { ar: "طولية ممتدة", icon: "══" },
-  LOUNGE: { ar: "جلسة لاونج", icon: "🛋️" },
+  LONG: { ar: "طولية ممتدة", icon: "═" },
+  LOUNGE: { ar: "جلسة لاونج", icon: "⌸" },
 };
 
 export function EventSeatingManager({ eventId }: EventSeatingManagerProps) {
@@ -209,35 +210,38 @@ export function EventSeatingManager({ eventId }: EventSeatingManagerProps) {
         <button
           type="button"
           onClick={() => setActiveMode("tables")}
-          className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
             activeMode === "tables"
               ? "bg-white text-slate-900 shadow-sm"
               : "text-slate-600 hover:text-slate-900"
           }`}
         >
-          🍽️ طاولات المناسبات والولائم (TABLES_ONLY)
+          <Utensils className="w-3.5 h-3.5" />
+          <span>طاولات المناسبات والولائم (TABLES_ONLY)</span>
         </button>
         <button
           type="button"
           onClick={() => setActiveMode("numbered")}
-          className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
             activeMode === "numbered"
               ? "bg-white text-slate-900 shadow-sm"
               : "text-slate-600 hover:text-slate-900"
           }`}
         >
-          🎭 المقاعد المرقمة والمدرجات (NUMBERED_SEATS)
+          <LayoutGrid className="w-3.5 h-3.5" />
+          <span>المقاعد المرقمة والمدرجات (NUMBERED_SEATS)</span>
         </button>
         <button
           type="button"
           onClick={() => setActiveMode("hybrid")}
-          className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
             activeMode === "hybrid"
               ? "bg-amber-600 text-white shadow-sm"
               : "text-slate-600 hover:text-slate-900"
           }`}
         >
-          🔀 نظام هجين متكامل (HYBRID: Tables + Seats)
+          <Shuffle className="w-3.5 h-3.5" />
+          <span>نظام هجين متكامل (HYBRID: Tables + Seats)</span>
         </button>
       </div>
 
@@ -257,20 +261,22 @@ export function EventSeatingManager({ eventId }: EventSeatingManagerProps) {
               <button
                 type="button"
                 onClick={() => setHybridSubTab("map")}
-                className={`px-3 py-1.5 rounded text-xs font-bold transition-all ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-bold transition-all ${
                   hybridSubTab === "map" ? "bg-amber-700 text-white shadow-xs" : "text-amber-900 hover:text-black"
                 }`}
               >
-                🎭 مخطط المقاعد المرقمة
+                <LayoutGrid className="w-3.5 h-3.5" />
+                <span>مخطط المقاعد المرقمة</span>
               </button>
               <button
                 type="button"
                 onClick={() => setHybridSubTab("tables")}
-                className={`px-3 py-1.5 rounded text-xs font-bold transition-all ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-bold transition-all ${
                   hybridSubTab === "tables" ? "bg-amber-700 text-white shadow-xs" : "text-amber-900 hover:text-black"
                 }`}
               >
-                🍽️ طاولات الولائم والضيوف
+                <Utensils className="w-3.5 h-3.5" />
+                <span>طاولات الولائم والضيوف</span>
               </button>
             </div>
           </div>
@@ -351,7 +357,9 @@ export function EventSeatingManager({ eventId }: EventSeatingManagerProps) {
             <div className="py-12 text-center text-slate-400">جاري تحميل مخطط الطاولات...</div>
           ) : tables.length === 0 ? (
             <div className="text-center py-12 bg-white border border-dashed border-slate-300 rounded-xl">
-              <div className="text-3xl mb-2">🍽️</div>
+              <div className="w-12 h-12 mx-auto mb-3 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
+                <Utensils className="w-5 h-5" />
+              </div>
               <h4 className="text-sm font-semibold text-slate-700">لم تتم إضافة أي طاولات بعد</h4>
               <p className="text-xs text-slate-500 mt-1">
                 ابدأ بإنشاء طاولات القاعة وتحديد سعتها وشكلها لتوزيع الضيوف بسهولة.
@@ -388,8 +396,9 @@ export function EventSeatingManager({ eventId }: EventSeatingManagerProps) {
                           </span>
                         </div>
                         {table.zoneName && (
-                          <div className="text-xs text-indigo-600 font-medium mt-0.5">
-                            📍 {table.zoneName}
+                          <div className="inline-flex items-center gap-1 text-xs text-indigo-600 font-medium mt-0.5">
+                            <MapPin className="w-3.5 h-3.5 shrink-0" />
+                            <span>{table.zoneName}</span>
                           </div>
                         )}
                       </div>
@@ -488,7 +497,14 @@ export function EventSeatingManager({ eventId }: EventSeatingManagerProps) {
           {/* Guests list */}
           {filteredUnassigned.length === 0 ? (
             <div className="text-center py-8 text-slate-400 text-xs">
-              {unassignedGuests.length === 0 ? "🎉 جميع الضيوف لديهم مقاعد مخصصة!" : "لا توجد نتائج مطابقة للبحث."}
+              {unassignedGuests.length === 0 ? (
+                <span className="inline-flex items-center gap-1.5 text-emerald-700 font-semibold">
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>جميع الضيوف لديهم مقاعد مخصصة</span>
+                </span>
+              ) : (
+                "لا توجد نتائج مطابقة للبحث."
+              )}
             </div>
           ) : (
             <div className="space-y-2 max-h-[500px] overflow-y-auto pr-1">
@@ -514,9 +530,10 @@ export function EventSeatingManager({ eventId }: EventSeatingManagerProps) {
                         if (available) setTargetTableId(available.id);
                       }
                     }}
-                    className="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded text-xs shrink-0 shadow-sm"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded text-xs shrink-0 shadow-sm"
                   >
-                    جلوس 🪑
+                    <span>جلوس</span>
+                    <Armchair className="w-3.5 h-3.5" />
                   </button>
                 </div>
               ))}

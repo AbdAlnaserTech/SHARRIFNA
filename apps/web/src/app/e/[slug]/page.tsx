@@ -19,6 +19,7 @@ import {
   AlertCircle,
   Shield,
   Film,
+  Armchair,
 } from "lucide-react";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { AttendeeSeatPicker } from "@/components/AttendeeSeatPicker";
@@ -460,8 +461,8 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
                   ? "إخفاء فيديو المناسبة المتحرك"
                   : "Hide Event Video Reel"
                 : locale === "ar"
-                ? "🎬 شاهد وشارك فيديو الفعالية المتحرك"
-                : "🎬 Watch & Share Animated Event Reel"}
+                ? "شاهد وشارك فيديو الفعالية المتحرك"
+                : "Watch & Share Animated Event Reel"}
             </span>
           </button>
 
@@ -537,8 +538,9 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
                 )}
                 {heldSeats.length > 0 && (
                   <div className="p-2.5 rounded-lg bg-[#BC9368]/15 border border-[#BC9368]/30 text-xs mb-3">
-                    <span className="text-[#BC9368] font-bold block mb-1">
-                      💺 {locale === "ar" ? "المقاعد المحجوزة في تسجيلك:" : "Reserved seats in registration:"}
+                    <span className="text-[#BC9368] font-bold inline-flex items-center gap-1.5 mb-1">
+                      <Armchair className="w-3.5 h-3.5" />
+                      <span>{locale === "ar" ? "المقاعد المحجوزة في تسجيلك:" : "Reserved seats in registration:"}</span>
                     </span>
                     <div className="flex flex-wrap gap-1.5">
                       {heldSeats.map((s) => (
@@ -731,8 +733,9 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
 
                   {heldSeats.length > 0 && (
                     <div className="p-2.5 rounded-lg bg-[#BC9368]/15 border border-[#BC9368]/30 text-xs">
-                      <span className="text-[#BC9368] font-bold block mb-1">
-                        💺 {locale === "ar" ? "المقاعد المحجوزة في طلبك:" : "Reserved seats in order:"}
+                      <span className="text-[#BC9368] font-bold inline-flex items-center gap-1.5 mb-1">
+                        <Armchair className="w-3.5 h-3.5" />
+                        <span>{locale === "ar" ? "المقاعد المحجوزة في طلبك:" : "Reserved seats in order:"}</span>
                       </span>
                       <div className="flex flex-wrap gap-1.5">
                         {heldSeats.map((s) => (

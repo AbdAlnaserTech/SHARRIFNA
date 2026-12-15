@@ -2,6 +2,17 @@
 
 import React, { useState, useEffect, useTransition } from "react";
 import {
+  Accessibility,
+  AlertTriangle,
+  DoorOpen,
+  Landmark,
+  LayoutGrid,
+  RefreshCw,
+  SlidersHorizontal,
+  Ticket,
+  Trash2,
+} from "lucide-react";
+import {
   type VenueMapDetails,
   type VenueMapOverview,
   type VenueSectionItem,
@@ -301,7 +312,7 @@ export function VenueMapStudio({ eventId }: VenueMapStudioProps) {
       {error && (
         <div className="p-4 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span>⚠️</span>
+            <AlertTriangle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
           <button onClick={() => setError(null)} className="text-[11px] underline">
@@ -314,7 +325,9 @@ export function VenueMapStudio({ eventId }: VenueMapStudioProps) {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-6 rounded-2xl bg-[#252322] border border-[#5A5759]/30">
         <div>
           <div className="flex items-center gap-3">
-            <span className="text-2xl">🎭</span>
+            <div className="w-10 h-10 rounded-xl bg-[#BC9368]/15 border border-[#BC9368]/40 flex items-center justify-center text-[#BC9368] shrink-0">
+              <Landmark className="w-5 h-5" />
+            </div>
             <div>
               <h3 className="text-base font-bold text-[#FFFFFF]">
                 {venueMap ? venueMap.name : "محرك المقاعد المرقمة ومخطط القاعات الذكي"}
@@ -329,9 +342,10 @@ export function VenueMapStudio({ eventId }: VenueMapStudioProps) {
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setShowSetupModal(true)}
-            className="px-3.5 py-2 rounded-xl bg-[#1B1B1B] hover:bg-[#333130] border border-[#5A5759]/40 text-xs font-bold text-[#D4D0CD] transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1B1B1B] hover:bg-[#333130] border border-[#5A5759]/40 text-xs font-bold text-[#D4D0CD] transition-colors"
           >
-            ⚙️ تهيئة المخطط
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[#BC9368]" />
+            <span>تهيئة المخطط</span>
           </button>
           <button
             onClick={() => setShowAddSectionModal(true)}
@@ -344,8 +358,9 @@ export function VenueMapStudio({ eventId }: VenueMapStudioProps) {
             disabled={isPending}
             className="px-3 py-2 rounded-xl bg-[#1B1B1B] hover:bg-[#333130] border border-[#5A5759]/40 text-xs text-[#D4D0CD]"
             title="تحديث البيانات اللحظية"
+            aria-label="تحديث البيانات اللحظية"
           >
-            🔄
+            <RefreshCw className={`w-4 h-4 ${isPending ? "animate-spin" : ""}`} />
           </button>
         </div>
       </div>
@@ -378,7 +393,10 @@ export function VenueMapStudio({ eventId }: VenueMapStudioProps) {
             <div className="text-base font-extrabold text-[#E6CFA8] mt-1">{stats.vipCount}</div>
           </div>
           <div className="p-3.5 rounded-xl bg-[#1B1B1B] border border-sky-500/30 text-center">
-            <div className="text-[10px] text-sky-400">مقاعد ميسرة ♿</div>
+            <div className="text-[10px] text-sky-400 inline-flex items-center justify-center gap-1">
+              <Accessibility className="w-3 h-3" />
+              <span>مقاعد ميسرة</span>
+            </div>
             <div className="text-base font-extrabold text-sky-400 mt-1">{stats.accessibleCount}</div>
           </div>
         </div>
@@ -397,7 +415,9 @@ export function VenueMapStudio({ eventId }: VenueMapStudioProps) {
           {/* Sections List */}
           {venueMap.sections.length === 0 ? (
             <div className="p-12 text-center rounded-2xl bg-[#1B1B1B] border border-dashed border-[#5A5759]/40 space-y-3">
-              <span className="text-3xl">🏛️</span>
+              <div className="w-12 h-12 mx-auto rounded-xl bg-[#BC9368]/15 border border-[#BC9368]/30 flex items-center justify-center text-[#BC9368]">
+                <Landmark className="w-6 h-6" />
+              </div>
               <h4 className="text-sm font-bold text-[#FFFFFF]">لم يتم إضافة مناطق أو مدرجات حتى الآن</h4>
               <p className="text-xs text-[#D4D0CD] max-w-md mx-auto">
                 ابدأ بإضافة أول منطقة (مثل: المقصورة الرئيسية، الشرفة، أو مدرج كبار الشخصيات)، ثم قم بتوليد صفوف المقاعد
@@ -433,8 +453,18 @@ export function VenueMapStudio({ eventId }: VenueMapStudioProps) {
                           <span>
                             الطاقة الاستيعابية: <strong className="text-white">{section.capacity}</strong> مقعداً
                           </span>
-                          {section.gateName && <span>🚪 البوابة المخصصة: {section.gateName}</span>}
-                          {section.ticketTypeName && <span>🎟️ فئة التذكرة: {section.ticketTypeName}</span>}
+                          {section.gateName && (
+                            <span className="inline-flex items-center gap-1">
+                              <DoorOpen className="w-3.5 h-3.5 text-[#BC9368]" />
+                              <span>البوابة المخصصة: {section.gateName}</span>
+                            </span>
+                          )}
+                          {section.ticketTypeName && (
+                            <span className="inline-flex items-center gap-1">
+                              <Ticket className="w-3.5 h-3.5 text-[#BC9368]" />
+                              <span>فئة التذكرة: {section.ticketTypeName}</span>
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -445,16 +475,18 @@ export function VenueMapStudio({ eventId }: VenueMapStudioProps) {
                           setSelectedSectionIdForGen(section.id);
                           setShowGenerateSeatsModal(true);
                         }}
-                        className="px-3 py-1.5 rounded-lg bg-[#BC9368]/20 hover:bg-[#BC9368]/30 border border-[#BC9368]/40 text-xs font-bold text-[#E6CFA8] transition-colors"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#BC9368]/20 hover:bg-[#BC9368]/30 border border-[#BC9368]/40 text-xs font-bold text-[#E6CFA8] transition-colors"
                       >
-                        ⚡ توليد الصفوف والمقاعد
+                        <LayoutGrid className="w-3.5 h-3.5" />
+                        <span>توليد الصفوف والمقاعد</span>
                       </button>
                       <button
                         onClick={() => handleDeleteSection(section.id, section.nameAr)}
                         className="px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs transition-colors"
                         title="حذف المنطقة"
+                        aria-label="حذف المنطقة"
                       >
-                        🗑️
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
@@ -491,7 +523,7 @@ export function VenueMapStudio({ eventId }: VenueMapStudioProps) {
                               const isCompanion = seat.category === "COMPANION";
 
                               let buttonStyle = "bg-[#333130] text-[#FFFFFF] border-[#5A5759]/40";
-                              let labelText = seat.seatIndex.toString();
+                              let labelText: React.ReactNode = seat.seatIndex.toString();
 
                               if (seat.status === "BOOKED") {
                                 buttonStyle = "bg-[#BC9368] text-[#1B1B1B] font-bold border-[#BC9368]";
@@ -501,7 +533,7 @@ export function VenueMapStudio({ eventId }: VenueMapStudioProps) {
                                 buttonStyle = "bg-amber-600/60 text-white border-amber-500";
                               } else if (isWheelchair) {
                                 buttonStyle = "bg-sky-800 text-sky-100 border-sky-500";
-                                labelText = "♿";
+                                labelText = <Accessibility className="w-3.5 h-3.5" />;
                               } else if (isCompanion) {
                                 buttonStyle = "bg-sky-950 text-sky-200 border-sky-400/40";
                               } else if (isVip) {
@@ -774,7 +806,7 @@ export function VenueMapStudio({ eventId }: VenueMapStudioProps) {
 
               <div>
                 <label className="block text-[#D4D0CD] mb-1 font-bold">
-                  أرقام المقاعد المخصصة لذوي الإعاقة ♿ (مفصولة بفواصل)
+                  أرقام المقاعد المخصصة لذوي الإعاقة (مفصولة بفواصل)
                 </label>
                 <input
                   type="text"

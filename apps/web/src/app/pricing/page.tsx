@@ -7,7 +7,7 @@ import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
 import { DEFAULT_PLANS, ENTITLEMENT_KEYS } from "@sharrifna/shared";
 import { Button, Badge } from "@sharrifna/ui";
-import { Check, CheckCircle2, Sparkles, Shield, ArrowRight, ArrowLeft, Building2, User } from "lucide-react";
+import { Check, CheckCircle2, Layers, Shield, ArrowRight, ArrowLeft, Building2, User } from "lucide-react";
 
 export default function PricingPage() {
   const { locale, direction } = useDirection();
@@ -61,7 +61,7 @@ export default function PricingPage() {
         {/* Header */}
         <div className="text-center max-w-3xl mx-auto space-y-4">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#252322] border border-[#BC9368]/30">
-            <Sparkles className="w-3.5 h-3.5 text-[#BC9368]" />
+            <Layers className="w-3.5 h-3.5 text-[#BC9368]" />
             <span className="text-xs font-semibold text-[#D5B490]">
               {locale === "ar" ? "باقات البيانات المعتمدة" : "Official Platform Catalog"}
             </span>
@@ -109,7 +109,8 @@ export default function PricingPage() {
             {/* B2B Model Notice */}
             {audienceType === "B2B" && (
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#252322] border border-[#BC9368]/30 text-xs text-[#D5B490]">
-                <span>{locale === "ar" ? "📌 تسعير معتمد لكل فعالية (PER_EVENT)" : "📌 Approved model: Per Event (PER_EVENT)"}</span>
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#BC9368] shrink-0" />
+                <span>{locale === "ar" ? "تسعير معتمد لكل فعالية (PER_EVENT)" : "Approved model: Per Event (PER_EVENT)"}</span>
               </div>
             )}
           </div>

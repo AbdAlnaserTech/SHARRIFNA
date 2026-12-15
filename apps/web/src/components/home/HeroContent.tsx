@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Building2, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Building2, Crown, MailOpen } from "lucide-react";
 import { useDirection } from "@/providers/DirectionProvider";
 import { usePrefersReducedMotion } from "@/components/motion/CinematicMotionEngine";
 
@@ -39,7 +39,7 @@ export const HeroContent: React.FC<HeroContentProps> = () => {
       <div className="max-w-xl lg:max-w-2xl xl:max-w-[660px] text-start space-y-5 sm:space-y-6">
         {/* Single Refined Trust Monogram Pill */}
         <div className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-[#1B1917]/80 border border-[#C9A77E]/45 text-[#E4D3C4] text-[11px] sm:text-xs font-semibold backdrop-blur-md shadow-sm foil-border-pulse">
-          <Sparkles className="w-3.5 h-3.5 text-[#C9A77E] shrink-0" />
+          <Crown className="w-3.5 h-3.5 text-[#C9A77E] shrink-0" />
           <span>
             {isAr
               ? "المنصة الرائدة للفعاليات الفاخرة وإدارة الضيوف"
@@ -98,8 +98,8 @@ export const HeroContent: React.FC<HeroContentProps> = () => {
               }
               className="luxury-glow-sweep w-full sm:w-auto whitespace-nowrap min-h-[48px] px-7 sm:px-8 py-3 rounded-full bg-gradient-to-r from-[#EFE3D0] to-[#D8C19F] hover:from-[#F8EFE2] hover:to-[#E5CFAF] text-[#17120D] font-extrabold text-sm sm:text-base shadow-[0_6px_28px_rgba(0,0,0,0.45)] hover:shadow-[0_10px_32px_rgba(213,180,144,0.35)] active:translate-y-0 transition-all duration-200 cursor-pointer flex items-center justify-center gap-2.5 group border border-[#F5E9D8]"
             >
-              <Sparkles className="w-4 h-4 text-[#8C6436] shrink-0" />
-              <span>{isAr ? "شاهد دعوة زفاف حية ✨" : "View Live Wedding Invite ✨"}</span>
+              <MailOpen className="w-4 h-4 text-[#8C6436] shrink-0" />
+              <span>{isAr ? "شاهد دعوة زفاف حية" : "View Live Wedding Invite"}</span>
               <ArrowIcon className="w-4 h-4 sm:w-5 sm:h-5 shrink-0 transition-transform duration-200 group-hover:-translate-x-1 rtl:group-hover:-translate-x-1 ltr:group-hover:translate-x-1 text-[#17120D]" />
             </button>
           </Link>

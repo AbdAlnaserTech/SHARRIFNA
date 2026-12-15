@@ -35,6 +35,7 @@ import {
   Home,
   LayoutGrid,
   List,
+  MapPin,
 } from "lucide-react";
 
 export default function EventsListPage() {
@@ -267,8 +268,9 @@ export default function EventsListPage() {
                       </div>
 
                       {evt.venueName && (
-                        <p className="text-[11px] text-[#BC9368] line-clamp-1">
-                          📍 {evt.venueName}
+                        <p className="inline-flex items-center gap-1 text-[11px] text-[#BC9368] line-clamp-1">
+                          <MapPin className="w-3 h-3 shrink-0" />
+                          <span>{evt.venueName}</span>
                         </p>
                       )}
                     </div>

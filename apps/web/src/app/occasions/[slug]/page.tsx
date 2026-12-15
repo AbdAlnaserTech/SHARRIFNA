@@ -32,6 +32,8 @@ import {
   ArrowRight,
   Wand2,
   Building2,
+  Calendar,
+  MapPin,
 } from "lucide-react";
 
 const DETAIL_KIDS_BALLOONS = [
@@ -394,8 +396,9 @@ export default function OccasionWorldDetailPage({
                       <p className="text-xs text-[#D4D0CD]">
                         {isAr ? card.subtitleAr : card.subtitleEn}
                       </p>
-                      <div className="text-[11px] font-semibold text-[#D5B490]">
-                        ✨ {isAr ? card.videoEffectLabelAr : card.videoEffectLabelEn}
+                      <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#D5B490]">
+                        <Film className="w-3.5 h-3.5 shrink-0" />
+                        <span>{isAr ? card.videoEffectLabelAr : card.videoEffectLabelEn}</span>
                       </div>
                     </button>
                   );
@@ -542,11 +545,11 @@ export default function OccasionWorldDetailPage({
                         <span>
                           {isKidsPlayful
                             ? isAr
-                              ? "إطلاق البالونات والنجوم ✨"
-                              : "Launch Balloons & Stars ✨"
+                              ? "إطلاق البالونات والنجوم"
+                              : "Launch Balloons & Stars"
                             : isAr
-                            ? "إضاءة الفوانيس والنجوم ✨"
-                            : "Sparkle Lanterns ✨"}
+                            ? "إضاءة الفوانيس والنجوم"
+                            : "Sparkle Lanterns"}
                         </span>
                       </button>
                     </div>
@@ -586,8 +589,8 @@ export default function OccasionWorldDetailPage({
                         <div>
                           <p className="text-[11px] font-bold text-[#FDE68A]">
                             {isAr
-                              ? "✨ عالم أبطال الأنمي القصصي (٩ مشاهد تفاعلية + بوستر ورقي)"
-                              : "✨ Interactive 9-Scene Anime Storyboards + Parchment Cards"}
+                              ? "عالم أبطال الأنمي القصصي (٩ مشاهد تفاعلية + بوستر ورقي)"
+                              : "Interactive 9-Scene Anime Storyboards + Parchment Cards"}
                           </p>
                           <p className="text-[11px] text-[#D4D0CD]">
                             {isAr
@@ -703,11 +706,13 @@ export default function OccasionWorldDetailPage({
                         {effectiveVerse}
                       </p>
                       <div className="pt-2 flex flex-wrap justify-center gap-2.5 text-xs text-[#D4D0CD]">
-                        <span className="px-3 py-1.5 rounded-xl bg-black/55 border border-white/15">
-                          📅 {effectiveDate}
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/55 border border-white/15">
+                          <Calendar className="w-3.5 h-3.5 text-[#BC9368]" />
+                          <span>{effectiveDate}</span>
                         </span>
-                        <span className="px-3 py-1.5 rounded-xl bg-black/55 border border-white/15">
-                          📍 {effectiveVenue}
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/55 border border-white/15">
+                          <MapPin className="w-3.5 h-3.5 text-[#BC9368]" />
+                          <span>{effectiveVenue}</span>
                         </span>
                       </div>
                     </div>

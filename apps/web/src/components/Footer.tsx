@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { useDirection } from "@/providers/DirectionProvider";
 import { BrandLogo } from "./brand/BrandLogo";
-import { Shield, Sparkles, Award, Heart } from "lucide-react";
+import { Shield, Building2, Award, Heart } from "lucide-react";
 
 export const Footer: React.FC = () => {
   const { locale } = useDirection();
@@ -39,7 +39,7 @@ export const Footer: React.FC = () => {
                   data-testid="footer-business-circle-link"
                   className="inline-flex items-center gap-1.5 text-[#D5B490] font-semibold hover:text-[#FFFFFF] transition-colors"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-[#BC9368]" />
+                  <Building2 className="w-3.5 h-3.5 text-[#BC9368]" />
                   <span>{locale === "ar" ? "دائرة الأعمال (Business Circle)" : "Business Circle"}</span>
                 </Link>
               </li>

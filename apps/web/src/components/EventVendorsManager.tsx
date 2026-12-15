@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useTransition } from "react";
+import { Handshake, Mail, Phone, User } from "lucide-react";
 import type { EventVendor, VendorCategory, VendorStatus } from "@sharrifna/shared";
 
 interface EventVendorsManagerProps {
@@ -242,7 +243,9 @@ export function EventVendorsManager({ eventId }: EventVendorsManagerProps) {
         <div className="py-12 text-center text-slate-400">جاري تحميل سجل الموردين...</div>
       ) : filteredVendors.length === 0 ? (
         <div className="text-center py-16 bg-white border border-dashed border-slate-300 rounded-xl">
-          <div className="text-3xl mb-2">🤝</div>
+          <div className="w-12 h-12 mx-auto mb-3 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
+            <Handshake className="w-6 h-6" />
+          </div>
           <h3 className="text-base font-semibold text-slate-700">لا يوجد موردون مسجلون</h3>
           <p className="text-sm text-slate-500 mt-1 max-w-sm mx-auto">
             {vendors.length === 0
@@ -291,18 +294,27 @@ export function EventVendorsManager({ eventId }: EventVendorsManagerProps) {
                   {/* Contact Info */}
                   <div className="my-3 py-3 border-y border-slate-100 text-xs space-y-1.5 text-slate-600">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-slate-400">👤 الشخص المسؤول:</span>
+                      <span className="text-slate-400 inline-flex items-center gap-1">
+                        <User className="w-3.5 h-3.5" />
+                        <span>الشخص المسؤول:</span>
+                      </span>
                       <span className="font-medium text-slate-800">{vendor.contactName}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <span className="text-slate-400">📞 الهاتف:</span>
+                      <span className="text-slate-400 inline-flex items-center gap-1">
+                        <Phone className="w-3.5 h-3.5" />
+                        <span>الهاتف:</span>
+                      </span>
                       <a href={`tel:${vendor.phone}`} className="hover:underline text-indigo-600 font-mono" dir="ltr">
                         {vendor.phone}
                       </a>
                     </div>
                     {vendor.email && (
                       <div className="flex items-center gap-1.5">
-                        <span className="text-slate-400">✉️ البريد:</span>
+                        <span className="text-slate-400 inline-flex items-center gap-1">
+                          <Mail className="w-3.5 h-3.5" />
+                          <span>البريد:</span>
+                        </span>
                         <a href={`mailto:${vendor.email}`} className="hover:underline text-indigo-600">
                           {vendor.email}
                         </a>

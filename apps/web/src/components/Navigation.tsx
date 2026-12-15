@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useDirection } from "@/providers/DirectionProvider";
-import { Globe, Menu, X, ArrowLeft, ArrowRight, User, LogOut, LayoutDashboard, Sparkles, ShieldAlert } from "lucide-react";
+import { Globe, Menu, X, ArrowLeft, ArrowRight, User, LogOut, LayoutDashboard, Building2, ShieldAlert } from "lucide-react";
 import { BrandLogo } from "./brand/BrandLogo";
 
 export const Navigation: React.FC = () => {
@@ -221,7 +221,7 @@ export const Navigation: React.FC = () => {
           <div className="space-y-4">
             {/* Header Monogram Badge */}
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1B1917] border border-[#C9A77E]/30 text-[#C9A77E] text-[11px] font-medium mb-1">
-              <Sparkles className="w-3 h-3 text-[#C9A77E]" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[#C9A77E]" />
               <span>{locale === "ar" ? "إنفايليكس • تجارب تصنع الهيبة" : "INVAILIX • Prestige Experiences"}</span>
             </div>
 
@@ -244,7 +244,7 @@ export const Navigation: React.FC = () => {
                     }`}
                   >
                     <span className="flex items-center gap-2">
-                      {link.isVip && <Sparkles className="w-4 h-4 text-[#C9A77E]" />}
+                      {link.isVip && <Building2 className="w-4 h-4 text-[#C9A77E]" />}
                       <span>{locale === "ar" ? link.labelAr : link.labelEn}</span>
                     </span>
                     <ArrowIcon className={`w-4 h-4 ${isActive ? "text-[#C9A77E]" : "text-[#ABA49D]"}`} />

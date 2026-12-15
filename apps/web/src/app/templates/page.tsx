@@ -377,7 +377,7 @@ function DualPhoneCard({
         {/* Non-Overlapping Tap Pill Cleanly Positioned Below Phones */}
         <div className="absolute inset-x-0 bottom-2 flex justify-center z-20 pointer-events-none">
           <span className="px-3 py-1 rounded-full bg-[#241E18]/95 border border-[#BC9368]/45 text-[#FAF6EE] group-hover:bg-[#BC9368] group-hover:text-[#0C0A0A] transition-colors text-[10px] font-bold shadow">
-            {locale === "ar" ? "اضغطوا لفتح الدعوة ✨" : "Tap to Open ✨"}
+            {locale === "ar" ? "اضغطوا لفتح الدعوة" : "Tap to Open"}
           </span>
         </div>
       </Link>

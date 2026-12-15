@@ -32,6 +32,8 @@ import {
   ExternalLink,
   Gem,
   Flower2,
+  Calendar,
+  MapPin,
 } from "lucide-react";
 
 const WORLD_ICON_MAP = {
@@ -415,11 +417,13 @@ export function OccasionOpenerPreviewCard({
             )}
 
             <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] text-[#E5E0DB]">
-              <span className="px-2.5 py-1 rounded-lg bg-black/60 border border-white/15 tabular-nums">
-                📅 {dateText}
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-black/60 border border-white/15 tabular-nums">
+                <Calendar className="w-3 h-3 text-[#BC9368]" />
+                <span>{dateText}</span>
               </span>
-              <span className="px-2.5 py-1 rounded-lg bg-black/60 border border-white/15 line-clamp-1 max-w-[230px]">
-                📍 {venueText}
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-black/60 border border-white/15 line-clamp-1 max-w-[230px]">
+                <MapPin className="w-3 h-3 text-[#BC9368] shrink-0" />
+                <span className="truncate">{venueText}</span>
               </span>
             </div>
 
@@ -819,8 +823,9 @@ export function OccasionWorldsExplorer({ embedded = false }: { embedded?: boolea
                         <p className="text-xs text-[#D4D0CD]">
                           {isAr ? card.subtitleAr : card.subtitleEn}
                         </p>
-                        <div className="text-[11px] text-[#D5B490] font-medium pt-0.5">
-                          🎬 {isAr ? card.videoEffectLabelAr : card.videoEffectLabelEn}
+                        <div className="inline-flex items-center gap-1.5 text-[11px] text-[#D5B490] font-medium pt-0.5">
+                          <Film className="w-3.5 h-3.5 shrink-0" />
+                          <span>{isAr ? card.videoEffectLabelAr : card.videoEffectLabelEn}</span>
                         </div>
                       </div>
 
@@ -915,11 +920,13 @@ export function OccasionWorldsExplorer({ embedded = false }: { embedded?: boolea
                       {isAr ? activeCard.sampleVerseAr : activeCard.sampleVerseEn}
                     </p>
                     <div className="pt-2 flex flex-wrap justify-center gap-2.5 text-xs text-[#D4D0CD]">
-                      <span className="px-3 py-1.5 rounded-xl bg-black/55 border border-white/15">
-                        📅 {activeCard.sampleDateStr}
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/55 border border-white/15">
+                        <Calendar className="w-3.5 h-3.5 text-[#BC9368]" />
+                        <span>{activeCard.sampleDateStr}</span>
                       </span>
-                      <span className="px-3 py-1.5 rounded-xl bg-black/55 border border-white/15">
-                        📍 {isAr ? activeCard.sampleVenueAr : activeCard.sampleVenueEn}
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/55 border border-white/15">
+                        <MapPin className="w-3.5 h-3.5 text-[#BC9368]" />
+                        <span>{isAr ? activeCard.sampleVenueAr : activeCard.sampleVenueEn}</span>
                       </span>
                     </div>
                   </div>
