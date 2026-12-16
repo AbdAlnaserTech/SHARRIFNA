@@ -59,6 +59,12 @@ export const AI_CREDIT_COSTS = {
   INVITATION_COPY: 1,
   REWRITE_COPY: 1,
   THEME_SUGGESTION: 1,
+  INVITATION_STATIC: 2,
+  INVITATION_ANIMATED: 4,
+  INVITATION_INTERACTIVE: 6,
+  INVITATION_VIDEO_REEL: 12,
+  AI_DESIGN_REGENERATE: 3,
+  SMART_MATCHMAKING: 1,
 } as const;
 
 export interface AIGateway {
@@ -239,6 +245,8 @@ export class SafeDeterministicAIGateway implements AIGateway {
 // REAL CLOUD AI PROVIDER ADAPTER (GEMINI/REST)
 // ==========================================
 
+import { CircuitBreaker } from "./circuit-breaker";
+
 export interface CloudAIConfig {
   apiKey?: string;
   endpoint?: string;
@@ -250,6 +258,7 @@ export class CloudRESTAIProviderAdapter implements AIGateway {
   private readonly apiKey: string;
   private readonly endpoint: string;
   private readonly modelName: string;
+  private readonly circuitBreaker: CircuitBreaker;
 
   constructor(config?: CloudAIConfig) {
     this.providerName = "GEMINI_REST_ADAPTER";
@@ -264,6 +273,12 @@ export class CloudRESTAIProviderAdapter implements AIGateway {
       process.env.GEMINI_DEFAULT_MODEL ||
       process.env.AI_MODEL_ALIAS ||
       "gemini-2.5-flash";
+
+    this.circuitBreaker = new CircuitBreaker({
+      name: "GoogleGeminiAIGateway",
+      failureThreshold: 3,
+      cooldownPeriodMs: 20000,
+    });
 
     if (!this.apiKey) {
       throw new Error(
@@ -280,41 +295,60 @@ export class CloudRESTAIProviderAdapter implements AIGateway {
 
     const userPrompt = `Event Name: ${input.eventName}\nEvent Type: ${input.eventType}\nTone: ${input.tone}\nLanguage: ${input.language}\nHost: ${input.hostName || "N/A"}\nNotes: ${input.notes || "None"}`;
 
-    try {
-      const response = await fetch(`${this.endpoint}/models/${this.modelName}:generateContent?key=${this.apiKey}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: `${systemPrompt}\n\n${userPrompt}` }] }],
-          generationConfig: { responseMimeType: "application/json" }
-        })
-      });
+    return this.circuitBreaker.execute(async () => {
+      let retries = 0;
+      const maxRetries = 2;
+      let lastErr: Error | null = null;
 
-      if (!response.ok) {
-        throw new Error(`AI_PROVIDER_HTTP_ERROR: Provider returned ${response.status}`);
+      while (retries <= maxRetries) {
+        try {
+          const response = await fetch(`${this.endpoint}/models/${this.modelName}:generateContent?key=${this.apiKey}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: AbortSignal.timeout(15000),
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: `${systemPrompt}\n\n${userPrompt}` }] }],
+              generationConfig: { responseMimeType: "application/json" }
+            })
+          });
+
+          if (!response.ok) {
+            if ((response.status === 429 || response.status >= 500) && retries < maxRetries) {
+              retries++;
+              await new Promise((res) => setTimeout(res, 300 * Math.pow(2, retries)));
+              continue;
+            }
+            throw new Error(`AI_PROVIDER_HTTP_ERROR: Provider returned ${response.status}`);
+          }
+
+          const json = await response.json();
+          const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!rawText) throw new Error("AI_PROVIDER_EMPTY_RESPONSE: No text returned by model");
+
+          const parsed = JSON.parse(rawText);
+          return {
+            headline: parsed.headline || input.eventName,
+            subheadline: parsed.subheadline || (isAr ? "يسعدنا ويشرفنا حضوركم" : "Cordially invites you"),
+            body: parsed.body || (isAr ? "يسرنا دعوتكم لمشاركتنا هذه المناسبة الخاصة." : "We look forward to welcoming you to this special gathering."),
+            tone: input.tone,
+            language: input.language,
+            tokensUsed: 120,
+            creditCost: AI_CREDIT_COSTS.INVITATION_COPY,
+            modelUsed: this.modelName
+          };
+        } catch (err: any) {
+          lastErr = err;
+          if (retries < maxRetries && (err.name === "TimeoutError" || err.message?.includes("fetch failed"))) {
+            retries++;
+            await new Promise((res) => setTimeout(res, 300 * Math.pow(2, retries)));
+            continue;
+          }
+          break;
+        }
       }
 
-      const json = await response.json();
-      const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!rawText) throw new Error("AI_PROVIDER_EMPTY_RESPONSE: No text returned by model");
-
-      const parsed = JSON.parse(rawText);
-      return {
-        headline: parsed.headline || input.eventName,
-        subheadline: parsed.subheadline || (isAr ? "يسعدنا ويشرفنا حضوركم" : "Cordially invites you"),
-        body: parsed.body || (isAr ? "يسرنا دعوتكم لمشاركتنا هذه المناسبة الخاصة." : "We look forward to welcoming you to this special gathering."),
-        tone: input.tone,
-        language: input.language,
-        tokensUsed: 120,
-        creditCost: AI_CREDIT_COSTS.INVITATION_COPY,
-        modelUsed: this.modelName
-      };
-    } catch (err: any) {
-      if (err.message?.includes("AI_CONFIG_ERROR") || err.message?.includes("AI_PROVIDER_HTTP_ERROR")) {
-        throw err;
-      }
-      throw new Error(`AI_GATEWAY_EXECUTION_FAILURE: ${err.message}`);
-    }
+      throw lastErr || new Error("AI_GATEWAY_EXECUTION_FAILURE");
+    });
   }
 
   async rewriteInvitationCopy(input: RewriteCopyInput): Promise<GeneratedInvitationCopyOutput> {
@@ -370,12 +404,16 @@ export function createAIGateway(): AIGateway {
   }
 
   // SafeDeterministicAIGateway is strictly for development, test, and CI
-  if ((process.env.NODE_ENV === "production" || process.env.APP_ENV === "staging") && process.env.NODE_ENV !== "test") {
+  if (
+    process.env.APP_ENV === "production" ||
+    ((process.env.NODE_ENV === "production" || process.env.APP_ENV === "staging") &&
+      process.env.NODE_ENV !== "test")
+  ) {
     // In staging / production without credentials, throw NOT_CONFIGURED
     return new Proxy({} as AIGateway, {
       get(_, prop) {
         return () => {
-          throw new Error("AI_PROVIDER_NOT_CONFIGURED: External AI providers (Google Gemini / OpenAI / Anthropic) are NOT_CONFIGURED in staging. Real AI credentials pending Phase 12 onboarding.");
+          throw new Error("AI_PROVIDER_NOT_CONFIGURED: External AI providers (Google Gemini / OpenAI / Anthropic) are NOT_CONFIGURED. Real AI credentials pending owner onboarding.");
         };
       },
     });

@@ -4,18 +4,43 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useDirection } from "@/providers/DirectionProvider";
 import { Button, Input, Card, CardHeader, CardTitle, CardDescription, CardContent } from "@sharrifna/ui";
-import { Sparkles, ArrowRight, ArrowLeft } from "lucide-react";
+import { ArrowRight, ArrowLeft, AlertCircle, CheckCircle2, KeyRound } from "lucide-react";
 
 export default function ForgotPasswordPage() {
   const { locale, direction } = useDirection();
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
 
   const [email, setEmail] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [sandboxResetPreviewUrl, setSandboxResetPreviewUrl] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitted(true);
+    setErrorMsg(null);
+    setLoading(true);
+    try {
+      const res = await fetch("/api/v1/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) {
+        setErrorMsg(
+          json?.error?.message ||
+            (locale === "ar" ? "تعذر إرسال طلب الاستعادة، تحقق من البريد" : "Failed to submit reset request")
+        );
+        return;
+      }
+      setSandboxResetPreviewUrl(json?.data?.sandboxResetPreviewUrl || null);
+      setIsSubmitted(true);
+    } catch {
+      setErrorMsg(locale === "ar" ? "خطأ في الاتصال بالخادم" : "Network error connecting to server");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -24,10 +49,10 @@ export default function ForgotPasswordPage() {
         <div className="text-center mb-8">
           <Link href="/" className="inline-flex items-center gap-2 group mb-3">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#BC9368] to-[#977351] flex items-center justify-center text-[#0C0A0A] font-bold">
-              <Sparkles className="w-5 h-5 text-[#0C0A0A]" />
+              <KeyRound className="w-5 h-5 text-[#0C0A0A]" />
             </div>
             <span className="text-2xl font-bold tracking-tight text-[#FFFFFF]">
-              {locale === "ar" ? "شَرِّفنا" : "SHARRIFNA"}
+              {locale === "ar" ? "إنفايليكس" : "INVAILIX"}
             </span>
           </Link>
           <h1 className="text-xl font-semibold text-[#FFFFFF]">
@@ -47,22 +72,54 @@ export default function ForgotPasswordPage() {
           <CardContent>
             {isSubmitted ? (
               <div className="text-center space-y-4 py-4">
-                <div className="w-12 h-12 rounded-full bg-[#BC9368]/20 border border-[#BC9368] text-[#D5B490] flex items-center justify-center mx-auto text-xl">
-                  ✓
+                <div className="w-12 h-12 rounded-full bg-[#BC9368]/20 border border-[#BC9368] text-[#D5B490] flex items-center justify-center mx-auto">
+                  <CheckCircle2 className="w-6 h-6" />
                 </div>
-                <p className="text-sm text-[#D4D0CD]">
+                <p className="text-sm text-[#D4D0CD] leading-relaxed">
                   {locale === "ar"
-                    ? `تم إرسال تعليمات إعادة التعيين إلى ${email}`
-                    : `Password reset instructions have been sent to ${email}`}
+                    ? `إذا كان البريد ${email} مسجلاً في المنصة، فقد تم تجهيز رابط آمن لإعادة تعيين كلمة المرور.`
+                    : `If an account exists for ${email}, a secure password reset link has been prepared.`}
                 </p>
-                <Link href="/login">
-                  <Button variant="outline" className="w-full mt-4">
+
+                {sandboxResetPreviewUrl && (
+                  <div className="text-start rounded-xl bg-[#065F46]/20 border border-[#10B981]/40 p-4 space-y-2">
+                    <div className="flex items-center gap-2 text-xs font-bold text-[#6EE7B7]">
+                      <KeyRound className="w-4 h-4" />
+                      <span>
+                        {locale === "ar"
+                          ? "معاينة رابط التعيين (وضع التشغيل التجريبي للبريد)"
+                          : "Sandbox Email Preview Link (Mock Provider)"}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#D4D0CD]">
+                      {locale === "ar"
+                        ? "بما أن مزوّد البريد يعمل في الوضع التجريبي المحلي، يمكنك فتح الرابط مباشرة لإكمال التجربة:"
+                        : "Because the email provider is running in local sandbox mode, you can open the reset link directly:"}
+                    </p>
+                    <Link
+                      href={sandboxResetPreviewUrl}
+                      className="block text-xs font-semibold text-[#FDE68A] hover:underline break-all"
+                    >
+                      {locale === "ar" ? "فتح صفحة تعيين كلمة المرور الجديدة ←" : "Open Reset Password Page →"}
+                    </Link>
+                  </div>
+                )}
+
+                <Link href="/login" className="block pt-2">
+                  <Button variant="outline" className="w-full">
                     {locale === "ar" ? "العودة لتسجيل الدخول" : "Back to Sign In"}
                   </Button>
                 </Link>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
+                {errorMsg && (
+                  <div className="p-3 rounded-lg bg-[#EF4444]/15 border border-[#EF4444]/40 text-xs text-[#FCA5A5] flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{errorMsg}</span>
+                  </div>
+                )}
+
                 <Input
                   label={locale === "ar" ? "البريد الإلكتروني" : "Email Address"}
                   type="email"
@@ -72,8 +129,14 @@ export default function ForgotPasswordPage() {
                   onChange={(e) => setEmail(e.target.value)}
                 />
 
-                <Button type="submit" className="w-full mt-2">
-                  {locale === "ar" ? "إرسال رابط الاستعادة" : "Send Reset Link"}
+                <Button type="submit" className="w-full mt-2" disabled={loading}>
+                  {loading
+                    ? locale === "ar"
+                      ? "جاري الإرسال..."
+                      : "Sending..."
+                    : locale === "ar"
+                    ? "إرسال رابط الاستعادة"
+                    : "Send Reset Link"}
                   <ArrowIcon className="w-4 h-4 ms-2" />
                 </Button>
 

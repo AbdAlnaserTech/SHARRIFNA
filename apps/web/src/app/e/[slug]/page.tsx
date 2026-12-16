@@ -4,7 +4,7 @@ import React, { useState, useEffect, use } from "react";
 import Link from "next/link";
 import { useDirection } from "@/providers/DirectionProvider";
 import { InvitationRenderer } from "@/components/InvitationRenderer";
-import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent, Badge } from "@sharrifna/ui";
+import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent, Badge, Alert } from "@sharrifna/ui";
 import {
   Calendar,
   Clock,
@@ -18,8 +18,17 @@ import {
   Sparkles,
   AlertCircle,
   Shield,
+  Film,
+  Armchair,
 } from "lucide-react";
 import { BrandLogo } from "@/components/brand/BrandLogo";
+import { AttendeeSeatPicker } from "@/components/AttendeeSeatPicker";
+import { VideoReelGenerator } from "@/components/invitation/VideoReelGenerator";
+import { GuestbookWishesWall } from "@/components/invitation/GuestbookWishesWall";
+import { InvitationOpeningExperience } from "@/components/invitation/InvitationOpeningExperience";
+import { BotanicalBloomStage } from "@/components/invitation/BotanicalBloomStage";
+import { RoyalInvitationSkeleton, PaperModeTogglePill } from "@/components/invitation/RoyalInvitationSkeleton";
+import { resolveOccasionWorld } from "@sharrifna/shared";
 
 interface PublicEventPageProps {
   params: Promise<{ slug: string }>;
@@ -40,19 +49,26 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
   const [regForm, setRegForm] = useState({ name: "", email: "", mobile: "" });
   const [isSubmittingReg, setIsSubmittingReg] = useState(false);
   const [regSuccess, setRegSuccess] = useState<any>(null);
+  const [regError, setRegError] = useState<string | null>(null);
 
   // Paid Ticket Selection & Checkout State
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
   const [selectedQuantity, setSelectedQuantity] = useState<number>(1);
+  const [heldSeats, setHeldSeats] = useState<any[]>([]);
+  const [holdToken, setHoldToken] = useState<string | null>(null);
   const [showCheckoutModal, setShowCheckoutModal] = useState(false);
   const [checkoutBuyer, setCheckoutBuyer] = useState({ name: "", email: "", mobile: "" });
   const [isCreatingOrder, setIsCreatingOrder] = useState(false);
   const [createdOrder, setCreatedOrder] = useState<any>(null);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
-  // Payment Execution State
+  // Payment Execution & Botanical Bloom Trigger State
   const [isPaying, setIsPaying] = useState(false);
   const [paymentSuccessOrder, setPaymentSuccessOrder] = useState<any>(null);
   const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [showVideoStory, setShowVideoStory] = useState(false);
+  const [bloomTrigger, setBloomTrigger] = useState(0);
+  const [paperMode, setPaperMode] = useState<"ivory" | "dark">("ivory");
 
   useEffect(() => {
     async function loadEventData() {
@@ -92,6 +108,7 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
     if (!regForm.name.trim()) return;
 
     setIsSubmittingReg(true);
+    setRegError(null);
     try {
       const res = await fetch(`/api/v1/public/events/${slug}/register`, {
         method: "POST",
@@ -102,11 +119,27 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
       const json = await res.json();
       if (res.ok) {
         setRegSuccess(json.data);
+        // Automatic Ticket-to-Seat Binding for Free Registration
+        if (heldSeats.length > 0 && holdToken && json.data?.id) {
+          try {
+            await fetch(`/api/v1/public/events/${slug}/seats/bind`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                seatIds: heldSeats.map((s) => s.id),
+                holdToken,
+                registrationId: json.data.id,
+              }),
+            });
+          } catch (bindErr) {
+            console.error("Seat binding error for registration:", bindErr);
+          }
+        }
       } else {
-        alert(json.error?.message || "Registration failed");
+        setRegError(json.error?.message || (locale === "ar" ? "فشل التسجيل في الفعالية" : "Registration failed"));
       }
     } catch (err: any) {
-      alert(err.message || "Network error");
+      setRegError(err.message || (locale === "ar" ? "تعذر الاتصال بالخادم، يرجى المحاولة لاحقاً" : "Network error"));
     } finally {
       setIsSubmittingReg(false);
     }
@@ -118,6 +151,7 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
     if (!selectedTicketId || !checkoutBuyer.name.trim() || !checkoutBuyer.email.trim()) return;
 
     setIsCreatingOrder(true);
+    setCheckoutError(null);
     try {
       const res = await fetch(`/api/v1/public/events/${slug}/orders`, {
         method: "POST",
@@ -127,6 +161,8 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
           buyerEmail: checkoutBuyer.email.trim(),
           buyerMobile: checkoutBuyer.mobile?.trim() || undefined,
           items: [{ ticketTypeId: selectedTicketId, quantity: selectedQuantity }],
+          seatIds: heldSeats.length > 0 ? heldSeats.map((s) => s.id) : undefined,
+          holdToken: holdToken || undefined,
         }),
       });
 
@@ -134,10 +170,10 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
       if (res.ok) {
         setCreatedOrder(json.data);
       } else {
-        alert(json.error?.message || "Order reservation failed");
+        setCheckoutError(json.error?.message || (locale === "ar" ? "فشل حجز التذاكر" : "Order reservation failed"));
       }
     } catch (err: any) {
-      alert(err.message || "Network error");
+      setCheckoutError(err.message || (locale === "ar" ? "تعذر الاتصال بالخادم، يرجى المحاولة لاحقاً" : "Network error"));
     } finally {
       setIsCreatingOrder(false);
     }
@@ -153,11 +189,16 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
       const res = await fetch(`/api/v1/orders/${createdOrder.publicReference}/payment`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ simulateFailure }),
+        body: JSON.stringify({
+          simulateFailure,
+          seatIds: heldSeats.length > 0 ? heldSeats.map((s) => s.id) : undefined,
+          holdToken: holdToken || undefined,
+        }),
       });
 
       const json = await res.json();
       if (res.ok) {
+        // Server-authoritative: seats are already atomically bound inside payment transaction
         setPaymentSuccessOrder(json.data);
       } else {
         setPaymentError(json.error?.message || "Payment declined");
@@ -170,16 +211,7 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
   };
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen bg-[#1B1B1B] text-[#FFFFFF] flex items-center justify-center">
-        <div className="text-center space-y-3">
-          <Sparkles className="w-8 h-8 text-[#BC9368] animate-spin mx-auto" />
-          <p className="text-xs text-[#D4D0CD]">
-            {locale === "ar" ? "جارٍ جلب تفاصيل الفعالية..." : "Loading Event Details..."}
-          </p>
-        </div>
-      </div>
-    );
+    return <RoyalInvitationSkeleton locale={locale === "en" ? "en" : "ar"} />;
   }
 
   if (error || !event) {
@@ -200,81 +232,123 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
 
   const brandColor = event.brand?.primaryColor || "#BC9368";
   const selectedTicket = ticketTypes.find((t) => t.id === selectedTicketId);
+  const worldSpec = resolveOccasionWorld(event.eventType);
+  const effectiveInvitation = event.invitation || {
+    headline: event.name,
+    subheadline:
+      locale === "ar"
+        ? "في ليلةٍ تزدان بالورود والفرح، تتشرف العائلة بدعوتكم لمشاركتنا البهجة والسرور"
+        : "With joyful hearts, we invite you to share in an evening of elegance and celebration",
+    body:
+      event.shortDescription ||
+      (locale === "ar"
+        ? "يتشرف الداعون بدعوة سعادتكم لحضور حفلنا المبارك وتناول مأدبة العشاء، وبحضوركم الكريم يتم لنا الفرح والسرور."
+        : "We cordially invite you to honor us with your gracious presence on this unforgettable evening."),
+    template: {
+      slug: "silk-ribbon",
+      category: worldSpec.nameAr,
+      openerVariant: "SILK_CURTAINS",
+      artSvg: "/images/cinema/princess_palace_arch.webp",
+      coverSvg: "/images/cinema/hand_in_hand_silk.webp",
+    },
+    layoutConfig: {
+      openerVariant: "SILK_CURTAINS",
+      weddingDetails: {
+        hostsText:
+          locale === "ar"
+            ? "عائلة آل فهد وآل منصور الكرام"
+            : "The Honorable Hosting Families",
+      },
+    },
+  };
+  const resolvedOpenerVariant =
+    effectiveInvitation?.layoutConfig?.openerVariant ||
+    effectiveInvitation?.template?.openerVariant ||
+    "SILK_CURTAINS";
 
   return (
-    <div className="min-h-screen bg-[#1B1B1B] text-[#FFFFFF] flex flex-col selection:bg-[#BC9368]/30">
+    <div className="min-h-screen bg-[#110F0E] text-[#FFFFFF] flex flex-col selection:bg-[#BC9368]/30">
+      <BotanicalBloomStage
+        particleMood={worldSpec.particleMood}
+        accentColor={brandColor}
+        locale={locale === "en" ? "en" : "ar"}
+        bloomTrigger={bloomTrigger}
+      >
       {/* Top Navbar */}
-      <header className="w-full border-b border-[#5A5759]/30 bg-[#0C0A0A]/90 backdrop-blur-md sticky top-0 z-40">
-        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <BrandLogo variant="horizontal" width={140} height={36} />
+      <header className="w-full border-b border-[#5A5759]/30 bg-[#0C0A0A]/90 backdrop-blur-md sticky top-0 z-50">
+        <div className="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2">
+          <div className="flex items-center shrink-0">
+            <span className="sm:hidden">
+              <BrandLogo variant="compact" />
+            </span>
+            <span className="hidden sm:inline-flex">
+              <BrandLogo variant="horizontal" width={140} height={36} />
+            </span>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+            <PaperModeTogglePill
+              paperMode={paperMode}
+              onChange={setPaperMode}
+              locale={locale === "en" ? "en" : "ar"}
+            />
             <button
               onClick={() => setLocale(locale === "ar" ? "en" : "ar")}
-              className="flex items-center gap-1 text-xs text-[#D4D0CD] bg-[#252322] border border-[#5A5759]/40 px-2.5 py-1 rounded-lg"
+              className="min-h-[34px] flex items-center gap-1 text-xs text-[#D4D0CD] bg-[#252322] border border-[#5A5759]/40 px-2 sm:px-2.5 py-1 rounded-lg cursor-pointer hover:border-[#BC9368] whitespace-nowrap"
             >
-              <Globe className="w-3.5 h-3.5 text-[#BC9368]" />
-              <span>{locale === "ar" ? "English" : "العربية"}</span>
+              <Globe className="w-3.5 h-3.5 text-[#BC9368] shrink-0" />
+              <span className="sm:hidden">{locale === "ar" ? "EN" : "ع"}</span>
+              <span className="hidden sm:inline">{locale === "ar" ? "English" : "العربية"}</span>
             </button>
           </div>
         </div>
       </header>
 
       {/* Main Hero & Public Info */}
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-8 space-y-8 text-start">
-        {/* Interactive Invitation View if Published */}
-        {event.invitation ? (
-          <div className="rounded-3xl overflow-hidden border border-[#BC9368]/40 shadow-2xl">
+      <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-8 pb-28 space-y-8 text-start">
+        {/* Interactive Theatrical Opening + Royal Scrollable Experience */}
+        <div className="rounded-3xl overflow-hidden border border-[#BC9368]/45 shadow-[0_25px_75px_rgba(0,0,0,0.8)] bg-[#141210]/95">
+          <InvitationOpeningExperience
+            variant={resolvedOpenerVariant}
+            particleMood={worldSpec.particleMood}
+            showScratchDateReveal={true}
+            showFloatingDock={true}
+            allowVariantSwitch={true}
+            paperMode={paperMode}
+            onPaperModeChange={setPaperMode}
+            onTriggerBloom={() => setBloomTrigger((c) => c + 1)}
+            coupleNames={event.name}
+            hostsText={
+              effectiveInvitation?.layoutConfig?.weddingDetails?.hostsText ||
+              (locale === "ar"
+                ? "تتشرف العائلة بدعوتكم لحضور هذه الأمسية السعيدة"
+                : "Cordially invites you to celebrate with us")
+            }
+            coverImageUrl={
+              effectiveInvitation?.template?.coverSvg ||
+              "/images/cinema/hand_in_hand_silk.webp"
+            }
+            headline={effectiveInvitation.headline || event.name}
+            eventDate={event.startDateTime}
+          >
             <InvitationRenderer
               event={event}
               brand={event.brand}
-              invitation={event.invitation}
+              invitation={effectiveInvitation}
+              paperMode={paperMode}
               onRegisterClick={() => setShowRegModal(true)}
               onBuyTicketsClick={() => {
-                if (ticketTypes.length > 0) {
-                  setSelectedTicketId(ticketTypes[0].id);
-                  setShowCheckoutModal(true);
-                }
-              }}
-            />
-          </div>
-        ) : null}
-
-        {/* Event Header Banner Card */}
-        <div className="p-8 sm:p-10 rounded-3xl bg-[#252322] border border-[#BC9368]/40 shadow-xl space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="neutral">{event.eventType}</Badge>
-            <span className="text-xs font-mono text-[#BC9368]">{event.accessModel}</span>
+                  if (ticketTypes.length > 0) {
+                    setSelectedTicketId(ticketTypes[0].id);
+                    setShowCheckoutModal(true);
+                  }
+                }}
+              />
+            </InvitationOpeningExperience>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#FFFFFF] tracking-tight">{event.name}</h1>
-          {event.shortDescription && <p className="text-sm text-[#D4D0CD]">{event.shortDescription}</p>}
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[#5A5759]/30 text-xs">
-            <div className="flex items-start gap-2.5">
-              <Calendar className="w-4 h-4 text-[#BC9368] shrink-0 mt-0.5" />
-              <div>
-                <span className="text-[#5A5759] block">{locale === "ar" ? "التاريخ والوقت" : "Date & Time"}</span>
-                <span className="font-semibold text-[#FFFFFF]">
-                  {event.startDateTime ? new Date(event.startDateTime).toLocaleString() : "لم يحدد"}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-2.5">
-              <MapPin className="w-4 h-4 text-[#BC9368] shrink-0 mt-0.5" />
-              <div>
-                <span className="text-[#5A5759] block">{locale === "ar" ? "الموقع والقاعة" : "Venue Location"}</span>
-                <span className="font-semibold text-[#FFFFFF]">{event.venueName || "لم يحدد"}</span>
-                {event.address && <p className="text-[11px] text-[#D4D0CD]">{event.address}</p>}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Access CTA Bar depending on Access Model */}
+        {/* Access CTA Bar for Public Registration & Ticketed Events */}
+        {event.accessModel !== "PRIVATE_INVITATION" && (
         <div className="p-6 rounded-2xl bg-[#0C0A0A] border border-[#5A5759]/40 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div>
             <h3 className="text-base font-bold text-[#FFFFFF]">
@@ -329,6 +403,26 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
             )}
           </div>
         </div>
+        )}
+
+        {/* Interactive Numbered Seat Map for Theatres, Conferences, Cinemas */}
+        <AttendeeSeatPicker
+          slug={slug}
+          selectedSeatIds={heldSeats.map((s) => s.id)}
+          holdToken={holdToken}
+          locale={locale}
+          onSeatSelect={(seats, token) => {
+            setHeldSeats(seats);
+            setHoldToken(token);
+            if (seats.length > 0) {
+              setSelectedQuantity(seats.length);
+            }
+          }}
+          onSeatRelease={() => {
+            setHeldSeats([]);
+            setHoldToken(null);
+          }}
+        />
 
         {/* Event Schedule Timeline */}
         {event.schedules && event.schedules.length > 0 && (
@@ -352,6 +446,46 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
             </CardContent>
           </Card>
         )}
+
+        {/* Public Video Reel Story Toggle */}
+        <div className="space-y-3">
+          <button
+            type="button"
+            onClick={() => setShowVideoStory((s) => !s)}
+            className="w-full py-3.5 px-5 rounded-2xl border border-[#BC9368]/45 bg-[#1B1B1B] hover:border-[#BC9368] text-xs sm:text-sm font-bold text-[#D5B490] hover:text-white flex items-center justify-center gap-2 transition cursor-pointer shadow-lg"
+          >
+            <Film className="w-4 h-4 text-[#BC9368]" />
+            <span>
+              {showVideoStory
+                ? locale === "ar"
+                  ? "إخفاء فيديو المناسبة المتحرك"
+                  : "Hide Event Video Reel"
+                : locale === "ar"
+                ? "شاهد وشارك فيديو الفعالية المتحرك"
+                : "Watch & Share Animated Event Reel"}
+            </span>
+          </button>
+
+          {showVideoStory && (
+            <VideoReelGenerator
+              title={event.name}
+              subtitle={event.eventType}
+              verse={event.shortDescription || ""}
+              venue={event.venueName || ""}
+              dateStr={event.startDateTime ? new Date(event.startDateTime).toLocaleDateString(locale === "ar" ? "ar-SA" : "en-US") : ""}
+              particleMood={resolveOccasionWorld(event.eventType).particleMood}
+              accentColor={brandColor}
+              secondaryColor={event.brand?.secondaryColor || "#252322"}
+              locale={locale === "en" ? "en" : "ar"}
+            />
+          )}
+        </div>
+
+        {/* Live Wishes & Congratulations Wall */}
+        <GuestbookWishesWall
+          slug={event.slug || slug}
+          locale={locale === "en" ? "en" : "ar"}
+        />
       </main>
 
       {/* MODAL 1: Free Registration Wizard */}
@@ -365,7 +499,7 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
                   {locale === "ar" ? "تم تأكيد تسجيلك بنجاح!" : "Registration Confirmed!"}
                 </h3>
                 <div className="p-4 rounded-xl bg-[#1B1B1B] border border-[#BC9368]/30 space-y-1">
-                  <span className="text-[#5A5759] text-[10px] block">
+                  <span className="text-[#ABA49D] text-[10px] block">
                     {locale === "ar" ? "رقم التصريح الرقمي (Digital Pass):" : "Digital Pass Reference:"}
                   </span>
                   <span className="font-mono text-sm font-bold text-[#BC9368]">{regSuccess.publicReference}</span>
@@ -373,21 +507,50 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
                 <p className="text-[#D4D0CD]">
                   {locale === "ar" ? "أهلاً بك، تم إدراج اسمك في قائمة حضور الفعالية." : "You have been added to the attendee list."}
                 </p>
-                <Button
-                  variant="primary"
-                  onClick={() => {
-                    setShowRegModal(false);
-                    setRegSuccess(null);
-                  }}
-                >
-                  {locale === "ar" ? "تم وإغلاق" : "Done"}
-                </Button>
+                <div className="flex flex-col sm:flex-row gap-2 pt-2 justify-center">
+                  <Link href={`/tickets/${regSuccess.publicReference}`}>
+                    <Button variant="primary" className="w-full sm:w-auto text-xs font-bold">
+                      <Ticket className="w-4 h-4 me-1.5" />
+                      {locale === "ar" ? "عرض بطاقة الدخول الرقمية (QR)" : "View Digital Pass (QR)"}
+                    </Button>
+                  </Link>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setShowRegModal(false);
+                      setRegSuccess(null);
+                    }}
+                    className="w-full sm:w-auto text-xs"
+                  >
+                    {locale === "ar" ? "إغلاق" : "Close"}
+                  </Button>
+                </div>
               </div>
             ) : (
               <div>
                 <h3 className="text-base font-bold text-[#FFFFFF] mb-3">
                   {locale === "ar" ? "التسجيل في الفعالية" : "Register for Event"}
                 </h3>
+                {regError && (
+                  <Alert variant="danger" className="mb-3">
+                    {regError}
+                  </Alert>
+                )}
+                {heldSeats.length > 0 && (
+                  <div className="p-2.5 rounded-lg bg-[#BC9368]/15 border border-[#BC9368]/30 text-xs mb-3">
+                    <span className="text-[#BC9368] font-bold inline-flex items-center gap-1.5 mb-1">
+                      <Armchair className="w-3.5 h-3.5" />
+                      <span>{locale === "ar" ? "المقاعد المحجوزة في تسجيلك:" : "Reserved seats in registration:"}</span>
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {heldSeats.map((s) => (
+                        <span key={s.id} className="px-2 py-0.5 rounded bg-[#1B1B1B] text-[#FFFFFF] text-[11px] font-mono">
+                          {s.seatNumber} ({s.sectionNameAr || s.rowLabel})
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <form onSubmit={handleRegisterSubmit} className="space-y-3 text-xs text-start">
                   <div>
                     <label className="block text-[#D4D0CD] mb-1">{locale === "ar" ? "الاسم الكريم *" : "Name *"}</label>
@@ -451,11 +614,11 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
                 </h3>
                 <div className="p-4 rounded-xl bg-[#1B1B1B] border border-[#BC9368]/30 space-y-2">
                   <div className="flex justify-between">
-                    <span className="text-[#5A5759]">{locale === "ar" ? "رقم الطلب:" : "Order Reference:"}</span>
+                    <span className="text-[#ABA49D]">{locale === "ar" ? "رقم الطلب:" : "Order Reference:"}</span>
                     <span className="font-mono text-[#BC9368] font-bold">{paymentSuccessOrder.publicReference}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-[#5A5759]">{locale === "ar" ? "عدد التذاكر الصادرة:" : "Tickets Issued:"}</span>
+                    <span className="text-[#ABA49D]">{locale === "ar" ? "عدد التذاكر الصادرة:" : "Tickets Issued:"}</span>
                     <span className="text-[#FFFFFF] font-bold">{paymentSuccessOrder.tickets?.length || 1}</span>
                   </div>
                 </div>
@@ -505,7 +668,7 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
                     <span>{(createdOrder.subtotalMinor / 100).toFixed(2)} {createdOrder.currency}</span>
                   </div>
                   <div className="flex justify-between text-[#D4D0CD]">
-                    <span>{locale === "ar" ? "رسوم خدمة شَرِّفنا (5%):" : "Service Fee (5%):"}</span>
+                    <span>{locale === "ar" ? "رسوم خدمة إنفايليكس (5%):" : "Service Fee (5%):"}</span>
                     <span>{(createdOrder.platformFeeMinor / 100).toFixed(2)} {createdOrder.currency}</span>
                   </div>
                   <div className="flex justify-between text-sm font-bold text-[#BC9368] pt-2 border-t border-[#5A5759]/30">
@@ -515,9 +678,9 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
                 </div>
 
                 {paymentError && (
-                  <div className="p-3 rounded-lg bg-[#FF3B30]/15 border border-[#FF3B30] text-[#FF3B30]">
+                  <Alert variant="danger" title={locale === "ar" ? "فشل عملية الدفع" : "Payment Declined"}>
                     {paymentError}
-                  </div>
+                  </Alert>
                 )}
 
                 <div className="space-y-2 pt-2">
@@ -546,6 +709,12 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
                   {locale === "ar" ? "اختيار التذاكر والحجز" : "Select Tickets & Checkout"}
                 </h3>
 
+                {checkoutError && (
+                  <Alert variant="danger">
+                    {checkoutError}
+                  </Alert>
+                )}
+
                 <form onSubmit={handleCreateOrder} className="space-y-3">
                   <div>
                     <label className="block text-[#D4D0CD] mb-1">{locale === "ar" ? "فئة التذكرة *" : "Ticket Tier *"}</label>
@@ -561,6 +730,22 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
                       ))}
                     </select>
                   </div>
+
+                  {heldSeats.length > 0 && (
+                    <div className="p-2.5 rounded-lg bg-[#BC9368]/15 border border-[#BC9368]/30 text-xs">
+                      <span className="text-[#BC9368] font-bold inline-flex items-center gap-1.5 mb-1">
+                        <Armchair className="w-3.5 h-3.5" />
+                        <span>{locale === "ar" ? "المقاعد المحجوزة في طلبك:" : "Reserved seats in order:"}</span>
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {heldSeats.map((s) => (
+                          <span key={s.id} className="px-2 py-0.5 rounded bg-[#1B1B1B] text-[#FFFFFF] text-[11px] font-mono">
+                            {s.seatNumber}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   <div>
                     <label className="block text-[#D4D0CD] mb-1">{locale === "ar" ? "العدد المطلوب *" : "Quantity *"}</label>
@@ -614,6 +799,7 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
           </div>
         </div>
       )}
+      </BotanicalBloomStage>
     </div>
   );
 }

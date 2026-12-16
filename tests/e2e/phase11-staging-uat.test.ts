@@ -107,30 +107,54 @@ describe("Phase 11: Staging Environment, Provider Status & Full UAT Suite", () =
       webhookSecret: "whsec_mock_staging_secret_token",
     });
 
-    // 1. Webhook Verification with official secret token
+    // 1. Webhook Verification with official secret_token in envelope
     const verification = await adapter.verifyWebhook(
-      { "x-moyasar-secret": "whsec_mock_staging_secret_token" },
-      JSON.stringify({ id: "evt_test_123", type: "payment_created", data: { id: "pay_1", status: "paid", live: false } })
+      {},
+      JSON.stringify({
+        id: "evt_test_123",
+        type: "payment_paid",
+        secret_token: "whsec_mock_staging_secret_token",
+        live: false,
+        data: { id: "pay_1", status: "paid", live: false },
+      })
     );
     expect(verification.isValid).toBe(true);
 
-    // 2. Reject mismatched webhook secret
+    // 2. Reject mismatched webhook secret_token
     const badVerification = await adapter.verifyWebhook(
-      { "x-moyasar-secret": "invalid_token" },
-      JSON.stringify({ id: "evt_test_123", type: "payment_created", data: { id: "pay_1", status: "paid", live: false } })
+      {},
+      JSON.stringify({
+        id: "evt_test_123",
+        type: "payment_paid",
+        secret_token: "invalid_token",
+        live: false,
+        data: { id: "pay_1", status: "paid", live: false },
+      })
     );
     expect(badVerification.isValid).toBe(false);
 
     // 3. Normalized Payment Status mapping via webhook verification
     const paidWebhook = await adapter.verifyWebhook(
-      { "x-moyasar-secret": "whsec_mock_staging_secret_token" },
-      JSON.stringify({ id: "evt_paid", type: "payment_created", data: { id: "pay_1", status: "paid", live: false } })
+      {},
+      JSON.stringify({
+        id: "evt_paid",
+        type: "payment_paid",
+        secret_token: "whsec_mock_staging_secret_token",
+        live: false,
+        data: { id: "pay_1", status: "paid", live: false },
+      })
     );
     expect(paidWebhook.status).toBe("SUCCEEDED");
 
     const failedWebhook = await adapter.verifyWebhook(
-      { "x-moyasar-secret": "whsec_mock_staging_secret_token" },
-      JSON.stringify({ id: "evt_failed", type: "payment_created", data: { id: "pay_2", status: "failed", live: false } })
+      {},
+      JSON.stringify({
+        id: "evt_failed",
+        type: "payment_failed",
+        secret_token: "whsec_mock_staging_secret_token",
+        live: false,
+        data: { id: "pay_2", status: "failed", live: false },
+      })
     );
     expect(failedWebhook.status).toBe("FAILED");
   });

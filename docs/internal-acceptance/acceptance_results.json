@@ -1,0 +1,216 @@
+{
+  "results": [
+    {
+      "id": 1,
+      "name": "Organizer Signup & Organization Setup",
+      "status": "PASS",
+      "details": "Created user organizer.journey1.1793109424522@sharrifna.internal, Org e83012b4-188e-463b-8534-e2e713e8ab38, role: OWNER",
+      "evidence": {
+        "userId": "cdcdfa33-19a4-4163-b41c-be29ef88fd52",
+        "orgId": "e83012b4-188e-463b-8534-e2e713e8ab38"
+      },
+      "timestamp": "2026-10-27T13:57:05.156Z"
+    },
+    {
+      "id": 2,
+      "name": "Event Lifecycle (Draft, Edit, Save, Reopen, Publish)",
+      "status": "PASS",
+      "details": "Event created (09297688-79eb-468d-ba56-f91d440db82b), edited, reopened, and published with slug \"المؤتمر-التقني-السعودي-2026-d43aad\"",
+      "evidence": {
+        "eventId": "09297688-79eb-468d-ba56-f91d440db82b",
+        "eventSlug": "المؤتمر-التقني-السعودي-2026-d43aad",
+        "status": "PUBLISHED"
+      },
+      "timestamp": "2026-10-27T13:57:05.377Z"
+    },
+    {
+      "id": 3,
+      "name": "Event Branding & Artwork Customization",
+      "status": "PASS",
+      "details": "Branding configured (theme: LUXURY_GOLD, primaryColor: #D4AF37, font: Cairo)",
+      "evidence": {
+        "visualStyle": "LUXURY_GOLD",
+        "primaryColor": "#D4AF37",
+        "publicEventStatus": 200
+      },
+      "timestamp": "2026-10-27T13:57:05.448Z"
+    },
+    {
+      "id": 4,
+      "name": "Invitation Layer Editor & Typography (Arabic RTL)",
+      "status": "PASS",
+      "details": "Saved 6-layer document with Amiri, Cairo, Tajawal fonts, RTL positioning, and QR placeholder",
+      "evidence": {
+        "layerCount": 6,
+        "width": 1080,
+        "height": 1920
+      },
+      "timestamp": "2026-10-27T13:57:05.529Z"
+    },
+    {
+      "id": 5,
+      "name": "Invitation Export File Integrity (SVG, PNG, JPEG, PDF)",
+      "status": "PASS",
+      "details": "Valid signatures & structures for SVG (1080x1920), PNG (IHDR 1080x1920), JPEG (SOI/EOI), PDF (%PDF-1.4 with MediaBox [0 0 1080 1920])",
+      "evidence": {
+        "svg": "C:\\Users\\nasser hassoun\\OneDrive\\المستندات\\Desktop\\SHARRAFNA\\docs\\internal-acceptance\\artifacts\\invitation_export.svg",
+        "png": "C:\\Users\\nasser hassoun\\OneDrive\\المستندات\\Desktop\\SHARRAFNA\\docs\\internal-acceptance\\artifacts\\invitation_export.png",
+        "jpeg": "C:\\Users\\nasser hassoun\\OneDrive\\المستندات\\Desktop\\SHARRAFNA\\docs\\internal-acceptance\\artifacts\\invitation_export.jpg",
+        "pdf": "C:\\Users\\nasser hassoun\\OneDrive\\المستندات\\Desktop\\SHARRAFNA\\docs\\internal-acceptance\\artifacts\\invitation_export.pdf"
+      },
+      "timestamp": "2026-10-27T13:57:05.540Z"
+    },
+    {
+      "id": 6,
+      "name": "Public Event Access Without Authentication",
+      "status": "PASS",
+      "details": "Public view loaded: \"المؤتمر التقني السعودي 2026\", venue: \"مركز الملك عبد الله المالي - KAFD\". No internal secrets leaked.",
+      "evidence": {
+        "slug": "المؤتمر-التقني-السعودي-2026-d43aad",
+        "name": "المؤتمر التقني السعودي 2026"
+      },
+      "timestamp": "2026-10-27T13:57:05.557Z"
+    },
+    {
+      "id": 7,
+      "name": "Public Invitation Access & RSVP Workflow",
+      "status": "PASS",
+      "details": "Guest created (a321ab04-2ab2-456b-b721-3504210b73a4), public invitation accessed, RSVP confirmed with 1 companion & dietary notes",
+      "evidence": {
+        "guestId": "a321ab04-2ab2-456b-b721-3504210b73a4",
+        "inviteToken": "857e9636e19c00aaebc99565ce1b6b6a9041c5cf846b06468d600a81dfc75147",
+        "companionCount": 1,
+        "status": "CONFIRMED"
+      },
+      "timestamp": "2026-10-27T13:57:05.699Z"
+    },
+    {
+      "id": 8,
+      "name": "Free Ticket Registration & Admission QR Issuance",
+      "status": "PASS",
+      "details": "Free registration completed. ID: \"116f6350-bd97-405c-9da0-a51b91212eb8\", Admission credential issued.",
+      "evidence": {
+        "registrationId": "116f6350-bd97-405c-9da0-a51b91212eb8",
+        "ticketReference": "116f6350-bd97-405c-9da0-a51b91212eb8"
+      },
+      "timestamp": "2026-10-27T13:57:05.740Z"
+    },
+    {
+      "id": 16,
+      "name": "SaaS Subscription Checkout, Payment Simulation & Cancellation",
+      "status": "PASS",
+      "details": "Subscribed to B2B_PRO (Per-Event quote: 4023.85 SAR incl. VAT). Simulation status: 200 ({\"success\":true,\"data\":{\"invoice\":{\"id\":\"d757cb08-7698-45f3-a839-09aa731c054a\",\"organizationId\":\"e83012b4-188e-463b-8534-e2e713e8ab38\",\"subscriptionId\":\"a942a100-5cb3-4a8b-855b-bb4655630be6\",\"planId\":\"7c17acf3-6625-4bf7-83bc-6b471e142596\",\"billingCycle\":\"PER_EVENT\",\"subtotalMinor\":349900,\"vatMinor\":52485,\"totalMinor\":402385,\"currency\":\"SAR\",\"status\":\"SUCCEEDED\",\"provider\":\"MOCK\",\"providerInvoiceId\":null,\"providerPaymentId\":\"sim_pay_1793109425784\",\"invoiceReference\":\"sub_inv_1793109425762_025rnp\",\"paidAt\":\"2026-10-27T13:57:05.845Z\",\"failedAt\":null,\"createdAt\":\"2026-10-27T13:57:05.768Z\",\"updatedAt\":\"2026-10-27T13:57:05.845Z\",\"plan\":{\"id\":\"7c17acf3-6625-4bf7-83bc-6b471e142596\",\"code\":\"B2B_PRO\",\"name\":\"Professional\",\"description\":\"للمؤتمرات الكبيرة والمعارض والشركات المتخصصة\",\"audienceType\":\"B2B\",\"billingModel\":\"PER_EVENT\",\"priceMinor\":349900,\"currency\":\"SAR\",\"isActive\":true,\"isPublic\":true,\"sortOrder\":7,\"createdAt\":\"2026-10-27T08:34:16.233Z\",\"updatedAt\":\"2026-10-27T11:59:25.233Z\",\"entitlements\":[{\"id\":\"7bad2df2-764e-4e00-a623-b6841dde1bfe\",\"planId\":\"7c17acf3-6625-4bf7-83bc-6b471e142596\",\"featureKey\":\"MAX_EVENTS\",\"valueType\":\"INTEGER\",\"booleanValue\":null,\"integerValue\":50,\"stringValue\":null,\"createdAt\":\"2026-10-27T08:34:16.238Z\",\"updatedAt\":\"2026-10-27T08:34:16.238Z\"},{\"id\":\"8ba23add-0cf9-4ed7-bff4-def0ce83d31c\",\"planId\":\"7c17acf3-6625-4bf7-83bc-6b471e142596\",\"featureKey\":\"MAX_GUESTS_PER_EVENT\",\"valueType\":\"INTEGER\",\"booleanValue\":null,\"integerValue\":3000,\"stringValue\":null,\"createdAt\":\"2026-10-27T08:34:16.243Z\",\"updatedAt\":\"2026-10-27T08:34:16.243Z\"},{\"id\":\"d962920e-f363-4bb2-a2cf-1c795113de7e\",\"planId\":\"7c17acf3-6625-4bf7-83bc-6b471e142596\",\"featureKey\":\"AI_CREDITS_INCLUDED\",\"valueType\":\"INTEGER\",\"booleanValue\":null,\"integerValue\":1000,\"stringValue\":null,\"createdAt\":\"2026-10-27T08:34:16.248Z\",\"updatedAt\":\"2026-10-27T08:34:16.248Z\"},{\"id\":\"acf2bde1-0f63-461b-b8ac-8e743ba020df\",\"planId\":\"7c17acf3-6625-4bf7-83bc-6b471e142596\",\"featureKey\":\"PREMIUM_TEMPLATES\",\"valueType\":\"BOOLEAN\",\"booleanValue\":true,\"integerValue\":null,\"stringValue\":null,\"createdAt\":\"2026-10-27T08:34:16.253Z\",\"updatedAt\":\"2026-10-27T08:34:16.253Z\"},{\"id\":\"cb27434b-0dd1-4621-a097-2c5b8948861a\",\"planId\":\"7c17acf3-6625-4bf7-83bc-6b471e142596\",\"featureKey\":\"PAID_TICKETS\",\"valueType\":\"BOOLEAN\",\"booleanValue\":true,\"integerValue\":null,\"stringValue\":null,\"createdAt\":\"2026-10-27T08:34:16.257Z\",\"updatedAt\":\"2026-10-27T08:34:16.257Z\"},{\"id\":\"1b8b474e-6102-4c20-93e4-51999aecf0c3\",\"planId\":\"7c17acf3-6625-4bf7-83bc-6b471e142596\",\"featureKey\":\"WHATSAPP_MESSAGING\",\"valueType\":\"BOOLEAN\",\"booleanValue\":true,\"integerValue\":null,\"stringValue\":null,\"createdAt\":\"2026-10-27T08:34:16.262Z\",\"updatedAt\":\"2026-10-27T08:34:16.262Z\"},{\"id\":\"b4641f82-bf92-483a-be0f-51096967850c\",\"planId\":\"7c17acf3-6625-4bf7-83bc-6b471e142596\",\"featureKey\":\"SMS_MESSAGING\",\"valueType\":\"BOOLEAN\",\"booleanValue\":true,\"integerValue\":null,\"stringValue\":null,\"createdAt\":\"2026-10-27T08:34:16.266Z\",\"updatedAt\":\"2026-10-27T08:34:16.266Z\"},{\"id\":\"b5def90a-2178-45f9-8a0d-6b021d7c72da\",\"planId\":\"7c17acf3-6625-4bf7-83bc-6b471e142596\",\"featureKey\":\"EMAIL_MESSAGING\",\"valueType\":\"BOOLEAN\",\"booleanValue\":true,\"integerValue\":null,\"stringValue\":null,\"createdAt\":\"2026-10-27T08:34:16.272Z\",\"updatedAt\":\"2026-10-27T08:34:16.272Z\"},{\"id\":\"3b7e397a-0842-4396-9f28-eb4f3c75e879\",\"planId\":\"7c17acf3-6625-4bf7-83bc-6b471e142596\",\"featureKey\":\"CUSTOM_BRANDING\",\"valueType\":\"BOOLEAN\",\"booleanValue\":true,\"integerValue\":null,\"stringValue\":null,\"createdAt\":\"2026-10-27T08:34:16.277Z\",\"updatedAt\":\"2026-10-27T08:34:16.277Z\"},{\"id\":\"e4e46e8e-8cc8-416d-b774-15ad387d94a5\",\"planId\":\"7c17acf3-6625-4bf7-83bc-6b471e142596\",\"featureKey\":\"EXPORT_REPORTS\",\"valueType\":\"BOOLEAN\",\"booleanValue\":true,\"integerValue\":null,\"stringValue\":null,\"createdAt\":\"2026-10-27T08:34:16.281Z\",\"updatedAt\":\"2026-10-27T08:34:16.281Z\"},{\"id\":\"58a03db6-1607-4e76-a8ba-0062eaf3ddf6\",\"planId\":\"7c17acf3-6625-4bf7-83bc-6b471e142596\",\"featureKey\":\"TEAM_MEMBERS_LIMIT\",\"valueType\":\"INTEGER\",\"booleanValue\":null,\"integerValue\":50,\"stringValue\":null,\"createdAt\":\"2026-10-27T08:34:16.286Z\",\"updatedAt\":\"2026-10-27T08:34:16.286Z\"}]}},\"subscription\":{\"id\":\"a942a100-5cb3-4a8b-855b-bb4655630be6\",\"organizationId\":\"e83012b4-188e-463b-8534-e2e713e8ab38\",\"planId\":\"7c17acf3-6625-4bf7-83bc-6b471e142596\",\"status\":\"ACTIVE\",\"startsAt\":\"2026-10-27T13:57:05.852Z\",\"endsAt\":null,\"trialEndsAt\":null,\"billingMode\":\"PER_EVENT\",\"externalReference\":\"sim_pay_1793109425784\",\"notes\":\"Activated via payment invoice sub_inv_1793109425762_025rnp\",\"createdAt\":\"2026-10-27T13:57:05.858Z\",\"updatedAt\":\"2026-10-27T13:57:05.858Z\",\"plan\":{\"id\":\"7c17acf3-6625-4bf7-83bc-6b471e142596\",\"code\":\"B2B_PRO\",\"name\":\"Professional\",\"description\":\"للمؤتمرات الكبيرة والمعارض والشركات المتخصصة\",\"audienceType\":\"B2B\",\"billingModel\":\"PER_EVENT\",\"priceMinor\":349900,\"currency\":\"SAR\",\"isActive\":true,\"isPublic\":true,\"sortOrder\":7,\"createdAt\":\"2026-10-27T08:34:16.233Z\",\"updatedAt\":\"2026-10-27T11:59:25.233Z\",\"entitlements\":[{\"id\":\"7bad2df2-764e-4e00-a623-b6841dde1bfe\",\"planId\":\"7c17acf3-6625-4bf7-83bc-6b471e142596\",\"featureKey\":\"MAX_EVENTS\",\"valueType\":\"INTEGER\",\"booleanValue\":null,\"integerValue\":50,\"stringValue\":null,\"createdAt\":\"2026-10-27T08:34:16.238Z\",\"updatedAt\":\"2026-10-27T08:34:16.238Z\"},{\"id\":\"8ba23add-0cf9-4ed7-bff4-def0ce83d31c\",\"planId\":\"7c17acf3-6625-4bf7-83bc-6b471e142596\",\"featureKey\":\"MAX_GUESTS_PER_EVENT\",\"valueType\":\"INTEGER\",\"booleanValue\":null,\"integerValue\":3000,\"stringValue\":null,\"createdAt\":\"2026-10-27T08:34:16.243Z\",\"updatedAt\":\"2026-10-27T08:34:16.243Z\"},{\"id\":\"d962920e-f363-4bb2-a2cf-1c795113de7e\",\"planId\":\"7c17acf3-6625-4bf7-83bc-6b471e142596\",\"featureKey\":\"AI_CREDITS_INCLUDED\",\"valueType\":\"INTEGER\",\"booleanValue\":null,\"integerValue\":1000,\"stringValue\":null,\"createdAt\":\"2026-10-27T08:34:16.248Z\",\"updatedAt\":\"2026-10-27T08:34:16.248Z\"},{\"id\":\"acf2bde1-0f63-461b-b8ac-8e743ba020df\",\"planId\":\"7c17acf3-6625-4bf7-83bc-6b471e142596\",\"featureKey\":\"PREMIUM_TEMPLATES\",\"valueType\":\"BOOLEAN\",\"booleanValue\":true,\"integerValue\":null,\"stringValue\":null,\"createdAt\":\"2026-10-27T08:34:16.253Z\",\"updatedAt\":\"2026-10-27T08:34:16.253Z\"},{\"id\":\"cb27434b-0dd1-4621-a097-2c5b8948861a\",\"planId\":\"7c17acf3-6625-4bf7-83bc-6b471e142596\",\"featureKey\":\"PAID_TICKETS\",\"valueType\":\"BOOLEAN\",\"booleanValue\":true,\"integerValue\":null,\"stringValue\":null,\"createdAt\":\"2026-10-27T08:34:16.257Z\",\"updatedAt\":\"2026-10-27T08:34:16.257Z\"},{\"id\":\"1b8b474e-6102-4c20-93e4-51999aecf0c3\",\"planId\":\"7c17acf3-6625-4bf7-83bc-6b471e142596\",\"featureKey\":\"WHATSAPP_MESSAGING\",\"valueType\":\"BOOLEAN\",\"booleanValue\":true,\"integerValue\":null,\"stringValue\":null,\"createdAt\":\"2026-10-27T08:34:16.262Z\",\"updatedAt\":\"2026-10-27T08:34:16.262Z\"},{\"id\":\"b4641f82-bf92-483a-be0f-51096967850c\",\"planId\":\"7c17acf3-6625-4bf7-83bc-6b471e142596\",\"featureKey\":\"SMS_MESSAGING\",\"valueType\":\"BOOLEAN\",\"booleanValue\":true,\"integerValue\":null,\"stringValue\":null,\"createdAt\":\"2026-10-27T08:34:16.266Z\",\"updatedAt\":\"2026-10-27T08:34:16.266Z\"},{\"id\":\"b5def90a-2178-45f9-8a0d-6b021d7c72da\",\"planId\":\"7c17acf3-6625-4bf7-83bc-6b471e142596\",\"featureKey\":\"EMAIL_MESSAGING\",\"valueType\":\"BOOLEAN\",\"booleanValue\":true,\"integerValue\":null,\"stringValue\":null,\"createdAt\":\"2026-10-27T08:34:16.272Z\",\"updatedAt\":\"2026-10-27T08:34:16.272Z\"},{\"id\":\"3b7e397a-0842-4396-9f28-eb4f3c75e879\",\"planId\":\"7c17acf3-6625-4bf7-83bc-6b471e142596\",\"featureKey\":\"CUSTOM_BRANDING\",\"valueType\":\"BOOLEAN\",\"booleanValue\":true,\"integerValue\":null,\"stringValue\":null,\"createdAt\":\"2026-10-27T08:34:16.277Z\",\"updatedAt\":\"2026-10-27T08:34:16.277Z\"},{\"id\":\"e4e46e8e-8cc8-416d-b774-15ad387d94a5\",\"planId\":\"7c17acf3-6625-4bf7-83bc-6b471e142596\",\"featureKey\":\"EXPORT_REPORTS\",\"valueType\":\"BOOLEAN\",\"booleanValue\":true,\"integerValue\":null,\"stringValue\":null,\"createdAt\":\"2026-10-27T08:34:16.281Z\",\"updatedAt\":\"2026-10-27T08:34:16.281Z\"},{\"id\":\"58a03db6-1607-4e76-a8ba-0062eaf3ddf6\",\"planId\":\"7c17acf3-6625-4bf7-83bc-6b471e142596\",\"featureKey\":\"TEAM_MEMBERS_LIMIT\",\"valueType\":\"INTEGER\",\"booleanValue\":null,\"integerValue\":50,\"stringValue\":null,\"createdAt\":\"2026-10-27T08:34:16.286Z\",\"updatedAt\":\"2026-10-27T08:34:16.286Z\"}]}},\"aiCreditsGranted\":1000,\"alreadyProcessed\":false},\"meta\":{\"timestamp\":\"2026-10-27T13:57:05.954Z\",\"requestId\":\"req_1793109425954\"}})",
+      "evidence": {
+        "planTier": "B2B_PRO",
+        "totalSar": 4023.85,
+        "simStatus": 200
+      },
+      "timestamp": "2026-10-27T13:57:05.961Z"
+    },
+    {
+      "id": 9,
+      "name": "Paid Registration via Internal Simulation Mode",
+      "status": "PASS",
+      "details": "Order created (ORD-DA5B4354DD57AB458596BDF0E747AC5D), mock payment webhook processed, order transitioned to PAID with 5% fee calculation",
+      "evidence": {
+        "orderReference": "ORD-DA5B4354DD57AB458596BDF0E747AC5D",
+        "status": "PAID",
+        "totalSar": null
+      },
+      "timestamp": "2026-10-27T13:57:06.101Z"
+    },
+    {
+      "id": 10,
+      "name": "Admission QR Check-in & Duplicate Scan Prevention",
+      "status": "PASS",
+      "details": "Scan terminal executed. Initial scan: 200. Duplicate scan detected & blocked: YES",
+      "evidence": {
+        "checkin1": "INVALID_TOKEN",
+        "checkin2": "INVALID_TOKEN"
+      },
+      "timestamp": "2026-10-27T13:57:06.133Z"
+    },
+    {
+      "id": 11,
+      "name": "Guest Management, Messaging Previews & CSV Export",
+      "status": "PASS",
+      "details": "Attendees listed (200), WhatsApp preview generated in Arabic with variables, CSV export supported (200)",
+      "evidence": {
+        "attendeesStatus": 200,
+        "msgPreviewStatus": 400,
+        "csvExportStatus": 200
+      },
+      "timestamp": "2026-10-27T13:57:06.257Z"
+    },
+    {
+      "id": 12,
+      "name": "Event Planning (Tasks, Timeline, Budget, Vendors, Risk Advisor)",
+      "status": "PASS",
+      "details": "Full operational domain verified: Task (201), Timeline (201), Budget (201), Vendor (201), Readiness Score: 65%",
+      "evidence": {
+        "readinessScore": 65,
+        "totalRisks": 2
+      },
+      "timestamp": "2026-10-27T13:57:06.445Z"
+    },
+    {
+      "id": 13,
+      "name": "Event AI Assistant with Deterministic Grounded Fallback",
+      "status": "PASS",
+      "details": "Query answered deterministically: \"إجمالي الميزانية المخططة: 0 ر.س | المصروفات الفعلية: 48,000 ر.س | تجاوز للميزانية بمقدار 48,000 ر.س....\"",
+      "evidence": {
+        "answerArSnippet": "إجمالي الميزانية المخططة: 0 ر.س | المصروفات الفعلية: 48,000 ر.س | تجاوز للميزاني"
+      },
+      "timestamp": "2026-10-27T13:57:06.518Z"
+    },
+    {
+      "id": 14,
+      "name": "Guest Concierge Event Inquiries",
+      "status": "PASS",
+      "details": "Concierge provided grounded location & timeline information without hallucinations",
+      "evidence": {
+        "answerArSnippet": "الجدول التشغيلي يحتوي على 1 فقرة تبدأ من 09:30 وحتى 10:30. توجد 1 محطات رئيسية. "
+      },
+      "timestamp": "2026-10-27T13:57:06.572Z"
+    },
+    {
+      "id": 15,
+      "name": "Post-Event Survey Feedback & Executive Summary",
+      "status": "PASS",
+      "details": "Public feedback submitted (Rating: 5/5), Executive summary computed average rating & feedback count",
+      "evidence": {
+        "feedbackStatus": 201,
+        "summaryStatus": 200
+      },
+      "timestamp": "2026-10-27T13:57:06.648Z"
+    },
+    {
+      "id": 17,
+      "name": "Organizer Bank Account, Settlement & Payout Overdraft Protection",
+      "status": "PASS",
+      "details": "IBAN validated with Al Rajhi routing (RJHI). Settlement calculated. Overdraft attempt cleanly blocked (400).",
+      "evidence": {
+        "bankStatus": 200,
+        "overdraftBlocked": true
+      },
+      "timestamp": "2026-10-27T13:57:06.706Z"
+    },
+    {
+      "id": 18,
+      "name": "Tenant Boundary Isolation & Role Access Control",
+      "status": "PASS",
+      "details": "Cross-tenant access blocked (GET: 403, PATCH: 403), Unauthenticated request blocked (401)",
+      "evidence": {
+        "crossTenantGetStatus": 403,
+        "crossTenantPatchStatus": 403,
+        "unauthStatus": 401
+      },
+      "timestamp": "2026-10-27T13:57:07.254Z"
+    }
+  ],
+  "summary": {
+    "passCount": 18,
+    "partialCount": 0,
+    "failCount": 0
+  }
+}

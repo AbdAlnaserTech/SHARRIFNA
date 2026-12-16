@@ -1,6 +1,14 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { getSession, getEventById, deductAICreditsAtomically, refundAICredits } from "@sharrifna/database";
+import {
+  getSession,
+  getEventById,
+  reserveAICreditsAtomically,
+  settleAICreditsAtomically,
+  releaseAICreditReservation,
+  getAiGovernanceConfig,
+  syncOrgAiWalletBalance,
+} from "@sharrifna/database";
 import { requireEventAccess } from "@sharrifna/auth";
 import { createSuccessResponse, createErrorResponse, defaultAIGateway, AI_CREDIT_COSTS } from "@sharrifna/shared";
 
@@ -36,16 +44,25 @@ export async function POST(request: Request, { params }: RouteParams) {
   const body = await request.json().catch(() => ({}));
   const vibe = body.vibe || "";
   const requestReference = body.requestReference || `req_theme_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+  const operationId = (typeof body.operationId === "string" && body.operationId.trim()) || requestReference;
+
+  const gov = await getAiGovernanceConfig().catch(() => null);
+  const requiredCredits = gov?.serviceCosts?.THEME_SUGGESTION ?? AI_CREDIT_COSTS.THEME_SUGGESTION ?? 1;
+  await syncOrgAiWalletBalance(session.organizationId).catch(() => {});
 
   try {
-    await deductAICreditsAtomically({
+    const reservation = await reserveAICreditsAtomically({
       organizationId: session.organizationId,
       userId: session.userId,
       eventId: id,
       feature: "THEME_SUGGESTION",
-      creditsRequired: AI_CREDIT_COSTS.THEME_SUGGESTION,
+      creditsToReserve: requiredCredits,
       requestReference,
+      operationId,
     });
+    if (reservation.alreadyReserved) {
+      return NextResponse.json(createErrorResponse("CONFLICT", "Duplicate theme suggestion request blocked"), { status: 409 });
+    }
   } catch (err: any) {
     if (err.message?.includes("INSUFFICIENT_AI_CREDITS")) {
       return NextResponse.json(createErrorResponse("INSUFFICIENT_AI_CREDITS", err.message), { status: 402 });
@@ -58,13 +75,27 @@ export async function POST(request: Request, { params }: RouteParams) {
       eventType: event.eventType,
       vibe,
     });
+    const settlement = await settleAICreditsAtomically({
+      requestReference,
+      operationId,
+      actualCredits: requiredCredits,
+      providerCostMinor: 0,
+    });
+    await syncOrgAiWalletBalance(session.organizationId, settlement.remainingBalance).catch(() => {});
 
     return NextResponse.json(createSuccessResponse({
       ...aiOutput,
+      creditsDeducted: settlement.actualCredits,
+      remainingBalance: settlement.remainingBalance,
       requestReference,
     }));
   } catch (err: any) {
-    await refundAICredits(requestReference, "Theme suggestion failed in gateway");
-    return NextResponse.json(createErrorResponse("INTERNAL_SERVER_ERROR", "AI theme suggestion failed, credits refunded"), { status: 500 });
+    await releaseAICreditReservation({
+      requestReference,
+      operationId,
+      reason: `Theme suggestion failed in gateway — 0 credits charged: ${err?.message || "unknown"}`,
+      outcomeStatus: "FAILED",
+    });
+    return NextResponse.json(createErrorResponse("SERVICE_UNAVAILABLE", "AI theme suggestion failed — 0 credits deducted"), { status: 503 });
   }
 }

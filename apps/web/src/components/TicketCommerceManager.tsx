@@ -113,7 +113,7 @@ export function TicketCommerceManager({ eventId }: TicketCommerceManagerProps) {
         <Card className="p-4 bg-[#252322] border-[#5A5759]/40">
           <div className="text-[11px] text-[#D4D0CD] mb-1">{locale === "ar" ? "التسجيلات المجانية" : "Free Registrations"}</div>
           <div className="text-2xl font-bold text-[#FFFFFF]">{metrics?.totalRegistrations || 0}</div>
-          <div className="text-[10px] text-[#5A5759] mt-0.5">
+          <div className="text-[10px] text-[#ABA49D] mt-0.5">
             {locale === "ar" ? "مسجلين نشطين" : "Active Registrations"}
           </div>
         </Card>
@@ -121,7 +121,7 @@ export function TicketCommerceManager({ eventId }: TicketCommerceManagerProps) {
         <Card className="p-4 bg-[#252322] border-[#5A5759]/40">
           <div className="text-[11px] text-[#D4D0CD] mb-1">{locale === "ar" ? "المقاعد المتبقية" : "Available Capacity"}</div>
           <div className="text-2xl font-bold text-[#BC9368]">{metrics?.ticketsRemaining || 0}</div>
-          <div className="text-[10px] text-[#5A5759] mt-0.5">
+          <div className="text-[10px] text-[#ABA49D] mt-0.5">
             {metrics?.ticketTypesCount || 0} {locale === "ar" ? "فئات تذاكر" : "Ticket Tiers"}
           </div>
         </Card>

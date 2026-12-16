@@ -8,13 +8,21 @@
   ],
   "scripts": {
     "dev": "npm run dev --workspace=apps/web",
-    "build": "npm run build --workspaces",
+    "postinstall": "npm run db:generate",
+    "build": "npm run build --workspaces --if-present",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "npm run lint --workspace=apps/web",
     "typecheck": "npm run typecheck --workspaces",
     "db:generate": "npm run db:generate --workspace=packages/database",
     "db:migrate": "npm run db:migrate --workspace=packages/database",
+    "dev:doctor": "npx tsx scripts/dev_doctor.mjs",
+    "db:check": "npx tsx scripts/inspect_demo_baseline.mjs",
+    "test:journeys": "npx tsx scripts/seed_and_execute_real_acceptance.mjs",
+    "test:smoke": "vitest run tests/unit/phase3-core-product-completion.test.ts",
+    "test:http-journeys": "node scripts/verify_real_http_e2e_journeys.mjs",
+    "demo:rotate": "node scripts/rotate_demo_credentials.mjs",
+    "demo:credentials": "node scripts/show_demo_credentials.mjs",
     "vercel-build": "npm run db:generate && npm run build --workspace=@sharrifna/web"
   },
   "devDependencies": {

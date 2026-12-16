@@ -72,16 +72,6 @@ export class MetaWhatsAppCloudProvider implements MessagingProvider {
       failureThreshold: 4,
       cooldownPeriodMs: 25000,
     });
-
-    if (
-      process.env.NODE_ENV === "production" &&
-      ((process.env.MESSAGING_PROVIDER || "").toUpperCase() === "META_WHATSAPP" || (process.env.MESSAGING_PROVIDER || "").toUpperCase() === "META") &&
-      (!this.phoneNumberId || !this.accessToken)
-    ) {
-      throw new Error(
-        "WHATSAPP_CONFIG_ERROR: META_WA_PHONE_NUMBER_ID and META_WA_ACCESS_TOKEN must be configured in production."
-      );
-    }
   }
 
   async sendMessage(request: SendMessageRequest): Promise<SendMessageResult> {
@@ -90,9 +80,21 @@ export class MetaWhatsAppCloudProvider implements MessagingProvider {
       return globalDispatchedMessageAttempts.get(attemptKey)!;
     }
 
+    const isProduction =
+      process.env.APP_ENV === "production" ||
+      process.env.NODE_ENV === "production" ||
+      process.env.APP_ENV === "staging";
+
     if (!this.accessToken || !this.phoneNumberId) {
-      if (process.env.NODE_ENV === "production") {
-        throw new Error("WHATSAPP_CONFIG_ERROR: Meta WhatsApp credentials missing in production.");
+      if (process.env.APP_ENV === "production" || (isProduction && process.env.NODE_ENV !== "test")) {
+        return {
+          success: false,
+          provider: this.name,
+          providerMessageId: "",
+          status: "FAILED",
+          error: "WHATSAPP_NOT_CONFIGURED: Meta WhatsApp Cloud credentials are not configured.",
+          sentAt: new Date(),
+        };
       }
       const mockResult: SendMessageResult = {
         success: true,

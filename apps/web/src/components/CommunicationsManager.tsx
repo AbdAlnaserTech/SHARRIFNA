@@ -49,6 +49,14 @@ export function CommunicationsManager({ eventId, eventTitle }: CommunicationsMan
   // Preview State
   const [previewData, setPreviewData] = useState<any | null>(null);
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
+  const [audiencePreview, setAudiencePreview] = useState<{
+    totalInAudience: number;
+    validDeliverable: number;
+    missingContact: number;
+    optedOut: number;
+    sampleRecipients: any[];
+  } | null>(null);
+  const [isLoadingAudiencePreview, setIsLoadingAudiencePreview] = useState(false);
 
   const availablePlaceholders = [
     { token: "{{guest_name}}", label: "اسم الضيف" },
@@ -88,6 +96,34 @@ export function CommunicationsManager({ eventId, eventTitle }: CommunicationsMan
   useEffect(() => {
     loadCampaigns();
   }, [eventId]);
+
+  async function loadAudiencePreview(audience: string, ch: string) {
+    try {
+      setIsLoadingAudiencePreview(true);
+      const res = await fetch(`/api/v1/events/${eventId}/campaigns/preview-audience`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetType: audience,
+          channel: ch,
+        }),
+      });
+      if (res.ok) {
+        const json = await res.json();
+        setAudiencePreview(json.data);
+      }
+    } catch (err) {
+      console.error("Audience preview failed", err);
+    } finally {
+      setIsLoadingAudiencePreview(false);
+    }
+  }
+
+  useEffect(() => {
+    if (isWizardOpen) {
+      loadAudiencePreview(targetAudience, channel);
+    }
+  }, [isWizardOpen, targetAudience, channel, eventId]);
 
   async function loadRecipients(campaignId: string) {
     try {
@@ -255,7 +291,7 @@ export function CommunicationsManager({ eventId, eventTitle }: CommunicationsMan
             </CardHeader>
             <CardContent className="space-y-2.5 max-h-[600px] overflow-y-auto">
               {campaigns.length === 0 ? (
-                <div className="p-6 text-center text-xs text-[#5A5759]">
+                <div className="p-6 text-center text-xs text-[#ABA49D]">
                   {locale === "ar" ? "لم يتم إرسال أي حملات بعد" : "No campaigns dispatched yet"}
                 </div>
               ) : (
@@ -345,7 +381,7 @@ export function CommunicationsManager({ eventId, eventTitle }: CommunicationsMan
                   <span className="font-semibold text-[#FFFFFF]">
                     {locale === "ar" ? "قائمة المستلمين والتتبع اللحظي" : "Recipient Delivery Status"}
                   </span>
-                  <span className="text-[11px] text-[#5A5759]">
+                  <span className="text-[11px] text-[#ABA49D]">
                     {locale === "ar" ? "أرقام وبيانات الاتصال مقنعة للخصوصية" : "Sensitive contacts masked"}
                   </span>
                 </div>
@@ -363,13 +399,13 @@ export function CommunicationsManager({ eventId, eventTitle }: CommunicationsMan
                     <tbody className="divide-y divide-[#252322]">
                       {isLoadingRecipients ? (
                         <tr>
-                          <td colSpan={4} className="py-8 text-center text-[#5A5759]">
+                          <td colSpan={4} className="py-8 text-center text-[#ABA49D]">
                             {locale === "ar" ? "جاري تحميل تفاصيل التسليم..." : "Loading delivery records..."}
                           </td>
                         </tr>
                       ) : recipients.length === 0 ? (
                         <tr>
-                          <td colSpan={4} className="py-8 text-center text-[#5A5759]">
+                          <td colSpan={4} className="py-8 text-center text-[#ABA49D]">
                             {locale === "ar" ? "لا يوجد مستلمون مسجلون لهذه الحملة" : "No recipients logged"}
                           </td>
                         </tr>
@@ -393,7 +429,7 @@ export function CommunicationsManager({ eventId, eventTitle }: CommunicationsMan
                                 {rec.status}
                               </Badge>
                             </td>
-                            <td className="py-2.5 px-3 text-[#5A5759]">
+                            <td className="py-2.5 px-3 text-[#ABA49D]">
                               {rec.sentAt ? new Date(rec.sentAt).toLocaleTimeString() : "-"}
                             </td>
                           </tr>
@@ -406,7 +442,7 @@ export function CommunicationsManager({ eventId, eventTitle }: CommunicationsMan
             </Card>
           ) : (
             <div className="p-12 rounded-2xl bg-[#1B1B1B] border border-[#252322] flex flex-col items-center justify-center text-center space-y-3">
-              <Send className="w-10 h-10 text-[#5A5759]" />
+              <Send className="w-10 h-10 text-[#ABA49D]" />
               <h3 className="text-sm font-semibold text-[#FFFFFF]">
                 {locale === "ar" ? "اختر حملة لعرض تفاصيلها" : "Select a campaign to inspect details"}
               </h3>
@@ -435,7 +471,7 @@ export function CommunicationsManager({ eventId, eventTitle }: CommunicationsMan
               </div>
               <button
                 onClick={() => setIsWizardOpen(false)}
-                className="text-[#5A5759] hover:text-[#FFFFFF] text-sm"
+                className="text-[#ABA49D] hover:text-[#FFFFFF] text-sm"
               >
                 ✕
               </button>
@@ -498,6 +534,43 @@ export function CommunicationsManager({ eventId, eventTitle }: CommunicationsMan
                   </div>
                 </div>
 
+                {/* Live Audience Preview Box */}
+                <div className="p-3.5 bg-[#141212] rounded-xl border border-[#252322] space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-white flex items-center gap-1.5">
+                      <Users className="w-3.5 h-3.5 text-[#BC9368]" />
+                      <span>{locale === "ar" ? "معاينة الجمهور وتفضيلات التواصل" : "Audience & Preferences Preview"}</span>
+                    </span>
+                    {isLoadingAudiencePreview && (
+                      <span className="text-[10px] text-[#ABA49D] flex items-center gap-1">
+                        <RefreshCw className="w-3 h-3 animate-spin" />
+                        {locale === "ar" ? "جارٍ الحساب..." : "Computing..."}
+                      </span>
+                    )}
+                  </div>
+
+                  {audiencePreview && (
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+                      <div className="p-2 rounded-lg bg-[#1B1B1B] border border-[#252322]">
+                        <span className="text-[10px] text-[#D4D0CD] block">{locale === "ar" ? "إجمالي الفئة" : "Total In Audience"}</span>
+                        <span className="text-sm font-bold text-white">{audiencePreview.totalInAudience}</span>
+                      </div>
+                      <div className="p-2 rounded-lg bg-[#1B1B1B] border border-[#34C759]/30">
+                        <span className="text-[10px] text-[#34C759] block">{locale === "ar" ? "مؤهل للإرسال" : "Deliverable"}</span>
+                        <span className="text-sm font-bold text-[#34C759]">{audiencePreview.validDeliverable}</span>
+                      </div>
+                      <div className="p-2 rounded-lg bg-[#1B1B1B] border border-amber-500/30">
+                        <span className="text-[10px] text-amber-400 block">{locale === "ar" ? "بدون وجهة اتصال" : "Missing Contact"}</span>
+                        <span className="text-sm font-bold text-amber-400">{audiencePreview.missingContact}</span>
+                      </div>
+                      <div className="p-2 rounded-lg bg-[#1B1B1B] border border-[#5A5759]/30">
+                        <span className="text-[10px] text-[#ABA49D] block">{locale === "ar" ? "ملغيو الاشتراك" : "Opted Out"}</span>
+                        <span className="text-sm font-bold text-[#ABA49D]">{audiencePreview.optedOut}</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
                 <div className="pt-4 flex justify-end">
                   <Button
                     size="sm"
@@ -552,7 +625,7 @@ export function CommunicationsManager({ eventId, eventTitle }: CommunicationsMan
                     <label className="font-semibold text-[#FFFFFF]">
                       {locale === "ar" ? "نص الرسالة" : "Message Body"}
                     </label>
-                    <span className="text-[11px] text-[#5A5759]">
+                    <span className="text-[11px] text-[#ABA49D]">
                       {locale === "ar" ? "انقر لإدراج المتغيرات" : "Click to insert tokens"}
                     </span>
                   </div>

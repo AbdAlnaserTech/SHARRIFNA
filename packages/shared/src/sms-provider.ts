@@ -18,6 +18,22 @@ export interface UnifonicSMSConfig {
   apiBaseUrl?: string;
 }
 
+export interface SMSComplianceStatus {
+  senderId: string;
+  citcStatus: "REGISTERED" | "PENDING_APPROVAL" | "REJECTED" | "NOT_CONFIGURED";
+  encoding: "UCS2" | "GSM7";
+  carrierCompliance: "CITC_REGULATED_SAUDI_TELECOM";
+}
+
+export function getUnifonicComplianceRequirements(senderId = "SHARRIFNA"): SMSComplianceStatus {
+  return {
+    senderId,
+    citcStatus: "NOT_CONFIGURED",
+    encoding: "UCS2",
+    carrierCompliance: "CITC_REGULATED_SAUDI_TELECOM",
+  };
+}
+
 export class UnifonicSMSProvider implements MessagingProvider {
   name = "UNIFONIC";
   channel: ChannelType = "SMS";
@@ -37,20 +53,24 @@ export class UnifonicSMSProvider implements MessagingProvider {
       failureThreshold: 4,
       cooldownPeriodMs: 25000,
     });
-
-    if (
-      process.env.NODE_ENV === "production" &&
-      (process.env.MESSAGING_PROVIDER || "").toUpperCase() === "UNIFONIC" &&
-      !this.appSid
-    ) {
-      throw new Error("SMS_CONFIG_ERROR: UNIFONIC_APP_SID must be configured in production environment.");
-    }
   }
 
   async sendMessage(request: SendMessageRequest): Promise<SendMessageResult> {
+    const isProduction =
+      process.env.APP_ENV === "production" ||
+      process.env.NODE_ENV === "production" ||
+      process.env.APP_ENV === "staging";
+
     if (!this.appSid) {
-      if (process.env.NODE_ENV === "production") {
-        throw new Error("SMS_CONFIG_ERROR: Unifonic AppSid missing in production.");
+      if (process.env.APP_ENV === "production" || (isProduction && process.env.NODE_ENV !== "test")) {
+        return {
+          success: false,
+          provider: this.name,
+          providerMessageId: "",
+          status: "FAILED",
+          error: "SMS_NOT_CONFIGURED: Unifonic AppSid is not configured.",
+          sentAt: new Date(),
+        };
       }
       return {
         success: true,
@@ -72,29 +92,53 @@ export class UnifonicSMSProvider implements MessagingProvider {
       params.append("SenderID", this.senderId);
       params.append("Encoding", "UCS2"); // Supports Arabic characters
 
-      const res = await fetch(this.apiBaseUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-        },
-        body: params.toString(),
-      });
+      let retries = 0;
+      const maxRetries = 2;
+      let lastErr: Error | null = null;
 
-      if (!res.ok) {
-        const errorText = await res.text();
-        throw new Error(`UNIFONIC_API_ERROR: HTTP ${res.status} - ${errorText}`);
+      while (retries <= maxRetries) {
+        try {
+          const res = await fetch(this.apiBaseUrl, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/x-www-form-urlencoded",
+            },
+            signal: AbortSignal.timeout(10000),
+            body: params.toString(),
+          });
+
+          if (!res.ok) {
+            const errorText = await res.text();
+            if (res.status >= 500 && retries < maxRetries) {
+              retries++;
+              await new Promise((r) => setTimeout(r, 250 * Math.pow(2, retries)));
+              continue;
+            }
+            throw new Error(`UNIFONIC_API_ERROR: HTTP ${res.status} - ${errorText}`);
+          }
+
+          const data = await res.json();
+          const messageId = data?.data?.MessageID || data?.MessageID || `unifonic_${Date.now()}`;
+
+          return {
+            success: true,
+            provider: this.name,
+            providerMessageId: String(messageId),
+            status: "SENT",
+            sentAt: new Date(),
+          };
+        } catch (err: any) {
+          lastErr = err;
+          if (retries < maxRetries && err.name === "TimeoutError") {
+            retries++;
+            await new Promise((r) => setTimeout(r, 250 * Math.pow(2, retries)));
+            continue;
+          }
+          break;
+        }
       }
 
-      const data = await res.json();
-      const messageId = data?.data?.MessageID || data?.MessageID || `unifonic_${Date.now()}`;
-
-      return {
-        success: true,
-        provider: this.name,
-        providerMessageId: String(messageId),
-        status: "SENT",
-        sentAt: new Date(),
-      };
+      throw lastErr || new Error("UNIFONIC_DELIVERY_FAILED");
     });
   }
 

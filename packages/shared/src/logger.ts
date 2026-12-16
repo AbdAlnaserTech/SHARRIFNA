@@ -38,11 +38,33 @@ const SENSITIVE_KEYS = new Set([
   "card_number",
   "authorization",
   "cookie",
+  "database_url",
+  "databaseurl",
+  "direct_url",
+  "directurl",
+  "connection_string",
+  "connectionstring",
+  "iban",
+  "upstash_redis_rest_token",
+  "redistoken",
+  "redis_token",
+  "privatekey",
+  "private_key",
 ]);
+
+function redactStringValue(val: string): string {
+  if (val.startsWith("postgres://") || val.startsWith("postgresql://")) {
+    return "[REDACTED_DATABASE_URL]";
+  }
+  if (val.startsWith("redis://") || val.startsWith("rediss://")) {
+    return "[REDACTED_REDIS_URL]";
+  }
+  return val;
+}
 
 export function redactSensitiveData(data: any): any {
   if (data === null || data === undefined) return data;
-  if (typeof data === "string") return data;
+  if (typeof data === "string") return redactStringValue(data);
   if (typeof data !== "object") return data;
 
   if (Array.isArray(data)) {
@@ -52,10 +74,22 @@ export function redactSensitiveData(data: any): any {
   const sanitized: Record<string, any> = {};
   for (const [key, val] of Object.entries(data)) {
     const lowerKey = key.toLowerCase();
-    if (SENSITIVE_KEYS.has(lowerKey) || lowerKey.includes("secret") || lowerKey.includes("password") || lowerKey.includes("token")) {
+    if (
+      SENSITIVE_KEYS.has(lowerKey) ||
+      lowerKey.includes("secret") ||
+      lowerKey.includes("password") ||
+      lowerKey.includes("token") ||
+      lowerKey.includes("database_url") ||
+      lowerKey.includes("direct_url") ||
+      lowerKey.includes("connection_string") ||
+      lowerKey.includes("iban") ||
+      lowerKey.includes("api_key")
+    ) {
       sanitized[key] = "[REDACTED]";
     } else if (typeof val === "object" && val !== null) {
       sanitized[key] = redactSensitiveData(val);
+    } else if (typeof val === "string") {
+      sanitized[key] = redactStringValue(val);
     } else {
       sanitized[key] = val;
     }

@@ -1,89 +1,143 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Play } from "lucide-react";
+import { ArrowLeft, ArrowRight, Building2, Crown, MailOpen } from "lucide-react";
 import { useDirection } from "@/providers/DirectionProvider";
+import { usePrefersReducedMotion } from "@/components/motion/CinematicMotionEngine";
 
 interface HeroContentProps {
   onOpenDemo?: () => void;
 }
 
-export const HeroContent: React.FC<HeroContentProps> = ({ onOpenDemo }) => {
+export const HeroContent: React.FC<HeroContentProps> = () => {
   const { locale, direction } = useDirection();
+  const isAr = locale === "ar";
   const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
+  const reducedMotion = usePrefersReducedMotion();
+  const [primaryMagnet, setPrimaryMagnet] = useState({ x: 0, y: 0 });
+  const [secondaryMagnet, setSecondaryMagnet] = useState({ x: 0, y: 0 });
+
+  const handleMagneticMove = (
+    event: React.MouseEvent<HTMLButtonElement>,
+    setter: React.Dispatch<React.SetStateAction<{ x: number; y: number }>>
+  ) => {
+    if (reducedMotion || typeof window === "undefined" || window.innerWidth < 1024) {
+      return;
+    }
+    const rect = event.currentTarget.getBoundingClientRect();
+    const dx = ((event.clientX - rect.left) / rect.width - 0.5) * 8;
+    const dy = ((event.clientY - rect.top) / rect.height - 0.5) * 6;
+    setter({ x: dx, y: dy });
+  };
 
   return (
     <div
-      className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-12 sm:pt-16 sm:pb-16 lg:pt-16 lg:pb-24 w-full flex flex-col justify-end md:justify-center min-h-[640px] sm:min-h-[680px] lg:min-h-[720px]"
-      dir="ltr"
+      className="relative z-10 max-w-7xl 2xl:max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 2xl:px-12 pt-24 pb-12 sm:pt-32 sm:pb-16 md:pt-36 md:pb-20 lg:pt-40 lg:pb-24 xl:pt-44 xl:pb-28 w-full"
+      dir={direction}
     >
-      <div
-        className="w-full md:w-[48%] lg:w-[44%] xl:w-[42%] max-w-lg lg:max-w-xl text-start"
-        dir="rtl"
-      >
-        {/* Official Hero Headline (Exact Phrasing: Line 1 White, Line 2 Champagne Gold) */}
-        <h1 className="text-3xl sm:text-4xl md:text-4xl lg:text-5xl xl:text-6xl font-extrabold tracking-tight text-[#FFFFFF] leading-[1.2] sm:leading-[1.18] mb-4 sm:mb-6 font-arabic select-none drop-shadow-[0_4px_16px_rgba(0,0,0,0.85)]">
-          {locale === "ar" ? (
+      <div className="max-w-xl lg:max-w-2xl xl:max-w-[660px] text-start space-y-5 sm:space-y-6">
+        {/* Single Refined Trust Monogram Pill */}
+        <div className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-[#1B1917]/80 border border-[#C9A77E]/45 text-[#E4D3C4] text-[11px] sm:text-xs font-semibold backdrop-blur-md shadow-sm foil-border-pulse">
+          <Crown className="w-3.5 h-3.5 text-[#C9A77E] shrink-0" />
+          <span>
+            {isAr
+              ? "المنصة الرائدة للفعاليات الفاخرة وإدارة الضيوف"
+              : "Saudi Arabia's Premier Luxury EventTech Platform"}
+          </span>
+        </div>
+
+        {/* Luxury Editorial Headline Preserving Approved Copy with Masked Reveal */}
+        <h1 className="text-[32px] sm:text-5xl md:text-[52px] lg:text-[58px] xl:text-[64px] 2xl:text-[72px] font-serif font-normal tracking-tight text-[#FFFFFF] leading-[1.16] sm:leading-[1.1] select-none drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)]">
+          {isAr ? (
             <>
-              <span className="block overflow-hidden py-1">
-                <span className="block text-[#FFFFFF] drop-shadow-sm hero-line-reveal-1">
+              <span className="block overflow-hidden pb-1">
+                <span className="block font-amiri font-bold text-white mb-1 sm:mb-2 hero-line-reveal-1">
                   من أول دعوة
                 </span>
               </span>
-              <span className="block overflow-hidden pt-2 pb-1 sm:pt-2.5 sm:pb-1 mt-0.5 sm:mt-1">
-                <span className="block headline-gold-shimmer hero-line-reveal-2 leading-[1.26]">
-                  إلى آخر ضيف
+              <span className="block overflow-hidden pb-1">
+                <span className="block font-amiri font-normal text-[#EAE3D9] hero-line-reveal-2">
+                  إلى تجربة استثنائية
                 </span>
               </span>
             </>
           ) : (
             <>
-              <span className="block overflow-hidden py-1">
-                <span className="block text-[#FFFFFF] hero-line-reveal-1">
-                  From the First Invite
-                </span>
+              <span className="block overflow-hidden pb-1">
+                <span className="block text-white hero-line-reveal-1">Moments Made</span>
               </span>
-              <span className="block overflow-hidden py-1 mt-0.5 sm:mt-1.5">
-                <span className="block headline-gold-shimmer hero-line-reveal-2">
-                  To the Last Guest
-                </span>
+              <span className="block overflow-hidden pb-1">
+                <span className="block text-[#EAE3D9] hero-line-reveal-2">Unforgettable</span>
               </span>
             </>
           )}
         </h1>
 
-        {/* 3. Official Hero Description */}
-        <p className="text-sm sm:text-base md:text-sm lg:text-base xl:text-lg text-[#D4D0CD] leading-relaxed mb-6 sm:mb-8 lg:mb-10 max-w-lg font-normal font-sans drop-shadow-md hero-fade-desc">
-          {locale === "ar"
-            ? "صمّم دعوات استثنائية بالذكاء الاصطناعي، وأدر تجربة مناسبتك وضيوفك بكل سهولة."
-            : "Design extraordinary AI invitations, and seamlessly orchestrate your event experience and guest journey."}
+        {/* Clean Supporting Subtitle */}
+        <p className="text-sm sm:text-base md:text-lg xl:text-xl text-[#F5EFE6] leading-relaxed max-w-md xl:max-w-xl font-normal drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)] hero-fade-desc">
+          {isAr
+            ? "صمّم دعوتك بالذكاء الاصطناعي، وأدر ضيوفك وتفاصيل مناسبتك بكل سهولة."
+            : "The premier platform for luxury event management, smart invitations, and unforgettable guest experiences."}
         </p>
 
-        {/* 4. Dual Hero Action Buttons (Primary Gold Pill + Secondary Glass Play Pill) */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 sm:gap-4 lg:gap-5 w-full sm:w-auto">
-          {/* Primary CTA: ابدأ التصميم الآن */}
-          <Link href="/events/new" className="inline-block w-full sm:w-auto hero-cta-primary-reveal">
+        {/* Focused 2-Button Pill Hierarchy with Magnetic + Specular Shimmer Sweep */}
+        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4 w-full sm:w-auto pt-1">
+          <Link href="/e/invailix-royal-wedding" className="inline-block w-full sm:w-auto hero-cta-primary-reveal">
             <button
               type="button"
-              className="w-full sm:w-auto px-7 sm:px-8 py-3.5 sm:py-4 rounded-full bg-gradient-to-r from-[#BC9368] via-[#D5B490] to-[#BC9368] text-[#0C0A0A] font-bold text-sm sm:text-base lg:text-lg shadow-[0_4px_25px_rgba(188,147,104,0.4)] hover:shadow-[0_6px_35px_rgba(213,180,144,0.65)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] transition-all duration-200 cursor-pointer flex items-center justify-center gap-2.5 sm:gap-3 group border border-[#E4D3C4]/40"
+              data-testid="hero-live-wedding-cta"
+              onMouseMove={(e) => handleMagneticMove(e, setPrimaryMagnet)}
+              onMouseLeave={() => setPrimaryMagnet({ x: 0, y: 0 })}
+              style={
+                reducedMotion
+                  ? undefined
+                  : {
+                      transform: `translate3d(${primaryMagnet.x}px, ${primaryMagnet.y}px, 0)`,
+                    }
+              }
+              className="luxury-glow-sweep w-full sm:w-auto whitespace-nowrap min-h-[48px] px-7 sm:px-8 py-3 rounded-full bg-gradient-to-r from-[#EFE3D0] to-[#D8C19F] hover:from-[#F8EFE2] hover:to-[#E5CFAF] text-[#17120D] font-extrabold text-sm sm:text-base shadow-[0_6px_28px_rgba(0,0,0,0.45)] hover:shadow-[0_10px_32px_rgba(213,180,144,0.35)] active:translate-y-0 transition-all duration-200 cursor-pointer flex items-center justify-center gap-2.5 group border border-[#F5E9D8]"
             >
-              <span>{locale === "ar" ? "ابدأ التصميم الآن" : "Start Designing Now"}</span>
-              <ArrowIcon className="w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-200 group-hover:-translate-x-1 rtl:group-hover:-translate-x-1 ltr:group-hover:translate-x-1 text-[#0C0A0A]" />
+              <MailOpen className="w-4 h-4 text-[#8C6436] shrink-0" />
+              <span>{isAr ? "شاهد دعوة زفاف حية" : "View Live Wedding Invite"}</span>
+              <ArrowIcon className="w-4 h-4 sm:w-5 sm:h-5 shrink-0 transition-transform duration-200 group-hover:-translate-x-1 rtl:group-hover:-translate-x-1 ltr:group-hover:translate-x-1 text-[#17120D]" />
             </button>
           </Link>
 
-          {/* Secondary CTA: مشاهدة العرض التوضيحي */}
-          <button
-            type="button"
-            onClick={onOpenDemo}
-            className="w-full sm:w-auto px-6 sm:px-7 py-3.5 sm:py-4 rounded-full bg-[#0C0A0A]/60 hover:bg-[#252322]/90 backdrop-blur-md border border-[#BC9368]/40 hover:border-[#D5B490] text-[#FFFFFF] hover:text-[#D5B490] font-semibold text-sm sm:text-base lg:text-lg shadow-[0_4px_20px_rgba(0,0,0,0.6)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] transition-all duration-200 cursor-pointer flex items-center justify-center gap-2.5 sm:gap-3 group hero-cta-secondary-reveal"
+          <Link href="/signup" className="inline-block w-full sm:w-auto hero-cta-secondary-reveal">
+            <button
+              type="button"
+              data-testid="hero-design-free-cta"
+              onMouseMove={(e) => handleMagneticMove(e, setSecondaryMagnet)}
+              onMouseLeave={() => setSecondaryMagnet({ x: 0, y: 0 })}
+              style={
+                reducedMotion
+                  ? undefined
+                  : {
+                      transform: `translate3d(${secondaryMagnet.x}px, ${secondaryMagnet.y}px, 0)`,
+                    }
+              }
+              className="luxury-glow-sweep w-full sm:w-auto whitespace-nowrap min-h-[48px] px-6 sm:px-7 py-3 rounded-full bg-[#0C0A09]/70 hover:bg-[#1B1917] backdrop-blur-md border border-[#EAE3D9]/45 hover:border-[#EAE3D9] text-[#FFFFFF] font-bold text-sm sm:text-base shadow-[0_4px_20px_rgba(0,0,0,0.45)] transition-all flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>{isAr ? "صمّم دعوتك مجاناً" : "Design Your Invite Free"}</span>
+              <ArrowIcon className="w-4 h-4 text-[#D5B490] shrink-0" />
+            </button>
+          </Link>
+        </div>
+
+        {/* Subtle Quick Pill Link to Business Circle */}
+        <div className="pt-1 hero-cta-secondary-reveal">
+          <Link
+            href="/business-circle"
+            data-testid="hero-business-circle-pill"
+            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#161310]/75 hover:bg-[#221D17] border border-[#BC9368]/35 hover:border-[#E5C9A3]/75 text-xs font-semibold text-[#E8D5BC] hover:text-[#FFFFFF] backdrop-blur-md transition-all group"
           >
-            <span>{locale === "ar" ? "مشاهدة العرض التوضيحي" : "Watch Live Demo"}</span>
-            <div className="w-6 h-6 rounded-full border border-[#BC9368]/70 flex items-center justify-center group-hover:border-[#D5B490] group-hover:scale-110 transition-all bg-[#BC9368]/15">
-              <Play className="w-3 h-3 text-[#D5B490] fill-[#D5B490] ms-0.5" />
-            </div>
-          </button>
+            <Building2 className="w-3.5 h-3.5 text-[#D5B490] shrink-0" />
+            <span>
+              {isAr ? "جديد: دائرة الأعمال والشركات ✦" : "New: INVAILIX Business Circle ✦"}
+            </span>
+            <ArrowIcon className="w-3.5 h-3.5 text-[#D5B490] transition-transform duration-200 group-hover:-translate-x-0.5 rtl:group-hover:-translate-x-0.5 ltr:group-hover:translate-x-0.5" />
+          </Link>
         </div>
       </div>
     </div>

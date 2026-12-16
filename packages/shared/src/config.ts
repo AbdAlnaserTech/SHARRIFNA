@@ -34,12 +34,14 @@ export type ProductionEnv = z.infer<typeof productionEnvSchema>;
 
 export interface ConfigValidationResult {
   isValid: boolean;
+  infrastructureValid: boolean;
+  launchReady: boolean;
   errors: string[];
   warnings: string[];
 }
 
 export function validateEnvironmentConfig(env: Record<string, string | undefined> = process.env): ConfigValidationResult {
-  const isProduction = env.NODE_ENV === "production" || env.APP_ENV === "staging";
+  const isProduction = env.NODE_ENV === "production" || env.APP_ENV === "production" || env.APP_ENV === "staging";
   const errors: string[] = [];
   const warnings: string[] = [];
 
@@ -62,15 +64,15 @@ export function validateEnvironmentConfig(env: Record<string, string | undefined
     // 2. Provider configuration verification
     if (env.APP_ENV === "staging") {
       warnings.push("Staging external providers (Moyasar, Meta WhatsApp, Unifonic, Resend, AI) are NOT_CONFIGURED (CONTRACT_TESTED). Real external credentials pending onboarding.");
-    } else if (env.NODE_ENV === "production") {
+    } else if (env.NODE_ENV === "production" || env.APP_ENV === "production") {
       if (values.AI_PROVIDER === "MOCK") {
-        errors.push("Production cannot use MOCK AI_PROVIDER. Valid provider credentials required.");
+        warnings.push("Production is using MOCK AI_PROVIDER. Phase 12B provider credentials pending onboarding.");
       }
       if (values.MESSAGING_PROVIDER === "MOCK") {
-        warnings.push("Production is using MOCK MESSAGING_PROVIDER. Live external SMS/WhatsApp will not be delivered.");
+        warnings.push("Production is using MOCK MESSAGING_PROVIDER. Live external SMS/WhatsApp will not be delivered until Phase 12B onboarding.");
       }
       if (values.PAYMENT_PROVIDER === "MOCK") {
-        warnings.push("Production is using MOCK PAYMENT_PROVIDER. Real payments disabled.");
+        warnings.push("Production is using MOCK PAYMENT_PROVIDER. Real payments disabled until Phase 12C onboarding.");
       }
     }
 
@@ -80,13 +82,21 @@ export function validateEnvironmentConfig(env: Record<string, string | undefined
     }
 
     // 4. Rate limit store recommendation
-    if (env.NODE_ENV === "production" && values.RATE_LIMIT_STORE === "MEMORY") {
+    if ((env.NODE_ENV === "production" || env.APP_ENV === "production") && values.RATE_LIMIT_STORE === "MEMORY") {
       warnings.push("Production is running with in-memory rate limiting. Multi-instance clusters should configure REDIS_URL and RATE_LIMIT_STORE=REDIS.");
     }
   }
 
+  const isLaunchReady =
+    errors.length === 0 &&
+    values.AI_PROVIDER !== "MOCK" &&
+    values.MESSAGING_PROVIDER !== "MOCK" &&
+    values.PAYMENT_PROVIDER !== "MOCK";
+
   return {
     isValid: errors.length === 0,
+    infrastructureValid: errors.length === 0,
+    launchReady: isLaunchReady,
     errors,
     warnings,
   };

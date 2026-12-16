@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
-import { Role, PlatformRole } from "@sharrifna/database";
+import { Role, PlatformRole, getSession } from "@sharrifna/database";
 
 export interface SessionUser {
   id: string;
@@ -139,6 +139,45 @@ export function requireEventAccess(
   requireOrganizationRole(session, minimumRole);
 }
 
+// Reception RBAC Primitives & Scoped Gate Access
+export type ReceptionRole = "RECEPTION_SCANNER" | "RECEPTION_OPERATOR" | "RECEPTION_MANAGER";
+
+export const RECEPTION_ROLE_HIERARCHY: Record<ReceptionRole, number> = {
+  RECEPTION_MANAGER: 3,
+  RECEPTION_OPERATOR: 2,
+  RECEPTION_SCANNER: 1,
+};
+
+export function hasRequiredReceptionRole(
+  currentRole: ReceptionRole,
+  requiredRole: ReceptionRole
+): boolean {
+  return (RECEPTION_ROLE_HIERARCHY[currentRole] ?? 0) >= (RECEPTION_ROLE_HIERARCHY[requiredRole] ?? 0);
+}
+
+export function requireReceptionAccess(
+  session: SessionContext | null | undefined,
+  eventOrganizationId: string,
+  receptionAssignment?: { role: ReceptionRole; gateId?: string | null; isActive: boolean } | null,
+  minimumRole: ReceptionRole = "RECEPTION_SCANNER"
+): void {
+  const user = requireUser(session);
+
+  // If user is organization OWNER or ORGANIZER, they have full managerial reception access
+  if (session?.organizationId === eventOrganizationId && session.role && hasRequiredRole(session.role, "ORGANIZER")) {
+    return;
+  }
+
+  // Otherwise, user must have an active event-scoped reception assignment
+  if (!receptionAssignment || !receptionAssignment.isActive) {
+    throw new AuthorizationError("Access denied: No active reception staff assignment for this event");
+  }
+
+  if (!hasRequiredReceptionRole(receptionAssignment.role, minimumRole)) {
+    throw new AuthorizationError(`Insufficient reception permissions. Required role: ${minimumRole}`);
+  }
+}
+
 export function requirePlatformAdmin(
   session: SessionContext | null | undefined,
   minimumPlatformRole: PlatformRole = "ANALYST"
@@ -153,3 +192,53 @@ export function requirePlatformAdmin(
   }
   return user;
 }
+
+/**
+ * Validates whether an incoming HTTP request is authorized to receive detailed
+ * infrastructure diagnostics from /api/health and /api/health/ready.
+ */
+export function isAuthorizedHealthOperator(req: Request): boolean {
+  // 1. Check the dedicated operator token only.
+  // AUTH_SECRET signs user sessions and must never be accepted as a network bearer token.
+  const authHeader = req.headers.get("authorization");
+  const operatorToken = process.env.INTERNAL_HEALTH_TOKEN;
+  if (operatorToken && authHeader?.startsWith("Bearer ")) {
+    const token = authHeader.slice(7).trim();
+    if (token.length === operatorToken.length) {
+      try {
+        if (crypto.timingSafeEqual(Buffer.from(token), Buffer.from(operatorToken))) {
+          return true;
+        }
+      } catch {
+        // Fail closed.
+      }
+    }
+  }
+
+  // 2. Check Platform Admin Session Cookie
+  try {
+    const cookieHeader = req.headers.get("cookie") || "";
+    const sessionMatch = cookieHeader.match(/(?:^|;\s*)sharrifna_session=([^;]+)/);
+    if (sessionMatch && sessionMatch[1]) {
+      const sessionToken = decodeURIComponent(sessionMatch[1]);
+      const session = getSession(sessionToken);
+      if (session && session.platformRole) {
+        if (hasRequiredPlatformRole(session.platformRole as PlatformRole, "ANALYST")) {
+          return true;
+        }
+      }
+    }
+  } catch {
+    // Fail closed
+  }
+
+  return false;
+}
+
+// Re-export AES-256-GCM admission credential encryption primitives
+export {
+  encryptAdmissionToken,
+  decryptAdmissionToken,
+  getAdmissionEncryptionKey,
+  type EncryptedAdmissionCredential,
+} from "@sharrifna/database";

@@ -102,6 +102,24 @@ export async function PATCH(request: Request) {
       );
     }
 
+    // Enforce well-formed values for tax settings
+    if (body.key === "VAT_REGISTERED" && body.value !== "true" && body.value !== "false") {
+      return NextResponse.json(
+        createErrorResponse("VALIDATION_ERROR", "VAT_REGISTERED must be 'true' or 'false'"),
+        { status: 400 }
+      );
+    }
+
+    if (body.key === "VAT_RATE_PERCENT") {
+      const rate = Number(body.value);
+      if (!Number.isFinite(rate) || rate < 0 || rate > 100) {
+        return NextResponse.json(
+          createErrorResponse("VALIDATION_ERROR", "VAT_RATE_PERCENT must be a valid number between 0 and 100"),
+          { status: 400 }
+        );
+      }
+    }
+
     const setting = await setPlatformSetting({
       key: body.key,
       value: body.value,

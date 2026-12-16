@@ -39,6 +39,13 @@ enum EventType {
   CORPORATE
   PRODUCT_LAUNCH
   NEWBORN
+  TOURISM
+  HOSPITALITY
+  FESTIVAL
+  ENTERTAINMENT
+  CINEMA
+  THEATRE
+  PERFORMING_ARTS
   OTHER
 }
 
@@ -115,107 +122,142 @@ model User {
   updatedAt    DateTime      @updatedAt
   deletedAt    DateTime?
 
-  memberships  OrganizationMember[]
-  createdEvents Event[]             @relation("EventCreator")
-  auditLogs    AuditLog[]
-  creditAdjustments AICreditAdjustment[] @relation("AdminAdjuster")
+  memberships         OrganizationMember[]
+  createdEvents       Event[]              @relation("EventCreator")
+  auditLogs           AuditLog[]
+  creditAdjustments   AICreditAdjustment[] @relation("AdminAdjuster")
+  passwordResetTokens PasswordResetToken[]
 
   @@index([platformRole])
   @@map("users")
 }
 
-model Organization {
-  id               String             @id @default(uuid())
-  name             String
-  slug             String             @unique
-  logoUrl          String?
-  aiCreditBalance  Int                @default(0)
-  planTier         String             @default("FREE")
-  status           OrganizationStatus @default(ACTIVE)
-  createdAt        DateTime           @default(now())
-  updatedAt        DateTime           @updatedAt
-  deletedAt        DateTime?
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
 
-  members          OrganizationMember[]
-  events           Event[]
-  auditLogs        AuditLog[]
-  aiWallet         AIWallet?
-  aiUsages         AIUsage[]
-  subscriptions    OrganizationSubscription[]
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("password_reset_tokens")
+}
+
+model Organization {
+  id              String             @id @default(uuid())
+  name            String
+  slug            String             @unique
+  logoUrl         String?
+  aiCreditBalance Int                @default(0)
+  planTier        String             @default("FREE")
+  status          OrganizationStatus @default(ACTIVE)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  deletedAt       DateTime?
+
+  members           OrganizationMember[]
+  events            Event[]
+  auditLogs         AuditLog[]
+  aiWallet          AIWallet?
+  aiUsages          AIUsage[]
+  subscriptions     OrganizationSubscription[]
   creditAdjustments AICreditAdjustment[]
+  notifications     Notification[]
+  bankAccount       OrganizerBankAccount?
+  payouts           OrganizerPayout[]
+  subscriptionInvoices SubscriptionInvoice[]
 
   @@index([status])
   @@map("organizations")
 }
 
 model OrganizationMember {
-  id             String       @id @default(uuid())
+  id             String   @id @default(uuid())
   organizationId String
   userId         String
-  role           Role         @default(ORGANIZER)
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
+  role           Role     @default(ORGANIZER)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([organizationId, userId])
   @@map("organization_members")
 }
 
 model Event {
-  id               String       @id @default(uuid())
+  id               String      @id @default(uuid())
   organizationId   String
   createdById      String
   name             String
-  slug             String       @unique
-  eventType        EventType    @default(WEDDING)
-  accessModel      AccessModel  @default(PRIVATE_INVITATION)
-  status           EventStatus  @default(DRAFT)
+  slug             String      @unique
+  eventType        EventType   @default(WEDDING)
+  accessModel      AccessModel @default(PRIVATE_INVITATION)
+  status           EventStatus @default(DRAFT)
   shortDescription String?
-  description      String?      @db.Text
+  description      String?     @db.Text
   startDateTime    DateTime?
   endDateTime      DateTime?
-  timezone         String       @default("Asia/Riyadh")
+  timezone         String      @default("Asia/Riyadh")
   venueName        String?
   address          String?
   locationData     Json?
-  instructions     String?      @db.Text
+  instructions     String?     @db.Text
   coverImage       String?
 
-  guestModeEnabled    Boolean   @default(false)
-  registrationEnabled Boolean   @default(false)
-  ticketingEnabled    Boolean   @default(false)
+  guestModeEnabled    Boolean @default(false)
+  registrationEnabled Boolean @default(false)
+  ticketingEnabled    Boolean @default(false)
 
   // Free Registration configurations
-  registrationCapacity     Int?
-  registrationOpenAt       DateTime?
-  registrationCloseAt      DateTime?
+  registrationCapacity Int?
+  registrationOpenAt   DateTime?
+  registrationCloseAt  DateTime?
 
-  version          Int          @default(1)
-  publishedAt      DateTime?
-  createdAt        DateTime     @default(now())
-  updatedAt        DateTime     @updatedAt
-  deletedAt        DateTime?
+  version     Int       @default(1)
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
 
-  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  createdBy        User         @relation("EventCreator", fields: [createdById], references: [id], onDelete: Restrict)
-  schedules        EventSchedule[]
-  brand            EventBrand?
-  guestGroups      GuestGroup[]
-  guests           Guest[]
-  registrations    Registration[]
-  ticketTypes      TicketType[]
-  orders           Order[]
-  tickets          Ticket[]
-  gates            Gate[]
-  admissionCredentials AdmissionCredential[]
-  checkIns         CheckIn[]
-  auditLogs        AuditLog[]
-  invitation       Invitation?
-  aiUsages         AIUsage[]
-  messageCampaigns MessageCampaign[]
+  organization             Organization              @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy                User                      @relation("EventCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  schedules                EventSchedule[]
+  brand                    EventBrand?
+  guestGroups              GuestGroup[]
+  guests                   Guest[]
+  registrations            Registration[]
+  ticketTypes              TicketType[]
+  orders                   Order[]
+  tickets                  Ticket[]
+  gates                    Gate[]
+  admissionCredentials     AdmissionCredential[]
+  checkIns                 CheckIn[]
+  auditLogs                AuditLog[]
+  invitation               Invitation?
+  aiUsages                 AIUsage[]
+  messageCampaigns         MessageCampaign[]
   communicationPreferences CommunicationPreference[]
+  notifications            Notification[]
+  savedSegments            SavedSegment[]
+  payouts                  OrganizerPayout[]
+
+  // Phase C: Operational Features
+  tasks           EventTask[]
+  timelineItems   EventTimelineItem[]
+  budgetPlans     EventBudgetPlan[]
+  expenses        EventExpense[]
+  vendors         EventVendor[]
+  tables          EventTable[]
+  seatAssignments TableSeatAssignment[]
+
+  // Phase 2: Numbered Seating & Venue Maps
+  venueMap        VenueMap?
 
   @@index([organizationId])
   @@index([status])
@@ -234,7 +276,7 @@ model EventSchedule {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
 
   @@index([eventId, sortOrder])
   @@map("event_schedules")
@@ -259,7 +301,7 @@ model EventBrand {
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 
-  event              Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
 
   @@map("event_brands")
 }
@@ -273,42 +315,44 @@ model GuestGroup {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  guests      Guest[]
+  event  Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  guests Guest[]
 
   @@index([eventId, sortOrder])
   @@map("guest_groups")
 }
 
 model Guest {
-  id                       String     @id @default(uuid())
-  eventId                  String
-  guestGroupId             String?
-  name                     String
-  mobile                   String?
-  email                    String?
-  companionsAllowed        Int        @default(0)
-  companionsConfirmed      Int        @default(0)
-  rsvpStatus               RsvpStatus @default(PENDING)
-  accessType               AccessType @default(GENERAL)
+  id                  String     @id @default(uuid())
+  eventId             String
+  guestGroupId        String?
+  name                String
+  mobile              String?
+  email               String?
+  companionsAllowed   Int        @default(0)
+  companionsConfirmed Int        @default(0)
+  rsvpStatus          RsvpStatus @default(PENDING)
+  accessType          AccessType @default(GENERAL)
 
   // Security: store hash of the opaque invitation access token
-  invitationTokenHash      String?    @unique
+  invitationTokenHash      String?   @unique
   invitationTokenCreatedAt DateTime?
   invitationTokenRevokedAt DateTime?
 
-  notes                    String?    @db.Text
-  neverResponded           Boolean    @default(true)
-  respondedAt              DateTime?
-  createdAt                DateTime   @default(now())
-  updatedAt                DateTime   @updatedAt
+  notes          String?   @db.Text
+  neverResponded Boolean   @default(true)
+  respondedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
-  event                    Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  group                    GuestGroup? @relation(fields: [guestGroupId], references: [id], onDelete: SetNull)
-  messageRecipients        MessageRecipient[]
-  rsvpRecords              RSVP[]
-  admissionCredential      AdmissionCredential?
-  checkIns                 CheckIn[]
+  event               Event                @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  group               GuestGroup?          @relation(fields: [guestGroupId], references: [id], onDelete: SetNull)
+  messageRecipients   MessageRecipient[]
+  rsvpRecords         RSVP[]
+  admissionCredential AdmissionCredential?
+  checkIns            CheckIn[]
+  seatAssignment      TableSeatAssignment?
+  venueSeat           VenueSeat?
 
   @@index([eventId])
   @@index([guestGroupId])
@@ -321,19 +365,19 @@ model RSVP {
   guestId             String
   status              RsvpStatus
   companionsConfirmed Int        @default(0)
-  companionNames      Json?      // Normalized array of companion names e.g. ["Sarah", "Fahad"]
+  companionNames      Json? // Normalized array of companion names e.g. ["Sarah", "Fahad"]
   notes               String?
   respondedAt         DateTime   @default(now())
   updatedAt           DateTime   @updatedAt
 
-  guest               Guest      @relation(fields: [guestId], references: [id], onDelete: Cascade)
+  guest Guest @relation(fields: [guestId], references: [id], onDelete: Cascade)
 
   @@index([guestId])
   @@map("rsvps")
 }
 
 model AuditLog {
-  id             String        @id @default(uuid())
+  id             String   @id @default(uuid())
   organizationId String?
   userId         String?
   eventId        String?
@@ -341,11 +385,11 @@ model AuditLog {
   entityType     String
   entityId       String
   metadata       Json?
-  createdAt      DateTime      @default(now())
+  createdAt      DateTime @default(now())
 
-  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
-  user           User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
-  event          Event?        @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  user         User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  event        Event?        @relation(fields: [eventId], references: [id], onDelete: SetNull)
 
   @@index([organizationId])
   @@index([eventId])
@@ -366,10 +410,11 @@ model Registration {
   createdAt       DateTime           @default(now())
   updatedAt       DateTime           @updatedAt
 
-  event           Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  event               Event                @relation(fields: [eventId], references: [id], onDelete: Cascade)
   admissionCredential AdmissionCredential?
-  checkIns        CheckIn[]
-  messageRecipients MessageRecipient[]
+  checkIns            CheckIn[]
+  messageRecipients   MessageRecipient[]
+  venueSeat           VenueSeat?
 
   @@index([eventId])
   @@index([eventId, email])
@@ -379,27 +424,28 @@ model Registration {
 }
 
 model TicketType {
-  id           String           @id @default(uuid())
-  eventId      String
-  name         String
-  description  String?
-  priceMinor   Int              @default(0) // Integer minor units (e.g. 14900 = 149.00 SAR)
-  currency     String           @default("SAR")
-  capacity     Int
-  reservedCount Int             @default(0)
-  soldCount    Int              @default(0)
-  saleStartAt  DateTime?
-  saleEndAt    DateTime?
-  minPerOrder  Int              @default(1)
-  maxPerOrder  Int              @default(10)
-  isVisible    Boolean          @default(true)
-  status       TicketTypeStatus @default(ACTIVE)
-  createdAt    DateTime         @default(now())
-  updatedAt    DateTime         @updatedAt
+  id            String           @id @default(uuid())
+  eventId       String
+  name          String
+  description   String?
+  priceMinor    Int              @default(0) // Integer minor units (e.g. 14900 = 149.00 SAR)
+  currency      String           @default("SAR")
+  capacity      Int
+  reservedCount Int              @default(0)
+  soldCount     Int              @default(0)
+  saleStartAt   DateTime?
+  saleEndAt     DateTime?
+  minPerOrder   Int              @default(1)
+  maxPerOrder   Int              @default(10)
+  isVisible     Boolean          @default(true)
+  status        TicketTypeStatus @default(ACTIVE)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
 
-  event        Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  orderItems   OrderItem[]
-  tickets      Ticket[]
+  event      Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  orderItems OrderItem[]
+  tickets    Ticket[]
+  sections   VenueSection[]
 
   @@index([eventId])
   @@index([status])
@@ -407,31 +453,31 @@ model TicketType {
 }
 
 model Order {
-  id               String      @id @default(uuid())
-  eventId          String
-  organizationId   String
-  publicReference  String      @unique // High entropy public identifier
+  id              String @id @default(uuid())
+  eventId         String
+  organizationId  String
+  publicReference String @unique // High entropy public identifier
 
-  buyerName        String
-  buyerEmail       String
-  buyerMobile      String?
+  buyerName   String
+  buyerEmail  String
+  buyerMobile String?
 
-  currency         String      @default("SAR")
+  currency         String @default("SAR")
   subtotalMinor    Int
-  platformFeeMinor Int         @default(0)
-  gatewayFeeMinor  Int         @default(0)
+  platformFeeMinor Int    @default(0)
+  gatewayFeeMinor  Int    @default(0)
   totalMinor       Int
 
-  status           OrderStatus @default(PENDING)
-  expiresAt        DateTime    // Inventory reservation release cutoff
-  paidAt           DateTime?
-  createdAt        DateTime    @default(now())
-  updatedAt        DateTime    @updatedAt
+  status    OrderStatus @default(PENDING)
+  expiresAt DateTime // Inventory reservation release cutoff
+  paidAt    DateTime?
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
 
-  event            Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  items            OrderItem[]
-  payments         Payment[]
-  tickets          Ticket[]
+  event    Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  items    OrderItem[]
+  payments Payment[]
+  tickets  Ticket[]
 
   @@index([eventId])
   @@index([organizationId])
@@ -441,17 +487,17 @@ model Order {
 }
 
 model OrderItem {
-  id                 String     @id @default(uuid())
+  id                 String @id @default(uuid())
   orderId            String
   ticketTypeId       String
-  ticketNameSnapshot String     // Snapshot at time of order
+  ticketNameSnapshot String // Snapshot at time of order
   quantity           Int
-  unitPriceMinor     Int        // Snapshot unit price
+  unitPriceMinor     Int // Snapshot unit price
   lineTotalMinor     Int
 
-  order              Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  ticketType         TicketType @relation(fields: [ticketTypeId], references: [id], onDelete: Restrict)
-  tickets            Ticket[]
+  order      Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  ticketType TicketType @relation(fields: [ticketTypeId], references: [id], onDelete: Restrict)
+  tickets    Ticket[]
 
   @@index([orderId])
   @@index([ticketTypeId])
@@ -471,7 +517,7 @@ model Payment {
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
 
-  order             Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
   @@index([orderId])
   @@index([status])
@@ -491,13 +537,14 @@ model Ticket {
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
 
-  event           Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  order           Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  orderItem       OrderItem    @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
-  ticketType      TicketType   @relation(fields: [ticketTypeId], references: [id], onDelete: Restrict)
+  event               Event                @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  order               Order                @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderItem           OrderItem            @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  ticketType          TicketType           @relation(fields: [ticketTypeId], references: [id], onDelete: Restrict)
   admissionCredential AdmissionCredential?
-  checkIns        CheckIn[]
-  messageRecipients MessageRecipient[]
+  checkIns            CheckIn[]
+  messageRecipients   MessageRecipient[]
+  venueSeat           VenueSeat?
 
   @@index([eventId])
   @@index([orderId])
@@ -537,35 +584,40 @@ model Gate {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  checkIns    CheckIn[]
+  event    Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  checkIns CheckIn[]
+  sections VenueSection[]
 
   @@index([eventId])
   @@map("gates")
 }
 
 model AdmissionCredential {
-  id             String           @id @default(uuid())
+  id             String         @id @default(uuid())
   eventId        String
   credentialType CredentialType
-  ticketId       String?          @unique
-  registrationId String?          @unique
-  guestId        String?          @unique
+  ticketId       String?        @unique
+  registrationId String?        @unique
+  guestId        String?        @unique
 
-  tokenHash      String           @unique // Cryptographic SHA-256 hash of high-entropy token
-  displayCode    String           @unique // Human-readable short reference for manual lookup
-  status         CredentialStatus @default(ACTIVE)
-  issuedAt       DateTime         @default(now())
-  revokedAt      DateTime?
-  expiresAt      DateTime?
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
+  tokenHash            String           @unique // Cryptographic SHA-256 hash of high-entropy token
+  encryptedToken       String? // AES-256-GCM ciphertext of 256-bit admission token
+  encryptionNonce      String? // Unique 96-bit AES-GCM IV/nonce (hex encoded)
+  authenticationTag    String? // 128-bit AES-GCM authentication tag (hex encoded)
+  encryptionKeyVersion String?          @default("v1") // Encryption key version for rotation
+  displayCode          String           @unique // Human-readable short reference for manual lookup
+  status               CredentialStatus @default(ACTIVE)
+  issuedAt             DateTime         @default(now())
+  revokedAt            DateTime?
+  expiresAt            DateTime?
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
 
-  event          Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  ticket         Ticket?          @relation(fields: [ticketId], references: [id], onDelete: Cascade)
-  registration   Registration?    @relation(fields: [registrationId], references: [id], onDelete: Cascade)
-  guest          Guest?           @relation(fields: [guestId], references: [id], onDelete: Cascade)
-  checkIns       CheckIn[]
+  event        Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  ticket       Ticket?       @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  registration Registration? @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  guest        Guest?        @relation(fields: [guestId], references: [id], onDelete: Cascade)
+  checkIns     CheckIn[]
 
   @@index([eventId])
   @@index([tokenHash])
@@ -575,13 +627,13 @@ model AdmissionCredential {
 }
 
 model CheckIn {
-  id                String        @id @default(uuid())
-  eventId           String
-  credentialId      String
-  ticketId          String?
-  registrationId    String?
-  guestId           String?
-  gateId            String?
+  id             String  @id @default(uuid())
+  eventId        String
+  credentialId   String
+  ticketId       String?
+  registrationId String?
+  guestId        String?
+  gateId         String?
 
   checkedInAt       DateTime      @default(now())
   checkedInByUserId String?
@@ -592,15 +644,15 @@ model CheckIn {
   reversedByUserId  String?
   reversalReason    String?
 
-  createdAt         DateTime      @default(now())
-  updatedAt         DateTime      @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  event             Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  credential        AdmissionCredential @relation(fields: [credentialId], references: [id], onDelete: Cascade)
-  ticket            Ticket?       @relation(fields: [ticketId], references: [id], onDelete: SetNull)
-  registration      Registration? @relation(fields: [registrationId], references: [id], onDelete: SetNull)
-  guest             Guest?        @relation(fields: [guestId], references: [id], onDelete: SetNull)
-  gate              Gate?         @relation(fields: [gateId], references: [id], onDelete: SetNull)
+  event        Event               @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  credential   AdmissionCredential @relation(fields: [credentialId], references: [id], onDelete: Cascade)
+  ticket       Ticket?             @relation(fields: [ticketId], references: [id], onDelete: SetNull)
+  registration Registration?       @relation(fields: [registrationId], references: [id], onDelete: SetNull)
+  guest        Guest?              @relation(fields: [guestId], references: [id], onDelete: SetNull)
+  gate         Gate?               @relation(fields: [gateId], references: [id], onDelete: SetNull)
 
   // Enforce single active successful check-in per credential at the database level
   @@index([eventId])
@@ -623,24 +675,27 @@ enum AIUsageStatus {
   SUCCEEDED
   FAILED
   REFUNDED
+  RESERVED
+  SETTLED
+  RELEASED
 }
 
 model InvitationTemplate {
-  id                  String       @id @default(uuid())
+  id                  String   @id @default(uuid())
   name                String
-  slug                String       @unique
+  slug                String   @unique
   category            String
   description         String?
   thumbnailUrl        String?
-  supportedEventTypes String[]     @default([])
+  supportedEventTypes String[] @default([])
   layoutSchema        Json?
   styleSchema         Json?
-  isActive            Boolean      @default(true)
-  isPremium           Boolean      @default(false)
-  createdAt           DateTime     @default(now())
-  updatedAt           DateTime     @updatedAt
+  isActive            Boolean  @default(true)
+  isPremium           Boolean  @default(false)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 
-  invitations         Invitation[]
+  invitations Invitation[]
 
   @@index([category])
   @@index([isActive])
@@ -648,27 +703,28 @@ model InvitationTemplate {
 }
 
 model Invitation {
-  id             String           @id @default(uuid())
-  eventId        String           @unique
-  templateId     String?
+  id         String  @id @default(uuid())
+  eventId    String  @unique
+  templateId String?
 
-  status         InvitationStatus @default(DRAFT)
-  version        Int              @default(1)
+  status  InvitationStatus @default(DRAFT)
+  version Int              @default(1)
 
-  headline       String?
-  subheadline    String?
-  body           String?          @db.Text
+  headline    String?
+  subheadline String?
+  body        String? @db.Text
 
-  layoutConfig   Json?
-  styleConfig    Json?
-  sectionConfig  Json?
+  layoutConfig  Json?
+  styleConfig   Json?
+  sectionConfig Json?
 
-  publishedAt    DateTime?
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
+  publishedSnapshot Json?
+  publishedAt       DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
-  event          Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  template       InvitationTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  event    Event               @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  template InvitationTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
 
   @@index([eventId])
   @@index([status])
@@ -676,37 +732,37 @@ model Invitation {
 }
 
 model AIWallet {
-  id             String       @id @default(uuid())
-  organizationId String       @unique
-  balance        Int          @default(0)
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
+  id             String   @id @default(uuid())
+  organizationId String   @unique
+  balance        Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@map("ai_wallets")
 }
 
 model AIUsage {
-  id                 String        @id @default(uuid())
-  organizationId     String
-  userId             String
-  eventId            String?
+  id             String  @id @default(uuid())
+  organizationId String
+  userId         String
+  eventId        String?
 
-  feature            String
-  provider           String        @default("MOCK_GATEWAY")
-  modelAlias         String        @default("sharrifna-creativity-v1")
+  feature    String
+  provider   String @default("MOCK_GATEWAY")
+  modelAlias String @default("sharrifna-creativity-v1")
 
   creditsUsed        Int
   estimatedCostMinor Int?
 
-  requestReference   String        @unique
-  status             AIUsageStatus @default(SUCCEEDED)
+  requestReference String        @unique
+  status           AIUsageStatus @default(SUCCEEDED)
 
-  createdAt          DateTime      @default(now())
+  createdAt DateTime @default(now())
 
-  organization       Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  event              Event?        @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  event        Event?       @relation(fields: [eventId], references: [id], onDelete: SetNull)
 
   @@index([organizationId])
   @@index([eventId])
@@ -771,7 +827,7 @@ model MessageTemplate {
   createdAt      DateTime                @default(now())
   updatedAt      DateTime                @updatedAt
 
-  campaigns      MessageCampaign[]
+  campaigns MessageCampaign[]
 
   @@index([organizationId])
   @@index([category])
@@ -780,31 +836,31 @@ model MessageTemplate {
 }
 
 model MessageCampaign {
-  id             String                @id @default(uuid())
-  eventId        String
-  templateId     String?
-  channel        MessageChannel
-  title          String
-  subject        String?
-  content        String                @db.Text
-  targetAudience String                // ALL_GUESTS, CONFIRMED, DECLINED, NO_RESPONSE, REGISTRANTS, TICKET_HOLDERS, GROUP, MANUAL
-  targetGroupId  String?
-  status         MessageCampaignStatus @default(DRAFT)
-  scheduledFor   DateTime?
-  startedAt      DateTime?
-  completedAt    DateTime?
-  totalRecipients Int                  @default(0)
-  sentCount      Int                   @default(0)
-  deliveredCount Int                   @default(0)
-  readCount      Int                   @default(0)
-  failedCount    Int                   @default(0)
-  metadata       Json?
-  createdById    String
-  createdAt      DateTime              @default(now())
-  updatedAt      DateTime              @updatedAt
+  id              String                @id @default(uuid())
+  eventId         String
+  templateId      String?
+  channel         MessageChannel
+  title           String
+  subject         String?
+  content         String                @db.Text
+  targetAudience  String // ALL_GUESTS, CONFIRMED, DECLINED, NO_RESPONSE, REGISTRANTS, TICKET_HOLDERS, GROUP, MANUAL
+  targetGroupId   String?
+  status          MessageCampaignStatus @default(DRAFT)
+  scheduledFor    DateTime?
+  startedAt       DateTime?
+  completedAt     DateTime?
+  totalRecipients Int                   @default(0)
+  sentCount       Int                   @default(0)
+  deliveredCount  Int                   @default(0)
+  readCount       Int                   @default(0)
+  failedCount     Int                   @default(0)
+  metadata        Json?
+  createdById     String
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
 
-  event          Event                 @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  template       MessageTemplate?      @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  event          Event                  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  template       MessageTemplate?       @relation(fields: [templateId], references: [id], onDelete: SetNull)
   recipients     MessageRecipient[]
   deliveryEvents MessageDeliveryEvent[]
 
@@ -815,30 +871,30 @@ model MessageCampaign {
 }
 
 model MessageRecipient {
-  id              String                 @id @default(uuid())
-  campaignId      String
-  guestId         String?
-  registrationId  String?
-  ticketId        String?
-  destination     String                 // Phone number or email
-  recipientName   String
-  renderedSubject String?
-  renderedContent String                 @db.Text
-  status          MessageRecipientStatus @default(PENDING)
-  providerMessageId String?              @unique
-  sentAt          DateTime?
-  deliveredAt     DateTime?
-  readAt          DateTime?
-  failedAt        DateTime?
-  failureReason   String?
-  createdAt       DateTime               @default(now())
-  updatedAt       DateTime               @updatedAt
+  id                String                 @id @default(uuid())
+  campaignId        String
+  guestId           String?
+  registrationId    String?
+  ticketId          String?
+  destination       String // Phone number or email
+  recipientName     String
+  renderedSubject   String?
+  renderedContent   String                 @db.Text
+  status            MessageRecipientStatus @default(PENDING)
+  providerMessageId String?                @unique
+  sentAt            DateTime?
+  deliveredAt       DateTime?
+  readAt            DateTime?
+  failedAt          DateTime?
+  failureReason     String?
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
 
-  campaign        MessageCampaign        @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  guest           Guest?                 @relation(fields: [guestId], references: [id], onDelete: SetNull)
-  registration    Registration?          @relation(fields: [registrationId], references: [id], onDelete: SetNull)
-  ticket          Ticket?                @relation(fields: [ticketId], references: [id], onDelete: SetNull)
-  deliveryEvents  MessageDeliveryEvent[]
+  campaign       MessageCampaign        @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  guest          Guest?                 @relation(fields: [guestId], references: [id], onDelete: SetNull)
+  registration   Registration?          @relation(fields: [registrationId], references: [id], onDelete: SetNull)
+  ticket         Ticket?                @relation(fields: [ticketId], references: [id], onDelete: SetNull)
+  deliveryEvents MessageDeliveryEvent[]
 
   @@index([campaignId])
   @@index([status])
@@ -851,15 +907,15 @@ model MessageDeliveryEvent {
   id              String                 @id @default(uuid())
   campaignId      String
   recipientId     String
-  provider        String                 // MOCK_WHATSAPP, MOCK_SMS, MOCK_EMAIL, TWILIO, UNIFONIC, SENDGRID
+  provider        String // MOCK_WHATSAPP, MOCK_SMS, MOCK_EMAIL, TWILIO, UNIFONIC, SENDGRID
   providerEventId String                 @unique
   status          MessageRecipientStatus
   rawPayload      Json?
   occurredAt      DateTime               @default(now())
   createdAt       DateTime               @default(now())
 
-  campaign        MessageCampaign        @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  recipient       MessageRecipient       @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+  campaign  MessageCampaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  recipient MessageRecipient @relation(fields: [recipientId], references: [id], onDelete: Cascade)
 
   @@index([campaignId])
   @@index([recipientId])
@@ -868,16 +924,16 @@ model MessageDeliveryEvent {
 }
 
 model CommunicationPreference {
-  id             String          @id @default(uuid())
-  eventId        String
-  destination    String          // Phone or email
-  channel        MessageChannel
-  optedOut       Boolean         @default(false)
-  optedOutAt     DateTime?
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
+  id          String         @id @default(uuid())
+  eventId     String
+  destination String // Phone or email
+  channel     MessageChannel
+  optedOut    Boolean        @default(false)
+  optedOutAt  DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
 
-  event          Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
 
   @@unique([eventId, destination, channel])
   @@index([destination])
@@ -921,7 +977,7 @@ model Plan {
   description  String?
   audienceType PlanAudience @default(B2C)
   billingModel BillingModel @default(PER_EVENT)
-  priceMinor   Int?         // nullable for custom/enterprise
+  priceMinor   Int? // nullable for custom/enterprise
   currency     String       @default("SAR")
   isActive     Boolean      @default(true)
   isPublic     Boolean      @default(true)
@@ -929,8 +985,9 @@ model Plan {
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
 
-  entitlements  PlanEntitlement[]
-  subscriptions OrganizationSubscription[]
+  entitlements         PlanEntitlement[]
+  subscriptions        OrganizationSubscription[]
+  subscriptionInvoices SubscriptionInvoice[]
 
   @@index([audienceType])
   @@index([isActive])
@@ -940,7 +997,7 @@ model Plan {
 model PlanEntitlement {
   id           String               @id @default(uuid())
   planId       String
-  featureKey   String               // e.g. MAX_EVENTS, MAX_GUESTS_PER_EVENT, AI_CREDITS_INCLUDED, PREMIUM_TEMPLATES, PAID_TICKETS, WHATSAPP, SMS, EMAIL
+  featureKey   String // e.g. MAX_EVENTS, MAX_GUESTS_PER_EVENT, AI_CREDITS_INCLUDED, PREMIUM_TEMPLATES, PAID_TICKETS, WHATSAPP, SMS, EMAIL
   valueType    EntitlementValueType @default(BOOLEAN)
   booleanValue Boolean?
   integerValue Int?
@@ -948,7 +1005,7 @@ model PlanEntitlement {
   createdAt    DateTime             @default(now())
   updatedAt    DateTime             @updatedAt
 
-  plan         Plan                 @relation(fields: [planId], references: [id], onDelete: Cascade)
+  plan Plan @relation(fields: [planId], references: [id], onDelete: Cascade)
 
   @@unique([planId, featureKey])
   @@index([planId])
@@ -970,8 +1027,9 @@ model OrganizationSubscription {
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
 
-  organization      Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  plan              Plan               @relation(fields: [planId], references: [id], onDelete: Restrict)
+  organization Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  plan         Plan                  @relation(fields: [planId], references: [id], onDelete: Restrict)
+  invoices     SubscriptionInvoice[]
 
   @@index([organizationId])
   @@index([planId])
@@ -980,18 +1038,18 @@ model OrganizationSubscription {
 }
 
 model AICreditAdjustment {
-  id             String       @id @default(uuid())
+  id             String   @id @default(uuid())
   organizationId String
   adminUserId    String
-  amount         Int          // positive or negative
+  amount         Int // positive or negative
   balanceBefore  Int
   balanceAfter   Int
   reason         String
   reference      String?
-  createdAt      DateTime     @default(now())
+  createdAt      DateTime @default(now())
 
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  adminUser      User         @relation("AdminAdjuster", fields: [adminUserId], references: [id], onDelete: Restrict)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  adminUser    User         @relation("AdminAdjuster", fields: [adminUserId], references: [id], onDelete: Restrict)
 
   @@index([organizationId])
   @@index([adminUserId])
@@ -1013,3 +1071,520 @@ model PlatformSetting {
   @@map("platform_settings")
 }
 
+model SavedSegment {
+  id          String   @id @default(uuid())
+  eventId     String
+  name        String
+  description String?
+  filters     Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId])
+  @@map("saved_segments")
+}
+
+model Notification {
+  id             String    @id @default(uuid())
+  organizationId String
+  eventId        String?
+  userId         String?
+  titleAr        String
+  titleEn        String
+  messageAr      String
+  messageEn      String
+  type           String
+  isRead         Boolean   @default(false)
+  readAt         DateTime?
+  metadata       Json?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  event        Event?       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([eventId])
+  @@index([userId])
+  @@index([isRead])
+  @@map("notifications")
+}
+
+// ==========================================
+// PHASE C: EVENT OPERATIONS, PLANNING & LOGISTICS MODELS
+// ==========================================
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  COMPLETED
+  BLOCKED
+}
+
+enum TaskCategory {
+  LOGISTICS
+  CREATIVE
+  CATERING
+  SECURITY
+  PROGRAM
+  GENERAL
+  VENUE
+}
+
+enum BudgetCategory {
+  VENUE
+  CATERING
+  PRODUCTION
+  MARKETING
+  HOSPITALITY
+  LOGISTICS
+  SECURITY
+  OTHER
+}
+
+enum VendorCategory {
+  CATERING
+  PHOTOGRAPHY
+  AV_LIGHTING
+  FLORAL_DECOR
+  SECURITY
+  HOSPITALITY
+  PRINTING
+  ENTERTAINMENT
+  LOGISTICS
+  OTHER
+}
+
+enum VendorStatus {
+  INQUIRY
+  PROPOSAL_RECEIVED
+  CONTRACTED
+  CONFIRMED
+  DELIVERED
+  CANCELLED
+}
+
+enum TableShape {
+  ROUND
+  RECTANGULAR
+  U_SHAPE
+  LONG
+  LOUNGE
+}
+
+model EventTask {
+  id               String       @id @default(uuid())
+  eventId          String
+  organizationId   String
+  title            String
+  description      String?      @db.Text
+  category         TaskCategory @default(GENERAL)
+  priority         TaskPriority @default(MEDIUM)
+  status           TaskStatus   @default(TODO)
+  dueDate          DateTime?
+  assignedToName   String?
+  assignedToEmail  String?
+  assignedVendorId String?
+  completedAt      DateTime?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  event  Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  vendor EventVendor? @relation(fields: [assignedVendorId], references: [id], onDelete: SetNull)
+
+  @@index([eventId])
+  @@index([organizationId])
+  @@index([status])
+  @@index([category])
+  @@index([priority])
+  @@index([assignedVendorId])
+  @@map("event_tasks")
+}
+
+model EventTimelineItem {
+  id                String   @id @default(uuid())
+  eventId           String
+  organizationId    String
+  title             String
+  description       String?  @db.Text
+  startTime         String // "HH:MM" 24h format e.g. "09:00"
+  endTime           String // "HH:MM" 24h format e.g. "10:30"
+  location          String?
+  responsiblePerson String?
+  notes             String?  @db.Text
+  sortOrder         Int      @default(0)
+  isKeyMoment       Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId])
+  @@index([organizationId])
+  @@index([eventId, startTime])
+  @@index([eventId, sortOrder])
+  @@map("event_timeline_items")
+}
+
+model EventBudgetPlan {
+  id                 String         @id @default(uuid())
+  eventId            String
+  organizationId     String
+  category           BudgetCategory
+  description        String
+  plannedAmountMinor Int            @default(0) // Integer minor units (Halalas)
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId])
+  @@index([organizationId])
+  @@index([category])
+  @@map("event_budget_plans")
+}
+
+model EventExpense {
+  id             String         @id @default(uuid())
+  eventId        String
+  organizationId String
+  category       BudgetCategory
+  description    String
+  amountMinor    Int // In Halalas, strictly positive integer
+  expenseDate    String // YYYY-MM-DD
+  vendorId       String?
+  vendorName     String?
+  receiptRef     String?
+  notes          String?        @db.Text
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  event  Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  vendor EventVendor? @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+
+  @@index([eventId])
+  @@index([organizationId])
+  @@index([category])
+  @@index([vendorId])
+  @@map("event_expenses")
+}
+
+model EventVendor {
+  id              String         @id @default(uuid())
+  eventId         String
+  organizationId  String
+  name            String
+  companyName     String?
+  category        VendorCategory @default(OTHER)
+  contactName     String
+  phone           String
+  email           String?
+  status          VendorStatus   @default(INQUIRY)
+  agreedCostMinor Int            @default(0) // In Halalas
+  notes           String?        @db.Text
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  event         Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  expenses      EventExpense[]
+  assignedTasks EventTask[]
+
+  @@index([eventId])
+  @@index([organizationId])
+  @@index([category])
+  @@index([status])
+  @@map("event_vendors")
+}
+
+model EventTable {
+  id             String     @id @default(uuid())
+  eventId        String
+  organizationId String
+  tableNumber    Int
+  name           String
+  capacity       Int        @default(1)
+  shape          TableShape @default(ROUND)
+  zoneName       String?
+  notes          String?    @db.Text
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  event           Event                 @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  seatAssignments TableSeatAssignment[]
+
+  @@unique([eventId, tableNumber])
+  @@index([eventId])
+  @@index([organizationId])
+  @@map("event_tables")
+}
+
+model TableSeatAssignment {
+  id             String   @id @default(uuid())
+  eventId        String
+  organizationId String
+  tableId        String
+  guestId        String   @unique
+  guestName      String
+  seatNumber     Int?
+  notes          String?  @db.Text
+  assignedAt     DateTime @default(now())
+
+  event Event      @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  table EventTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  guest Guest      @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, guestId])
+  @@index([eventId])
+  @@index([organizationId])
+  @@index([tableId])
+  @@index([guestId])
+  @@map("table_seat_assignments")
+}
+
+// ==========================================
+// Phase 16: Commerce, Subscriptions & Payouts
+// ==========================================
+
+model PaymentWebhookEvent {
+  id          String   @id @default(uuid())
+  provider    String   // MOYASAR, MOCK, STRIPE
+  eventId     String   // Provider unique event identifier
+  eventType   String?
+  payload     Json?
+  processedAt DateTime @default(now())
+
+  @@unique([provider, eventId])
+  @@index([provider])
+  @@map("payment_webhook_events")
+}
+
+model OrganizerBankAccount {
+  id             String    @id @default(uuid())
+  organizationId String    @unique
+  accountHolder  String
+  iban           String    // Saudi IBAN starting with SA (24 chars)
+  bankName       String?
+  bankCode       String?   // Saudi bank code (e.g. RJHI, ARNB, ALBI)
+  isVerified     Boolean   @default(false)
+  verifiedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@map("organizer_bank_accounts")
+}
+
+enum PayoutStatus {
+  REQUESTED
+  PROCESSING
+  COMPLETED
+  REJECTED
+  CANCELLED
+}
+
+model OrganizerPayout {
+  id             String       @id @default(uuid())
+  organizationId String
+  eventId        String?
+  amountMinor    Int          // Net payout amount in halalas
+  currency       String       @default("SAR")
+  status         PayoutStatus @default(REQUESTED)
+  reference      String       @unique
+  bankAccountId  String?
+  notes          String?
+  requestedAt    DateTime     @default(now())
+  processedAt    DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  event        Event?       @relation(fields: [eventId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([eventId])
+  @@index([status])
+  @@map("organizer_payouts")
+}
+
+model SubscriptionInvoice {
+  id                String                    @id @default(uuid())
+  organizationId    String
+  subscriptionId    String?
+  planId            String
+  billingCycle      BillingModel              @default(MONTHLY)
+  subtotalMinor     Int
+  vatMinor          Int                       @default(0)
+  totalMinor        Int
+  currency          String                    @default("SAR")
+  status            PaymentStatus             @default(PENDING)
+  provider          String                    @default("MOCK") // MOCK, MOYASAR
+  providerInvoiceId String?
+  providerPaymentId String?
+  invoiceReference  String                    @unique
+  paidAt            DateTime?
+  failedAt          DateTime?
+  createdAt         DateTime                  @default(now())
+  updatedAt         DateTime                  @updatedAt
+
+  organization Organization              @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  subscription OrganizationSubscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  plan         Plan                      @relation(fields: [planId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId])
+  @@index([subscriptionId])
+  @@index([planId])
+  @@index([status])
+  @@map("subscription_invoices")
+}
+
+// ==========================================
+// PHASE 2: NUMBERED SEATING & VENUE MAPS
+// ==========================================
+
+enum VenueLayoutType {
+  TABLES_ONLY
+  NUMBERED_SEATS
+  HYBRID
+}
+
+enum StagePosition {
+  NORTH
+  SOUTH
+  EAST
+  WEST
+  CENTER
+}
+
+enum SectionCategory {
+  ORCHESTRA
+  BALCONY
+  MEZZANINE
+  BOX_TIER
+  AUDITORIUM
+  BANQUET_FLOOR
+  VIP_LOUNGE
+  GENERAL_ADMISSION
+}
+
+enum SeatCategory {
+  STANDARD
+  VIP
+  WHEELCHAIR_ACCESSIBLE
+  COMPANION
+  RESTRICTED_VIEW
+  BLOCKED_PRODUCTION
+}
+
+enum SeatStatus {
+  AVAILABLE
+  HELD
+  BOOKED
+  CHECKED_IN
+  BLOCKED
+}
+
+model VenueMap {
+  id             String          @id @default(uuid())
+  eventId        String          @unique
+  organizationId String
+  name           String          @default("مخطط القاعة الرئيسي")
+  layoutType     VenueLayoutType @default(NUMBERED_SEATS)
+  stagePosition  StagePosition   @default(NORTH)
+  stageLabelAr   String          @default("خشبة المسرح / شاشة العرض")
+  stageLabelEn   String          @default("Stage / Screen")
+  canvasWidth    Int             @default(1200)
+  canvasHeight   Int             @default(800)
+  canvasConfig   Json?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  event    Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  sections VenueSection[]
+
+  @@index([eventId])
+  @@index([organizationId])
+  @@map("venue_maps")
+}
+
+model VenueSection {
+  id             String          @id @default(uuid())
+  venueMapId     String
+  eventId        String
+  organizationId String
+  nameAr         String
+  nameEn         String
+  category       SectionCategory @default(ORCHESTRA)
+  colorCode      String          @default("#BC9368")
+  gateId         String?
+  ticketTypeId   String?
+  capacity       Int             @default(0)
+  sortOrder      Int             @default(0)
+  renderX        Float           @default(0)
+  renderY        Float           @default(0)
+  rotation       Float           @default(0)
+  curveAngle     Float           @default(0)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  venueMap   VenueMap    @relation(fields: [venueMapId], references: [id], onDelete: Cascade)
+  gate       Gate?       @relation(fields: [gateId], references: [id], onDelete: SetNull)
+  ticketType TicketType? @relation(fields: [ticketTypeId], references: [id], onDelete: SetNull)
+  seats      VenueSeat[]
+
+  @@index([venueMapId])
+  @@index([eventId])
+  @@index([organizationId])
+  @@map("venue_sections")
+}
+
+model VenueSeat {
+  id                 String       @id @default(uuid())
+  sectionId          String
+  eventId            String
+  organizationId     String
+  rowLabel           String       // رمز الصف: e.g. "A", "B", "1", "2"
+  seatIndex          Int          // تسلسل المقعد بالصف: 1..N
+  seatNumber         String       // الرقم الكامل المعروض: e.g. "A-12" أو "12"
+  category           SeatCategory @default(STANDARD)
+  status             SeatStatus   @default(AVAILABLE)
+  renderX            Float        @default(0)
+  renderY            Float        @default(0)
+  priceMinorOverride Int?
+  
+  // إدارة الحجز المؤقت (10-minute hold)
+  currentHoldToken   String?      // رمز التعليق المؤقت (SHA-256 or random hex)
+  holdExpiresAt      DateTime?    // توقيت انتهاء مهلة الـ 10 دقائق
+  holderIdentifier   String?      // جلسة الزائر أو معرف الضيف
+
+  // الربط النهائي بتذكرة، دعوة ضيف، أو تسجيل مجاني
+  ticketId           String?      @unique
+  guestId            String?      @unique
+  registrationId     String?      @unique
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  section      VenueSection  @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  ticket       Ticket?       @relation(fields: [ticketId], references: [id], onDelete: SetNull)
+  guest        Guest?        @relation(fields: [guestId], references: [id], onDelete: SetNull)
+  registration Registration? @relation(fields: [registrationId], references: [id], onDelete: SetNull)
+
+  // قيد فريد صارم يمنع نهائياً تكرار نفس رقم المقعد داخل الصف بالمنطقة
+  @@unique([sectionId, rowLabel, seatIndex])
+  @@index([eventId, status])
+  @@index([sectionId])
+  @@index([holdExpiresAt])
+  @@index([currentHoldToken])
+  @@index([organizationId])
+  @@map("venue_seats")
+}

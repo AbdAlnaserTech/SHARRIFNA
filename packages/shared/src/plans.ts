@@ -87,12 +87,12 @@ export const DEFAULT_PLANS: PlanDefinition[] = [
     description: "لحفلات الخطوبة والمناسبات الخاصة الكبيرة",
     audienceType: "B2C",
     billingModel: "PER_EVENT",
-    priceMinor: 39900, // 399 SAR
+    priceMinor: 44900, // 449 SAR (VAT included)
     currency: "SAR",
     isPublic: true,
     sortOrder: 3,
     entitlements: {
-      [ENTITLEMENT_KEYS.MAX_EVENTS]: { type: "INTEGER", value: 3 },
+      [ENTITLEMENT_KEYS.MAX_EVENTS]: { type: "INTEGER", value: 1 },
       [ENTITLEMENT_KEYS.MAX_GUESTS_PER_EVENT]: { type: "INTEGER", value: 400 },
       [ENTITLEMENT_KEYS.AI_CREDITS_INCLUDED]: { type: "INTEGER", value: 60 },
       [ENTITLEMENT_KEYS.PREMIUM_TEMPLATES]: { type: "BOOLEAN", value: true },
@@ -111,12 +111,12 @@ export const DEFAULT_PLANS: PlanDefinition[] = [
     description: "لحفلات الزفاف الفاخرة والمناسبات الكبرى مع ميزات غير محدودة",
     audienceType: "B2C",
     billingModel: "PER_EVENT",
-    priceMinor: 79900, // 799 SAR
+    priceMinor: 89900, // 899 SAR (VAT included)
     currency: "SAR",
     isPublic: true,
     sortOrder: 4,
     entitlements: {
-      [ENTITLEMENT_KEYS.MAX_EVENTS]: { type: "INTEGER", value: 5 },
+      [ENTITLEMENT_KEYS.MAX_EVENTS]: { type: "INTEGER", value: 1 },
       [ENTITLEMENT_KEYS.MAX_GUESTS_PER_EVENT]: { type: "INTEGER", value: 1500 },
       [ENTITLEMENT_KEYS.AI_CREDITS_INCLUDED]: { type: "INTEGER", value: 150 },
       [ENTITLEMENT_KEYS.PREMIUM_TEMPLATES]: { type: "BOOLEAN", value: true },
@@ -130,19 +130,19 @@ export const DEFAULT_PLANS: PlanDefinition[] = [
     },
   },
 
-  // B2B Plans (Flexible Architecture: PER_EVENT, MONTHLY, YEARLY, CUSTOM)
+  // B2B Plans (Approved Default Model: PER_EVENT; Recurring schedules pending owner approval)
   {
     code: "B2B_STARTER",
     name: "Starter",
-    description: "للشركات الصغيرة والمؤسسات الناشئة لإدارة فعالياتها السنوية",
+    description: "للشركات الصغيرة والمؤسسات الناشئة لإدارة فعالياتها المستقلة",
     audienceType: "B2B",
-    billingModel: "MONTHLY",
-    priceMinor: 49900, // 499 SAR
+    billingModel: "PER_EVENT",
+    priceMinor: 49900, // 499 SAR per event (+15% VAT on invoice)
     currency: "SAR",
     isPublic: true,
     sortOrder: 5,
     entitlements: {
-      [ENTITLEMENT_KEYS.MAX_EVENTS]: { type: "INTEGER", value: 5 },
+      [ENTITLEMENT_KEYS.MAX_EVENTS]: { type: "INTEGER", value: 1 },
       [ENTITLEMENT_KEYS.MAX_GUESTS_PER_EVENT]: { type: "INTEGER", value: 300 },
       [ENTITLEMENT_KEYS.AI_CREDITS_INCLUDED]: { type: "INTEGER", value: 100 },
       [ENTITLEMENT_KEYS.PREMIUM_TEMPLATES]: { type: "BOOLEAN", value: true },
@@ -160,13 +160,13 @@ export const DEFAULT_PLANS: PlanDefinition[] = [
     name: "Business",
     description: "لوكلات تنظيم الفعاليات والشركات المتوسطة",
     audienceType: "B2B",
-    billingModel: "MONTHLY",
-    priceMinor: 149900, // 1499 SAR
+    billingModel: "PER_EVENT",
+    priceMinor: 149900, // 1499 SAR per event (+15% VAT on invoice)
     currency: "SAR",
     isPublic: true,
     sortOrder: 6,
     entitlements: {
-      [ENTITLEMENT_KEYS.MAX_EVENTS]: { type: "INTEGER", value: 20 },
+      [ENTITLEMENT_KEYS.MAX_EVENTS]: { type: "INTEGER", value: 1 },
       [ENTITLEMENT_KEYS.MAX_GUESTS_PER_EVENT]: { type: "INTEGER", value: 1000 },
       [ENTITLEMENT_KEYS.AI_CREDITS_INCLUDED]: { type: "INTEGER", value: 400 },
       [ENTITLEMENT_KEYS.PREMIUM_TEMPLATES]: { type: "BOOLEAN", value: true },
@@ -184,13 +184,13 @@ export const DEFAULT_PLANS: PlanDefinition[] = [
     name: "Professional",
     description: "للمؤتمرات الكبيرة والمعارض والشركات المتخصصة",
     audienceType: "B2B",
-    billingModel: "MONTHLY",
-    priceMinor: 299900, // 2999 SAR
+    billingModel: "PER_EVENT",
+    priceMinor: 349900, // 3,499 SAR per event (+15% VAT on invoice)
     currency: "SAR",
     isPublic: true,
     sortOrder: 7,
     entitlements: {
-      [ENTITLEMENT_KEYS.MAX_EVENTS]: { type: "INTEGER", value: 50 },
+      [ENTITLEMENT_KEYS.MAX_EVENTS]: { type: "INTEGER", value: 1 },
       [ENTITLEMENT_KEYS.MAX_GUESTS_PER_EVENT]: { type: "INTEGER", value: 3000 },
       [ENTITLEMENT_KEYS.AI_CREDITS_INCLUDED]: { type: "INTEGER", value: 1000 },
       [ENTITLEMENT_KEYS.PREMIUM_TEMPLATES]: { type: "BOOLEAN", value: true },
@@ -225,6 +225,79 @@ export const DEFAULT_PLANS: PlanDefinition[] = [
       [ENTITLEMENT_KEYS.CUSTOM_BRANDING]: { type: "BOOLEAN", value: true },
       [ENTITLEMENT_KEYS.EXPORT_REPORTS]: { type: "BOOLEAN", value: true },
       [ENTITLEMENT_KEYS.TEAM_MEMBERS_LIMIT]: { type: "INTEGER", value: 999 },
+    },
+  },
+  // INVAILIX Business Circle Recurring Corporate Tiers
+  {
+    code: "CIRCLE_STARTER",
+    name: "Circle Starter",
+    description: "دائرة الأعمال — مثالية للشركات الناشئة والفعاليات التنفيذية ربع السنوية",
+    audienceType: "B2B",
+    billingModel: "MONTHLY",
+    priceMinor: 79900, // 799 SAR/mo | 7,990 SAR/yr (~17% annual savings)
+    currency: "SAR",
+    isPublic: false,
+    sortOrder: 9,
+    entitlements: {
+      [ENTITLEMENT_KEYS.MAX_EVENTS]: { type: "INTEGER", value: 5 },
+      [ENTITLEMENT_KEYS.MAX_GUESTS_PER_EVENT]: { type: "INTEGER", value: 300 },
+      [ENTITLEMENT_KEYS.AI_CREDITS_INCLUDED]: { type: "INTEGER", value: 120 },
+      [ENTITLEMENT_KEYS.PREMIUM_TEMPLATES]: { type: "BOOLEAN", value: true },
+      [ENTITLEMENT_KEYS.PAID_TICKETS]: { type: "BOOLEAN", value: true },
+      [ENTITLEMENT_KEYS.WHATSAPP_MESSAGING]: { type: "BOOLEAN", value: true },
+      [ENTITLEMENT_KEYS.SMS_MESSAGING]: { type: "BOOLEAN", value: true },
+      [ENTITLEMENT_KEYS.EMAIL_MESSAGING]: { type: "BOOLEAN", value: true },
+      [ENTITLEMENT_KEYS.CUSTOM_BRANDING]: { type: "BOOLEAN", value: true },
+      [ENTITLEMENT_KEYS.EXPORT_REPORTS]: { type: "BOOLEAN", value: true },
+      [ENTITLEMENT_KEYS.TEAM_MEMBERS_LIMIT]: { type: "INTEGER", value: 10 },
+    },
+  },
+  {
+    code: "CIRCLE_GROWTH",
+    name: "Circle Growth",
+    description: "دائرة الأعمال — للشركات المتوسطة لتشغيل المؤتمرات والمنتديات والتعارف الذكي",
+    audienceType: "B2B",
+    billingModel: "MONTHLY",
+    priceMinor: 169900, // 1,699 SAR/mo | 16,990 SAR/yr (~17% annual savings)
+    currency: "SAR",
+    isPublic: false,
+    sortOrder: 10,
+    entitlements: {
+      [ENTITLEMENT_KEYS.MAX_EVENTS]: { type: "INTEGER", value: 20 },
+      [ENTITLEMENT_KEYS.MAX_GUESTS_PER_EVENT]: { type: "INTEGER", value: 1500 },
+      [ENTITLEMENT_KEYS.AI_CREDITS_INCLUDED]: { type: "INTEGER", value: 450 },
+      [ENTITLEMENT_KEYS.PREMIUM_TEMPLATES]: { type: "BOOLEAN", value: true },
+      [ENTITLEMENT_KEYS.PAID_TICKETS]: { type: "BOOLEAN", value: true },
+      [ENTITLEMENT_KEYS.WHATSAPP_MESSAGING]: { type: "BOOLEAN", value: true },
+      [ENTITLEMENT_KEYS.SMS_MESSAGING]: { type: "BOOLEAN", value: true },
+      [ENTITLEMENT_KEYS.EMAIL_MESSAGING]: { type: "BOOLEAN", value: true },
+      [ENTITLEMENT_KEYS.CUSTOM_BRANDING]: { type: "BOOLEAN", value: true },
+      [ENTITLEMENT_KEYS.EXPORT_REPORTS]: { type: "BOOLEAN", value: true },
+      [ENTITLEMENT_KEYS.TEAM_MEMBERS_LIMIT]: { type: "INTEGER", value: 25 },
+    },
+  },
+  {
+    code: "CIRCLE_ENTERPRISE",
+    name: "Circle Enterprise",
+    description: "دائرة الأعمال — للجهات الحكومية والشركات الكبرى حسب الاتفاق (السنوي يبدأ من 34,990 ريال)",
+    audienceType: "B2B",
+    billingModel: "CUSTOM",
+    priceMinor: null, // Custom quote — starting from 34,990 SAR/year
+    currency: "SAR",
+    isPublic: false,
+    sortOrder: 11,
+    entitlements: {
+      [ENTITLEMENT_KEYS.MAX_EVENTS]: { type: "INTEGER", value: 100 },
+      [ENTITLEMENT_KEYS.MAX_GUESTS_PER_EVENT]: { type: "INTEGER", value: 10000 },
+      [ENTITLEMENT_KEYS.AI_CREDITS_INCLUDED]: { type: "INTEGER", value: 2000 },
+      [ENTITLEMENT_KEYS.PREMIUM_TEMPLATES]: { type: "BOOLEAN", value: true },
+      [ENTITLEMENT_KEYS.PAID_TICKETS]: { type: "BOOLEAN", value: true },
+      [ENTITLEMENT_KEYS.WHATSAPP_MESSAGING]: { type: "BOOLEAN", value: true },
+      [ENTITLEMENT_KEYS.SMS_MESSAGING]: { type: "BOOLEAN", value: true },
+      [ENTITLEMENT_KEYS.EMAIL_MESSAGING]: { type: "BOOLEAN", value: true },
+      [ENTITLEMENT_KEYS.CUSTOM_BRANDING]: { type: "BOOLEAN", value: true },
+      [ENTITLEMENT_KEYS.EXPORT_REPORTS]: { type: "BOOLEAN", value: true },
+      [ENTITLEMENT_KEYS.TEAM_MEMBERS_LIMIT]: { type: "INTEGER", value: 100 },
     },
   },
 ];

@@ -1,0 +1,59 @@
+<svg viewBox="0 0 520 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="invGoldLinear" x1="10%" y1="0%" x2="90%" y2="100%">
+      <stop offset="0%" stop-color="#FFF7ED"/>
+      <stop offset="25%" stop-color="#E8C996"/>
+      <stop offset="60%" stop-color="#D9B779"/>
+      <stop offset="85%" stop-color="#C7A06B"/>
+      <stop offset="100%" stop-color="#8A6740"/>
+    </linearGradient>
+    <linearGradient id="invOrbitGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#D9B779" stop-opacity="0.25"/>
+      <stop offset="35%" stop-color="#FFF7ED" stop-opacity="0.95"/>
+      <stop offset="70%" stop-color="#C7A06B" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#D9B779" stop-opacity="0.15"/>
+    </linearGradient>
+    <radialGradient id="invStarGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="45%" stop-color="#FFF7ED"/>
+      <stop offset="80%" stop-color="#D9B779"/>
+      <stop offset="100%" stop-color="#C7A06B" stop-opacity="0.8"/>
+    </radialGradient>
+    <linearGradient id="wmGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF7ED"/>
+      <stop offset="25%" stop-color="#E8C996"/>
+      <stop offset="60%" stop-color="#D9B779"/>
+      <stop offset="100%" stop-color="#C7A06B"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Emblem Group -->
+  <g transform="translate(10, 10) scale(0.833)">
+    <path d="M 16 74 C 10 52 28 30 58 24 C 92 18 108 34 102 56 C 98 72 80 88 50 94" stroke="url(#invOrbitGrad)" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+    <circle cx="20" cy="66" r="2.8" fill="url(#invGoldLinear)"/>
+    <circle cx="58" cy="24" r="3.2" fill="url(#invGoldLinear)"/>
+    <circle cx="102" cy="46" r="2.8" fill="url(#invGoldLinear)"/>
+    <circle cx="50" cy="94" r="2.2" fill="url(#invGoldLinear)"/>
+    <rect x="36" y="35" width="48" height="35" rx="4" fill="#17171C" stroke="url(#invGoldLinear)" stroke-width="1.6"/>
+    <line x1="40" y1="44" x2="80" y2="44" stroke="url(#invGoldLinear)" stroke-width="1.2" stroke-opacity="0.85"/>
+    <circle cx="48" cy="52" r="1.5" fill="url(#invGoldLinear)"/>
+    <circle cx="60" cy="52" r="1.5" fill="url(#invGoldLinear)"/>
+    <circle cx="72" cy="52" r="1.5" fill="url(#invGoldLinear)"/>
+    <circle cx="48" cy="60" r="1.5" fill="url(#invGoldLinear)"/>
+    <circle cx="60" cy="60" r="1.5" fill="url(#invGoldLinear)"/>
+    <circle cx="72" cy="60" r="1.5" fill="url(#invGoldLinear)"/>
+    <path d="M 28 52 L 60 26 L 92 52" stroke="url(#invGoldLinear)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+    <path d="M 26 50 L 26 84 C 26 87.5 28.5 90 32 90 L 88 90 C 91.5 90 94 87.5 94 84 L 94 50" stroke="url(#invGoldLinear)" stroke-width="2.4" stroke-linejoin="round" fill="none"/>
+    <path d="M 26 84 L 56 64" stroke="url(#invGoldLinear)" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M 94 84 L 64 64" stroke="url(#invGoldLinear)" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M 26 50 L 60 76 L 94 50" stroke="url(#invGoldLinear)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 60 57 L 62.8 65.2 L 71 68 L 62.8 70.8 L 60 79 L 57.2 70.8 L 49 68 L 57.2 65.2 Z" fill="url(#invStarGlow)"/>
+    <circle cx="60" cy="68" r="1.4" fill="#FFFFFF"/>
+  </g>
+
+  <!-- Wordmark Group -->
+  <g transform="translate(130, 0)">
+    <text x="0" y="66" font-family="'Montserrat', 'Inter', system-ui, sans-serif" font-size="46" font-weight="800" letter-spacing="9" fill="url(#wmGold)">INVAILIX</text>
+    <text x="4" y="94" font-family="'Tajawal', 'Inter', system-ui, sans-serif" font-size="16" font-weight="600" letter-spacing="4" fill="#D9B779" opacity="0.9">إنفايليكس</text>
+  </g>
+</svg>

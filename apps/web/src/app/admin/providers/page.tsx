@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { Plug } from "lucide-react";
 
 interface ProviderCardProps {
   id: string;
@@ -12,7 +13,7 @@ interface ProviderCardProps {
   status: "ACTIVE" | "SANDBOX_READY" | "STANDBY" | "NOT_CONFIGURED" | "CIRCUIT_OPEN";
   circuitState: "CLOSED" | "HALF_OPEN" | "OPEN";
   failureCount: number;
-  avgLatencyMs: number;
+  avgLatencyMs: number | null;
   features: string[];
 }
 
@@ -23,11 +24,11 @@ const INITIAL_PROVIDERS: ProviderCardProps[] = [
     name: "Moyasar (ميسر)",
     domain: "بوابات الدفع (Payments)",
     priorityLabel: "الأساسي بالسعودية (Mada / Apple Pay)",
-    configured: true,
-    status: "ACTIVE",
+    configured: false,
+    status: "SANDBOX_READY",
     circuitState: "CLOSED",
     failureCount: 0,
-    avgLatencyMs: 142,
+    avgLatencyMs: null,
     features: ["مدى (Mada)", "Apple Pay", "Visa / MasterCard", "استرجاع تلقائي"],
   },
   {
@@ -36,10 +37,10 @@ const INITIAL_PROVIDERS: ProviderCardProps[] = [
     domain: "بوابات الدفع (Payments)",
     priorityLabel: "احتياطي دولي (Global Fallback)",
     configured: false,
-    status: "STANDBY",
+    status: "NOT_CONFIGURED",
     circuitState: "CLOSED",
     failureCount: 0,
-    avgLatencyMs: 210,
+    avgLatencyMs: null,
     features: ["بطاقات دولية", "Apple Pay", "Google Pay"],
   },
   // WhatsApp
@@ -48,11 +49,11 @@ const INITIAL_PROVIDERS: ProviderCardProps[] = [
     name: "Meta WhatsApp Cloud API",
     domain: "المراسلة الفورية (WhatsApp)",
     priorityLabel: "الأساسي الرسمي (Meta Official)",
-    configured: true,
-    status: "ACTIVE",
+    configured: false,
+    status: "NOT_CONFIGURED",
     circuitState: "CLOSED",
     failureCount: 0,
-    avgLatencyMs: 185,
+    avgLatencyMs: null,
     features: ["قوالب معتمدة", "عناوين ديناميكية", "تتبع التسليم والقراءة", "تشفير HMAC"],
   },
   // SMS
@@ -61,12 +62,12 @@ const INITIAL_PROVIDERS: ProviderCardProps[] = [
     name: "Unifonic (يونيفونيك)",
     domain: "الرسائل النصية (SMS)",
     priorityLabel: "الأساسي بالسعودية (Saudi Native)",
-    configured: true,
-    status: "ACTIVE",
+    configured: false,
+    status: "NOT_CONFIGURED",
     circuitState: "CLOSED",
     failureCount: 0,
-    avgLatencyMs: 120,
-    features: ["اسم مرسل معتمد (SHARRIFNA)", "دعم الترميز العربي UCS2", "تقارير التسليم DLR"],
+    avgLatencyMs: null,
+    features: ["اسم مرسل معتمد (INVAILIX)", "دعم الترميز العربي UCS2", "تقارير التسليم DLR"],
   },
   // Email
   {
@@ -74,11 +75,11 @@ const INITIAL_PROVIDERS: ProviderCardProps[] = [
     name: "Resend Email",
     domain: "البريد الإلكتروني (Email)",
     priorityLabel: "الأساسي للرسائل التفاعلية (Primary)",
-    configured: true,
-    status: "ACTIVE",
+    configured: false,
+    status: "NOT_CONFIGURED",
     circuitState: "CLOSED",
     failureCount: 0,
-    avgLatencyMs: 95,
+    avgLatencyMs: null,
     features: ["قوالب HTML فخمة", "بديل نصي نقي", "تتبع الفتح والارتداد", "Svix Webhooks"],
   },
   {
@@ -87,10 +88,10 @@ const INITIAL_PROVIDERS: ProviderCardProps[] = [
     domain: "البريد الإلكتروني (Email)",
     priorityLabel: "احتياطي الشركات (Enterprise Fallback)",
     configured: false,
-    status: "STANDBY",
+    status: "NOT_CONFIGURED",
     circuitState: "CLOSED",
     failureCount: 0,
-    avgLatencyMs: 160,
+    avgLatencyMs: null,
     features: ["إرسال عالي الكثافة", "استضافة إقليمية"],
   },
   // AI
@@ -99,11 +100,11 @@ const INITIAL_PROVIDERS: ProviderCardProps[] = [
     name: "Anthropic Claude 3.7 / 3.5 Sonnet",
     domain: "الذكاء الاصطناعي (AI Gateway)",
     priorityLabel: "صياغة بلاغية فاخرة (Complex Reasoning)",
-    configured: true,
-    status: "ACTIVE",
+    configured: false,
+    status: "NOT_CONFIGURED",
     circuitState: "CLOSED",
     failureCount: 0,
-    avgLatencyMs: 820,
+    avgLatencyMs: null,
     features: ["أسلوب فاخر وشعري", "بلاغة عربية فصحى", "توليد منسق JSON"],
   },
   {
@@ -111,11 +112,11 @@ const INITIAL_PROVIDERS: ProviderCardProps[] = [
     name: "OpenAI GPT-4o / mini",
     domain: "الذكاء الاصطناعي (AI Gateway)",
     priorityLabel: "صياغة عامة وسريعة (Default Fast)",
-    configured: true,
-    status: "ACTIVE",
+    configured: false,
+    status: "NOT_CONFIGURED",
     circuitState: "CLOSED",
     failureCount: 0,
-    avgLatencyMs: 450,
+    avgLatencyMs: null,
     features: ["تحويل النبرات", "إعادة الصياغة السريعة", "توزيع الأحمال"],
   },
   {
@@ -123,11 +124,11 @@ const INITIAL_PROVIDERS: ProviderCardProps[] = [
     name: "Google Gemini 2.5 Flash",
     domain: "الذكاء الاصطناعي (AI Gateway)",
     priorityLabel: "اقتصادي عالي الإنتاجية (Cost Optimized)",
-    configured: true,
-    status: "ACTIVE",
+    configured: false,
+    status: "NOT_CONFIGURED",
     circuitState: "CLOSED",
     failureCount: 0,
-    avgLatencyMs: 310,
+    avgLatencyMs: null,
     features: ["استهلاك رصيد منخفض", "استجابة فائقة السرعة"],
   },
   // Storage
@@ -136,11 +137,11 @@ const INITIAL_PROVIDERS: ProviderCardProps[] = [
     name: "Cloudflare R2 / AWS S3",
     domain: "التخزين السحابي (Object Storage)",
     priorityLabel: "الأساسي للتخزين والتوزيع (Primary CDN)",
-    configured: true,
-    status: "ACTIVE",
+    configured: false,
+    status: "STANDBY",
     circuitState: "CLOSED",
     failureCount: 0,
-    avgLatencyMs: 65,
+    avgLatencyMs: null,
     features: ["روابط رفع موقعة SigV4", "فصل الحاويات الخاصة والعامة", "توزيع سريع عبر CDN"],
   },
 ];
@@ -156,19 +157,14 @@ export default function AdminProvidersPage() {
     setMessage(null);
     setTimeout(() => {
       setTestingId(null);
-      setMessage(`تم فحص الاتصال بالمزود (${id}) بنجاح. الاستجابة ضمن الحدود الطبيعية.`);
-      setProviders((prev) =>
-        prev.map((p) =>
-          p.id === id ? { ...p, failureCount: 0, circuitState: "CLOSED", status: "ACTIVE" } : p
-        )
-      );
+      setMessage(`تم محاكاة فحص العقد للمزود (${id}). يتطلب التفعيل الحي اعتمادات إنتاجية موثقة.`);
     }, 600);
   };
 
   const handleResetCircuit = (id: string) => {
     // Privilege boundary check: SUPPORT / ANALYST cannot mutate provider reliability state
     if (currentRole !== "SUPER_ADMIN" && currentRole !== "SYSTEM_ADMIN") {
-      setMessage(`❌ خطأ في الصلاحيات: دورك (${currentRole}) لا يملك صلاحية إعادة تعيين قواطع الدائرة.`);
+      setMessage(`خطأ في الصلاحيات: دورك (${currentRole}) لا يملك صلاحية إعادة تعيين قواطع الدائرة.`);
       return;
     }
 
@@ -189,7 +185,9 @@ export default function AdminProvidersPage() {
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-[#5A5759]/40 pb-6">
           <div>
             <div className="flex items-center gap-3">
-              <span className="text-2xl">🔌</span>
+              <div className="w-9 h-9 rounded-lg bg-[#BC9368]/15 border border-[#BC9368]/40 flex items-center justify-center text-[#BC9368]">
+                <Plug className="w-5 h-5" />
+              </div>
               <h1 className="text-2xl font-bold text-[#FFFFFF]">مصفوفة مزودي الخدمات والربط الخارجي</h1>
             </div>
             <p className="text-sm text-[#D4D0CD] mt-1">
@@ -239,6 +237,8 @@ export default function AdminProvidersPage() {
                       className={`text-xs px-2.5 py-1 rounded-full font-bold border ${
                         p.status === "ACTIVE"
                           ? "bg-emerald-950/60 text-emerald-400 border-emerald-800"
+                          : p.status === "SANDBOX_READY"
+                          ? "bg-sky-950/60 text-sky-400 border-sky-800"
                           : p.status === "STANDBY"
                           ? "bg-amber-950/60 text-amber-400 border-amber-800"
                           : isCircuitOpen
@@ -247,12 +247,14 @@ export default function AdminProvidersPage() {
                       }`}
                     >
                       {p.status === "ACTIVE"
-                        ? "متصل ويعمل (Active)"
+                        ? "نشط ومتحقق منه (Live Verified)"
+                        : p.status === "SANDBOX_READY"
+                        ? "جاهز بيئة تجريبية (Sandbox Ready)"
                         : p.status === "STANDBY"
                         ? "جاهز كاحتياطي (Standby)"
                         : isCircuitOpen
                         ? "قاطع الدائرة مفتوح (Tripped)"
-                        : "غير مهيأ (Unconfigured)"}
+                        : "غير مهيأ (Not Configured)"}
                     </span>
                   </div>
 
@@ -270,7 +272,9 @@ export default function AdminProvidersPage() {
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-[#D4D0CD]">متوسط زمن الاستجابة:</span>
-                      <span className="font-mono text-[#D5B490]">{p.avgLatencyMs} ms</span>
+                      <span className="font-mono text-[#D5B490]">
+                        {p.avgLatencyMs !== null ? `${p.avgLatencyMs} ms` : "غير مفحوص حيّاً"}
+                      </span>
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-[#D4D0CD]">محاولات الفشل المتتالية:</span>
@@ -296,7 +300,7 @@ export default function AdminProvidersPage() {
                     disabled={testingId === p.id}
                     className="flex-1 py-2 px-3 bg-[#1B1B1B] border border-[#5A5759] hover:border-[#BC9368] text-xs font-semibold text-[#FFFFFF] rounded-xl transition text-center"
                   >
-                    {testingId === p.id ? "جاري الفحص..." : "فحص الاتصال"}
+                    {testingId === p.id ? "جاري الفحص..." : "فحص جاهزية العقد"}
                   </button>
                   {isCircuitOpen && (
                     <button

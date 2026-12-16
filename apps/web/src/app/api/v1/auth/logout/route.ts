@@ -1,11 +1,18 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { getSession, deleteSession } from "@sharrifna/database";
+import { deleteSession } from "@sharrifna/database";
 import { createSuccessResponse } from "@sharrifna/shared";
 
-export async function POST() {
+export async function POST(request: Request) {
   const cookieStore = await cookies();
-  const token = cookieStore.get("sharrifna_session")?.value;
+  let token = cookieStore.get("sharrifna_session")?.value;
+
+  if (!token) {
+    const authHeader = request.headers.get("authorization");
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      token = authHeader.substring(7).trim();
+    }
+  }
 
   if (token) {
     deleteSession(token);

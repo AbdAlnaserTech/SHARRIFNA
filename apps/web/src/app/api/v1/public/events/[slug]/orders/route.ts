@@ -86,10 +86,20 @@ export async function POST(request: Request, { params }: RouteParams) {
       buyerName: body.buyerName.trim(),
       buyerEmail: body.buyerEmail.toLowerCase().trim(),
       buyerMobile: body.buyerMobile?.trim() || undefined,
+      seatIds: Array.isArray(body.seatIds) ? body.seatIds : undefined,
+      holdToken: typeof body.holdToken === "string" ? body.holdToken : undefined,
     });
 
     return NextResponse.json(createSuccessResponse(order), { status: 201 });
   } catch (err: any) {
+    if (
+      err.message?.includes("SEAT_HOLD_EXPIRED") ||
+      err.message?.includes("SEAT_ALREADY_RESERVED") ||
+      err.message?.includes("SEAT_HOLD_MISMATCH") ||
+      err.message?.includes("SEAT_COUNT_MISMATCH")
+    ) {
+      return NextResponse.json(createErrorResponse("CONFLICT", err.message), { status: 409 });
+    }
     if (err.message?.includes("INVENTORY_EXCEEDED")) {
       return NextResponse.json(createErrorResponse("CAPACITY_EXCEEDED", err.message), { status: 400 });
     }

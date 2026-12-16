@@ -8,10 +8,8 @@ export function StagingBanner() {
   const { locale } = useDirection();
   const [dismissed, setDismissed] = useState(false);
 
-  // Check if staging environment is active
-  const isStaging =
-    process.env.NEXT_PUBLIC_ENVIRONMENT === "staging" ||
-    process.env.APP_ENV === "staging";
+  // Check public build-aligned staging flag cleanly across SSR and client hydration
+  const isStaging = process.env.NEXT_PUBLIC_ENVIRONMENT === "staging";
 
   if (!isStaging || dismissed) {
     return null;
@@ -37,7 +35,7 @@ export function StagingBanner() {
       <button
         type="button"
         onClick={() => setDismissed(true)}
-        className="text-[#5A5759] hover:text-[#FFFFFF] transition-colors p-1 rounded-md"
+        className="text-[#ABA49D] hover:text-[#FFFFFF] transition-colors p-1 rounded-md"
         aria-label="Dismiss banner"
       >
         <X className="w-4 h-4" />

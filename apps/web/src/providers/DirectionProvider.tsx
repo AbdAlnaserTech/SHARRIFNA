@@ -22,7 +22,7 @@ export const DirectionProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const direction = getDirectionForLocale(locale);
 
   useEffect(() => {
-    const savedLocale = localStorage.getItem("sharrifna_locale") as Locale | null;
+    const savedLocale = (localStorage.getItem("invailix_locale") || localStorage.getItem("sharrifna_locale")) as Locale | null;
     if (savedLocale === "ar" || savedLocale === "en") {
       setLocaleState(savedLocale);
     }
@@ -31,6 +31,7 @@ export const DirectionProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   useEffect(() => {
     document.documentElement.setAttribute("dir", direction);
     document.documentElement.setAttribute("lang", locale);
+    localStorage.setItem("invailix_locale", locale);
     localStorage.setItem("sharrifna_locale", locale);
   }, [locale, direction]);
 

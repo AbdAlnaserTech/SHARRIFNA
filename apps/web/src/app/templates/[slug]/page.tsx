@@ -1,0 +1,1517 @@
+"use client";
+
+import React, { useState, useEffect, useMemo, use } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useDirection } from "@/providers/DirectionProvider";
+import { Navigation } from "@/components/Navigation";
+import { Footer } from "@/components/Footer";
+import { DEFAULT_PLANS, resolveWeddingTheme, GALLERY_WEDDING_THEMES, resolveOccasionWorld, resolveThemeReelPreset, resolveAnimeStoryboard } from "@sharrifna/shared";
+import { RoyalPhoneEnvelopeShowcase } from "@/components/invitation/RoyalPhoneEnvelopeShowcase";
+import { AnimeStoryInvitation } from "@/components/invitation/AnimeStoryInvitation";
+import {
+  CheckCircle2,
+  Smartphone,
+  Tablet,
+  ArrowRight,
+  ArrowLeft,
+  X,
+  Film,
+  RotateCcw,
+  Wand2,
+  Palette,
+  Sparkles,
+} from "lucide-react";
+import { ScratchDateReveal } from "@/components/invitation/ScratchDateReveal";
+import { VideoReelGenerator } from "@/components/invitation/VideoReelGenerator";
+
+// Curated Template Catalog Metadata
+const TEMPLATE_CATALOG: Record<
+  string,
+  {
+    id: string;
+    slug: string;
+    titleAr: string;
+    titleEn: string;
+    category: "WEDDING" | "CELEBRATION" | "GRADUATION" | "NEWBORN" | "CORPORATE" | "PRIVATE";
+    categoryTitleAr: string;
+    categoryTitleEn: string;
+    badgeAr: string;
+    badgeEn: string;
+    taglineAr: string;
+    taglineEn: string;
+    poemAr: string;
+    poemEn: string;
+    descAr: string;
+    descEn: string;
+    groomNameAr: string;
+    brideNameAr: string;
+    groomNameEn: string;
+    brideNameEn: string;
+    hostsAr: string;
+    hostsEn: string;
+    venueAr: string;
+    venueEn: string;
+    cityAr: string;
+    cityEn: string;
+    eventDate: string;
+    hijriDateAr: string;
+    openerType: "ROYAL_ENVELOPE" | "PALACE_DOORS" | "SILK_RIBBON";
+    themeColor: string;
+    accentColor: string;
+    secondaryColor: string;
+    bgImage?: string;
+    coverPreviewImg?: string;
+    openedPreviewImg?: string;
+    suitePreviewImg?: string;
+    isFullySupported: boolean;
+  }
+> = {
+  "silk-ribbon": {
+    id: "tpl-silk",
+    slug: "silk-ribbon",
+    titleAr: "شريط الحرير",
+    titleEn: "Royal Silk Ribbon",
+    category: "WEDDING",
+    categoryTitleAr: "مختومة بالحب • شريط حريري عاجي",
+    categoryTitleEn: "Sealed with Love • Royal Silk Ribbon",
+    badgeAr: "الأكثر طلباً للأعراس",
+    badgeEn: "Signature Luxury",
+    taglineAr: "ظرف أبيض فاخر مع شريط حريري عاجي وختم شمعي عاجي ينحل بلمسة ناعمة",
+    taglineEn: "Ivory card enveloped with a satin silk ribbon bow and wax seal opening smoothly",
+    poemAr: "«شَرِّفونا بحضوركم يكتمل سرورنا، وفي ليلة البهجة نلتقي بكم»",
+    poemEn: "Honored by your distinguished presence as our joy becomes complete.",
+    descAr:
+      "تصميم ملكي فائق النعومة: شريط حريري عاجي يحيط بظرف منقوش بنعومة، ينحل بلمسة تفاعلية متزامنة مع نغمات صوتية وجسيمات ذهبية، كاشفاً عن بهو القصر والثريات الكريستالية وتفاصيل الزفاف.",
+    descEn:
+      "Supreme royal elegance: ivory card wrapped with a satin silk ribbon and custom wax seal, opening with audio chimes and gold stardust to reveal crystal chandeliers and wedding details.",
+    groomNameAr: "عمر بن خالد",
+    brideNameAr: "ليلى بنت منصور",
+    groomNameEn: "Omar bin Khalid",
+    brideNameEn: "Layla bint Mansour",
+    hostsAr: "عائلة آل خالد وعائلة آل منصور الكرام",
+    hostsEn: "The Al-Khalid & Al-Mansour Families",
+    venueAr: "قاعة الخزامى الكبرى — فندق الريتز كارلتون",
+    venueEn: "Al-Khozama Grand Ballroom — The Ritz-Carlton",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2027-05-29T19:30:00",
+    hijriDateAr: "السبت، 29 مايو 2027 م",
+    openerType: "SILK_RIBBON",
+    themeColor: "#D8AE7F",
+    accentColor: "#F4E8DB",
+    secondaryColor: "#111827",
+    bgImage: "/branding/wedding_templates/theme_art_silk_ribbon.svg",
+    coverPreviewImg: "/branding/wedding_templates/theme_cover_silk.svg",
+    isFullySupported: true,
+  },
+  "bustan-floral": {
+    id: "tpl-bustan",
+    slug: "bustan-floral",
+    titleAr: "بستان",
+    titleEn: "Bustan Botanical Arch",
+    category: "WEDDING",
+    categoryTitleAr: "مختومة بالحب • نقش الورود",
+    categoryTitleEn: "Sealed with Love • Botanical Florals",
+    badgeAr: "طبيعة وزهور",
+    badgeEn: "Botanical Florals",
+    taglineAr: "غلاف عاجي مزخرف بنقوش الأزهار البارزة مع ختم شمعي قرمزي بوردة جورية",
+    taglineEn: "Textured ivory envelope with embossed roses and a crimson rose wax seal",
+    poemAr: "«فرحتنا تكتمل بلقياكم، شرفونا بحضوركم في بستان الفرح والبهجة»",
+    poemEn: "Our celebration blossoms in your presence in our botanical garden.",
+    descAr:
+      "تصميم بستاني شاعري مستوحى من حدائق القصور الأوروبية: ورود جورية محفورة على الورق الفاخر مع ختم شمعي قرمزي عميق، تفتح على ممشى حجري بين أقواس الورد الأبيض والزهري.",
+    descEn:
+      "Romantic botanical invitation featuring embossed roses, a crimson wax crest, and an illustrated garden archway with white and pink roses.",
+    groomNameAr: "عمر بن خالد",
+    brideNameAr: "ليلى بنت منصور",
+    groomNameEn: "Omar bin Khalid",
+    brideNameEn: "Layla bint Mansour",
+    hostsAr: "عائلة آل خالد وعائلة آل منصور الكرام",
+    hostsEn: "The Al-Khalid & Al-Mansour Families",
+    venueAr: "منتجع وفيلات بستان الياسمين",
+    venueEn: "Bustan Al-Yasmin Resort & Villas",
+    cityAr: "جدة، المملكة العربية السعودية",
+    cityEn: "Jeddah, Saudi Arabia",
+    eventDate: "2027-05-08T20:00:00",
+    hijriDateAr: "السبت، 2 ذو الحجة 1448 هـ",
+    openerType: "ROYAL_ENVELOPE",
+    themeColor: "#065F46",
+    accentColor: "#851E2E",
+    secondaryColor: "#0B0B0F",
+    bgImage: "/branding/wedding_templates/theme_art_bustan.svg",
+    coverPreviewImg: "/branding/wedding_templates/theme_cover_bustan.svg",
+    isFullySupported: true,
+  },
+  "ward-rose": {
+    id: "tpl-ward",
+    slug: "ward-rose",
+    titleAr: "ورد",
+    titleEn: "Ward & Rose Garden",
+    category: "WEDDING",
+    categoryTitleAr: "تصاميم إسلامية • تلال وورود",
+    categoryTitleEn: "Islamic Heritage • Rose Hills",
+    badgeAr: "رومانسي فاخر",
+    badgeEn: "Rose Sunset",
+    taglineAr: "ظرف وردي بودري ناعم مع خيط ذهبي وختم زهرة ذهبية دقيقة",
+    taglineEn: "Dusty rose envelope fastened with fine golden cord and blossom seal",
+    poemAr: "«بارك الله لهما وجمع بينهما في خير، مرحباً بكم في ليلة الورد والمسرات»",
+    poemEn: "May blessings grace this union, welcome to a night of fragrant blossoms.",
+    descAr:
+      "طابع دافئ وهادئ يجمع بين ألوان الغروب الذهبية وبساتين الورد الطبيعية، مع نافورة رخامية كلاسيكية وأبيات شعرية مذهبة.",
+    descEn:
+      "Warm sunset aesthetic blending oriental arches with romantic Tuscan garden terraces, marble fountain, and golden calligraphy.",
+    groomNameAr: "عمر بن خالد",
+    brideNameAr: "ليلى بنت منصور",
+    groomNameEn: "Omar bin Khalid",
+    brideNameEn: "Layla bint Mansour",
+    hostsAr: "أسرتا العروسين الكريمتان",
+    hostsEn: "The Bride & Groom Families",
+    venueAr: "قصر فيلا ماري للمناسبات الخاصة",
+    venueEn: "Villa Mare Grand Estate",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2027-05-16T19:30:00",
+    hijriDateAr: "الأحد، 10 ذو الحجة 1448 هـ",
+    openerType: "ROYAL_ENVELOPE",
+    themeColor: "#BE185D",
+    accentColor: "#FBCFE8",
+    secondaryColor: "#181926",
+    bgImage: "/branding/wedding_templates/theme_art_ward.svg",
+    coverPreviewImg: "/branding/wedding_templates/theme_cover_ward.svg",
+    isFullySupported: true,
+  },
+  "velvet-atelier": {
+    id: "tpl-velvet",
+    slug: "velvet-atelier",
+    titleAr: "مخمل أتليه",
+    titleEn: "Velvet Atelier & Polaroid",
+    category: "WEDDING",
+    categoryTitleAr: "عوالم مرسومة • جيب المخمل",
+    categoryTitleEn: "Painted Worlds • Velvet Pocket",
+    badgeAr: "صورة بولارويد",
+    badgeEn: "Velvet Polaroid",
+    taglineAr: "جيب مخملي عنابي ملكي مع بطاقة بولارويد لصورة العروسين ومشبك مذهب",
+    taglineEn: "Burgundy velvet pocket with couple polaroid photo tuck and gold clasp",
+    poemAr: "«حكايتنا بدأت وحضوركم يزين فصولها، شرفونا في ليلة لا تُنسى»",
+    poemEn: "Our story begins, honored by your presence on an unforgettable night.",
+    descAr:
+      "فخامة المخمل العنابي الملكي مع إمكانية وضع صورة شخصية للعروسين في جيب بولارويد أنيق ينزلق عند الفتح، مع قبة مضيئة بالشموع.",
+    descEn:
+      "Opulent burgundy velvet pocket featuring a sliding polaroid card for couple photos, opening to an enchanted fairy-lit gazebo.",
+    groomNameAr: "عمر بن خالد",
+    brideNameAr: "ليلى بنت منصور",
+    groomNameEn: "Omar bin Khalid",
+    brideNameEn: "Layla bint Mansour",
+    hostsAr: "عائلة آل فهد وعائلة آل منصور",
+    hostsEn: "The Al-Fahad & Al-Mansour Families",
+    venueAr: "قاعة نيشان للاحتفالات الخاصة",
+    venueEn: "Nishan Luxury Banquet Hall",
+    cityAr: "الخبر، المملكة العربية السعودية",
+    cityEn: "Al Khobar, Saudi Arabia",
+    eventDate: "2027-06-18T20:00:00",
+    hijriDateAr: "الجمعة، 18 يونيو 2027 م",
+    openerType: "ROYAL_ENVELOPE",
+    themeColor: "#851E2E",
+    accentColor: "#D8AE7F",
+    secondaryColor: "#171825",
+    bgImage: "/branding/wedding_templates/theme_art_velvet.svg",
+    coverPreviewImg: "/branding/wedding_templates/theme_cover_velvet.svg",
+    isFullySupported: true,
+  },
+  "liwan-olive": {
+    id: "tpl-liwan",
+    slug: "liwan-olive",
+    titleAr: "ليوان",
+    titleEn: "Liwan Tuscan Olive",
+    category: "WEDDING",
+    categoryTitleAr: "مختومة بالحب • طابع زيتوني ريفي",
+    categoryTitleEn: "Sealed with Love • Tuscan Olive",
+    badgeAr: "زيتوني هادئ",
+    badgeEn: "Tuscan Olive",
+    taglineAr: "ظرف أخضر حكيم منقوش بنقش الفاونيا مع ختم شمعي عنابي عميق",
+    taglineEn: "Sage green peony embossed envelope with deep wine wax seal",
+    poemAr: "«بقلوب تغمرها البهجة والسرور نتشرف بدعوتكم لمشاركتنا فرحة الزفاف»",
+    poemEn: "With joyful hearts we invite you to share the blessing of our wedding.",
+    descAr:
+      "هدوء الطبيعة وجمال الريف الإيطالي والتوسكاني: درجات الأخضر الزيتوني والباستيل مع فيلا حجرية وباحات محاطة بأشجار السرو والزيتون.",
+    descEn:
+      "Tranquil Tuscan villa aesthetic: sage green textured paper, deep wine wax seal, and stone villa courtyards with cypress trees.",
+    groomNameAr: "عمر بن خالد",
+    brideNameAr: "ليلى بنت منصور",
+    groomNameEn: "Omar bin Khalid",
+    brideNameEn: "Layla bint Mansour",
+    hostsAr: "أسرتا العروسين الكريمتان",
+    hostsEn: "The Bride & Groom Families",
+    venueAr: "قصر الليوان للمناسبات الخاصة",
+    venueEn: "Al-Liwan Royal Estate",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2027-04-16T19:30:00",
+    hijriDateAr: "الجمعة، 16 أبريل 2027 م",
+    openerType: "ROYAL_ENVELOPE",
+    themeColor: "#166534",
+    accentColor: "#991B1B",
+    secondaryColor: "#0F172A",
+    bgImage: "/branding/wedding_templates/theme_art_liwan.svg",
+    coverPreviewImg: "/branding/wedding_templates/theme_cover_liwan.svg",
+    isFullySupported: true,
+  },
+  "lilac-lavender": {
+    id: "tpl-lilac",
+    slug: "lilac-lavender",
+    titleAr: "ليلك",
+    titleEn: "Lilac Lavender Fields",
+    category: "WEDDING",
+    categoryTitleAr: "عوالم مرسومة • حقول الخزامى",
+    categoryTitleEn: "Painted Worlds • Lavender Fields",
+    badgeAr: "طابع بروفنسال",
+    badgeEn: "Lavender Provence",
+    taglineAr: "نوافذ ريفية بروفنسالية بلون اللافندر مع باقة زهور مربوطة تنفتح للخارج",
+    taglineEn: "Rustic French lilac shutters tied with fresh lavender sprigs opening outward",
+    poemAr: "«عطر الفرح يفوح بحضوركم، ونسائم اللافندر ترحب بكم في ليلتنا الغالية»",
+    poemEn: "Fragrant lavender breezes welcome you to our unforgettable night of joy.",
+    descAr:
+      "شرفات خشبية ريفية تنفتح سينمائياً كاشفة عن ممشى حجري بين حقول اللافندر البنفسجية وفيلا بروفنسالية رومانسية تحت سماء وردية.",
+    descEn:
+      "Wooden French shutters that swing open to reveal a picturesque lavender walkway and stone villa beneath a pastel sunset sky.",
+    groomNameAr: "عمر بن خالد",
+    brideNameAr: "ليلى بنت منصور",
+    groomNameEn: "Omar bin Khalid",
+    brideNameEn: "Layla bint Mansour",
+    hostsAr: "عائلة آل خالد وعائلة آل منصور الكرام",
+    hostsEn: "The Al-Khalid & Al-Mansour Families",
+    venueAr: "قاعة الخزامى للاحتفالات",
+    venueEn: "Lavender Royal Hall",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2027-05-28T20:00:00",
+    hijriDateAr: "الجمعة، 22 ذو الحجة 1448 هـ",
+    openerType: "PALACE_DOORS",
+    themeColor: "#7E22CE",
+    accentColor: "#D8B4FE",
+    secondaryColor: "#1E1B4B",
+    bgImage: "/branding/wedding_templates/theme_art_lilac.svg",
+    isFullySupported: true,
+  },
+  "emerald-ekran": {
+    id: "tpl-ekran",
+    slug: "emerald-ekran",
+    titleAr: "إكران",
+    titleEn: "Emerald Ekran Garden",
+    category: "WEDDING",
+    categoryTitleAr: "عوالم مرسومة • مخمل زمردي",
+    categoryTitleEn: "Painted Worlds • Emerald Garden",
+    badgeAr: "سهرة الحديقة",
+    badgeEn: "Emerald Gazebo",
+    taglineAr: "علبة مخملية زمردية مع قفل أفقي مذهب وزهرة جاردينيا بيضاء",
+    taglineEn: "Deep emerald velvet box with horizontal gold clasp and white gardenia",
+    poemAr: "«في ليلة تزهو بوجودكم ويزينها حضوركم الغالي، يسعدنا لقاؤكم»",
+    poemEn: "In a night made radiant by your presence, we rejoice in your company.",
+    descAr:
+      "صندوق المجوهرات المخملي بلون الزمرد الملكي ينفتح ليكشف عن عروسين تحت قبة حديقة مزدانة بالأزهار والإضاءات الليلية المبهرة.",
+    descEn:
+      "Royal emerald jewel case opening to reveal a glowing garden pergola with the bride and groom under fairy lights.",
+    groomNameAr: "عمر بن خالد",
+    brideNameAr: "ليلى بنت منصور",
+    groomNameEn: "Omar bin Khalid",
+    brideNameEn: "Layla bint Mansour",
+    hostsAr: "عائلة آل فهد وعائلة آل منصور",
+    hostsEn: "The Al-Fahad & Al-Mansour Families",
+    venueAr: "قصر الثريا للمناسبات الكبرى",
+    venueEn: "Al-Thuraya Grand Royal Palace",
+    cityAr: "جدة، المملكة العربية السعودية",
+    cityEn: "Jeddah, Saudi Arabia",
+    eventDate: "2027-03-19T20:30:00",
+    hijriDateAr: "الجمعة، 19 مارس 2027 م",
+    openerType: "ROYAL_ENVELOPE",
+    themeColor: "#065F46",
+    accentColor: "#D8AE7F",
+    secondaryColor: "#022C22",
+    bgImage: "/branding/wedding_templates/theme_art_ekran.svg",
+    isFullySupported: true,
+  },
+  "signature-elegance": {
+    id: "tpl-1",
+    slug: "signature-elegance",
+    titleAr: "ليوان الأنس الفاخر — زفاف ملكي",
+    titleEn: "Layali Al-Uns Royal Luxury Wedding",
+    category: "WEDDING",
+    categoryTitleAr: "مختومة بالحب • أختام ملكية",
+    categoryTitleEn: "Sealed with Love • Royal Wax Seal",
+    badgeAr: "الأكثر تميزاً وطلباً",
+    badgeEn: "Signature Luxury",
+    taglineAr: "الظرف الملكي المغلق مع ختم شمعي ثلاثي الأبعاد ينفتح بلمسة تفاعلية",
+    taglineEn: "Royal sealed envelope with 3D wax seal that breaks open with interactive touch",
+    poemAr: "«شَرِّفونا بحضوركم يكتمل سرورنا، وفي ليلة البهجة نلتقي بكم»",
+    poemEn: "Honored by your distinguished presence as our joy becomes complete.",
+    descAr:
+      "تصميم مستوحى من فخامة القصور الملكية: ظرف فاخر بختم شمعي أحمر مذهب ينكسر تفاعلياً ليكشف عن بطاقة الزفاف المزخرفة بنقوش هندسية دقيقة، مع أبيات الترحيب وعداد تنازلي حي وتأكيد حضور ذكي وإصدار فوري لتصريح الدخول الرقمي.",
+    descEn:
+      "Inspired by royal palaces: an opulent envelope sealed with custom gold-dusted wax, revealing a masterfully crafted wedding invitation with live countdown, map coordinates, and instant QR gate passes.",
+    groomNameAr: "عبد الله بن فهد",
+    brideNameAr: "نورة بنت عبد العزيز",
+    groomNameEn: "Abdullah bin Fahad",
+    brideNameEn: "Noura bint Abdulaziz",
+    hostsAr: "عائلة آل فهد وعائلة آل عبدالعزيز الكرام",
+    hostsEn: "The Al-Fahad & Al-Abdulaziz Families",
+    venueAr: "قاعة الخزامى الكبرى — فندق الريتز كارلتون",
+    venueEn: "Al-Khozama Grand Ballroom — The Ritz-Carlton",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2027-05-21T19:30:00",
+    hijriDateAr: "الجمعة، 21 مايو 2027 م",
+    openerType: "ROYAL_ENVELOPE",
+    themeColor: "#BC9368",
+    accentColor: "#D5B490",
+    secondaryColor: "#252322",
+    suitePreviewImg: "/branding/wedding_templates/template_1_envelope_suite.png",
+    bgImage: "/branding/wedding_templates/theme_art_silk_ribbon.svg",
+    coverPreviewImg: "/branding/wedding_templates/theme_cover_silk.svg",
+    isFullySupported: true,
+  },
+  "palace-gates": {
+    id: "tpl-2",
+    slug: "palace-gates",
+    titleAr: "محراب القصر الملكي — بوابات أندلسية",
+    titleEn: "Mihrab Palace Royal Wedding Gates",
+    category: "WEDDING",
+    categoryTitleAr: "قصور وتراث إسلامي",
+    categoryTitleEn: "Islamic Palaces & Heritage Gates",
+    badgeAr: "طابع تراثي مهيب",
+    badgeEn: "Palatial Heritage",
+    taglineAr: "بوابات قصر ذهبية مطروقة تنفتح بحركة سينمائية ثلاثية الأبعاد",
+    taglineEn: "Gilded ornamental palace gates swinging open with cinematic 3D motion",
+    poemAr: "«بارك الله لهما وبارك عليهما وجمع بينهما في خير ومسرة»",
+    poemEn: "May Allah bless their sacred union with everlasting joy and prosperity.",
+    descAr:
+      "تحفة بصرية تستحضر مهابة القصور العربية: بوابات قصر ذهبية ذات نقوش إسلامية وزخارف هندسية بديعة تنفتح لتكشف عن بهو القصر ونافورة المياه الرخامية، مع خطوط عربية فاخرة وجدول منظم لمراسم الزفة والاحتفال.",
+    descEn:
+      "A palatial masterpiece: massive handcrafted golden gates with arabesque carvings swinging open to reveal the wedding courtyard fountain and grand ballroom itinerary.",
+    groomNameAr: "سلطان بن عبد الرحمن",
+    brideNameAr: "ريم بنت عبد الله",
+    groomNameEn: "Sultan bin Abdulrahman",
+    brideNameEn: "Reem bint Abdullah",
+    hostsAr: "أسرتا العروسين الكريمتان",
+    hostsEn: "The Bride & Groom Families",
+    venueAr: "قصر الثريا للمناسبات الكبرى",
+    venueEn: "Al-Thuraya Grand Royal Palace",
+    cityAr: "جدة، المملكة العربية السعودية",
+    cityEn: "Jeddah, Saudi Arabia",
+    eventDate: "2027-07-09T20:00:00",
+    hijriDateAr: "الجمعة، 9 يوليو 2027 م",
+    openerType: "PALACE_DOORS",
+    themeColor: "#E5C396",
+    accentColor: "#C28D4E",
+    secondaryColor: "#181926",
+    suitePreviewImg: "/branding/wedding_templates/template_2_gate_suite.png",
+    bgImage: "/branding/wedding_templates/theme_art_mihrab.svg",
+    coverPreviewImg: "/branding/wedding_templates/theme_cover_doors.svg",
+    isFullySupported: true,
+  },
+  "classic-luxe": {
+    id: "tpl-3",
+    slug: "classic-luxe",
+    titleAr: "الكلاسيك الهادئ وشريط الحرير",
+    titleEn: "Calm Classic Luxe & Silk Ribbon",
+    category: "WEDDING",
+    categoryTitleAr: "كلاسيك وشريط حريري",
+    categoryTitleEn: "Classic Monogram & Silk",
+    badgeAr: "مينيمال راقٍ",
+    badgeEn: "Minimalist Luxe",
+    taglineAr: "تصميم أنيق هادئ مع شريط حريري ذهبي ينحل بسلاسة",
+    taglineEn: "Understated luxury featuring a golden silk ribbon that unfurls smoothly",
+    poemAr: "«فرحتنا تكتمل بلقياكم، شرفونا بحضوركم الغالي»",
+    poemEn: "Our celebration is elevated by your esteemed presence.",
+    descAr:
+      "تصميم مينيمالي هادئ يركز على نقاء الخطوط والتايبوجرافي الملكي، شريط حريري ذهبي ينحل بلمسة ناعمة كاشفاً عن تفاصيل الأمسية بمحاذاة خلفيات عاجية متدرجة وتذهيب رقمي متقن.",
+    descEn:
+      "Clean, modern minimalism focused on exquisite Arabic calligraphy, soft ivory backgrounds, and delicate gold typography with an animated ribbon reveal.",
+    groomNameAr: "فيصل بن خالد",
+    brideNameAr: "دلال بنت منصور",
+    groomNameEn: "Faisal bin Khalid",
+    brideNameEn: "Dalal bint Mansour",
+    hostsAr: "عائلة آل خالد وعائلة آل منصور",
+    hostsEn: "The Al-Khalid & Al-Mansour Families",
+    venueAr: "قاعة نيشان للاحتفالات الخاصة",
+    venueEn: "Nishan Luxury Banquet Hall",
+    cityAr: "الخبر، المملكة العربية السعودية",
+    cityEn: "Al Khobar, Saudi Arabia",
+    eventDate: "2027-04-23T19:00:00",
+    hijriDateAr: "الجمعة، 23 أبريل 2027 م",
+    openerType: "SILK_RIBBON",
+    themeColor: "#D8AE7F",
+    accentColor: "#F4E8DB",
+    secondaryColor: "#141520",
+    suitePreviewImg: "/branding/wedding_templates/template_3_classic_suite.png",
+    isFullySupported: true,
+  },
+  "celebration-joy": {
+    id: "tpl-celebration",
+    slug: "celebration-joy",
+    titleAr: "إكليل الفرح والبهجة — احتفالات ومناسبات خاصة",
+    titleEn: "Celebration Joy & Family Banquets",
+    category: "CELEBRATION",
+    categoryTitleAr: "عوالم مرسومة واحتفالات",
+    categoryTitleEn: "Vibrant Celebrations & Galas",
+    badgeAr: "احتفالات مميزة",
+    badgeEn: "Joyous Milestone",
+    taglineAr: "طابع بهيج مفعم بالحياة والإضاءات الساطعة للمناسبات العائلية",
+    taglineEn: "Vibrant design filled with celebratory spotlights and joyful graphics",
+    poemAr: "«أهلاً بكم في ليلة الفرح والمسرات، تزدان بكم محافلنا وتكتمل أوقاتنا»",
+    poemEn: "Welcome to a night of joy and celebration, honored by your presence.",
+    descAr:
+      "تصميم احتفالي مفعم بالحياة والبهجة للمناسبات العائلية واللقاءات الخاصة، مجهز ببطاقات دخول رقمية وجدول للفعاليات ورسائل تهنئة تفاعلية.",
+    descEn:
+      "Vibrant and celebratory design for family anniversaries, milestones, and private parties with digital passes.",
+    groomNameAr: "عائلة آل فهد",
+    brideNameAr: "ضيوف الحفل الكرام",
+    groomNameEn: "The Al-Fahad Family",
+    brideNameEn: "Distinguished Guests",
+    hostsAr: "مجلس العائلة الكريمة",
+    hostsEn: "The Honorable Family Council",
+    venueAr: "منتجع الواحة للاحتفالات الخاصة",
+    venueEn: "Al-Waha Private Celebrations Resort",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2027-02-26T19:00:00",
+    hijriDateAr: "الجمعة، 26 فبراير 2027 م",
+    openerType: "ROYAL_ENVELOPE",
+    themeColor: "#F3C77D",
+    accentColor: "#6366F1",
+    secondaryColor: "#171825",
+    suitePreviewImg: "/branding/wedding_templates/template_4_celebration_suite.png",
+    isFullySupported: true,
+  },
+  "graduation-honors": {
+    id: "tpl-graduation",
+    slug: "graduation-honors",
+    titleAr: "تتويج الإنجاز والتميز — حفل تخرج ومرتبة شرف",
+    titleEn: "Graduation Honors & Academic Excellence",
+    category: "GRADUATION",
+    categoryTitleAr: "التخرج والتميز الأكاديمي",
+    categoryTitleEn: "Academic Honors & Commencements",
+    badgeAr: "حفل تخرج رسمي",
+    badgeEn: "Academic Honor",
+    taglineAr: "قبعة تخرج ذهبية تتطاير مع شرائط الاحتفال وتذكرة دخول رسمية",
+    taglineEn: "Soaring academic caps and confetti with an official VIP commencement pass",
+    poemAr: "«حصاد السنين وفرحة الإنجاز تكتمل بوجودكم معنا في يوم التتويج»",
+    poemEn: "Years of dedication crowned with honor, celebrated in your presence.",
+    descAr:
+      "قالب مخصص لاحتفالات التخرج والتفوق الأكاديمي مع بطاقات تقدير، مسارات دخول للضيوف، ومسح فوري عند البوابات.",
+    descEn:
+      "Prestigious academic commencement template with graduate honor roll, ceremony itinerary, and gate QR passes.",
+    groomNameAr: "المهندس فيصل بن عبد العزيز",
+    brideNameAr: "خريجو دفعة 2026",
+    groomNameEn: "Eng. Faisal bin Abdulaziz",
+    brideNameEn: "Class of 2026 Graduates",
+    hostsAr: "عمادة الكلية ومجلس الخريجين",
+    hostsEn: "Faculty Deanship & Alumni Council",
+    venueAr: "مركز الملك فهد الثقافي للمؤتمرات",
+    venueEn: "King Fahd Cultural Convention Center",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2027-06-04T18:00:00",
+    hijriDateAr: "الجمعة، 4 يونيو 2027 م",
+    openerType: "ROYAL_ENVELOPE",
+    themeColor: "#D8AE7F",
+    accentColor: "#3B82F6",
+    secondaryColor: "#090A10",
+    suitePreviewImg: "/branding/wedding_templates/template_5_graduation_suite.png",
+    isFullySupported: true,
+  },
+  "diriyah-najdi": {
+    id: "tpl-diriyah-najdi",
+    slug: "diriyah-najdi",
+    titleAr: "ليالي الدرعية — التراث النجدي الملكي",
+    titleEn: "Diriyah Najdi Gold Heritage",
+    category: "WEDDING",
+    categoryTitleAr: "تصاميم إسلامية • التراث النجدي",
+    categoryTitleEn: "Islamic Heritage • Najdi Gold Arch",
+    badgeAr: "تراث الدرعية",
+    badgeEn: "Najdi Heritage",
+    taglineAr: "بوابة نجدية محفورة بنقش السدو والمثلثات الطينية المذهّبة تنفتح نحو الفناء التراثي",
+    taglineEn: "Carved Najdi geometric archway with desert gold filigree parting into a royal courtyard",
+    poemAr: "«على أصالة نجد وكرم الضيافة نلتقي بكم، لتكتمل ليلة العمر فرحاً وسروراً»",
+    poemEn: "Rooted in Najdi grace and timeless hospitality, we welcome you to our joyous evening.",
+    descAr:
+      "تصميم مستوحى من بوابات الدرعية التاريخية ومهابة قصور زفّة السعودية: نقوش هندسية نجدية مذهّبة تنفتح من المنتصف لتكشف تفاصيل الدعوة والعد التنازلي وخريطة الوصول.",
+    descEn:
+      "Inspired by historic Diriyah architecture and Gulf Zafaf palaces: sculpted Najdi geometric doors parting cleanly to reveal venue route, calendar, and instant QR pass.",
+    groomNameAr: "بدر بن فهد",
+    brideNameAr: "سارة بنت منصور",
+    groomNameEn: "Badr bin Fahad",
+    brideNameEn: "Sara bint Mansour",
+    hostsAr: "عائلة الفهد وعائلة المنصور الكرام",
+    hostsEn: "The Al-Fahad & Al-Mansour Families",
+    venueAr: "قصر البجيري التراثي — الدرعية",
+    venueEn: "Al-Bujairi Heritage Pavilion — Diriyah",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2027-01-14T19:30:00",
+    hijriDateAr: "الخميس، 14 يناير 2027 م",
+    openerType: "PALACE_DOORS",
+    themeColor: "#D4AF37",
+    accentColor: "#F5DFB0",
+    secondaryColor: "#2D1E12",
+    bgImage: "/branding/wedding_templates/theme_art_mihrab.svg",
+    coverPreviewImg: "/branding/wedding_templates/theme_cover_doors.svg",
+    isFullySupported: true,
+  },
+  "pearl-zafaf": {
+    id: "tpl-pearl-zafaf",
+    slug: "pearl-zafaf",
+    titleAr: "لؤلؤة الزفة — الفخامة اللؤلؤية الداكنة",
+    titleEn: "Pearl Zafaf Noir & Dream Foil",
+    category: "WEDDING",
+    categoryTitleAr: "مختومة بالحب • بريق اللؤلؤ",
+    categoryTitleEn: "Sealed with Love • Dream Foil Noir",
+    badgeAr: "بريق اللؤلؤ",
+    badgeEn: "Dream Foil",
+    taglineAr: "مظروف ليلي فخم بختم لؤلؤي مذهب وهالة أشعة ضوئية حالمة",
+    taglineEn: "Obsidian evening envelope sealed with champagne pearl foil and radiant dream rays",
+    poemAr: "«بين سحر اللؤلؤ وبريق الليل ننسج فرحة العمر، وبحضوركم تضيء القلوب»",
+    poemEn: "Woven in pearl light and midnight radiance, our celebration shines brightest with you.",
+    descAr:
+      "تصميم يجمع بين فخامة الأسود المخملي وبريق اللؤلؤ الشامباني المستوحى من ريلز Dream Visuals، مع حركة فتح انسيابية وأبيات ترحيبية بخط أميري الأصيل.",
+    descEn:
+      "An opulent midnight obsidian and champagne-pearl suite inspired by Dream Visuals luminous reels, paired with Amiri calligraphy and instant RSVP.",
+    groomNameAr: "تركي بن خالد",
+    brideNameAr: "لمى بنت منصور",
+    groomNameEn: "Turki bin Khalid",
+    brideNameEn: "Lama bint Mansour",
+    hostsAr: "أسرتا التميمي والمنصور الكريمتان",
+    hostsEn: "The Al-Tamimi & Al-Mansour Families",
+    venueAr: "فندق سانت ريجيس — قاعة النخيل",
+    venueEn: "The St. Regis — Al-Nakheel Grand Ballroom",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2027-02-04T20:00:00",
+    hijriDateAr: "الخميس، 4 فبراير 2027 م",
+    openerType: "ROYAL_ENVELOPE",
+    themeColor: "#E5C794",
+    accentColor: "#FDF4E3",
+    secondaryColor: "#1D1B22",
+    bgImage: "/branding/wedding_templates/theme_art_silk_ribbon.svg",
+    coverPreviewImg: "/branding/wedding_templates/theme_cover_silk.svg",
+    isFullySupported: true,
+  },
+  "saffron-mehfil": {
+    id: "tpl-saffron-mehfil",
+    slug: "saffron-mehfil",
+    titleAr: "إشراقة الفرح — حفلات الخطوبة والبهجة",
+    titleEn: "Saffron Gala & Festive E-Card",
+    category: "CELEBRATION",
+    categoryTitleAr: "مناسبات واحتفالات • طابع Pacewalk",
+    categoryTitleEn: "Galas & Occasions • Pacewalk Festive",
+    badgeAr: "ليلة بهجة",
+    badgeEn: "Festive Gala",
+    taglineAr: "مظروف زعفران دافئ مزين بالياسمين الذهبي لحفلات الخطوبة والغمرة والسهرات العائلية",
+    taglineEn: "Warm saffron-gold floral card inspired by Pacewalk festive e-cards for engagements and galas",
+    poemAr: "«أشرقت أنوار الفرح وتفتّحت أزهار الأنس، أهلاً بكم في أمسية تفيض بهجةً ووداً»",
+    poemEn: "Golden lanterns and saffron blossoms glow as we welcome loved ones to celebrate together.",
+    descAr:
+      "بطاقة احتفالية نابضة بالحياة بألوان الزعفران والعنبر وزهور الياسمين، مصممة لليالي الخطوبة والملكة والغمرة واللقاءات العائلية مع فيديو ريلز احتفالي جاهز.",
+    descEn:
+      "Vibrant saffron-and-amber floral invitation crafted for engagements, henna nights, and milestone galas with instant animated video reel support.",
+    groomNameAr: "نايف بن سعد",
+    brideNameAr: "الجوري بنت فهد",
+    groomNameEn: "Naif bin Saad",
+    brideNameEn: "Al-Jouri bint Fahad",
+    hostsAr: "عائلة القحطاني وعائلة السبيعي الكرام",
+    hostsEn: "The Al-Qahtani & Al-Subaie Families",
+    venueAr: "تراس قصر الياسمين — جدة",
+    venueEn: "Yasmin Palace Terrace — Jeddah",
+    cityAr: "جدة، المملكة العربية السعودية",
+    cityEn: "Jeddah, Saudi Arabia",
+    eventDate: "2027-03-19T19:30:00",
+    hijriDateAr: "الجمعة، 19 مارس 2027 م",
+    openerType: "ROYAL_ENVELOPE",
+    themeColor: "#E6A845",
+    accentColor: "#FDE68A",
+    secondaryColor: "#2A1914",
+    bgImage: "/branding/wedding_templates/theme_art_bustan.svg",
+    coverPreviewImg: "/branding/wedding_templates/theme_cover_bustan.svg",
+    isFullySupported: true,
+  },
+  "executive-summit": {
+    id: "tpl-executive-summit",
+    slug: "executive-summit",
+    titleAr: "قمة النخبة للمؤتمرات — الملتقى التنفيذي",
+    titleEn: "Executive Summit & Leadership Forum",
+    category: "CORPORATE",
+    categoryTitleAr: "المؤتمرات والقمم • تصميم تنفيذي",
+    categoryTitleEn: "Conferences & Summits • Executive VIP",
+    badgeAr: "مؤتمرات وقمم",
+    badgeEn: "Executive VIP",
+    taglineAr: "ظرف تنفيذي داكن بختم ذهبي يفتح على جدول الجلسات والمنصة وتأكيد مقعد VIP",
+    taglineEn: "Executive obsidian-gold envelope unveiling summit agenda, keynote podium, and VIP RSVP pass",
+    poemAr: "«تشريفكم يثري حوارات هذا الملتقى ويثمر نجاحه — أهلاً بكم في قمة النخبة للمؤتمرات»",
+    poemEn: "Your distinguished presence enriches our executive dialogue and shapes the future of innovation.",
+    descAr:
+      "بطاقة رسمية رفيعة المستوى للمؤتمرات والمنتديات والقمم المؤسسية: جدول متحدثين، تسجيل حضور كبار الشخصيات، وتصريح دخول QR فوري.",
+    descEn:
+      "Refined institutional invitation built for executive summits, leadership conferences, and corporate forums with agenda highlights and QR passes.",
+    groomNameAr: "قمة الابتكار",
+    brideNameAr: "الملتقى التنفيذي",
+    groomNameEn: "Innovation Summit",
+    brideNameEn: "Executive Forum",
+    hostsAr: "الهيئة العليا للمؤتمر ومجلس الشركاء",
+    hostsEn: "Executive Organizing Committee & Partners",
+    venueAr: "مركز الملك عبدالعزيز الدولي للمؤتمرات — الرياض",
+    venueEn: "International Conference Center — Riyadh",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2026-10-18T09:00:00",
+    hijriDateAr: "الأحد، 18 أكتوبر 2026 م",
+    openerType: "ROYAL_ENVELOPE",
+    themeColor: "#D4AF37",
+    accentColor: "#F5DFB0",
+    secondaryColor: "#141A24",
+    bgImage: "/images/homepage/card_conferences_v3.jpg",
+    coverPreviewImg: "/images/homepage/card_conferences_v3.jpg",
+    isFullySupported: true,
+  },
+  "anime-eid-lanterns": {
+    id: "tpl-anime-eid-lanterns",
+    slug: "anime-eid-lanterns",
+    titleAr: "أفراح العيد أنمي — هلال وفوانيس",
+    titleEn: "Anime Eid Crescent & Lanterns",
+    category: "CELEBRATION",
+    categoryTitleAr: "أنمي الأعياد والأطفال • شفق وفوانيس",
+    categoryTitleEn: "Anime Eid & Kids • Twilight Lanterns",
+    badgeAr: "أنمي العيد",
+    badgeEn: "Anime Eid",
+    taglineAr: "لوحة أنمي دافئة لهلال العيد والفوانيس المضيئة مع بطاقة تهنئة ومباركة عائلية",
+    taglineEn: "Warm twilight anime artwork featuring glowing Eid lanterns, crescent sky, and festive family welcome",
+    poemAr: "«تقبل الله منا ومنكم — عيدكم مبارك وعساكم من عواده بالخير والمسرات»",
+    poemEn: "Eid Mubarak! Wishing you and your loved ones radiant joy, peace, and endless blessings.",
+    descAr:
+      "تصميم أنمي ساحر مخصص لأفراح العيد واللقاءات العائلية في أمسيات العيد، مع نغمات احتفالية وإهداءات وبطاقة دخول للضيوف.",
+    descEn:
+      "Luminous anime illustration crafted for Eid gatherings and family celebrations with joyful chimes, guest greetings, and instant RSVP.",
+    groomNameAr: "عيدكم مبارك",
+    brideNameAr: "ليلة الهلال والفوانيس",
+    groomNameEn: "Eid Mubarak",
+    brideNameEn: "Lanterns Night",
+    hostsAr: "عائلة الفهد وعائلة المنصور الكرام",
+    hostsEn: "The Al-Fahad & Al-Mansour Families",
+    venueAr: "استراحة الديوان العائلية — الرياض",
+    venueEn: "Al-Diwan Family Courtyard — Riyadh",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2027-03-10T19:00:00",
+    hijriDateAr: "١ شوال ١٤٤٨ هـ · ٧:٠٠ مساءً",
+    openerType: "ROYAL_ENVELOPE",
+    themeColor: "#F59E0B",
+    accentColor: "#FDE68A",
+    secondaryColor: "#1E1B3A",
+    bgImage: "/images/homepage/card_anime_eid_v3.jpg",
+    coverPreviewImg: "/images/homepage/card_anime_eid_v3.jpg",
+    isFullySupported: true,
+  },
+  "anime-kids-balloons": {
+    id: "tpl-anime-kids-balloons",
+    slug: "anime-kids-balloons",
+    titleAr: "مغامرة الأطفال أنمي — بالونات وتخرج صغار",
+    titleEn: "Anime Kids Balloons & Junior Stars",
+    category: "NEWBORN",
+    categoryTitleAr: "أنمي الأعياد والأطفال • بالونات مبهجة",
+    categoryTitleEn: "Anime Eid & Kids • Floating Balloons",
+    badgeAr: "أنمي أطفال",
+    badgeEn: "Anime Kids",
+    taglineAr: "تصميم أنمي حالم ببالونات باستيل طافية ونجوم لامعة لحفلات الأطفال وتخرج الصغار",
+    taglineEn: "Dreamy anime card with floating pastel balloons and sparkles for kids parties and junior graduations",
+    poemAr: "«تمنياتنا لكم بأيامٍ سعيدة تفيض بالبهجة والضحكات والنجاح المشرق»",
+    poemEn: "Balloons, sparkles, and joyful memories — come celebrate our little stars!",
+    descAr:
+      "عالم أنمي مرح ومبهج للأطفال، مع حركة بالونات طافية ونجوم تتلألأ عند الفتح، ومثالي لأعياد الميلاد وتخرج رياض الأطفال.",
+    descEn:
+      "Playful anime suite filled with bouncing pastel balloons and star confetti, crafted for kids parties and kindergarten graduations.",
+    groomNameAr: "أبطال الصغار",
+    brideNameAr: "عالم البالونات",
+    groomNameEn: "Little Stars",
+    brideNameEn: "Balloon Fiesta",
+    hostsAr: "أفراح طارق وسارة وعائلتهم الكريمة",
+    hostsEn: "The Tariq & Sara Family",
+    venueAr: "حديقة المغامرات السعيدة — جدة",
+    venueEn: "Happy Adventure Garden — Jeddah",
+    cityAr: "جدة، المملكة العربية السعودية",
+    cityEn: "Jeddah, Saudi Arabia",
+    eventDate: "2027-04-10T16:30:00",
+    hijriDateAr: "السبت، 10 أبريل 2027 · 4:30 عصراً",
+    openerType: "ROYAL_ENVELOPE",
+    themeColor: "#38BDF8",
+    accentColor: "#F472B6",
+    secondaryColor: "#1E293B",
+    bgImage: "/images/homepage/card_anime_kids_v3.jpg",
+    coverPreviewImg: "/images/homepage/card_anime_kids_v3.jpg",
+    isFullySupported: true,
+  },
+};
+
+interface TemplateDetailPageProps {
+  params: Promise<{ slug: string }>;
+}
+
+export default function TemplateDetailPage({ params }: TemplateDetailPageProps) {
+  const { slug } = use(params);
+  const router = useRouter();
+  const { locale, setLocale, direction } = useDirection();
+  const ArrowIcon = direction === "rtl" ? ArrowLeft : ArrowRight;
+  const BackArrowIcon = direction === "rtl" ? ArrowRight : ArrowLeft;
+
+  // Resolve curated theme dynamically first so every gallery slug renders accurate couple/art/cover
+  const curatedTheme = useMemo(() => resolveWeddingTheme(slug), [slug]);
+
+  const template = useMemo(() => {
+    const legacy = TEMPLATE_CATALOG[slug] || TEMPLATE_CATALOG[curatedTheme.slug];
+    if (legacy && legacy.slug === slug) return legacy;
+
+    return {
+      id: curatedTheme.slug,
+      slug: curatedTheme.slug,
+      titleAr: curatedTheme.nameAr,
+      titleEn: curatedTheme.nameEn,
+      category: (curatedTheme.category as "WEDDING") || "WEDDING",
+      categoryTitleAr: curatedTheme.categoryLabelAr,
+      categoryTitleEn: curatedTheme.categoryLabelEn,
+      badgeAr: curatedTheme.badgeAr || "تصميم فاخر",
+      badgeEn: curatedTheme.badgeEn || "Luxury Theme",
+      taglineAr: curatedTheme.descAr,
+      taglineEn: curatedTheme.descEn,
+      poemAr: curatedTheme.poemAr || legacy?.poemAr || "«شَرِّفونا بحضوركم يكتمل سرورنا، وفي ليلة البهجة نلتقي بكم»",
+      poemEn: curatedTheme.poemEn || legacy?.poemEn || "Honored by your distinguished presence as our joy becomes complete.",
+      descAr: curatedTheme.descAr,
+      descEn: curatedTheme.descEn,
+      groomNameAr: curatedTheme.sampleGroomAr,
+      brideNameAr: curatedTheme.sampleBrideAr,
+      groomNameEn: curatedTheme.sampleGroomEn,
+      brideNameEn: curatedTheme.sampleBrideEn,
+      hostsAr: curatedTheme.sampleHostsAr,
+      hostsEn: curatedTheme.sampleHostsEn,
+      venueAr: curatedTheme.sampleVenueAr,
+      venueEn: curatedTheme.sampleVenueEn,
+      cityAr: "المملكة العربية السعودية",
+      cityEn: "Saudi Arabia",
+      eventDate: legacy?.eventDate || "2027-05-29T20:00:00",
+      hijriDateAr: legacy?.hijriDateAr || curatedTheme.sampleDateStr,
+      openerType: (curatedTheme.openerVariant === "PALACE_DOORS"
+        ? "PALACE_DOORS"
+        : curatedTheme.openerVariant === "SILK_RIBBON"
+        ? "SILK_RIBBON"
+        : "ROYAL_ENVELOPE") as "ROYAL_ENVELOPE" | "PALACE_DOORS" | "SILK_RIBBON",
+      themeColor: curatedTheme.palette.primary,
+      accentColor: curatedTheme.palette.accent,
+      secondaryColor: curatedTheme.palette.secondary,
+      bgImage: curatedTheme.artSvg || legacy?.bgImage,
+      coverPreviewImg: curatedTheme.coverSvg || legacy?.coverPreviewImg,
+      openedPreviewImg: curatedTheme.artSvg || legacy?.openedPreviewImg,
+      suitePreviewImg: legacy?.suitePreviewImg,
+      isFullySupported: true,
+    };
+  }, [slug, curatedTheme]);
+
+  const relatedThemes = useMemo(() => {
+    const others = GALLERY_WEDDING_THEMES.filter((t) => t.slug !== template.slug);
+    const sameCategory = others.filter((t) => t.galleryCategory === curatedTheme.galleryCategory);
+    const remaining = others.filter((t) => t.galleryCategory !== curatedTheme.galleryCategory);
+    return [...sameCategory, ...remaining].slice(0, 4);
+  }, [template.slug, curatedTheme.galleryCategory]);
+
+  const [selectedPlanCode, setSelectedPlanCode] = useState<"B2C_PRO" | "B2C_LUXURY">("B2C_PRO");
+  const proPlan = useMemo(() => DEFAULT_PLANS.find((p) => p.code === "B2C_PRO"), []);
+  const luxuryPlan = useMemo(() => DEFAULT_PLANS.find((p) => p.code === "B2C_LUXURY"), []);
+  const proPriceSar = ((proPlan?.priceMinor ?? 44900) / 100).toFixed(2);
+  const luxuryPriceSar = ((luxuryPlan?.priceMinor ?? 89900) / 100).toFixed(2);
+  const selectedPriceSar = selectedPlanCode === "B2C_LUXURY" ? luxuryPriceSar : proPriceSar;
+
+  const animeStoryboard = useMemo(() => resolveAnimeStoryboard(template.slug), [template.slug]);
+  // Interactive Viewport State: "mobile" (390px) or "tablet" (768px+) & Simulator Mode
+  const [viewportMode, setViewportMode] = useState<"mobile" | "tablet">(
+    () => (resolveAnimeStoryboard(template.slug) ? "tablet" : "mobile")
+  );
+  const [simulatorMode, setSimulatorMode] = useState<"device" | "video">("device");
+  const [simulatorResetKey, setSimulatorResetKey] = useState(0);
+  const templateWorld = useMemo(
+    () => resolveOccasionWorld(template.category),
+    [template.category]
+  );
+  const reelPreset = useMemo(() => resolveThemeReelPreset(curatedTheme), [curatedTheme]);
+  const [customAnimeCharacterUrl, setCustomAnimeCharacterUrl] = useState<string | null>(null);
+  useEffect(() => {
+    setCustomAnimeCharacterUrl(null);
+  }, [template.slug]);
+
+  const quickCompareThemes = useMemo(() => {
+    if (animeStoryboard?.occasionKind === "NEWBORN") {
+      return GALLERY_WEDDING_THEMES.filter((t) => t.galleryCategory === "newborn");
+    }
+    return animeStoryboard
+      ? GALLERY_WEDDING_THEMES.filter((t) =>
+          ["anime-sea-captain", "anime-soccer-striker", "anime-sky-hero", "anime-ninja-scroll", "anime-ocean-coral"].includes(t.slug)
+        ).slice(0, 5)
+      : GALLERY_WEDDING_THEMES.filter((t) =>
+          ["silk-ribbon", "diriyah-najdi", "pearl-zafaf", "saffron-mehfil", "palace-gates"].includes(t.slug)
+        ).slice(0, 5);
+  }, [animeStoryboard]);
+
+  // Interactive RSVP toast state
+  const [rsvpToast, setRsvpToast] = useState<string | null>(null);
+
+  // "Use this template" action with state preservation (Wizard)
+  const handleSelectTemplate = () => {
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.setItem("invailix_selected_template", template.slug);
+        localStorage.setItem("invailix_selected_plan", selectedPlanCode);
+      } catch {}
+    }
+    router.push(
+      `/events/new?templateId=${encodeURIComponent(template.slug)}&eventType=${template.category}&plan=${selectedPlanCode}`
+    );
+  };
+
+  // Purchase approved bundle containing template
+  const handleCheckoutWithTemplate = () => {
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.setItem("invailix_selected_template", template.slug);
+        localStorage.setItem("invailix_selected_plan", selectedPlanCode);
+      } catch {}
+    }
+    router.push(`/checkout?templateId=${encodeURIComponent(template.slug)}&plan=${selectedPlanCode}`);
+  };
+
+  return (
+    <div className="min-h-screen bg-[#0C0A0A] text-[#FFFFFF] flex flex-col selection:bg-[#BC9368]/30 font-sans" dir={direction}>
+      <Navigation />
+
+      {/* Breadcrumb Navigation & Top Summary Bar */}
+      <div className="w-full border-b border-[#5A5759]/25 bg-[#1B1B1B]/95 backdrop-blur-md sticky top-16 sm:top-18 lg:top-20 mt-16 sm:mt-18 lg:mt-20 z-40">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2 text-[#D4D0CD]">
+            <Link href="/templates" className="hover:text-[#BC9368] transition-colors flex items-center gap-1 font-medium">
+              <BackArrowIcon className="w-3.5 h-3.5" />
+              <span>{locale === "ar" ? "معرض القوالب" : "Templates"}</span>
+            </Link>
+            <span className="text-[#ABA49D]">/</span>
+            <span className="text-[#BC9368] font-semibold">{locale === "ar" ? template.categoryTitleAr : template.categoryTitleEn}</span>
+            <span className="text-[#ABA49D]">/</span>
+            <span className="text-[#FFFFFF] font-bold truncate max-w-[200px] sm:max-w-none">
+              {locale === "ar" ? template.titleAr : template.titleEn}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-bold text-[11px] flex items-center gap-1">
+              <CheckCircle2 className="w-3 h-3" />
+              <span>{locale === "ar" ? "تصميم أصلي ومعتمد 100%" : "100% Authentic Design"}</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+          
+          {/* ======================================================== */}
+          {/* COLUMN 1: INTERACTIVE MOBILE & TABLET SIMULATOR (7 COLS) */}
+          {/* ======================================================== */}
+          <div className="lg:col-span-7 flex flex-col items-center space-y-5">
+            {/* Viewport & Controls Bar */}
+            <div className="w-full flex flex-wrap items-center justify-between gap-2 bg-[#1B1B1B] border border-[#5A5759]/30 rounded-2xl p-2.5 shadow-lg">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setViewportMode("mobile")}
+                  className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                    viewportMode === "mobile"
+                      ? "bg-[#BC9368] text-[#0C0A0A] shadow-md"
+                      : "text-[#D4D0CD] hover:text-[#FFFFFF] bg-transparent"
+                  }`}
+                >
+                  <Smartphone className="w-3.5 h-3.5" />
+                  <span>{locale === "ar" ? "موبايل (390px)" : "Mobile"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewportMode("tablet")}
+                  className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                    viewportMode === "tablet"
+                      ? "bg-[#BC9368] text-[#0C0A0A] shadow-md"
+                      : "text-[#D4D0CD] hover:text-[#FFFFFF] bg-transparent"
+                  }`}
+                >
+                  <Tablet className="w-3.5 h-3.5" />
+                  <span>{locale === "ar" ? "تابلت (768px)" : "Tablet"}</span>
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {simulatorMode === "device" && (
+                  <button
+                    type="button"
+                    onClick={() => setSimulatorResetKey((k) => k + 1)}
+                    data-testid="replay-template-simulator-btn"
+                    className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition-all cursor-pointer border bg-[#141211] text-[#D4D0CD] border-[#5A5759]/45 hover:border-[#BC9368] hover:text-[#FFFFFF]"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5 text-[#BC9368]" />
+                    <span>{locale === "ar" ? "إعادة الختم" : "Replay Seal"}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setSimulatorMode(simulatorMode === "video" ? "device" : "video")}
+                  className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition-all cursor-pointer border ${
+                    simulatorMode === "video"
+                      ? "bg-[#BC9368] text-[#0C0A0A] border-[#BC9368] shadow-[0_2px_12px_rgba(188,147,104,0.35)]"
+                      : "bg-[#252322] text-[#D5B490] border-[#BC9368]/40 hover:border-[#BC9368] hover:text-[#FFFFFF]"
+                  }`}
+                >
+                  <Film className="w-3.5 h-3.5" />
+                  <span>
+                    {simulatorMode === "video"
+                      ? (locale === "ar" ? "عرض المحاكي التفاعلي" : "Back to Device")
+                      : (locale === "ar" ? "فيديو القالب المتحرك" : "Animated Video Reel")}
+                  </span>
+                </button>
+                <span className="text-[11px] text-[#ABA49D] hidden sm:inline">
+                  {simulatorMode === "video"
+                    ? (locale === "ar" ? "استوديو الريلز المتحرك" : "Motion Video Reel Studio")
+                    : (locale === "ar" ? "انقروا على الختم لفتح الدعوة" : "Click seal to open")}
+                </span>
+              </div>
+            </div>
+
+            {/* Tactile Quick Theme Switcher Strip */}
+            <div className="w-full flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-[#141211] border border-[#5A5759]/25">
+              <span className="text-[11px] font-bold text-[#ABA49D] inline-flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-[#BC9368]" />
+                <span>{locale === "ar" ? "معاينة سريعة لقوالب فاخرة:" : "Quick Theme Switch:"}</span>
+              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {quickCompareThemes.map((qt) => {
+                  const isCurrent = qt.slug === template.slug;
+                  return (
+                    <Link
+                      key={qt.slug}
+                      href={`/templates/${qt.slug}`}
+                      className={`min-h-[44px] sm:min-h-[32px] px-2.5 py-1 rounded-xl text-[11px] font-bold inline-flex items-center gap-1.5 border transition-colors ${
+                        isCurrent
+                          ? "bg-[#BC9368]/20 border-[#BC9368] text-[#F5DFB0]"
+                          : "bg-[#1B1B1B] border-[#5A5759]/35 text-[#D4D0CD] hover:border-[#BC9368]/60 hover:text-white"
+                      }`}
+                    >
+                      <span
+                        className="w-2.5 h-2.5 rounded-full border border-white/30 shrink-0"
+                        style={{ backgroundColor: qt.palette.primary }}
+                      />
+                      <span className="font-arabic">{locale === "ar" ? qt.nameAr : qt.nameEn}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+
+            {simulatorMode === "video" && (
+              <div className="w-full max-w-[660px] rounded-3xl bg-[#1B1B1B] border border-[#BC9368]/35 p-4 sm:p-6 shadow-2xl space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#5A5759]/25">
+                  <div>
+                    <h3 className="text-sm font-bold text-[#FFFFFF]">
+                      {locale === "ar" ? "استوديو توليد فيديو القالب بالذكاء الرسومي" : "Animated Template Video Studio"}
+                    </h3>
+                    <p className="text-[11px] text-[#D4D0CD]">
+                      {locale === "ar"
+                        ? "شاهد بطاقة الدعوة وهي تتحول لفيديو قصصي متحرك بدقة عالية وقابل للتنزيل مباشرة"
+                        : "Preview and download this invitation template as an animated storyboard video reel"}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSimulatorMode("device")}
+                    className="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl bg-[#0C0A0A] border border-[#5A5759]/40 text-xs text-[#D5B490] hover:text-[#FFFFFF] hover:border-[#BC9368] transition-colors cursor-pointer"
+                  >
+                    {locale === "ar" ? "العودة للمحاكي التفاعلي" : "Back to Simulator"}
+                  </button>
+                </div>
+                <VideoReelGenerator
+                  title={
+                    template.category === "WEDDING"
+                      ? locale === "ar"
+                        ? `${template.groomNameAr} & ${template.brideNameAr}`
+                        : `${template.groomNameEn || template.groomNameAr} & ${template.brideNameEn || template.brideNameAr}`
+                      : locale === "ar"
+                      ? curatedTheme.sampleCoupleAr || template.titleAr
+                      : curatedTheme.sampleCoupleEn || template.titleEn
+                  }
+                  subtitle={locale === "ar" ? template.titleAr : template.titleEn}
+                  verse={locale === "ar" ? template.poemAr : template.poemEn || template.poemAr}
+                  venue={locale === "ar" ? template.venueAr : template.venueEn || template.venueAr}
+                  dateStr={locale === "ar" ? (template.hijriDateAr || template.eventDate.split("T")[0]) : new Date(template.eventDate).toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" })}
+                  hostsText={locale === "ar" ? template.hostsAr : template.hostsEn || template.hostsAr}
+                  particleMood={
+                    template.slug === "anime-kids-balloons"
+                      ? "FLOATING_BALLOONS"
+                      : template.slug === "anime-eid-lanterns"
+                      ? "FIREWORKS_SPARKS"
+                      : template.slug === "executive-summit"
+                      ? "GOLD_CONFETTI"
+                      : templateWorld.particleMood
+                  }
+                  defaultCinemaTheme={reelPreset.cinemaTheme}
+                  defaultSoundtrack={reelPreset.soundtrack}
+                  accentColor={template.themeColor}
+                  secondaryColor={template.accentColor || "#F4E8DB"}
+                  backgroundColor={template.secondaryColor || "#0B0B0F"}
+                  coverImageUrl={customAnimeCharacterUrl || template.coverPreviewImg || template.bgImage || null}
+                  locale={locale === "en" ? "en" : "ar"}
+                />
+              </div>
+            )}
+
+            {/* Mobile / Tablet Tactile Phone Envelope Experience (Zaffa Flow) OR 9-Scene Anime Storyboard */}
+            <div
+              className={`relative transition-all duration-500 ease-out justify-center w-full ${
+                simulatorMode === "video" ? "hidden" : "flex"
+              }`}
+            >
+              {animeStoryboard ? (
+                <div className={viewportMode === "tablet" ? "w-full max-w-3xl" : "w-full max-w-[440px]"}>
+                  <AnimeStoryInvitation
+                    key={`${template.slug}-${simulatorResetKey}`}
+                    storyboard={animeStoryboard}
+                    honoreeName={locale === "ar" ? curatedTheme.sampleGroomAr : curatedTheme.sampleGroomEn}
+                    dateStr={locale === "ar" ? (template.hijriDateAr || curatedTheme.sampleDateStr) : template.eventDate.split("T")[0]}
+                    venue={locale === "ar" ? template.venueAr : template.venueEn || template.venueAr}
+                    hostsText={locale === "ar" ? template.hostsAr : template.hostsEn || template.hostsAr}
+                    customCharacterImageUrl={customAnimeCharacterUrl}
+                    onCustomCharacterUpload={setCustomAnimeCharacterUrl}
+                    onRsvpClick={() =>
+                      setRsvpToast(
+                        locale === "ar"
+                          ? "تمت محاكاة تأكيد الحضور لبطاقة الأنمي التفاعلية!"
+                          : "Anime birthday RSVP simulated!"
+                      )
+                    }
+                    onGenerateVideoClick={() => setSimulatorMode("video")}
+                    locale={locale === "en" ? "en" : "ar"}
+                  />
+                </div>
+              ) : (
+                <RoyalPhoneEnvelopeShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  slug={template.slug}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  coupleAr={
+                    template.category === "WEDDING"
+                      ? `${template.groomNameAr} & ${template.brideNameAr}`
+                      : curatedTheme.sampleCoupleAr || template.titleAr
+                  }
+                  coupleEn={
+                    template.category === "WEDDING"
+                      ? `${template.groomNameEn || template.groomNameAr} & ${template.brideNameEn || template.brideNameAr}`
+                      : curatedTheme.sampleCoupleEn || template.titleEn
+                  }
+                  hostsAr={template.hostsAr}
+                  hostsEn={template.hostsEn || template.hostsAr}
+                  poemAr={template.poemAr}
+                  poemEn={template.poemEn || template.poemAr}
+                  venueAr={template.venueAr}
+                  venueEn={template.venueEn || template.venueAr}
+                  cityAr={template.cityAr || "المملكة العربية السعودية"}
+                  cityEn={template.cityEn || "Saudi Arabia"}
+                  eventDate={template.eventDate}
+                  hijriDateAr={template.hijriDateAr}
+                  dateStrAr={template.hijriDateAr || curatedTheme.sampleDateStr}
+                  dateStrEn={new Date(template.eventDate).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  openerVariant={curatedTheme.openerVariant}
+                  accentColor={template.themeColor || "#BC9368"}
+                  secondaryColor={template.secondaryColor || "#252322"}
+                  artImageUrl={template.bgImage || curatedTheme.artSvg}
+                  coverImageUrl={template.coverPreviewImg || curatedTheme.coverSvg}
+                  defaultPaperMode="ivory"
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة تأكيد الحضور وإصدار تصريح الدخول بنجاح!"
+                        : "Simulated RSVP confirmation!"
+                    );
+                  }}
+                />
+              )}
+            </div>
+
+            {/* Simulated RSVP Toast */}
+            {rsvpToast && (
+              <div className="w-full max-w-md p-3 rounded-xl bg-emerald-950/90 border border-emerald-500/50 text-xs text-emerald-200 flex items-center justify-between shadow-xl animate-fadeIn">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span>{rsvpToast}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setRsvpToast(null)}
+                  className="min-w-[44px] min-h-[44px] sm:min-w-[32px] sm:min-h-[32px] flex items-center justify-center rounded-lg text-emerald-400 hover:text-white cursor-pointer"
+                  aria-label="Close RSVP notification"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* ======================================================== */}
+          {/* COLUMN 2: TEMPLATE DETAILS, PRICING & ACTIONS (5 COLS)   */}
+          {/* ======================================================== */}
+          <div className="lg:col-span-5 space-y-6 text-[#FFFFFF]">
+            
+            {/* Title & Official INVAILIX Package Panel */}
+            <div className="p-6 rounded-3xl bg-[#252322] border border-[#BC9368]/35 shadow-xl space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#BC9368]/15 border border-[#BC9368]/40 text-[#D5B490]">
+                  {locale === "ar" ? template.categoryTitleAr : template.categoryTitleEn}
+                </span>
+                <span dir="ltr" className="text-xs text-[#D4D0CD]/70 font-mono">ID: {template.slug}</span>
+              </div>
+
+              <div>
+                <h1 className="text-3xl sm:text-4xl font-extrabold text-[#FFFFFF] font-arabic">
+                  {locale === "ar" ? template.titleAr : template.titleEn}
+                </h1>
+                <p className="text-sm text-[#D4D0CD] mt-2 leading-relaxed">
+                  {locale === "ar" ? template.descAr : template.descEn}
+                </p>
+              </div>
+
+              {/* Palette & Opener Choreography Craft Strip */}
+              <div
+                className="rounded-2xl bg-[#181615] border border-[#5A5759]/35 p-3.5 space-y-2.5"
+                data-testid="theme-design-dna"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#D5B490]">
+                    <Palette className="w-3.5 h-3.5 text-[#BC9368]" />
+                    <span>{locale === "ar" ? "لوحة الألوان وأسلوب الافتتاح" : "Palette & Opener Craft"}</span>
+                  </div>
+                  {(curatedTheme.inspirationTagAr || curatedTheme.inspirationTagEn) && (
+                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#BC9368]/15 border border-[#BC9368]/35 text-[#F5DFB0]">
+                      {locale === "ar" ? curatedTheme.inspirationTagAr : curatedTheme.inspirationTagEn}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    {[
+                      { label: locale === "ar" ? "أساسي" : "Primary", hex: curatedTheme.palette.primary },
+                      { label: locale === "ar" ? "ثانوي" : "Secondary", hex: curatedTheme.palette.secondary },
+                      { label: locale === "ar" ? "بريق" : "Accent", hex: curatedTheme.palette.accent },
+                    ].map((sw) => (
+                      <div
+                        key={sw.label}
+                        className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[#11100F] border border-white/10 text-[10px]"
+                      >
+                        <span
+                          className="w-3 h-3 rounded-full border border-white/25 shrink-0"
+                          style={{ backgroundColor: sw.hex }}
+                        />
+                        <span dir="ltr" className="font-mono text-[#D4D0CD]">{sw.hex}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSimulatorMode("device");
+                      setSimulatorResetKey((k) => k + 1);
+                    }}
+                    className="min-h-[44px] sm:min-h-[32px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#252322] hover:bg-[#BC9368] text-[#D5B490] hover:text-[#0C0A0A] border border-[#BC9368]/40 text-[11px] font-bold transition-colors cursor-pointer"
+                  >
+                    <Wand2 className="w-3 h-3" />
+                    <span>
+                      {locale === "ar"
+                        ? (curatedTheme.openerStyleLabelAr || "معاينة الختم")
+                        : (curatedTheme.openerStyleLabelEn || "Test Opener")}
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Approved Bundle Inclusion Banner */}
+              <div className="bg-[#1B1B1B] border border-[#BC9368]/35 rounded-2xl p-4 text-xs text-[#D4D0CD] leading-relaxed">
+                <strong className="block text-[#D5B490] font-bold text-sm mb-1">
+                  {locale === "ar"
+                    ? `✓ دفعة واحدة لكل مناسبة تفتح جميع القوالب الفاخرة (${GALLERY_WEDDING_THEMES.length} تصميماً)`
+                    : `✓ One payment per event unlocks all ${GALLERY_WEDDING_THEMES.length} curated themes`}
+                </strong>
+                {locale === "ar"
+                  ? "اختاروا الباقة المعتمدة بالريال السعودي، خصّصوا الأسماء والصور في استوديو إنفايليكس، وتابعوا الردود وتفويج الضيوف في مكان واحد."
+                  : "Pick an approved SAR plan, customize names and portraits inside INVAILIX Studio, and manage RSVPs and seating in one hub."}
+              </div>
+
+              {/* Official Approved Pricing Selector Cards (B2C_PRO vs B2C_LUXURY) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                {/* Plan 1: B2C Pro (449 SAR) */}
+                <button
+                  type="button"
+                  onClick={() => setSelectedPlanCode("B2C_PRO")}
+                  className={`relative p-4 rounded-2xl text-start transition-all cursor-pointer ${
+                    selectedPlanCode === "B2C_PRO"
+                      ? "border-2 border-[#BC9368] bg-[#1B1B1B] shadow-md ring-1 ring-[#BC9368]/30"
+                      : "border border-[#5A5759]/40 bg-[#1B1B1B]/60 hover:border-[#BC9368]/60"
+                  }`}
+                >
+                  <div className="absolute -top-2.5 right-4 px-2.5 py-0.5 rounded-full bg-[#BC9368] text-[#0C0A0A] text-[10px] font-extrabold">
+                    {locale === "ar" ? "الموصى بها" : "Recommended"}
+                  </div>
+                  <div className="flex items-center gap-2 mb-2">
+                    <div
+                      className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
+                        selectedPlanCode === "B2C_PRO" ? "border-[#BC9368]" : "border-[#5A5759]"
+                      }`}
+                    >
+                      {selectedPlanCode === "B2C_PRO" && (
+                        <div className="w-2 h-2 rounded-full bg-[#BC9368]" />
+                      )}
+                    </div>
+                    <span className="font-bold text-sm text-[#FFFFFF]">
+                      {locale === "ar" ? "باقة إنفايليكس برو" : "INVAILIX Pro"}
+                    </span>
+                  </div>
+                  <div className="text-sm text-[#D4D0CD]">
+                    <span className="text-lg font-black text-[#FFFFFF]">
+                      {proPriceSar} {locale === "ar" ? "ر.س" : "SAR"}
+                    </span>
+                    <span className="text-[10px] text-[#BC9368] font-bold ms-1.5">
+                      {locale === "ar" ? "شاملة 15% الضريبة" : "VAT incl."}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#D4D0CD]/85 mt-2 leading-relaxed">
+                    {locale === "ar"
+                      ? `تفتح كافة القوالب الفاخرة (${GALLERY_WEDDING_THEMES.length} تصميماً)، حتى 400 ضيف، دعوات واتساب، وتنسيق الجلوس.`
+                      : `Unlocks all ${GALLERY_WEDDING_THEMES.length} curated themes, up to 400 guests, WhatsApp invites & smart seating.`}
+                  </p>
+                </button>
+
+                {/* Plan 2: B2C Luxury (899 SAR) */}
+                <button
+                  type="button"
+                  onClick={() => setSelectedPlanCode("B2C_LUXURY")}
+                  className={`relative p-4 rounded-2xl text-start transition-all cursor-pointer ${
+                    selectedPlanCode === "B2C_LUXURY"
+                      ? "border-2 border-[#BC9368] bg-[#1B1B1B] shadow-md ring-1 ring-[#BC9368]/30"
+                      : "border border-[#5A5759]/40 bg-[#1B1B1B]/60 hover:border-[#BC9368]/60"
+                  }`}
+                >
+                  <div className="flex items-center gap-2 mb-2">
+                    <div
+                      className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
+                        selectedPlanCode === "B2C_LUXURY" ? "border-[#BC9368]" : "border-[#5A5759]"
+                      }`}
+                    >
+                      {selectedPlanCode === "B2C_LUXURY" && (
+                        <div className="w-2 h-2 rounded-full bg-[#BC9368]" />
+                      )}
+                    </div>
+                    <span className="font-bold text-sm text-[#FFFFFF]">
+                      {locale === "ar" ? "الباقة الملكية الفاخرة" : "Royal Luxury"}
+                    </span>
+                  </div>
+                  <div className="text-sm text-[#D4D0CD]">
+                    <span className="text-lg font-black text-[#FFFFFF]">
+                      {luxuryPriceSar} {locale === "ar" ? "ر.س" : "SAR"}
+                    </span>
+                    <span className="text-[10px] text-[#BC9368] font-bold ms-1.5">
+                      {locale === "ar" ? "شاملة 15% الضريبة" : "VAT incl."}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#D4D0CD]/85 mt-2 leading-relaxed">
+                    {locale === "ar"
+                      ? "حتى 1500 ضيف، نطاق مخصص، تخصيص هوية كامل ورصيد ذكاء اصطناعي موسّع."
+                      : "Up to 1500 guests, custom domain, full branding & extended AI suite."}
+                  </p>
+                </button>
+              </div>
+
+              {/* Standalone Template Commercial Status Notice */}
+              <div className="rounded-xl bg-[#0C0A0A] border border-amber-500/35 px-3.5 py-2.5 text-[11px] text-amber-200 leading-relaxed">
+                {locale === "ar"
+                  ? "الشراء الفردي لقالب مستقل بانتظار اعتماد التسعير التجاري الموحّد (PENDING_COMMERCIAL_APPROVAL) — يمكنكم التفعيل الآن مباشرة ضمن باقة برو المعتمدة."
+                  : "Standalone template unit pricing is pending commercial approval; bundle activation via B2C Pro / Luxury unlocks this template immediately."}
+              </div>
+
+              {/* Primary & Secondary CTAs */}
+              <div className="space-y-2.5">
+                <button
+                  type="button"
+                  onClick={handleCheckoutWithTemplate}
+                  className="w-full py-4 rounded-2xl bg-gradient-to-r from-[#BC9368] to-[#977351] hover:opacity-95 text-[#0C0A0A] font-extrabold text-sm sm:text-base shadow-lg shadow-[#BC9368]/20 transition-all cursor-pointer flex items-center justify-center gap-2"
+                >
+                  <span>
+                    {locale === "ar"
+                      ? `متابعة شراء الباقة وتفعيل القالب · ${selectedPriceSar} ر.س`
+                      : `Proceed to Checkout with Theme · ${selectedPriceSar} SAR`}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleSelectTemplate}
+                  className="w-full py-3 rounded-xl border border-[#5A5759]/60 hover:border-[#BC9368] text-[#D4D0CD] hover:text-[#FFFFFF] font-bold text-xs sm:text-sm transition-all cursor-pointer flex items-center justify-center gap-2 bg-[#1B1B1B]"
+                >
+                  <span>
+                    {locale === "ar"
+                      ? "استخدام القالب مباشرة في معالج المناسبة"
+                      : "Use Theme Directly in Event Wizard"}
+                  </span>
+                </button>
+              </div>
+
+              {/* Trust Copy */}
+              <div className="text-center text-xs text-[#D4D0CD]/80 space-y-1">
+                <div>{locale === "ar" ? "دفعة واحدة لكل مناسبة · بدون اشتراك متكرر" : "One-time payment per event · No recurring subscription"}</div>
+                <div className="font-bold text-[#D5B490]">
+                  {locale === "ar"
+                    ? "يتم التفعيل الفوري بعد إتمام الدفع التجريبي أو المعتمد مع حفظ اختيار التصميم."
+                    : "Activates immediately on checkout with your chosen design preserved."}
+                </div>
+              </div>
+
+              {/* Inclusions 2-Column Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
+                <div className="p-3 rounded-xl border border-[#5A5759]/35 bg-[#1B1B1B] text-xs font-bold text-[#D4D0CD] flex items-center gap-2">
+                  <span className="text-[#BC9368] font-black">✓</span>
+                  <span>
+                    {locale === "ar"
+                      ? `جميع القوالب المعتمدة (${GALLERY_WEDDING_THEMES.length} تصميماً) مشمولة`
+                      : `All ${GALLERY_WEDDING_THEMES.length} curated luxury themes included`}
+                  </span>
+                </div>
+                <div className="p-3 rounded-xl border border-[#5A5759]/35 bg-[#1B1B1B] text-xs font-bold text-[#D4D0CD] flex items-center gap-2">
+                  <span className="text-[#BC9368] font-black">✓</span>
+                  <span>{locale === "ar" ? "رابط ضيف مشفّر وفريد لكل مدعو" : "Unique secure invite link per guest"}</span>
+                </div>
+                <div className="p-3 rounded-xl border border-[#5A5759]/35 bg-[#1B1B1B] text-xs font-bold text-[#D4D0CD] flex items-center gap-2">
+                  <span className="text-[#BC9368] font-black">✓</span>
+                  <span>{locale === "ar" ? "تخصيص النصوص والصور من الاستوديو" : "Full text, couple photo & layout studio"}</span>
+                </div>
+                <div className="p-3 rounded-xl border border-[#5A5759]/35 bg-[#1B1B1B] text-xs font-bold text-[#D4D0CD] flex items-center gap-2">
+                  <span className="text-[#BC9368] font-black">✓</span>
+                  <span>{locale === "ar" ? "تأكيد الحضور والجلوس والبوابات في مكان واحد" : "RSVP, seating & QR gates in one place"}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* How It Works (3-Step Zaffa Clarity Guide) */}
+            <div className="p-5 rounded-3xl bg-[#1B1B1B] border border-[#5A5759]/35 space-y-3">
+              <h3 className="text-sm font-extrabold text-[#FFFFFF] font-arabic">
+                {locale === "ar" ? "كيف تعمل دعوتك الرقمية في ٣ خطوات" : "How It Works in 3 Steps"}
+              </h3>
+              <div className="space-y-2.5 text-xs">
+                {[
+                  {
+                    step: "01",
+                    titleAr: "اختاروا التصميم وصمّموه فوراً",
+                    titleEn: "Pick & Preview Live Theme",
+                    descAr: "افتحوا الظرف باللون العاجي أو الليلي أو حوّلوه لفيديو ريلز بالصوت.",
+                    descEn: "Open the seal in Ivory or Night mode, or render a cinema video reel.",
+                  },
+                  {
+                    step: "02",
+                    titleAr: "خصّصوا الأسماء والتاريخ والموسيقى",
+                    titleEn: "Personalize Names, Map & Music",
+                    descAr: "أدخلوا تفاصيل القاعة، الخريطة، والعد التنازلي بالعربية أو الإنجليزية.",
+                    descEn: "Customize couple names, Google Maps route & calendar in AR or EN.",
+                  },
+                  {
+                    step: "03",
+                    titleAr: "أرسلوا رابط الواتساب ورمز QR لكل ضيف",
+                    titleEn: "Send WhatsApp Invites & QR Passes",
+                    descAr: "يتلقى كل ضيف بطاقته الشخصية مع تصريح الدخول وتأكيد الحضور المباشر.",
+                    descEn: "Every guest receives a personal URL, instant RSVP & smart gate pass.",
+                  },
+                ].map((s) => (
+                  <div key={s.step} className="flex items-start gap-3 p-3 rounded-2xl bg-[#141211] border border-[#5A5759]/25">
+                    <span className="w-7 h-7 rounded-xl bg-[#BC9368]/15 border border-[#BC9368]/40 text-[#D5B490] font-mono font-bold text-xs flex items-center justify-center shrink-0">
+                      {s.step}
+                    </span>
+                    <div>
+                      <div className="font-bold text-[#FFFFFF]">{locale === "ar" ? s.titleAr : s.titleEn}</div>
+                      <div className="text-[11px] text-[#D4D0CD]/80 mt-0.5">{locale === "ar" ? s.descAr : s.descEn}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Interactive Scratch Date VIP Widget Preview */}
+            <ScratchDateReveal
+              eventDate={template.eventDate}
+              accentColor={template.themeColor}
+              locale={locale === "en" ? "en" : "ar"}
+            />
+
+            {/* Related Themes Showcase ("قد يعجبك أيضاً") */}
+            <div className="p-5 rounded-3xl bg-[#1B1B1B] border border-[#5A5759]/35 space-y-3" data-testid="related-themes-strip">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-extrabold text-[#FFFFFF] font-arabic">
+                  {locale === "ar" ? "قد يعجبك أيضاً" : "You May Also Like"}
+                </h3>
+                <Link href="/templates" className="text-[11px] font-bold text-[#BC9368] hover:underline">
+                  {locale === "ar" ? "عرض الكل ←" : "View All →"}
+                </Link>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {relatedThemes.map((rel) => (
+                  <Link
+                    key={rel.slug}
+                    href={`/templates/${rel.slug}`}
+                    className="group min-h-[44px] rounded-2xl bg-[#141211] border border-[#5A5759]/35 hover:border-[#BC9368] p-2 text-center space-y-1.5 transition relative overflow-hidden"
+                  >
+                    <div
+                      className="h-24 rounded-xl overflow-hidden bg-[#FAF6EE] border relative"
+                      style={{ borderColor: `${rel.palette.primary}66` }}
+                    >
+                      {rel.coverSvg && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={rel.coverSvg}
+                          alt={locale === "ar" ? rel.nameAr : rel.nameEn}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                      )}
+                      <div className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-[#FFF8E6]/40 to-transparent skew-x-[-20deg] -translate-x-full group-hover:translate-x-[300%] transition-transform duration-700" />
+                    </div>
+                    <div className="text-[11px] font-bold text-[#FFFFFF] group-hover:text-[#D5B490] truncate font-arabic">
+                      {locale === "ar" ? rel.nameAr : rel.nameEn}
+                    </div>
+                    {rel.openerStyleLabelAr && (
+                      <div className="text-[9px] text-[#ABA49D] truncate">
+                        {locale === "ar" ? rel.openerStyleLabelAr : rel.openerStyleLabelEn}
+                      </div>
+                    )}
+                  </Link>
+                ))}
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+      </main>
+
+      <Footer />
+    </div>
+  );
+}

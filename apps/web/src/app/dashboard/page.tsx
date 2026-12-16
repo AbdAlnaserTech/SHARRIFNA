@@ -6,7 +6,20 @@ import { useRouter } from "next/navigation";
 import { useDirection } from "@/providers/DirectionProvider";
 import { Navigation } from "@/components/Navigation";
 import { BrandLogo } from "@/components/brand/BrandLogo";
-import { Button, Card, EmptyState, Badge } from "@sharrifna/ui";
+import { TeamMembersTriggerAndModal } from "@/components/TeamMembersPanel";
+import { TopToast } from "@/components/ui/TopToast";
+import {
+  Button,
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  EmptyState,
+  Badge,
+  StatCard,
+  StatusBadge,
+} from "@sharrifna/ui";
 import {
   Calendar,
   Plus,
@@ -25,6 +38,11 @@ import {
   Menu,
   ChevronRight,
   ExternalLink,
+  ShieldCheck,
+  Clock,
+  CheckCircle2,
+  AlertCircle,
+  MapPin,
 } from "lucide-react";
 
 export default function DashboardPage() {
@@ -36,6 +54,24 @@ export default function DashboardPage() {
   const [organization, setOrganization] = useState<any>(null);
   const [events, setEvents] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [checklistCollapsed, setChecklistCollapsed] = useState(false);
+  const [toast, setToast] = useState<{ message: string; type: "success" | "error" | "info" } | null>(null);
+
+  const isPlatformAdmin = ["SUPER_ADMIN", "ADMIN", "SUPPORT", "ANALYST"].includes(
+    user?.platformRole || ""
+  );
+  const activeOrgRole = organization?.role as "OWNER" | "ORGANIZER" | "STAFF" | undefined;
+
+  const formatEventDate = (evt: any, withTime = false) => {
+    const raw = evt?.startDateTime || evt?.startDate;
+    if (!raw) return "—";
+    const parsed = new Date(raw);
+    if (Number.isNaN(parsed.getTime())) return "—";
+    return parsed.toLocaleDateString(
+      locale === "ar" ? "ar-SA" : "en-US",
+      withTime ? { month: "short", day: "numeric", year: "numeric" } : undefined
+    );
+  };
 
   useEffect(() => {
     async function loadDashboard() {
@@ -53,9 +89,17 @@ export default function DashboardPage() {
         if (eventsRes.ok) {
           const eventsData = await eventsRes.json();
           setEvents(eventsData.data || []);
+        } else {
+          setToast({
+            message: locale === "ar" ? "تعذّر تحديث قائمة المناسبات الآن، حاول مجدداً." : "Could not load events right now.",
+            type: "error",
+          });
         }
-      } catch (err) {
-        console.error("Dashboard load failed", err);
+      } catch {
+        setToast({
+          message: locale === "ar" ? "حدث خطأ في الاتصال أثناء تحميل لوحة التحكم." : "Network issue loading dashboard.",
+          type: "error",
+        });
       } finally {
         setIsLoading(false);
       }
@@ -63,31 +107,119 @@ export default function DashboardPage() {
     loadDashboard();
   }, [router]);
 
+  const publishedEvents = events.filter((e) => e.status === "PUBLISHED");
+  const draftEvents = events.filter((e) => e.status === "DRAFT");
+  const totalGuests = events.reduce((acc, curr) => acc + (curr._count?.guests || 0), 0);
+  const primaryEvent = events[0] || null;
+  const hasStyledInvite = Boolean(primaryEvent?.invitation || publishedEvents.length > 0);
+
+  const onboardingSteps = [
+    {
+      id: "theme",
+      done: events.length > 0,
+      titleAr: "١. اختيار القالب وإنشاء المناسبة",
+      titleEn: "1. Choose Theme & Create Event",
+      descAr: "حدّد نوع المناسبة والقالب الملكي المناسب.",
+      descEn: "Pick an occasion type and royal stationery theme.",
+      href: primaryEvent ? `/events/${primaryEvent.id}?tab=invitation` : "/templates",
+      ctaAr: primaryEvent ? "معاينة القالب" : "استعراض القوالب",
+      ctaEn: primaryEvent ? "View Theme" : "Browse Themes",
+    },
+    {
+      id: "copy",
+      done: hasStyledInvite,
+      titleAr: "٢. تخصيص النصوص والفيديو",
+      titleEn: "2. Customize Copy & Video Reel",
+      descAr: "أضف أسماء أصحاب المناسبة وصغ الدعوة وفيديو الريلز.",
+      descEn: "Add names, poetic invitation copy & cinema reel.",
+      href: primaryEvent ? `/events/${primaryEvent.id}?tab=invitation` : "/#ai-concierge",
+      ctaAr: "فتح الاستوديو",
+      ctaEn: "Open Studio",
+    },
+    {
+      id: "guests",
+      done: totalGuests > 0,
+      titleAr: "٣. استيراد قائمة الضيوف",
+      titleEn: "3. Import Guest List",
+      descAr: "أضف المدعوين وتحديد عدد المرافقين لكل دعوة.",
+      descEn: "Add VIP guests and companion allowances.",
+      href: primaryEvent ? `/events/${primaryEvent.id}?tab=guests` : "/events/new",
+      ctaAr: "إدارة الضيوف",
+      ctaEn: "Manage Guests",
+    },
+    {
+      id: "launch",
+      done: publishedEvents.length > 0,
+      titleAr: "٤. النشر وإرسال روابط واتساب",
+      titleEn: "4. Publish & Share WhatsApp Links",
+      descAr: "انشر المناسبة وشارك رابط التهنئة والدخول لكل ضيف.",
+      descEn: "Publish live and dispatch personal guest links.",
+      href: primaryEvent ? `/events/${primaryEvent.id}?tab=communications` : "/events/new",
+      ctaAr: "النشر والإرسال",
+      ctaEn: "Launch & Send",
+    },
+  ];
+  const completedOnboardingCount = onboardingSteps.filter((s) => s.done).length;
+
   return (
     <div className="min-h-screen bg-[#1B1B1B] text-[#FFFFFF] flex flex-col pb-20 md:pb-8">
       <Navigation />
+      <TopToast
+        message={toast?.message || null}
+        type={toast?.type || "info"}
+        onDismiss={() => setToast(null)}
+      />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
-        {/* Mobile-First Header & Greeting matching Visual Reference (Top-Center) */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-24 sm:pt-28 pb-8 space-y-8">
+        {/* Welcome & Context Header */}
         <div className="rounded-2xl bg-gradient-to-r from-[#252322] via-[#2F2C2B] to-[#252322] border border-[#BC9368]/30 p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 shadow-[0_4px_25px_rgba(0,0,0,0.5)]">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-[#1B1B1B] border border-[#BC9368]/40 flex items-center justify-center p-2 shadow-inner">
+          <div className="flex items-center gap-4 text-start">
+            <div className="w-14 h-14 rounded-2xl bg-[#1B1B1B] border border-[#BC9368]/40 flex items-center justify-center p-2 shadow-inner shrink-0">
               <BrandLogo variant="icon" width={32} height={42} />
             </div>
-            <div className="text-start">
-              <div className="flex items-center gap-2 mb-1">
+            <div>
+              <div className="flex items-center gap-2 mb-1 flex-wrap">
                 <h1 className="text-2xl sm:text-3xl font-bold text-[#FFFFFF] font-arabic">
-                  {locale === "ar" ? "أهلاً بك في شَرِّفنا" : "Welcome to SHARRIFNA"}
+                  {locale === "ar" ? "لوحة التحكم التنفيذية" : "Executive Dashboard"}
                 </h1>
                 <Badge variant="gold">
                   {organization?.name || (locale === "ar" ? "المساحة الفاخرة" : "VIP Workspace")}
                 </Badge>
+                {activeOrgRole && (
+                  <Badge variant="neutral">
+                    {activeOrgRole === "OWNER"
+                      ? locale === "ar"
+                        ? "مالك الحساب"
+                        : "OWNER"
+                      : activeOrgRole === "ORGANIZER"
+                      ? locale === "ar"
+                        ? "منظم مناسبات"
+                        : "ORGANIZER"
+                      : locale === "ar"
+                      ? "مشرف بوابة"
+                      : "STAFF"}
+                  </Badge>
+                )}
+                <TeamMembersTriggerAndModal
+                  organizationId={organization?.id}
+                  currentRole={activeOrgRole}
+                  isPlatformAdmin={isPlatformAdmin}
+                  locale={locale}
+                />
+                {isPlatformAdmin && (
+                  <Link
+                    href="/admin"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25 transition-colors"
+                  >
+                    {locale === "ar" ? "لوحة مدير المنصة" : "Platform Admin Console"}
+                  </Link>
+                )}
               </div>
               <p className="text-xs sm:text-sm text-[#D4D0CD]">
                 {user
                   ? locale === "ar"
-                    ? `مرحباً ${user.fullName}، أدر مناسباتك، دعواتك، وضيوفك بكل سهولة.`
-                    : `Welcome back, ${user.fullName}. Manage your luxury occasions and guest attendance.`
+                    ? `مرحباً ${user.fullName}، أدر مناسباتك، دعواتك، وضيوفك بكل سهولة واحترافية.`
+                    : `Welcome back, ${user.fullName}. Manage your luxury occasions, guest RSVPs, and gate inflow.`
                   : locale === "ar"
                   ? "إدارة المناسبات ومتابعة تأكيدات الحضور بكل احترافية"
                   : "Manage events and guest confirmations seamlessly"}
@@ -106,13 +238,116 @@ export default function DashboardPage() {
           </Link>
         </div>
 
-        {/* Quick Action Cards Grid (Exact 5 Actions from Reference Mockup) */}
+        {/* Onboarding Checklist Card (4-Step Visual Journey for Organizers) */}
+        {!isLoading && !checklistCollapsed && (
+          <div
+            data-testid="dashboard-onboarding-checklist"
+            className="rounded-2xl bg-gradient-to-b from-[#231F1B] to-[#191614] border border-[#BC9368]/40 p-5 sm:p-6 space-y-4 shadow-xl text-start"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-2 text-xs font-bold text-[#D5B490]">
+                  <Sparkles className="w-4 h-4 text-[#BC9368]" />
+                  <span>
+                    {locale === "ar"
+                      ? `مسار إطلاق مناسبتك — ${completedOnboardingCount} من ٤ خطوات مكتملة`
+                      : `Launch Checklist — ${completedOnboardingCount} of 4 steps complete`}
+                  </span>
+                </div>
+                <div className="w-48 sm:w-64 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#BC9368] to-emerald-400 transition-all duration-500"
+                    style={{ width: `${(completedOnboardingCount / 4) * 100}%` }}
+                  />
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setChecklistCollapsed(true)}
+                className="text-xs font-semibold text-[#ABA49D] hover:text-white transition cursor-pointer"
+              >
+                {locale === "ar" ? "إخفاء التوجيه" : "Hide Checklist"}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {onboardingSteps.map((step) => (
+                <Link
+                  key={step.id}
+                  href={step.href}
+                  className={`rounded-xl p-3.5 border transition flex flex-col justify-between gap-2 ${
+                    step.done
+                      ? "bg-emerald-950/20 border-emerald-500/35 hover:border-emerald-400/60"
+                      : "bg-[#1D1916] border-[#BC9368]/30 hover:border-[#BC9368]"
+                  }`}
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={`text-xs font-bold font-arabic ${step.done ? "text-emerald-300" : "text-white"}`}>
+                        {locale === "ar" ? step.titleAr : step.titleEn}
+                      </span>
+                      <CheckCircle2
+                        className={`w-4 h-4 shrink-0 ${step.done ? "text-emerald-400" : "text-[#ABA49D]/50"}`}
+                      />
+                    </div>
+                    <p className="text-[11px] text-[#D4D0CD]/85 leading-relaxed">
+                      {locale === "ar" ? step.descAr : step.descEn}
+                    </p>
+                  </div>
+                  <span className="text-[11px] font-bold text-[#BC9368]">
+                    {locale === "ar" ? `${step.ctaAr} ←` : `${step.ctaEn} →`}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* 4 Key StatCards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <StatCard
+            label={locale === "ar" ? "المناسبات المسجلة" : "Total Events"}
+            value={events.length}
+            icon={<Calendar className="w-5 h-5" />}
+            subtitle={locale === "ar" ? "مزامنة سحابية فورية" : "Real-time cloud sync"}
+            variant="default"
+          />
+
+          <StatCard
+            label={locale === "ar" ? "المناسبات المنشورة" : "Published Events"}
+            value={publishedEvents.length}
+            icon={<Sparkles className="w-5 h-5" />}
+            subtitle={locale === "ar" ? "جاهزة لاستقبال الضيوف" : "Ready for attendees"}
+            variant="gold"
+          />
+
+          <StatCard
+            label={locale === "ar" ? "إجمالي المدعوين والمؤكدين" : "Registered Guests"}
+            value={totalGuests}
+            icon={<Users className="w-5 h-5" />}
+            subtitle={locale === "ar" ? "عبر كافة المناسبات" : "Across all active events"}
+            variant="default"
+          />
+
+          <StatCard
+            label={locale === "ar" ? "معدل حضور البوابات" : "Live Gate Inflow"}
+            value={publishedEvents.length > 0 ? "—" : "0%"}
+            icon={<TrendingUp className="w-5 h-5" />}
+            subtitle={locale === "ar" ? "يحسب عند بدء مسح البوابات" : "Real-time gate scans"}
+            variant="default"
+          />
+        </div>
+
+        {/* Core Quick Action Cards Grid (5 Core Tools) */}
         <div>
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-bold text-[#D5B490] uppercase tracking-wider">
-              {locale === "ar" ? "الإجراءات السريعة" : "Quick Actions"}
+            <h2 className="text-sm font-bold text-[#D5B490] uppercase tracking-wider font-arabic text-start">
+              {locale === "ar" ? "الإجراءات والأدوات السريعة" : "Quick Actions & Tools"}
             </h2>
-            <span className="text-xs text-[#D4D0CD]/60 font-mono">5 CORE PLATFORM TOOLS</span>
+            <span className="text-xs text-[#ABA49D] font-medium">
+              {locale === "ar" ? "الأدوات الأساسية لإدارة مناسبتك" : "Essential organizer tools"}
+            </span>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
@@ -133,7 +368,7 @@ export default function DashboardPage() {
 
             {/* Action 2: Guest Management */}
             <Link
-              href={events.length > 0 ? `/events/${events[0].id}/guests` : "/events/new"}
+              href={events.length > 0 ? `/events/${events[0].id}?tab=guests` : "/events/new"}
               className="block group"
             >
               <div className="h-full p-4 sm:p-5 rounded-2xl bg-[#252322] border border-[#5A5759]/40 hover:border-[#BC9368] hover:bg-[#2F2C2B] transition-all flex flex-col items-center text-center">
@@ -151,7 +386,7 @@ export default function DashboardPage() {
 
             {/* Action 3: Access Passes & Tickets */}
             <Link
-              href={events.length > 0 ? `/events/${events[0].id}/tickets` : "/events/new"}
+              href={events.length > 0 ? `/events/${events[0].id}?tab=tickets` : "/events/new"}
               className="block group"
             >
               <div className="h-full p-4 sm:p-5 rounded-2xl bg-[#252322] border border-[#5A5759]/40 hover:border-[#BC9368] hover:bg-[#2F2C2B] transition-all flex flex-col items-center text-center">
@@ -187,7 +422,7 @@ export default function DashboardPage() {
 
             {/* Action 5: Reports & Analytics */}
             <Link
-              href={events.length > 0 ? `/events/${events[0].id}/reports` : "/events/new"}
+              href={events.length > 0 ? `/events/${events[0].id}?tab=reports` : "/events/new"}
               className="block group col-span-2 sm:col-span-1"
             >
               <div className="h-full p-4 sm:p-5 rounded-2xl bg-[#252322] border border-[#5A5759]/40 hover:border-[#BC9368] hover:bg-[#2F2C2B] transition-all flex flex-col items-center text-center">
@@ -205,73 +440,20 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Telemetry Metrics */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card className="text-start bg-[#252322] border-[#5A5759]/30">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs text-[#D4D0CD] font-medium">
-                {locale === "ar" ? "المناسبات المسجلة" : "Total Events"}
-              </span>
-              <Calendar className="w-4 h-4 text-[#BC9368]" />
-            </div>
-            <div className="text-2xl font-bold text-[#FFFFFF]">{events.length}</div>
-            <span className="text-[11px] text-[#5A5759] mt-1 block">
-              {locale === "ar" ? "محدثة تلقائياً" : "Live PostgreSQL sync"}
-            </span>
-          </Card>
-
-          <Card className="text-start bg-[#252322] border-[#5A5759]/30">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs text-[#D4D0CD] font-medium">
-                {locale === "ar" ? "المناسبات المنشورة" : "Published Events"}
-              </span>
-              <Sparkles className="w-4 h-4 text-[#BC9368]" />
-            </div>
-            <div className="text-2xl font-bold text-[#FFFFFF]">
-              {events.filter((e) => e.status === "PUBLISHED").length}
-            </div>
-            <span className="text-[11px] text-[#5A5759] mt-1 block">
-              {locale === "ar" ? "جاهزة لاستقبال الضيوف" : "Ready for attendees"}
-            </span>
-          </Card>
-
-          <Card className="text-start bg-[#252322] border-[#5A5759]/30">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs text-[#D4D0CD] font-medium">
-                {locale === "ar" ? "تأكيدات الحضور النشطة" : "Active RSVPs"}
-              </span>
-              <Users className="w-4 h-4 text-[#BC9368]" />
-            </div>
-            <div className="text-2xl font-bold text-[#FFFFFF]">
-              {events.reduce((acc, curr) => acc + (curr._count?.guests || 0), 0)}
-            </div>
-            <span className="text-[11px] text-[#5A5759] mt-1 block">
-              {locale === "ar" ? "إجمالي الضيوف والمدعوين" : "Total registered guests"}
-            </span>
-          </Card>
-
-          <Card className="text-start bg-[#252322] border-[#5A5759]/30">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs text-[#D4D0CD] font-medium">
-                {locale === "ar" ? "معدل حضور البوابات" : "Live Gate Check-in Rate"}
-              </span>
-              <TrendingUp className="w-4 h-4 text-[#BC9368]" />
-            </div>
-            <div className="text-2xl font-bold text-[#FFFFFF]">
-              {events.length > 0 ? "—" : "0%"}
-            </div>
-            <span className="text-[11px] text-[#5A5759] mt-1 block">
-              {locale === "ar" ? "يبدأ الاحتساب الفعلي مع بدء مسح البوابات" : "Calculated upon gate scanner check-in"}
-            </span>
-          </Card>
-        </div>
-
-        {/* Events Table / Directory */}
-        <div className="space-y-4">
+        {/* Section 1: Active & Published Events */}
+        <div className="space-y-4 text-start">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-[#FFFFFF] font-arabic">
-              {locale === "ar" ? "المناسبات والفعاليات" : "Recent Events"}
-            </h2>
+            <div>
+              <h2 className="text-lg font-bold text-[#FFFFFF] font-arabic flex items-center gap-2">
+                <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                <span>{locale === "ar" ? "المناسبات النشطة والمنشورة" : "Active & Published Events"}</span>
+              </h2>
+              <p className="text-xs text-[#D4D0CD] mt-0.5">
+                {locale === "ar"
+                  ? "مناسبات جاهزة وتستقبل تأكيدات الضيوف وحجوزات التذاكر"
+                  : "Events actively receiving RSVPs, passes, and gate arrivals"}
+              </p>
+            </div>
             <Link
               href="/events"
               className="text-xs text-[#BC9368] hover:text-[#D5B490] font-medium flex items-center gap-1"
@@ -282,78 +464,173 @@ export default function DashboardPage() {
           </div>
 
           {isLoading ? (
-            <div className="space-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {[1, 2, 3].map((i) => (
-                <div key={i} className="h-20 bg-[#252322] rounded-xl animate-pulse" />
+                <div key={i} className="h-40 bg-[#252322] rounded-2xl animate-pulse" />
               ))}
             </div>
-          ) : events.length === 0 ? (
-            <Card className="py-12 bg-[#252322] border-[#5A5759]/30">
+          ) : publishedEvents.length === 0 ? (
+            <Card className="py-10 bg-[#252322] border-[#5A5759]/30 text-center">
               <EmptyState
-                icon={<FolderOpen className="w-10 h-10 text-[#5A5759]" />}
-                title={locale === "ar" ? "لا توجد مناسبات حالياً" : "No Events Found"}
+                icon={<FolderOpen className="w-10 h-10 text-[#ABA49D]" />}
+                title={locale === "ar" ? "لا توجد مناسبات منشورة حالياً" : "No Published Events"}
                 description={
                   locale === "ar"
-                    ? "ابدأ بتصميم مناسبتك الأولى بالذكاء الاصطناعي وحدد نوعها وضيوفها."
-                    : "Create your first luxury event with our AI-native studio."
-                }
-                action={
-                  <Link href="/events/new">
-                    <Button size="sm" className="bg-[#BC9368] text-[#0C0A0A] font-bold">
-                      <Plus className="w-4 h-4 me-1" />
-                      {locale === "ar" ? "إنشاء أول مناسبة" : "Create First Event"}
-                    </Button>
-                  </Link>
+                    ? "انشر مناسبتك الأولى من المسودات أدناه أو أنشئ مناسبة جديدة."
+                    : "Publish an event from your drafts or start a new one."
                 }
               />
             </Card>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {events.map((evt) => (
+              {publishedEvents.map((evt) => (
                 <div
                   key={evt.id}
-                  className="rounded-2xl bg-[#252322] border border-[#5A5759]/30 hover:border-[#BC9368]/60 p-5 flex flex-col justify-between transition-all group"
+                  className="rounded-2xl bg-[#252322] border border-[#BC9368]/40 hover:border-[#BC9368] p-5 flex flex-col justify-between transition-all group shadow-sm hover:shadow-md"
                 >
-                  <div>
-                    <div className="flex items-center justify-between mb-3">
-                      <Badge variant={evt.status === "PUBLISHED" ? "success" : "neutral"}>
-                        {evt.status}
-                      </Badge>
-                      <span className="text-[11px] text-[#5A5759]">
-                        {new Date(evt.startDate).toLocaleDateString(locale === "ar" ? "ar-SA" : "en-US")}
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <StatusBadge status="PUBLISHED" locale={locale} />
+                      <span className="text-[11px] text-[#ABA49D]">
+                        {formatEventDate(evt, true)}
                       </span>
                     </div>
 
-                    <h3 className="text-base font-bold text-[#FFFFFF] mb-1 font-arabic group-hover:text-[#D5B490] transition-colors">
-                      {evt.title}
-                    </h3>
-                    <p className="text-xs text-[#D4D0CD]/80 line-clamp-2 mb-4">
-                      {evt.description || (locale === "ar" ? "مناسبة استثنائية مصممة عبر شَرِّفنا" : "Luxury event")}
-                    </p>
+                    <div>
+                      <h3 className="text-base font-bold text-[#FFFFFF] mb-1 font-arabic group-hover:text-[#D5B490] transition-colors">
+                        {evt.name || evt.title}
+                      </h3>
+                      <p className="text-xs text-[#D4D0CD]/80 line-clamp-2">
+                        {evt.description || (locale === "ar" ? "مناسبة استثنائية مصممة عبر إنفايليكس" : "Luxury event by INVAILIX")}
+                      </p>
+                    </div>
+
+                    {evt.venueName && (
+                      <p className="inline-flex items-center gap-1 text-[11px] text-[#ABA49D] line-clamp-1">
+                        <MapPin className="w-3 h-3 text-[#BC9368] shrink-0" />
+                        <span>{evt.venueName}</span>
+                      </p>
+                    )}
                   </div>
 
-                  <div className="pt-3 border-t border-[#1B1B1B] flex items-center justify-between">
+                  <div className="pt-3 mt-4 border-t border-[#1B1B1B] flex items-center justify-between">
                     <div className="flex items-center gap-1.5 text-xs text-[#D4D0CD]">
                       <Users className="w-3.5 h-3.5 text-[#BC9368]" />
                       <span>{evt._count?.guests || 0} {locale === "ar" ? "مدعو" : "guests"}</span>
                     </div>
 
-                    <Link
-                      href={`/events/${evt.id}/overview`}
-                      className="text-xs font-semibold text-[#BC9368] hover:text-[#D5B490] flex items-center gap-1"
-                    >
-                      <span>{locale === "ar" ? "إدارة" : "Manage"}</span>
-                      <ArrowIcon className="w-3.5 h-3.5" />
-                    </Link>
+                    <div className="flex items-center gap-2">
+                      <Link
+                        href={`/events/${evt.id}/gate`}
+                        className="p-1.5 rounded-lg bg-[#1B1B1B] text-[#D4D0CD] hover:text-[#BC9368] transition-colors"
+                        title={locale === "ar" ? "بوابة التحضير" : "Gate Terminal"}
+                      >
+                        <QrCode className="w-3.5 h-3.5" />
+                      </Link>
+                      <Link
+                        href={`/events/${evt.id}`}
+                        className="text-xs font-semibold text-[#BC9368] hover:text-[#D5B490] flex items-center gap-1"
+                      >
+                        <span>{locale === "ar" ? "إدارة" : "Manage"}</span>
+                        <ArrowIcon className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
                   </div>
                 </div>
               ))}
             </div>
           )}
         </div>
+
+        {/* Section 2: Draft Events Needing Attention */}
+        {draftEvents.length > 0 && (
+          <div className="space-y-4 text-start">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-bold text-[#FFFFFF] font-arabic flex items-center gap-2">
+                  <Clock className="w-5 h-5 text-amber-400" />
+                  <span>{locale === "ar" ? "مسودات بانتظار الإكمال والنشر" : "Drafts Needing Attention"}</span>
+                </h2>
+                <p className="text-xs text-[#D4D0CD] mt-0.5">
+                  {locale === "ar"
+                    ? "أكمل إعداد بيانات المناسبة والجدول والهوية لتتمكن من النشر"
+                    : "Complete event details, schedule, or identity before publishing"}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {draftEvents.map((evt) => (
+                <div
+                  key={evt.id}
+                  className="rounded-2xl bg-[#252322] border border-[#5A5759]/40 hover:border-amber-500/50 p-5 flex flex-col justify-between transition-all"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <StatusBadge status="DRAFT" locale={locale} />
+                      <span className="text-[11px] text-[#ABA49D]">
+                        {formatEventDate(evt)}
+                      </span>
+                    </div>
+
+                    <div>
+                      <h3 className="text-base font-bold text-[#FFFFFF] mb-1 font-arabic">
+                        {evt.name || evt.title}
+                      </h3>
+                      <p className="text-xs text-[#D4D0CD]/70 line-clamp-2">
+                        {evt.description || (locale === "ar" ? "مسودة غير منشورة بعد" : "Draft event")}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="pt-3 mt-4 border-t border-[#1B1B1B] flex items-center justify-between">
+                    <Link
+                      href={`/events/new?id=${evt.id}`}
+                      className="text-xs font-medium text-[#D4D0CD] hover:text-[#FFFFFF]"
+                    >
+                      {locale === "ar" ? "تعديل في المعالج" : "Edit in Wizard"}
+                    </Link>
+
+                    <Link
+                      href={`/events/${evt.id}`}
+                      className="text-xs font-bold text-[#BC9368] hover:text-[#D5B490] flex items-center gap-1"
+                    >
+                      <span>{locale === "ar" ? "إكمال النشر" : "Complete & Publish"}</span>
+                      <ArrowIcon className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Section 3: Hospitality & Security Guarantee */}
+        <div className="p-5 rounded-2xl bg-[#252322] border border-[#5A5759]/30 text-start flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#1B1B1B] border border-[#34C759]/40 flex items-center justify-center text-[#34C759] shrink-0">
+              <ShieldCheck className="w-5 h-5" />
+            </div>
+            <div>
+              <h4 className="text-sm font-bold text-[#FFFFFF] font-arabic">
+                {locale === "ar" ? "خصوصية الضيوف وأمان الدعوات" : "Guest Privacy & Invitation Protection"}
+              </h4>
+              <p className="text-xs text-[#D4D0CD] mt-0.5">
+                {locale === "ar"
+                  ? "روابط خاصة مشفّرة لكل مدعو، حماية تامة لبيانات الضيوف، وتذاكر دخول غير قابلة للتكرار."
+                  : "Private encrypted guest links, protected VIP guest lists, and single-use verified gate passes."}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <Badge variant="neutral">{locale === "ar" ? "متصل وآمن" : "Live & Protected"}</Badge>
+            <Badge variant="gold">{locale === "ar" ? "تشفير كامل" : "Encrypted"}</Badge>
+          </div>
+        </div>
       </main>
 
-      {/* Mobile Bottom Navigation Bar (Matching Reference Mockup Top-Center) */}
+      {/* Mobile Bottom Navigation Bar */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-[#0C0A0A]/95 backdrop-blur-md border-t border-[#BC9368]/30 px-6 py-2.5 flex items-center justify-between shadow-[0_-4px_20px_rgba(0,0,0,0.8)]">
         <Link href="/dashboard" className="flex flex-col items-center gap-1 text-[#BC9368]">
           <Home className="w-5 h-5" />
@@ -367,9 +644,9 @@ export default function DashboardPage() {
           <Mail className="w-5 h-5" />
           <span className="text-[10px] font-medium">{locale === "ar" ? "دعواتي" : "Invites"}</span>
         </Link>
-        <Link href="/dashboard" className="flex flex-col items-center gap-1 text-[#D4D0CD] hover:text-[#BC9368]">
-          <Menu className="w-5 h-5" />
-          <span className="text-[10px] font-medium">{locale === "ar" ? "المزيد" : "More"}</span>
+        <Link href="/pricing" className="flex flex-col items-center gap-1 text-[#D4D0CD] hover:text-[#BC9368]">
+          <BarChart3 className="w-5 h-5" />
+          <span className="text-[10px] font-medium">{locale === "ar" ? "الباقات" : "Plans"}</span>
         </Link>
       </nav>
     </div>

@@ -24,10 +24,69 @@ import {
   Sparkles,
   ArrowRight,
   ArrowLeft,
+  Armchair,
 } from "lucide-react";
 
 interface GateScannerProps {
   eventId: string;
+}
+
+function playAdmissionChime(type: "success" | "warning" | "error") {
+  try {
+    if (typeof window === "undefined") return;
+    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    const now = ctx.currentTime;
+    if (type === "success") {
+      // Pleasant two-tone ascending chime (880Hz -> 1320Hz)
+      osc.frequency.setValueAtTime(880, now);
+      osc.frequency.exponentialRampToValueAtTime(1320, now + 0.12);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+      osc.start(now);
+      osc.stop(now + 0.35);
+    } else if (type === "warning") {
+      // Two-tone warning buzz (440Hz -> 330Hz)
+      osc.frequency.setValueAtTime(440, now);
+      osc.frequency.setValueAtTime(330, now + 0.15);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+      osc.start(now);
+      osc.stop(now + 0.4);
+    } else {
+      // Low reject buzz (220Hz sawtooth)
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(220, now);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      osc.start(now);
+      osc.stop(now + 0.3);
+    }
+  } catch {
+    // AudioContext blocked or not allowed, ignore safely
+  }
+}
+
+function triggerHapticFeedback(type: "success" | "warning" | "error") {
+  try {
+    if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+      if (type === "success") {
+        navigator.vibrate(80);
+      } else if (type === "warning") {
+        navigator.vibrate([100, 50, 100]);
+      } else {
+        navigator.vibrate([200, 100, 200]);
+      }
+    }
+  } catch {
+    // ignore
+  }
 }
 
 export function GateScanner({ eventId }: GateScannerProps) {
@@ -95,6 +154,18 @@ export function GateScanner({ eventId }: GateScannerProps) {
       setIsLoadingDashboard(false);
     }
   };
+
+  // Auto-refresh telemetry on tab switch & periodic 6s polling when visible
+  useEffect(() => {
+    if (activeMode !== "dashboard") return;
+    loadDashboard();
+    const interval = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible") {
+        loadDashboard();
+      }
+    }, 6000);
+    return () => clearInterval(interval);
+  }, [activeMode, eventId]);
 
   // Camera stream lifecycle
   const stopCamera = () => {
@@ -200,6 +271,54 @@ export function GateScanner({ eventId }: GateScannerProps) {
     };
   }, [activeMode]);
 
+  // Global Keyboard Wedge Buffer Listener for USB / Bluetooth Barcode & QR Scanners
+  useEffect(() => {
+    let keyBuffer = "";
+    let lastKeyTime = 0;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // If typing inside an unrelated search input or textarea, let it pass normally
+      const activeEl = document.activeElement;
+      const isInsideOtherInput =
+        activeEl &&
+        (activeEl.tagName === "INPUT" || activeEl.tagName === "TEXTAREA") &&
+        activeEl.getAttribute("data-scanner-input") !== "true";
+
+      if (isInsideOtherInput) {
+        return;
+      }
+
+      const currentTime = Date.now();
+      const timeDiff = currentTime - lastKeyTime;
+      lastKeyTime = currentTime;
+
+      // Barcode scanners output characters rapidly (< 70ms between keys).
+      // If timeDiff > 80ms, human typing or pause occurred, so reset buffer.
+      if (timeDiff > 80) {
+        keyBuffer = "";
+      }
+
+      if (e.key === "Enter" || e.key === "Tab") {
+        const trimmed = keyBuffer.trim();
+        // Hardware scanners typically output tokens like CRED-..., ADMIT-..., REG-..., TKT-...
+        if (trimmed.length >= 4) {
+          e.preventDefault();
+          keyBuffer = "";
+          handleScanSubmit(trimmed);
+          return;
+        }
+        keyBuffer = "";
+      } else if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        keyBuffer += e.key;
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [selectedGateId, deviceId, eventId, isProcessing]);
+
   // Process Scan Submission
   const handleScanSubmit = async (credential: string) => {
     if (!credential || isProcessing) return;
@@ -219,7 +338,20 @@ export function GateScanner({ eventId }: GateScannerProps) {
 
       const data = await res.json();
       setScanResult(data);
+
+      if (data.status === "VALID_CHECKED_IN") {
+        playAdmissionChime("success");
+        triggerHapticFeedback("success");
+      } else if (data.status === "ALREADY_CHECKED_IN") {
+        playAdmissionChime("warning");
+        triggerHapticFeedback("warning");
+      } else {
+        playAdmissionChime("error");
+        triggerHapticFeedback("error");
+      }
     } catch (err) {
+      playAdmissionChime("error");
+      triggerHapticFeedback("error");
       setScanResult({
         status: "ERROR",
         message: locale === "ar" ? "تعذر الاتصال بالخادم، لم يتم تسجيل الدخول" : "Server unavailable, admission not recorded",
@@ -262,9 +394,23 @@ export function GateScanner({ eventId }: GateScannerProps) {
       });
       const data = await res.json();
       setScanResult(data);
+
+      if (data.status === "VALID_CHECKED_IN") {
+        playAdmissionChime("success");
+        triggerHapticFeedback("success");
+      } else if (data.status === "ALREADY_CHECKED_IN") {
+        playAdmissionChime("warning");
+        triggerHapticFeedback("warning");
+      } else {
+        playAdmissionChime("error");
+        triggerHapticFeedback("error");
+      }
+
       // Refresh search results
       handleSearchAttendees();
     } catch (err) {
+      playAdmissionChime("error");
+      triggerHapticFeedback("error");
       setScanResult({
         status: "ERROR",
         message: locale === "ar" ? "فشل التحضير اليدوي" : "Manual check-in failed",
@@ -283,11 +429,17 @@ export function GateScanner({ eventId }: GateScannerProps) {
             <QrCode className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-[#FFFFFF]">
-              {locale === "ar" ? "بوابة التحضير والتحقق الذكي" : "Smart Gate & Admission Scanner"}
-            </h3>
+            <div className="flex items-center gap-2">
+              <h3 className="text-sm font-bold text-[#FFFFFF]">
+                {locale === "ar" ? "بوابة التحضير والتحقق الذكي" : "Smart Gate & Admission Scanner"}
+              </h3>
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/15 border border-emerald-500/30 text-emerald-400">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                {locale === "ar" ? "USB / BT / كاميرا" : "USB / BT / Camera Ready"}
+              </span>
+            </div>
             <p className="text-xs text-[#D4D0CD]">
-              {locale === "ar" ? "تحقق فوري من التذاكر وبطاقات المرور مع حماية التكرار" : "Real-time atomic admission & anti-duplicate protection"}
+              {locale === "ar" ? "تحقق فوري من التذاكر وبطاقات المرور مع حماية التكرار الذرية" : "Real-time atomic admission & anti-duplicate protection"}
             </p>
           </div>
         </div>
@@ -408,7 +560,8 @@ export function GateScanner({ eventId }: GateScannerProps) {
               <div className="max-w-md mx-auto space-y-2 pt-2">
                 <div className="flex gap-2">
                   <Input
-                    placeholder={locale === "ar" ? "رمز دخول يدوي احتياطي (مثال: ADMIT-A1B2)" : "Backup manual admission code (e.g. ADMIT-A1B2)..."}
+                    data-scanner-input="true"
+                    placeholder={locale === "ar" ? "رمز دخول يدوي أو مسح بجهاز USB/BT (مثال: ADMIT-A1B2)" : "Manual code or USB/BT scan (e.g. ADMIT-A1B2)..."}
                     value={manualTokenInput}
                     onChange={(e) => setManualTokenInput(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && handleScanSubmit(manualTokenInput)}
@@ -484,22 +637,65 @@ export function GateScanner({ eventId }: GateScannerProps) {
                   {scanResult.attendeeSummary && (
                     <div className="p-4 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/30 text-start space-y-2 text-xs">
                       <div className="flex justify-between">
-                        <span className="text-[#5A5759]">{locale === "ar" ? "اسم الحاضر:" : "Name:"}</span>
+                        <span className="text-[#ABA49D]">{locale === "ar" ? "اسم الحاضر:" : "Name:"}</span>
                         <span className="font-bold text-[#FFFFFF]">{scanResult.attendeeSummary.name}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-[#5A5759]">{locale === "ar" ? "الفئة / النوع:" : "Tier:"}</span>
+                        <span className="text-[#ABA49D]">{locale === "ar" ? "الفئة / النوع:" : "Tier:"}</span>
                         <span className="text-[#BC9368]">{scanResult.attendeeSummary.tierOrRole}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-[#5A5759]">{locale === "ar" ? "رمز الدخول:" : "Code:"}</span>
+                        <span className="text-[#ABA49D]">{locale === "ar" ? "رمز الدخول:" : "Code:"}</span>
                         <span className="font-mono text-[#D4D0CD]">{scanResult.attendeeSummary.displayCode}</span>
                       </div>
                       {scanResult.attendeeSummary.checkedInAt && (
                         <div className="flex justify-between">
-                          <span className="text-[#5A5759]">{locale === "ar" ? "وقت التحضير:" : "Time:"}</span>
+                          <span className="text-[#ABA49D]">{locale === "ar" ? "وقت التحضير:" : "Time:"}</span>
                           <span className="text-[#D4D0CD]">
                             {new Date(scanResult.attendeeSummary.checkedInAt).toLocaleTimeString()}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Phase 2: Gold Numbered Seat Badge & Gate Routing Alert */}
+                  {scanResult.seatAssignment && (
+                    <div className="p-3.5 rounded-xl bg-gradient-to-r from-[#BC9368]/20 via-[#BC9368]/10 to-transparent border border-[#BC9368]/50 text-start space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-bold text-[#BC9368] flex items-center gap-1.5">
+                          <Armchair className="w-3.5 h-3.5" />
+                          <span>{locale === "ar" ? "بيانات المقعد المخصص" : "Reserved Seat"}</span>
+                        </span>
+                        <span className="text-[10px] px-2 py-0.5 rounded-md bg-[#BC9368]/20 text-[#E6CFA8] font-bold">
+                          {scanResult.seatAssignment.category}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 py-1 text-center bg-[#1B1B1B]/60 rounded-lg border border-[#BC9368]/20">
+                        <div>
+                          <div className="text-[10px] text-[#ABA49D]">{locale === "ar" ? "المنطقة" : "Section"}</div>
+                          <div className="text-xs font-bold text-[#FFFFFF]">
+                            {locale === "ar" ? scanResult.seatAssignment.sectionNameAr : scanResult.seatAssignment.sectionNameEn}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] text-[#ABA49D]">{locale === "ar" ? "الصف" : "Row"}</div>
+                          <div className="text-xs font-bold text-[#BC9368]">{scanResult.seatAssignment.rowLabel}</div>
+                        </div>
+                        <div>
+                          <div className="text-[10px] text-[#ABA49D]">{locale === "ar" ? "المقعد" : "Seat"}</div>
+                          <div className="text-xs font-extrabold text-[#FFFFFF]">{scanResult.seatAssignment.seatNumber}</div>
+                        </div>
+                      </div>
+
+                      {/* Gate Routing Alert if wrong gate */}
+                      {!scanResult.seatAssignment.isGateMatched && scanResult.seatAssignment.assignedGateName && (
+                        <div className="flex items-center gap-1.5 p-2 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[11px]">
+                          <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-400" />
+                          <span>
+                            {locale === "ar"
+                              ? `تنبيه: مقعد الحاضر مخصص للبوابة (${scanResult.seatAssignment.assignedGateName})`
+                              : `Note: Seat is allocated to gate (${scanResult.seatAssignment.assignedGateName})`}
                           </span>
                         </div>
                       )}
@@ -520,10 +716,10 @@ export function GateScanner({ eventId }: GateScannerProps) {
                 </div>
               </Card>
             ) : (
-              <Card className="p-8 text-center text-xs text-[#5A5759] h-full flex flex-col items-center justify-center">
+              <Card className="p-8 text-center text-xs text-[#ABA49D] h-full flex flex-col items-center justify-center">
                 <Clock className="w-10 h-10 mb-2 opacity-40" />
                 <p>{locale === "ar" ? "في انتظار المسح..." : "Waiting for scan..."}</p>
-                <p className="text-[11px] mt-1 text-[#5A5759]">
+                <p className="text-[11px] mt-1 text-[#ABA49D]">
                   {locale === "ar" ? "تظهر نتيجة الفحص وبيانات التذكرة هنا فوراً" : "Admission card will display here instantly"}
                 </p>
               </Card>
@@ -555,7 +751,7 @@ export function GateScanner({ eventId }: GateScannerProps) {
             {/* Results table */}
             <div className="overflow-x-auto border border-[#5A5759]/30 rounded-xl">
               <table className="w-full text-xs text-start">
-                <thead className="bg-[#1B1B1B] text-[#5A5759] border-b border-[#5A5759]/30">
+                <thead className="bg-[#1B1B1B] text-[#ABA49D] border-b border-[#5A5759]/30">
                   <tr>
                     <th className="p-3">{locale === "ar" ? "الاسم الكامل" : "Name"}</th>
                     <th className="p-3">{locale === "ar" ? "النوع" : "Type"}</th>
@@ -594,7 +790,7 @@ export function GateScanner({ eventId }: GateScannerProps) {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={5} className="p-6 text-center text-[#5A5759]">
+                      <td colSpan={5} className="p-6 text-center text-[#ABA49D]">
                         {locale === "ar" ? "لا توجد نتائج بحث مطابقة" : "No attendees found"}
                       </td>
                     </tr>
@@ -612,7 +808,7 @@ export function GateScanner({ eventId }: GateScannerProps) {
           {/* Key Metric Tiles */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <Card className="p-4 bg-[#252322] border-[#5A5759]/30">
-              <span className="text-[11px] text-[#5A5759] block">{locale === "ar" ? "إجمالي المؤهلين" : "Total Eligible"}</span>
+              <span className="text-[11px] text-[#ABA49D] block">{locale === "ar" ? "إجمالي المؤهلين" : "Total Eligible"}</span>
               <span className="text-2xl font-bold text-[#FFFFFF] mt-1 block">
                 {metrics?.totalEligible ?? "-"}
               </span>
@@ -626,7 +822,7 @@ export function GateScanner({ eventId }: GateScannerProps) {
             </Card>
 
             <Card className="p-4 bg-[#252322] border-[#5A5759]/30">
-              <span className="text-[11px] text-[#5A5759] block">{locale === "ar" ? "المتبقي" : "Remaining"}</span>
+              <span className="text-[11px] text-[#ABA49D] block">{locale === "ar" ? "المتبقي" : "Remaining"}</span>
               <span className="text-2xl font-bold text-[#D4D0CD] mt-1 block">
                 {metrics?.notCheckedIn ?? "-"}
               </span>
@@ -639,6 +835,50 @@ export function GateScanner({ eventId }: GateScannerProps) {
               </span>
             </Card>
           </div>
+
+          {/* Per-Gate Live Telemetry Breakdown */}
+          {metrics?.gateBreakdown && metrics.gateBreakdown.length > 0 && (
+            <Card className="p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-sm font-bold">
+                  {locale === "ar" ? "توزيع الحضور حسب البوابات" : "Live Gate Throughput Breakdown"}
+                </CardTitle>
+                <Badge variant="neutral">
+                  {metrics.activeGatesCount || metrics.gateBreakdown.length}{" "}
+                  {locale === "ar" ? "بوابات" : "Gates"}
+                </Badge>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                {metrics.gateBreakdown.map((gb: any) => (
+                  <div
+                    key={gb.id}
+                    className="p-4 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/30 flex flex-col justify-between"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-[#FFFFFF]">{gb.name}</span>
+                      <span className="text-xs font-mono font-bold text-[#BC9368]">
+                        {gb.percentage}%
+                      </span>
+                    </div>
+                    <div className="mt-3">
+                      <div className="flex justify-between items-baseline mb-1">
+                        <span className="text-xl font-extrabold text-[#FFFFFF]">{gb.count}</span>
+                        <span className="text-[11px] text-[#ABA49D]">
+                          {locale === "ar" ? "حاضر" : "admitted"}
+                        </span>
+                      </div>
+                      <div className="w-full bg-[#252322] rounded-full h-1.5 overflow-hidden">
+                        <div
+                          className="bg-[#BC9368] h-1.5 rounded-full transition-all duration-500"
+                          style={{ width: `${Math.min(100, gb.percentage)}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
 
           {/* Real-time Activity Feed */}
           <Card className="p-6 space-y-4">
@@ -653,7 +893,7 @@ export function GateScanner({ eventId }: GateScannerProps) {
 
             <div className="overflow-x-auto border border-[#5A5759]/30 rounded-xl">
               <table className="w-full text-xs text-start">
-                <thead className="bg-[#1B1B1B] text-[#5A5759] border-b border-[#5A5759]/30">
+                <thead className="bg-[#1B1B1B] text-[#ABA49D] border-b border-[#5A5759]/30">
                   <tr>
                     <th className="p-3">{locale === "ar" ? "الحاضر" : "Attendee"}</th>
                     <th className="p-3">{locale === "ar" ? "النوع" : "Type"}</th>
@@ -669,7 +909,7 @@ export function GateScanner({ eventId }: GateScannerProps) {
                         <td className="p-3 font-semibold text-[#FFFFFF]">{item.attendeeName}</td>
                         <td className="p-3 text-[#BC9368]">{item.detail}</td>
                         <td className="p-3 text-[#D4D0CD]">{item.gateName}</td>
-                        <td className="p-3 text-[#5A5759] font-mono">
+                        <td className="p-3 text-[#ABA49D] font-mono">
                           {new Date(item.checkedInAt).toLocaleTimeString()}
                         </td>
                         <td className="p-3 text-end">
@@ -683,7 +923,7 @@ export function GateScanner({ eventId }: GateScannerProps) {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={5} className="p-6 text-center text-[#5A5759]">
+                      <td colSpan={5} className="p-6 text-center text-[#ABA49D]">
                         {locale === "ar" ? "لا توجد عمليات تحضير حتى الآن" : "No scans recorded yet"}
                       </td>
                     </tr>

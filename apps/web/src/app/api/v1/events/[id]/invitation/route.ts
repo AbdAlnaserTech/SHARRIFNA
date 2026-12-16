@@ -41,6 +41,10 @@ export async function POST(request: Request, { params }: RouteParams) {
   return handleSave(request, await params);
 }
 
+export async function PUT(request: Request, { params }: RouteParams) {
+  return handleSave(request, await params);
+}
+
 export async function PATCH(request: Request, { params }: RouteParams) {
   return handleSave(request, await params);
 }

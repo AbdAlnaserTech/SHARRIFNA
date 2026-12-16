@@ -23,7 +23,7 @@ describe("Phase 8: Plans Catalog & Entitlements Engine Tests", () => {
 
     const b2cLuxury = await getPlanByCode("B2C_LUXURY");
     expect(b2cLuxury).toBeDefined();
-    expect(b2cLuxury?.priceMinor).toBe(79900); // 799 SAR
+    expect(b2cLuxury?.priceMinor).toBe(89900); // 899 SAR
 
     const b2bBusiness = await getPlanByCode("B2B_BUSINESS");
     expect(b2bBusiness).toBeDefined();
@@ -77,7 +77,7 @@ describe("Phase 8: Plans Catalog & Entitlements Engine Tests", () => {
     expect(hasPremiumLuxury).toBe(true);
 
     const maxEventsLuxury = await getUsageLimit(testOrgId, ENTITLEMENT_KEYS.MAX_EVENTS);
-    expect(maxEventsLuxury).toBe(5);
+    expect(maxEventsLuxury).toBe(1);
 
     const maxGuestsLuxury = await getUsageLimit(testOrgId, ENTITLEMENT_KEYS.MAX_GUESTS_PER_EVENT);
     expect(maxGuestsLuxury).toBe(1500);
@@ -118,7 +118,7 @@ describe("Phase 8: Plans Catalog & Entitlements Engine Tests", () => {
     });
 
     const luxEnts = await getOrganizationEntitlements(testOrgId);
-    expect(luxEnts[ENTITLEMENT_KEYS.MAX_EVENTS]).toBe(5);
+    expect(luxEnts[ENTITLEMENT_KEYS.MAX_EVENTS]).toBe(1);
     expect(luxEnts[ENTITLEMENT_KEYS.MAX_GUESTS_PER_EVENT]).toBe(1500);
     expect(luxEnts[ENTITLEMENT_KEYS.AI_CREDITS_INCLUDED]).toBe(150);
     expect(luxEnts[ENTITLEMENT_KEYS.PREMIUM_TEMPLATES]).toBe(true);

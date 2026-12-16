@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { useDirection } from "@/providers/DirectionProvider";
 
 export const FeatureStrip: React.FC = () => {
-  const { locale } = useDirection();
+  const { locale, direction } = useDirection();
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const features = [
@@ -161,11 +161,13 @@ export const FeatureStrip: React.FC = () => {
   return (
     <section className="relative z-20 w-full bg-[#0C0A0A]/85 backdrop-blur-md border-y border-[#BC9368]/20 shadow-[0_12px_40px_rgba(0,0,0,0.85)] feature-strip-reveal">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-8">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-0 lg:divide-x lg:divide-[#5A5759]/25" dir="ltr">
+        <div
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-0 lg:divide-x rtl:lg:divide-x-reverse lg:divide-[#5A5759]/25"
+          dir={direction}
+        >
           {features.map((f, idx) => (
             <div
               key={f.id}
-              dir="rtl"
               onMouseEnter={() => setHoveredIdx(idx)}
               onMouseLeave={() => setHoveredIdx(null)}
               className={`group flex items-center gap-4 px-4 sm:px-6 py-2 transition-all duration-300 rounded-xl cursor-default ${
@@ -173,7 +175,7 @@ export const FeatureStrip: React.FC = () => {
               }`}
             >
               {/* Icon Container with subtle gold ambient reflection */}
-              <div className="flex-shrink-0 w-13 h-13 rounded-2xl bg-[#1B1B1B]/80 border border-[#BC9368]/30 group-hover:border-[#D5B490] group-hover:shadow-[0_0_20px_rgba(188,147,104,0.35)] flex items-center justify-center transition-all duration-300 p-2.5">
+              <div className="flex-shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#1B1B1B]/80 border border-[#BC9368]/30 group-hover:border-[#D5B490] group-hover:shadow-[0_0_20px_rgba(188,147,104,0.35)] flex items-center justify-center transition-all duration-300 p-2.5">
                 {f.icon}
               </div>
 

@@ -66,7 +66,7 @@ export async function POST(request: Request, { params }: RouteParams) {
 
     const context: PlaceholderContext = {
       guest_name: sampleGuest ? sampleGuest.name : "سعادة الأستاذ فهد القحطاني",
-      event_name: event.title,
+      event_name: event.name || (event as any).title || "مناسبتكم المميزة",
       event_date: event.startDateTime ? new Date(event.startDateTime).toLocaleDateString("ar-SA") : "15 شوال 1447",
       event_time: event.startDateTime ? new Date(event.startDateTime).toLocaleTimeString("ar-SA") : "08:00 مساءً",
       venue_name: event.venueName || "قصر الرياض للاحتفالات",

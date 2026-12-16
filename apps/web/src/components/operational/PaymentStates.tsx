@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { Lock, ShieldCheck, ArrowUpRight } from "lucide-react";
 
 export type PaymentLifecycleStatus =
   | "PENDING"
@@ -43,8 +44,11 @@ export function PaymentProcessingView({ orderId }: { orderId?: string }) {
         )}
       </div>
 
-      <div className="flex items-center justify-center gap-2 text-xs text-[#5A5759]">
-        <span>🔒 تشفير بنكي آمن 256-bit</span>
+      <div className="flex items-center justify-center gap-2 text-xs text-[#ABA49D]">
+        <span className="inline-flex items-center gap-1.5">
+          <Lock className="w-3.5 h-3.5 text-[#BC9368]" />
+          <span>تشفير بنكي آمن 256-bit</span>
+        </span>
         <span>•</span>
         <span>مدى / Apple Pay / Visa</span>
       </div>
@@ -162,8 +166,8 @@ export function PaymentRequiresActionView({
 }) {
   return (
     <div className="bg-[#252322] border border-amber-500/40 rounded-2xl p-8 text-center space-y-6 shadow-2xl" dir="rtl">
-      <div className="w-16 h-16 mx-auto rounded-full bg-amber-950/60 border border-amber-500/60 text-amber-400 flex items-center justify-center text-2xl font-bold">
-        🛡️
+      <div className="w-16 h-16 mx-auto rounded-full bg-amber-950/60 border border-amber-500/60 text-amber-400 flex items-center justify-center font-bold">
+        <ShieldCheck className="w-7 h-7" />
       </div>
 
       <div className="space-y-2">
@@ -179,9 +183,10 @@ export function PaymentRequiresActionView({
             href={checkoutUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="block w-full py-3 px-6 bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A] font-bold text-sm rounded-xl transition text-center"
+            className="flex items-center justify-center gap-2 w-full py-3 px-6 bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A] font-bold text-sm rounded-xl transition text-center"
           >
-            الانتقال لصفحة توثيق البنك ↗
+            <span>الانتقال لصفحة توثيق البنك</span>
+            <ArrowUpRight className="w-4 h-4" />
           </a>
         )}
         {onCheckStatus && (

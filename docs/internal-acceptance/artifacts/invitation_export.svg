@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920" direction="rtl">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0A192F"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+  </defs>
+  <rect width="1080" height="1920" fill="url(#bg)"/>
+  <text x="540" y="150" font-family="Amiri" font-size="36" fill="#D4AF37" text-anchor="middle">بسم الله الرحمن الرحيم</text>
+  <text x="540" y="400" font-family="Cairo" font-weight="bold" font-size="52" fill="#FFFFFF" text-anchor="middle">المؤتمر التقني السعودي 2026</text>
+  <text x="540" y="550" font-family="Tajawal" font-size="28" fill="#E2E8F0" text-anchor="middle">تتشرف شركة الفعاليات المتقدمة بدعوتكم</text>
+  <text x="540" y="750" font-family="Cairo" font-weight="bold" font-size="44" fill="#FCD34D" text-anchor="middle">معالي المهندس ناصر الحسون</text>
+  <text x="540" y="1400" font-family="Tajawal" font-size="24" fill="#94A3B8" text-anchor="middle">مركز الملك عبد الله المالي - الرياض</text>
+  <rect x="440" y="1550" width="200" height="200" fill="#FFFFFF" rx="16"/>
+  <rect x="470" y="1580" width="140" height="140" fill="#0A192F"/>
+</svg>

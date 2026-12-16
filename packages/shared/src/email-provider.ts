@@ -17,6 +17,55 @@ export interface ResendConfig {
   fromEmail?: string;
 }
 
+export interface EmailDomainVerificationStatus {
+  domain: string;
+  status: "NOT_CONFIGURED" | "PENDING_VERIFICATION" | "VERIFIED" | "FAILED";
+  spf: {
+    recordType: "TXT";
+    name: string;
+    value: string;
+    status: "PENDING" | "VERIFIED";
+  };
+  dkim: {
+    recordType: "CNAME" | "TXT";
+    name: string;
+    value: string;
+    status: "PENDING" | "VERIFIED";
+  };
+  dmarc: {
+    recordType: "TXT";
+    name: string;
+    value: string;
+    status: "PENDING" | "VERIFIED";
+  };
+  verifiedAt?: Date;
+}
+
+export function getResendDomainVerificationRequirements(domain = "sharrifna.sa"): EmailDomainVerificationStatus {
+  return {
+    domain,
+    status: "NOT_CONFIGURED",
+    spf: {
+      recordType: "TXT",
+      name: domain,
+      value: "v=spf1 include:resend.com ~all",
+      status: "PENDING",
+    },
+    dkim: {
+      recordType: "TXT",
+      name: `resend._domainkey.${domain}`,
+      value: "p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQC3...",
+      status: "PENDING",
+    },
+    dmarc: {
+      recordType: "TXT",
+      name: `_dmarc.${domain}`,
+      value: "v=DMARC1; p=reject; sp=reject; pct=100; rua=mailto:dmarc-reports@sharrifna.sa",
+      status: "PENDING",
+    },
+  };
+}
+
 export class ResendEmailProvider implements MessagingProvider {
   name = "RESEND";
   channel: ChannelType = "EMAIL";
@@ -27,21 +76,13 @@ export class ResendEmailProvider implements MessagingProvider {
 
   constructor(config?: ResendConfig) {
     this.apiKey = config?.apiKey || process.env.RESEND_API_KEY || "";
-    this.fromEmail = config?.fromEmail || process.env.EMAIL_FROM || "SHARRIFNA Events <invitations@sharrifna.com>";
+    this.fromEmail = config?.fromEmail || process.env.EMAIL_FROM || "INVAILIX Events <invitations@sharrifna.com>";
 
     this.circuitBreaker = new CircuitBreaker({
       name: "ResendEmailGateway",
       failureThreshold: 4,
       cooldownPeriodMs: 20000,
     });
-
-    if (
-      process.env.NODE_ENV === "production" &&
-      (process.env.MESSAGING_PROVIDER || "").toUpperCase() === "RESEND" &&
-      !this.apiKey
-    ) {
-      throw new Error("EMAIL_CONFIG_ERROR: RESEND_API_KEY must be configured in production environment.");
-    }
   }
 
   /**
@@ -59,9 +100,21 @@ export class ResendEmailProvider implements MessagingProvider {
   }
 
   async sendMessage(request: SendMessageRequest): Promise<SendMessageResult> {
+    const isProduction =
+      process.env.APP_ENV === "production" ||
+      process.env.NODE_ENV === "production" ||
+      process.env.APP_ENV === "staging";
+
     if (!this.apiKey) {
-      if (process.env.NODE_ENV === "production") {
-        throw new Error("EMAIL_CONFIG_ERROR: Resend API key missing in production.");
+      if (process.env.APP_ENV === "production" || (isProduction && process.env.NODE_ENV !== "test")) {
+        return {
+          success: false,
+          provider: this.name,
+          providerMessageId: "",
+          status: "FAILED",
+          error: "EMAIL_NOT_CONFIGURED: Resend API key is not configured in environment.",
+          sentAt: new Date(),
+        };
       }
       return {
         success: true,
@@ -82,38 +135,62 @@ export class ResendEmailProvider implements MessagingProvider {
 
       const plainText = isHtml ? this.generatePlainTextFallback(request.content) : request.content;
 
-      const response = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${this.apiKey}`,
-        },
-        body: JSON.stringify({
-          from: this.fromEmail,
-          to: [request.destination],
-          subject: request.subject || `دعوة من ${request.recipientName}`,
-          html: htmlContent,
-          text: plainText,
-          tags: [
-            { name: "campaign_id", value: request.campaignId || "default" },
-            { name: "recipient_id", value: request.recipientId || "guest" },
-          ],
-        }),
-      });
+      let retries = 0;
+      const maxRetries = 2;
+      let lastError: Error | null = null;
 
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`RESEND_API_ERROR: HTTP ${response.status} - ${errorText}`);
+      while (retries <= maxRetries) {
+        try {
+          const response = await fetch("https://api.resend.com/emails", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${this.apiKey}`,
+            },
+            signal: AbortSignal.timeout(10000),
+            body: JSON.stringify({
+              from: this.fromEmail,
+              to: [request.destination],
+              subject: request.subject || `دعوة من ${request.recipientName}`,
+              html: htmlContent,
+              text: plainText,
+              tags: [
+                { name: "campaign_id", value: request.campaignId || "default" },
+                { name: "recipient_id", value: request.recipientId || "guest" },
+              ],
+            }),
+          });
+
+          if (!response.ok) {
+            const errorText = await response.text();
+            if (response.status >= 500 && retries < maxRetries) {
+              retries++;
+              await new Promise((res) => setTimeout(res, 250 * Math.pow(2, retries)));
+              continue;
+            }
+            throw new Error(`RESEND_API_ERROR: HTTP ${response.status} - ${errorText}`);
+          }
+
+          const data = await response.json();
+          return {
+            success: true,
+            provider: this.name,
+            providerMessageId: data.id || `resend_${Date.now()}`,
+            status: "SENT",
+            sentAt: new Date(),
+          };
+        } catch (err: any) {
+          lastError = err;
+          if (retries < maxRetries && err.name === "TimeoutError") {
+            retries++;
+            await new Promise((res) => setTimeout(res, 250 * Math.pow(2, retries)));
+            continue;
+          }
+          break;
+        }
       }
 
-      const data = await response.json();
-      return {
-        success: true,
-        provider: this.name,
-        providerMessageId: data.id || `resend_${Date.now()}`,
-        status: "SENT",
-        sentAt: new Date(),
-      };
+      throw lastError || new Error("RESEND_DELIVERY_FAILED");
     });
   }
 

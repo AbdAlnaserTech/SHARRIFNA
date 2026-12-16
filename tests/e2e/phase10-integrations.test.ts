@@ -33,16 +33,22 @@ describe("Phase 10: End-to-End Production Integration Journeys", () => {
     expect(intent.checkoutUrl).toBeDefined();
     expect(intent.status).toBe("PENDING");
 
-    // 3. Buyer completes 3D-Secure payment in bank portal -> Webhook fires
-    const webhookHeaders = {
-      "x-moyasar-secret": "sharrifna_prod_webhook_key",
-    };
+    // 3. Buyer completes 3D-Secure payment in bank portal -> Webhook fires (Official Moyasar Envelope)
+    const webhookHeaders = {};
     const webhookPayload = JSON.stringify({
-      id: intent.transactionId,
-      status: "paid",
-      amount: 50000,
-      currency: "SAR",
-      metadata: { orderId: orderMetadata.orderId },
+      id: `evt_${Date.now()}`,
+      type: "payment_paid",
+      created_at: new Date().toISOString(),
+      secret_token: "sharrifna_prod_webhook_key",
+      account_name: "INVAILIX",
+      live: false,
+      data: {
+        id: intent.transactionId,
+        status: "paid",
+        amount: 50000,
+        currency: "SAR",
+        metadata: { orderId: orderMetadata.orderId },
+      },
     });
 
     const verificationProvider = new MoyasarPaymentProvider({
