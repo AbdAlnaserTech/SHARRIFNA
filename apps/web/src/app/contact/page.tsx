@@ -22,10 +22,17 @@ export default function ContactPage() {
     message: "",
   });
 
+  const [planCode, setPlanCode] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
   useEffect(() => {
     try {
       const params = new URLSearchParams(window.location.search);
       const plan = params.get("plan");
+      if (plan) setPlanCode(plan);
       if (plan === "CIRCLE_ENTERPRISE" || plan === "B2B_ENTERPRISE") {
         setIsEnterpriseQuote(true);
         setFormData((prev) => ({
@@ -47,16 +54,34 @@ export default function ContactPage() {
     }
   }, [locale]);
 
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
+    setSubmitError(null);
+    try {
+      const res = await fetch("/api/v1/public/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...formData,
+          planCode,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.success) {
+        setSubmitError(
+          json?.error?.message ||
+            (locale === "ar" ? "تعذر إرسال الطلب، يرجى التحقق من الحقول وإعادة المحاولة" : "Failed to submit inquiry")
+        );
+        return;
+      }
+      setSubmittedRef(json.data?.inquiry?.id || null);
       setSubmitted(true);
-    }, 800);
+    } catch {
+      setSubmitError(locale === "ar" ? "خطأ في الاتصال بالخادم، يرجى المحاولة مجدداً" : "Network error submitting inquiry");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -176,9 +201,14 @@ export default function ContactPage() {
                     </h3>
                     <p className="text-xs text-[#D4D0CD] max-w-md mx-auto">
                       {locale === "ar"
-                        ? "شكراً لتواصلكم مع إنفايليكس. تم توجيه طلبكم إلى فريق العمليات وسيتم التواصل معكم خلال ساعتي عمل."
-                        : "Thank you for contacting INVAILIX. Our operations team will respond to your inquiry within two business hours."}
+                        ? "شكراً لتواصلكم مع إنفايليكس. تم تسجيل طلبكم وحفظه لدى فريق المبيعات والعمليات وسيتم التواصل معكم قريباً."
+                        : "Thank you for contacting INVAILIX. Your inquiry has been logged for our operations & commercial team."}
                     </p>
+                    {submittedRef && (
+                      <div className="inline-block px-3 py-1.5 rounded-lg bg-[#1B1B1B] border border-[#BC9368]/30 text-[11px] font-mono text-[#D5B490]">
+                        {locale === "ar" ? "رقم الطلب المرجعي:" : "Reference:"} {submittedRef}
+                      </div>
+                    )}
                     <Button
                       variant="outline"
                       size="sm"
@@ -190,6 +220,11 @@ export default function ContactPage() {
                   </div>
                 ) : (
                   <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+                    {submitError && (
+                      <div className="p-3 rounded-xl bg-red-950/40 border border-red-500/40 text-red-300 text-xs">
+                        {submitError}
+                      </div>
+                    )}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <Input
                         label={locale === "ar" ? "الاسم الكامل *" : "Full Name *"}

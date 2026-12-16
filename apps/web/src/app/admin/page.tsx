@@ -41,9 +41,10 @@ import {
   Settings,
   AlertTriangle,
   Download,
+  Inbox,
 } from "lucide-react";
 
-type AdminTab = "dashboard" | "events" | "organizations" | "users" | "plans" | "ai_credits" | "reports" | "settings";
+type AdminTab = "dashboard" | "events" | "organizations" | "users" | "plans" | "ai_credits" | "reports" | "inquiries" | "settings";
 
 export default function AdminConsolePage() {
   const router = useRouter();
@@ -55,6 +56,7 @@ export default function AdminConsolePage() {
   const [users, setUsers] = useState<any[]>([]);
   const [plans, setPlans] = useState<any[]>([]);
   const [aiAdjustments, setAiAdjustments] = useState<any[]>([]);
+  const [inquiries, setInquiries] = useState<any[]>([]);
   const [settings, setSettings] = useState<any[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [vatRegistered, setVatRegistered] = useState<boolean>(false);
@@ -119,6 +121,7 @@ export default function AdminConsolePage() {
         users: "/api/v1/admin/users",
         plans: "/api/v1/admin/plans",
         ai_credits: "/api/v1/admin/ai-credits/adjustments",
+        inquiries: "/api/v1/admin/inquiries",
         settings: "/api/v1/admin/settings",
         reports: "/api/v1/admin/dashboard",
       };
@@ -188,11 +191,33 @@ export default function AdminConsolePage() {
         } else {
           setErrorMessage(json.error?.message || "فشل تحميل إعدادات المنصة");
         }
+      } else if (activeTab === "inquiries") {
+        if (json.success) {
+          setInquiries(json.data?.inquiries || []);
+        } else {
+          setErrorMessage(json.error?.message || "فشل تحميل طلبات التواصل وعروض الأسعار");
+        }
       }
     } catch (err: any) {
       setErrorMessage(err.message || "حدث خطأ أثناء الاتصال بالخادم");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleUpdateInquiryStatus(id: string, status: "NEW" | "IN_REVIEW" | "QUOTED" | "CLOSED") {
+    try {
+      const res = await fetch("/api/v1/admin/inquiries", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, status }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json?.success && json.data?.inquiry) {
+        setInquiries((prev) => prev.map((q) => (q.id === id ? json.data.inquiry : q)));
+      }
+    } catch {
+      // Ignore transient UI error
     }
   }
 
@@ -544,6 +569,17 @@ export default function AdminConsolePage() {
           >
             <TrendingUp className="w-4 h-4 shrink-0" />
             <span>التقارير التشغيلية والمالية</span>
+          </button>
+          <button
+            onClick={() => setActiveTab("inquiries")}
+            className={`shrink-0 md:w-full whitespace-nowrap md:whitespace-normal text-right px-4 py-2.5 rounded-lg text-xs md:text-sm font-medium transition-all flex items-center gap-2.5 ${
+              activeTab === "inquiries"
+                ? "bg-[#BC9368] text-[#1B1B1B] font-semibold"
+                : "text-[#D4D0CD] hover:bg-[#252322] hover:text-[#FFFFFF]"
+            }`}
+          >
+            <Inbox className="w-4 h-4 shrink-0" />
+            <span>الاستفسارات وعروض الأسعار</span>
           </button>
           <button
             onClick={() => setActiveTab("settings")}
@@ -1291,6 +1327,93 @@ export default function AdminConsolePage() {
                         <span>تصدير ملف CSV</span>
                       </a>
                     </div>
+                  </div>
+                </div>
+              )}
+
+              {/* TAB: CONTACT & ENTERPRISE QUOTE INQUIRIES */}
+              {activeTab === "inquiries" && (
+                <div className="space-y-6">
+                  <div>
+                    <h1 className="text-2xl font-bold mb-1">الاستفسارات وطلبات عروض الأسعار</h1>
+                    <p className="text-sm text-[#D4D0CD]">
+                      طلبات العملاء من نموذج «تواصل معنا» وطلبات باقة Circle Enterprise المحفوظة في قاعدة البيانات
+                    </p>
+                  </div>
+
+                  <div className="bg-[#252322] border border-[#3A3837] rounded-xl overflow-x-auto">
+                    <table className="w-full text-right border-collapse">
+                      <thead>
+                        <tr className="border-b border-[#3A3837] text-xs text-[#D5B490] uppercase">
+                          <th className="p-4">المرجع والنوع</th>
+                          <th className="p-4">العميل</th>
+                          <th className="p-4">الموضوع والتفاصيل</th>
+                          <th className="p-4">الحالة</th>
+                          <th className="p-4">تحديث الحالة</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#3A3837] text-sm">
+                        {inquiries.length === 0 ? (
+                          <tr>
+                            <td colSpan={5} className="p-8 text-center text-[#8A8786]">
+                              لا توجد طلبات تواصل أو عروض أسعار مسجلة بعد.
+                            </td>
+                          </tr>
+                        ) : (
+                          inquiries.map((q) => (
+                            <tr key={q.id} className="hover:bg-[#2A2827]">
+                              <td className="p-4">
+                                <div className="font-mono text-xs text-[#D5B490]">{q.id}</div>
+                                <span className="inline-block mt-1 px-2 py-0.5 rounded bg-[#1B1B1B] border border-[#5A5759]/40 text-[10px] text-[#D4D0CD]">
+                                  {q.kind === "ENTERPRISE_QUOTE" ? "عرض سعر Enterprise" : "استفسار عام"}
+                                </span>
+                              </td>
+                              <td className="p-4">
+                                <div className="font-semibold text-white">{q.name}</div>
+                                <div className="text-xs text-[#D4D0CD] font-mono">{q.email}</div>
+                                {q.phone && <div className="text-xs text-[#8A8786] font-mono" dir="ltr">{q.phone}</div>}
+                              </td>
+                              <td className="p-4 max-w-md">
+                                <div className="font-semibold text-xs text-[#E5E0DB]">{q.subject}</div>
+                                <p className="text-xs text-[#ABA49D] mt-1 line-clamp-2">{q.message}</p>
+                                <div className="text-[10px] text-[#8A8786] mt-1">
+                                  {new Date(q.createdAt).toLocaleString("ar-SA")}
+                                </div>
+                              </td>
+                              <td className="p-4">
+                                <span
+                                  className={`px-2 py-0.5 rounded text-xs font-bold ${
+                                    q.status === "QUOTED"
+                                      ? "bg-emerald-950/60 text-emerald-300 border border-emerald-500/40"
+                                      : q.status === "IN_REVIEW"
+                                      ? "bg-amber-950/60 text-amber-300 border border-amber-500/40"
+                                      : q.status === "CLOSED"
+                                      ? "bg-[#1B1B1B] text-[#8A8786]"
+                                      : "bg-sky-950/60 text-sky-300 border border-sky-500/40"
+                                  }`}
+                                >
+                                  {q.status}
+                                </span>
+                              </td>
+                              <td className="p-4">
+                                <select
+                                  value={q.status}
+                                  onChange={(e) =>
+                                    handleUpdateInquiryStatus(q.id, e.target.value as any)
+                                  }
+                                  className="bg-[#1B1B1B] border border-[#5A5759]/50 rounded-lg px-2.5 py-1.5 text-xs text-white focus:border-[#BC9368] focus:outline-none"
+                                >
+                                  <option value="NEW">NEW (جديد)</option>
+                                  <option value="IN_REVIEW">IN_REVIEW (قيد المراجعة)</option>
+                                  <option value="QUOTED">QUOTED (تم إرسال العرض)</option>
+                                  <option value="CLOSED">CLOSED (مغلق)</option>
+                                </select>
+                              </td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
                   </div>
                 </div>
               )}

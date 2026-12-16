@@ -2,11 +2,14 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import {
   checkDatabaseConnection,
+  getPersistedBusinessCircleWorkspace,
   getSession,
   prisma,
+  savePersistedBusinessCircleWorkspace,
 } from "@sharrifna/database";
 import {
   CreateNetworkingCardInputSchema,
+  buildInitialBusinessCircleState,
   buildNetworkingQrPayload,
   computeBusinessCircleUsage,
   computeNetworkingMatches,
@@ -14,12 +17,44 @@ import {
   createSuccessResponse,
   getBusinessCircleStore,
   resolveSessionToken,
+  type BusinessCircleGlobalStore,
   type NetworkingCardProfile,
 } from "@sharrifna/shared";
 
+async function loadTenantNetworkingStore(request: Request) {
+  const token = await resolveSessionToken(request, cookies);
+  const session = token ? getSession(token) : null;
+  if (session) {
+    try {
+      const dbConnected = await checkDatabaseConnection();
+      if (dbConnected) {
+        const persisted = await getPersistedBusinessCircleWorkspace<BusinessCircleGlobalStore>(
+          session.organizationId
+        );
+        const store: BusinessCircleGlobalStore = persisted
+          ? {
+              ...buildInitialBusinessCircleState(),
+              ...persisted,
+            }
+          : {
+              ...buildInitialBusinessCircleState(),
+              activeCardId: "",
+            };
+        if (!store.activeCardId) {
+          store.activeCardId = store.networkingCards[0]?.id ?? "";
+        }
+        return { store, session, dbConnected: true, isPersistedTenant: true };
+      }
+    } catch {
+      // Fall back safely if DB check fails
+    }
+  }
+  return { store: getBusinessCircleStore(), session, dbConnected: false, isPersistedTenant: false };
+}
+
 export async function GET(request: Request) {
   try {
-    const store = getBusinessCircleStore();
+    const { store } = await loadTenantNetworkingStore(request);
     let requestedCardId: string | undefined;
     if (request) {
       try {
@@ -68,6 +103,20 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    const { store, session, dbConnected, isPersistedTenant } =
+      await loadTenantNetworkingStore(request);
+
+    const isStrictProduction =
+      (process.env.VERCEL_ENV === "production" || process.env.APP_ENV === "production") &&
+      process.env.NODE_ENV !== "test";
+
+    if (isStrictProduction && !session) {
+      return NextResponse.json(
+        createErrorResponse("UNAUTHORIZED", "يجب تسجيل الدخول لإصدار بطاقة تعارف جديدة"),
+        { status: 401 }
+      );
+    }
+
     const rawBody = await request.json().catch(() => null);
     if (!rawBody || typeof rawBody !== "object") {
       return NextResponse.json(
@@ -92,7 +141,6 @@ export async function POST(request: Request) {
       );
     }
 
-    const store = getBusinessCircleStore();
     const input = parsed.data;
     const cardId = `card-${Date.now()}-${store.networkingCards.length + 1}`;
 
@@ -121,28 +169,27 @@ export async function POST(request: Request) {
 
     const matches = computeNetworkingMatches(store.networkingCards, newCard.id);
 
-    // Optional AuditLog persistence when authenticated & DB connected
-    const token = await resolveSessionToken(request, cookies);
-    const session = token ? getSession(token) : null;
-    if (session) {
+    if (isPersistedTenant && session && dbConnected) {
+      await savePersistedBusinessCircleWorkspace({
+        organizationId: session.organizationId,
+        workspace: store,
+        adminUserId: session.userId,
+      });
       try {
-        const dbConnected = await checkDatabaseConnection();
-        if (dbConnected) {
-          await prisma.auditLog.create({
-            data: {
-              organizationId: session.organizationId,
-              userId: session.userId,
-              action: "BUSINESS_CIRCLE_NETWORKING_CARD_CREATED",
-              entityType: "NETWORKING_CARD",
-              entityId: newCard.id,
-              metadata: {
-                fullName: newCard.fullName,
-                companyName: newCard.companyName,
-                interests: newCard.interests,
-              },
+        await prisma.auditLog.create({
+          data: {
+            organizationId: session.organizationId,
+            userId: session.userId,
+            action: "BUSINESS_CIRCLE_NETWORKING_CARD_CREATED",
+            entityType: "NETWORKING_CARD",
+            entityId: newCard.id,
+            metadata: {
+              fullName: newCard.fullName,
+              companyName: newCard.companyName,
+              interests: newCard.interests,
             },
-          });
-        }
+          },
+        });
       } catch {
         // Non-blocking audit persistence
       }

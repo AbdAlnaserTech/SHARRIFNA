@@ -32,6 +32,7 @@ export * from "./ai-copywriter";
 export * from "./business-circle";
 export * from "./anime-storyboards";
 export * from "./ai-credits-policy";
+export * from "./zatca-qr";
 
 // Environment Schema
 export const envSchema = z.object({

@@ -46,10 +46,33 @@ export async function POST(request: Request) {
     const billingCycle = body.billingCycle || undefined;
     const returnUrl = body.returnUrl || "/dashboard";
 
+    const publishableKey =
+      process.env.NEXT_PUBLIC_MOYASAR_PUBLISHABLE_KEY ||
+      process.env.MOYASAR_PUBLISHABLE_KEY ||
+      null;
+    const secretKey =
+      process.env.MOYASAR_SECRET_KEY ||
+      process.env.MOYASAR_API_KEY ||
+      null;
+    const isStrictProduction =
+      process.env.VERCEL_ENV === "production" || process.env.APP_ENV === "production";
+    const isConfigured = Boolean(publishableKey && secretKey);
+    const isLiveKey = Boolean(
+      publishableKey?.startsWith("pk_live_") && secretKey?.startsWith("sk_live_")
+    );
+    const allowSandboxSimulation =
+      !isStrictProduction &&
+      (process.env.ALLOW_SANDBOX_CHECKOUT === "true" ||
+        process.env.ALLOW_LOCAL_DEMO_SANDBOX_CHECKOUT === "true" ||
+        process.env.APP_ENV === "staging" ||
+        process.env.APP_ENV === "development" ||
+        process.env.APP_ENV === "local_demo");
+
     const moyasarConfig = {
-      isConfigured: Boolean(process.env.NEXT_PUBLIC_MOYASAR_PUBLISHABLE_KEY || process.env.MOYASAR_PUBLISHABLE_KEY),
-      publishableKey: process.env.NEXT_PUBLIC_MOYASAR_PUBLISHABLE_KEY || process.env.MOYASAR_PUBLISHABLE_KEY || null,
-      isSandbox: true,
+      isConfigured,
+      publishableKey,
+      isSandbox: !isLiveKey,
+      allowSandboxSimulation,
       providerName: "MOYASAR",
     };
 

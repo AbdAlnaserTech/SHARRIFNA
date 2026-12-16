@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Plug } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Loader2, Plug, ShieldAlert } from "lucide-react";
 
 interface ProviderCardProps {
   id: string;
@@ -15,168 +16,111 @@ interface ProviderCardProps {
   failureCount: number;
   avgLatencyMs: number | null;
   features: string[];
+  requiredEnvKeys?: string[];
 }
 
-const INITIAL_PROVIDERS: ProviderCardProps[] = [
-  // Payments
-  {
-    id: "moyasar",
-    name: "Moyasar (ميسر)",
-    domain: "بوابات الدفع (Payments)",
-    priorityLabel: "الأساسي بالسعودية (Mada / Apple Pay)",
-    configured: false,
-    status: "SANDBOX_READY",
-    circuitState: "CLOSED",
-    failureCount: 0,
-    avgLatencyMs: null,
-    features: ["مدى (Mada)", "Apple Pay", "Visa / MasterCard", "استرجاع تلقائي"],
-  },
-  {
-    id: "stripe",
-    name: "Stripe",
-    domain: "بوابات الدفع (Payments)",
-    priorityLabel: "احتياطي دولي (Global Fallback)",
-    configured: false,
-    status: "NOT_CONFIGURED",
-    circuitState: "CLOSED",
-    failureCount: 0,
-    avgLatencyMs: null,
-    features: ["بطاقات دولية", "Apple Pay", "Google Pay"],
-  },
-  // WhatsApp
-  {
-    id: "meta-wa",
-    name: "Meta WhatsApp Cloud API",
-    domain: "المراسلة الفورية (WhatsApp)",
-    priorityLabel: "الأساسي الرسمي (Meta Official)",
-    configured: false,
-    status: "NOT_CONFIGURED",
-    circuitState: "CLOSED",
-    failureCount: 0,
-    avgLatencyMs: null,
-    features: ["قوالب معتمدة", "عناوين ديناميكية", "تتبع التسليم والقراءة", "تشفير HMAC"],
-  },
-  // SMS
-  {
-    id: "unifonic-sms",
-    name: "Unifonic (يونيفونيك)",
-    domain: "الرسائل النصية (SMS)",
-    priorityLabel: "الأساسي بالسعودية (Saudi Native)",
-    configured: false,
-    status: "NOT_CONFIGURED",
-    circuitState: "CLOSED",
-    failureCount: 0,
-    avgLatencyMs: null,
-    features: ["اسم مرسل معتمد (INVAILIX)", "دعم الترميز العربي UCS2", "تقارير التسليم DLR"],
-  },
-  // Email
-  {
-    id: "resend-email",
-    name: "Resend Email",
-    domain: "البريد الإلكتروني (Email)",
-    priorityLabel: "الأساسي للرسائل التفاعلية (Primary)",
-    configured: false,
-    status: "NOT_CONFIGURED",
-    circuitState: "CLOSED",
-    failureCount: 0,
-    avgLatencyMs: null,
-    features: ["قوالب HTML فخمة", "بديل نصي نقي", "تتبع الفتح والارتداد", "Svix Webhooks"],
-  },
-  {
-    id: "aws-ses",
-    name: "AWS SES (Bahrain)",
-    domain: "البريد الإلكتروني (Email)",
-    priorityLabel: "احتياطي الشركات (Enterprise Fallback)",
-    configured: false,
-    status: "NOT_CONFIGURED",
-    circuitState: "CLOSED",
-    failureCount: 0,
-    avgLatencyMs: null,
-    features: ["إرسال عالي الكثافة", "استضافة إقليمية"],
-  },
-  // AI
-  {
-    id: "anthropic-claude",
-    name: "Anthropic Claude 3.7 / 3.5 Sonnet",
-    domain: "الذكاء الاصطناعي (AI Gateway)",
-    priorityLabel: "صياغة بلاغية فاخرة (Complex Reasoning)",
-    configured: false,
-    status: "NOT_CONFIGURED",
-    circuitState: "CLOSED",
-    failureCount: 0,
-    avgLatencyMs: null,
-    features: ["أسلوب فاخر وشعري", "بلاغة عربية فصحى", "توليد منسق JSON"],
-  },
-  {
-    id: "openai-gpt4o",
-    name: "OpenAI GPT-4o / mini",
-    domain: "الذكاء الاصطناعي (AI Gateway)",
-    priorityLabel: "صياغة عامة وسريعة (Default Fast)",
-    configured: false,
-    status: "NOT_CONFIGURED",
-    circuitState: "CLOSED",
-    failureCount: 0,
-    avgLatencyMs: null,
-    features: ["تحويل النبرات", "إعادة الصياغة السريعة", "توزيع الأحمال"],
-  },
-  {
-    id: "google-gemini",
-    name: "Google Gemini 2.5 Flash",
-    domain: "الذكاء الاصطناعي (AI Gateway)",
-    priorityLabel: "اقتصادي عالي الإنتاجية (Cost Optimized)",
-    configured: false,
-    status: "NOT_CONFIGURED",
-    circuitState: "CLOSED",
-    failureCount: 0,
-    avgLatencyMs: null,
-    features: ["استهلاك رصيد منخفض", "استجابة فائقة السرعة"],
-  },
-  // Storage
-  {
-    id: "storage-s3-r2",
-    name: "Cloudflare R2 / AWS S3",
-    domain: "التخزين السحابي (Object Storage)",
-    priorityLabel: "الأساسي للتخزين والتوزيع (Primary CDN)",
-    configured: false,
-    status: "STANDBY",
-    circuitState: "CLOSED",
-    failureCount: 0,
-    avgLatencyMs: null,
-    features: ["روابط رفع موقعة SigV4", "فصل الحاويات الخاصة والعامة", "توزيع سريع عبر CDN"],
-  },
-];
-
 export default function AdminProvidersPage() {
-  const [providers, setProviders] = useState<ProviderCardProps[]>(INITIAL_PROVIDERS);
+  const router = useRouter();
+  const [providers, setProviders] = useState<ProviderCardProps[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [testingId, setTestingId] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const [currentRole] = useState<string>("SUPER_ADMIN"); // Platform admin role
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [currentRole, setCurrentRole] = useState<string>("SUPPORT");
 
-  const handleTestConnection = (id: string) => {
+  useEffect(() => {
+    let active = true;
+    async function loadProviders() {
+      try {
+        const res = await fetch("/api/v1/admin/providers", { cache: "no-store" });
+        if (res.status === 401) {
+          router.replace("/login?callbackUrl=/admin/providers");
+          return;
+        }
+        const json = await res.json().catch(() => ({}));
+        if (!active) return;
+        if (res.status === 403 || !res.ok || !json?.success) {
+          setAuthError(
+            json?.error?.message || "لا تملك صلاحيات إدارية لعرض مصفوفة المزودين."
+          );
+          setLoading(false);
+          return;
+        }
+        setCurrentRole(json.data?.role || "SUPPORT");
+        setProviders(json.data?.providers || []);
+      } catch {
+        if (active) setAuthError("تعذر تحميل حالة المزودين من الخادم.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    loadProviders();
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
+  const handleTestConnection = async (id: string) => {
     setTestingId(id);
     setMessage(null);
-    setTimeout(() => {
+    try {
+      const res = await fetch("/api/v1/admin/providers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.success) {
+        setMessage({
+          ok: false,
+          text: json?.error?.message || "فشل فحص الاتصال بالخادم.",
+        });
+        return;
+      }
+      setProviders((prev) =>
+        prev.map((p) =>
+          p.id === id ? { ...p, avgLatencyMs: json.data?.latencyMs ?? p.avgLatencyMs } : p
+        )
+      );
+      setMessage({
+        ok: Boolean(json.data?.ok),
+        text: json.data?.message || "اكتمل فحص الجاهزية.",
+      });
+    } catch {
+      setMessage({ ok: false, text: "خطأ في الاتصال بالخادم أثناء الفحص." });
+    } finally {
       setTestingId(null);
-      setMessage(`تم محاكاة فحص العقد للمزود (${id}). يتطلب التفعيل الحي اعتمادات إنتاجية موثقة.`);
-    }, 600);
-  };
-
-  const handleResetCircuit = (id: string) => {
-    // Privilege boundary check: SUPPORT / ANALYST cannot mutate provider reliability state
-    if (currentRole !== "SUPER_ADMIN" && currentRole !== "SYSTEM_ADMIN") {
-      setMessage(`خطأ في الصلاحيات: دورك (${currentRole}) لا يملك صلاحية إعادة تعيين قواطع الدائرة.`);
-      return;
     }
-
-    setProviders((prev) =>
-      prev.map((p) =>
-        p.id === id ? { ...p, circuitState: "CLOSED", failureCount: 0 } : p
-      )
-    );
-    // Writes audit trail entry
-    console.info(`[AUDIT_LOG] Provider circuit manually reset for ${id} by ${currentRole} at ${new Date().toISOString()}`);
-    setMessage(`✓ تم إعادة تعيين قاطع الدائرة للمزود (${id}) وتوثيق العملية في سجل التدقيق الرقابي.`);
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#1B1B1B] text-white flex items-center justify-center p-6" dir="rtl">
+        <div className="text-center space-y-3">
+          <Loader2 className="w-8 h-8 text-[#BC9368] animate-spin mx-auto" />
+          <p className="text-xs text-[#D4D0CD]">جارٍ التحقق من الصلاحيات وقراءة حالة المزودين الحية...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (authError) {
+    return (
+      <div className="min-h-screen bg-[#1B1B1B] text-white flex items-center justify-center p-6" dir="rtl">
+        <div className="max-w-md w-full p-6 rounded-2xl bg-[#252322] border border-red-500/40 text-center space-y-4">
+          <ShieldAlert className="w-10 h-10 text-red-400 mx-auto" />
+          <h1 className="text-lg font-bold">وصول إداري محصور</h1>
+          <p className="text-xs text-[#D4D0CD]">{authError}</p>
+          <Link
+            href="/dashboard"
+            className="inline-block px-4 py-2 bg-[#BC9368] text-[#0C0A0A] rounded-xl text-xs font-bold"
+          >
+            العودة إلى لوحة التحكم
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#1B1B1B] text-[#FFFFFF] p-6 lg:p-10 font-sans" dir="rtl">
@@ -189,9 +133,12 @@ export default function AdminProvidersPage() {
                 <Plug className="w-5 h-5" />
               </div>
               <h1 className="text-2xl font-bold text-[#FFFFFF]">مصفوفة مزودي الخدمات والربط الخارجي</h1>
+              <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-[#252322] border border-[#BC9368]/40 text-[#D5B490]">
+                {currentRole}
+              </span>
             </div>
             <p className="text-sm text-[#D4D0CD] mt-1">
-              إدارة المحولات الإنتاجية، تتبع صحة الاتصال، وحالة قواطع الدائرة (Circuit Breakers) لجميع البوابات.
+              فحص مباشر لتهيئة المفاتيح الحية على بيئة التشغيل، وحالة الاتصال لجميع البوابات (بدون كشف أي مفاتيح سرية).
             </p>
           </div>
 
@@ -213,9 +160,15 @@ export default function AdminProvidersPage() {
 
         {/* Notification Toast */}
         {message && (
-          <div className="bg-emerald-950/60 border border-emerald-800 text-emerald-300 text-xs p-3 rounded-xl flex justify-between items-center">
-            <span>✓ {message}</span>
-            <button onClick={() => setMessage(null)} className="text-emerald-400 font-bold">✕</button>
+          <div
+            className={`text-xs p-3 rounded-xl flex justify-between items-center border ${
+              message.ok
+                ? "bg-emerald-950/60 border-emerald-800 text-emerald-300"
+                : "bg-amber-950/60 border-amber-700 text-amber-200"
+            }`}
+          >
+            <span>{message.ok ? "✓" : "!"} {message.text}</span>
+            <button onClick={() => setMessage(null)} className="font-bold cursor-pointer">✕</button>
           </div>
         )}
 
@@ -229,7 +182,7 @@ export default function AdminProvidersPage() {
                 className="bg-[#252322] border border-[#5A5759]/60 hover:border-[#BC9368]/60 rounded-2xl p-6 space-y-5 transition shadow-lg flex flex-col justify-between"
               >
                 <div className="space-y-3">
-                  <div className="flex justify-between items-start">
+                  <div className="flex justify-between items-start gap-2">
                     <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#1B1B1B] text-[#D5B490] border border-[#5A5759]/40">
                       {p.domain}
                     </span>
@@ -247,14 +200,14 @@ export default function AdminProvidersPage() {
                       }`}
                     >
                       {p.status === "ACTIVE"
-                        ? "نشط ومتحقق منه (Live Verified)"
+                        ? "مفعّل ومتصل (Live)"
                         : p.status === "SANDBOX_READY"
-                        ? "جاهز بيئة تجريبية (Sandbox Ready)"
+                        ? "مفاتيح اختبار (Sandbox)"
                         : p.status === "STANDBY"
-                        ? "جاهز كاحتياطي (Standby)"
+                        ? "احتياطي / بديل مفعّل"
                         : isCircuitOpen
-                        ? "قاطع الدائرة مفتوح (Tripped)"
-                        : "غير مهيأ (Not Configured)"}
+                        ? "قاطع الدائرة مفتوح"
+                        : "غير مهيأ بعد"}
                     </span>
                   </div>
 
@@ -265,21 +218,22 @@ export default function AdminProvidersPage() {
 
                   <div className="bg-[#1B1B1B] rounded-xl p-3 text-xs space-y-2">
                     <div className="flex justify-between items-center">
-                      <span className="text-[#D4D0CD]">قاطع الدائرة (Breaker):</span>
-                      <span className={`font-mono font-bold ${isCircuitOpen ? "text-red-400" : "text-emerald-400"}`}>
-                        {p.circuitState}
+                      <span className="text-[#D4D0CD]">حالة الاعتماد:</span>
+                      <span className={`font-mono font-bold ${p.configured ? "text-emerald-400" : "text-amber-300"}`}>
+                        {p.configured ? "CONFIGURED" : "MISSING_KEYS"}
                       </span>
                     </div>
                     <div className="flex justify-between items-center">
-                      <span className="text-[#D4D0CD]">متوسط زمن الاستجابة:</span>
+                      <span className="text-[#D4D0CD]">زمن الاستجابة:</span>
                       <span className="font-mono text-[#D5B490]">
-                        {p.avgLatencyMs !== null ? `${p.avgLatencyMs} ms` : "غير مفحوص حيّاً"}
+                        {p.avgLatencyMs !== null ? `${p.avgLatencyMs} ms` : "اضغط للفحص"}
                       </span>
                     </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-[#D4D0CD]">محاولات الفشل المتتالية:</span>
-                      <span className="font-mono text-[#FFFFFF]">{p.failureCount}</span>
-                    </div>
+                    {!p.configured && p.requiredEnvKeys && p.requiredEnvKeys.length > 0 && (
+                      <div className="pt-1 border-t border-[#5A5759]/30 text-[10px] text-[#ABA49D] font-mono" dir="ltr">
+                        {p.requiredEnvKeys.join(" · ")}
+                      </div>
+                    )}
                   </div>
 
                   <div className="space-y-1">
@@ -298,18 +252,10 @@ export default function AdminProvidersPage() {
                   <button
                     onClick={() => handleTestConnection(p.id)}
                     disabled={testingId === p.id}
-                    className="flex-1 py-2 px-3 bg-[#1B1B1B] border border-[#5A5759] hover:border-[#BC9368] text-xs font-semibold text-[#FFFFFF] rounded-xl transition text-center"
+                    className="flex-1 py-2 px-3 bg-[#1B1B1B] border border-[#5A5759] hover:border-[#BC9368] text-xs font-semibold text-[#FFFFFF] rounded-xl transition text-center cursor-pointer"
                   >
-                    {testingId === p.id ? "جاري الفحص..." : "فحص جاهزية العقد"}
+                    {testingId === p.id ? "جاري الفحص..." : "فحص الجاهزية الحية"}
                   </button>
-                  {isCircuitOpen && (
-                    <button
-                      onClick={() => handleResetCircuit(p.id)}
-                      className="py-2 px-3 bg-red-950/60 border border-red-800 hover:border-red-600 text-xs text-red-300 font-semibold rounded-xl transition"
-                    >
-                      إعادة تشغيل
-                    </button>
-                  )}
                 </div>
               </div>
             );

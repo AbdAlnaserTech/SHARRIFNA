@@ -3,15 +3,18 @@ import { cookies } from "next/headers";
 import {
   checkDatabaseConnection,
   getAiGovernanceConfig,
+  getPersistedBusinessCircleWorkspace,
   getPlatformTaxProfile,
   getSession,
   prisma,
+  savePersistedBusinessCircleWorkspace,
 } from "@sharrifna/database";
 import {
   BUSINESS_CIRCLE_PLANS,
   BusinessCirclePatchSchema,
   BusinessCirclePlanCodeSchema,
   buildDefaultTaxProfile,
+  buildInitialBusinessCircleState,
   buildVipEventFromInput,
   computeBusinessCircleUsage,
   createErrorResponse,
@@ -39,6 +42,75 @@ async function resolveSessionAndDb(request?: Request) {
   }
 }
 
+async function resolveTenantWorkspace(params: {
+  session: { userId: string; organizationId: string } | null;
+  dbConnected: boolean;
+  aiGovernance?: BusinessCircleDashboardData["aiGovernance"];
+}): Promise<{ store: BusinessCircleGlobalStore; isPersistedTenant: boolean }> {
+  const { session, dbConnected, aiGovernance } = params;
+
+  if (session && dbConnected) {
+    let org: any = null;
+    try {
+      org = await prisma.organization.findUnique({
+        where: { id: session.organizationId },
+      });
+    } catch {
+      org = null;
+    }
+
+    const existing = await getPersistedBusinessCircleWorkspace<BusinessCircleGlobalStore>(
+      session.organizationId
+    );
+
+    const base = existing
+      ? {
+          ...buildInitialBusinessCircleState(),
+          ...existing,
+          activeCardId: existing.activeCardId || existing.networkingCards?.[0]?.id || "",
+        }
+      : {
+          ...buildInitialBusinessCircleState(),
+          activeCardId: "",
+        };
+
+    if (!base.activeCardId) {
+      base.activeCardId = base.networkingCards[0]?.id ?? "";
+    }
+
+    if (org && !org.deletedAt) {
+      base.organizationName = org.name;
+      base.brandKit = {
+        ...base.brandKit,
+        organizationName: org.name,
+        ...(org.logoUrl ? { logoUrl: org.logoUrl } : {}),
+      };
+
+      const parsedPlan = BusinessCirclePlanCodeSchema.safeParse(org.planTier);
+      if (parsedPlan.success) {
+        base.planTier = parsedPlan.data;
+        base.subscription = {
+          ...base.subscription,
+          planCode: parsedPlan.data,
+          priceSar: getBusinessCirclePlanPriceSar(parsedPlan.data, base.billingCycle),
+        };
+      }
+
+      base.usage = computeBusinessCircleUsage({
+        planCode: base.planTier,
+        vipEvents: base.vipEvents,
+        networkingCards: base.networkingCards,
+        aiCreditsBalance: org.aiCreditBalance > 0 ? org.aiCreditBalance : base.usage.aiCreditsBalance,
+        aiCreditsMonthlyQuota: aiGovernance?.planMonthlyCredits?.[base.planTier],
+      });
+    }
+
+    return { store: base, isPersistedTenant: true };
+  }
+
+  return { store: getBusinessCircleStore(), isPersistedTenant: false };
+}
+
 function buildPublicPayload(
   store: BusinessCircleGlobalStore,
   taxProfile: TaxRegistrationProfile = buildDefaultTaxProfile(),
@@ -64,63 +136,17 @@ function buildPublicPayload(
 
 export async function GET(request: Request) {
   try {
-    const store = getBusinessCircleStore();
     const [{ session, dbConnected }, taxProfile, aiGovernance] = await Promise.all([
       resolveSessionAndDb(request),
       getPlatformTaxProfile().catch(() => buildDefaultTaxProfile()),
       getAiGovernanceConfig().catch(() => undefined),
     ]);
 
-    if (session && dbConnected) {
-      try {
-        const org = await prisma.organization.findUnique({
-          where: { id: session.organizationId },
-          include: {
-            subscriptions: {
-              where: { status: "ACTIVE" },
-              include: { plan: true },
-              orderBy: { createdAt: "desc" },
-              take: 1,
-            },
-          },
-        });
-
-        if (org && !org.deletedAt) {
-          store.organizationName = org.name;
-          store.brandKit = {
-            ...store.brandKit,
-            organizationName: org.name,
-            ...(org.logoUrl ? { logoUrl: org.logoUrl } : {}),
-          };
-
-          const parsedPlan = BusinessCirclePlanCodeSchema.safeParse(org.planTier);
-          if (parsedPlan.success) {
-            store.planTier = parsedPlan.data;
-            store.subscription = {
-              ...store.subscription,
-              planCode: parsedPlan.data,
-              priceSar: getBusinessCirclePlanPriceSar(
-                parsedPlan.data,
-                store.billingCycle
-              ),
-            };
-          }
-
-          store.usage = computeBusinessCircleUsage({
-            planCode: store.planTier,
-            vipEvents: store.vipEvents,
-            networkingCards: store.networkingCards,
-            aiCreditsBalance:
-              org.aiCreditBalance > 0
-                ? org.aiCreditBalance
-                : store.usage.aiCreditsBalance,
-            aiCreditsMonthlyQuota: aiGovernance?.planMonthlyCredits?.[store.planTier],
-          });
-        }
-      } catch {
-        // Fall back gracefully to store state if organization lookup fails
-      }
-    }
+    const { store } = await resolveTenantWorkspace({
+      session,
+      dbConnected,
+      aiGovernance,
+    });
 
     if (aiGovernance) {
       store.usage = {
@@ -146,6 +172,23 @@ export async function GET(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
+    const [{ session, dbConnected }, taxProfile, aiGovernance] = await Promise.all([
+      resolveSessionAndDb(request),
+      getPlatformTaxProfile().catch(() => buildDefaultTaxProfile()),
+      getAiGovernanceConfig().catch(() => undefined),
+    ]);
+
+    const isStrictProduction =
+      (process.env.VERCEL_ENV === "production" || process.env.APP_ENV === "production") &&
+      process.env.NODE_ENV !== "test";
+
+    if (isStrictProduction && !session) {
+      return NextResponse.json(
+        createErrorResponse("UNAUTHORIZED", "يجب تسجيل الدخول لحفظ التعديلات في مساحة عمل دائرة الأعمال"),
+        { status: 401 }
+      );
+    }
+
     const rawBody = await request.json().catch(() => null);
     if (!rawBody || typeof rawBody !== "object") {
       return NextResponse.json(
@@ -170,12 +213,11 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const store = getBusinessCircleStore();
-    const [{ session, dbConnected }, taxProfile, aiGovernance] = await Promise.all([
-      resolveSessionAndDb(request),
-      getPlatformTaxProfile().catch(() => buildDefaultTaxProfile()),
-      getAiGovernanceConfig().catch(() => undefined),
-    ]);
+    const { store, isPersistedTenant } = await resolveTenantWorkspace({
+      session,
+      dbConnected,
+      aiGovernance,
+    });
     const input = parsed.data;
 
     if (input.action === "UPDATE_BRAND_KIT") {
@@ -206,7 +248,7 @@ export async function PATCH(request: Request) {
             },
           });
         } catch {
-          // Keep store updated even if DB write encounters transient error
+          // Keep store updated cleanly
         }
       }
     } else if (input.action === "SWITCH_SUBSCRIPTION") {
@@ -312,6 +354,14 @@ export async function PATCH(request: Request) {
           // Non-blocking audit persistence
         }
       }
+    }
+
+    if (isPersistedTenant && session) {
+      await savePersistedBusinessCircleWorkspace({
+        organizationId: session.organizationId,
+        workspace: store,
+        adminUserId: session.userId,
+      });
     }
 
     return NextResponse.json(createSuccessResponse(buildPublicPayload(store, taxProfile, aiGovernance)));

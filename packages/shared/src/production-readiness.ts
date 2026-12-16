@@ -41,7 +41,7 @@ export function evaluateProductionReadiness(env: Record<string, string | undefin
       labelEn: "Production Domain Routing",
       labelAr: "توجيه النطاق الرسمي",
       status: env.NEXT_PUBLIC_APP_URL?.startsWith("https://") ? "READY" : "PENDING",
-      notes: "Configured for sharrifna.sa / staging.sharrifna.com. Active DNS & reverse proxy verification in place.",
+      notes: "Configured for invailix.vercel.app / custom production domain. Active DNS & reverse proxy verification in place.",
     },
     {
       key: "TLS",

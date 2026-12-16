@@ -165,7 +165,7 @@ export class MoyasarPaymentProvider implements PaymentProvider {
         body: JSON.stringify({
           amount: amountHalalas,
           currency: order.currency || "SAR",
-          description: `SHARRIFNA Event Order: ${order.orderId}`,
+          description: `INVAILIX Event Order: ${order.orderId}`,
           callback_url: (order.metadata?.returnUrl as string) || undefined,
           metadata: {
             orderId: order.orderId,

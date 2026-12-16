@@ -223,6 +223,42 @@ export class S3StorageProvider implements StorageProvider {
   async deleteObject(_key: string): Promise<boolean> {
     return true;
   }
+
+  /**
+   * Uploads an in-memory buffer directly to S3 / Cloudflare R2 via a signed PUT URL.
+   */
+  async uploadObjectBuffer(options: {
+    key: string;
+    body: Uint8Array | Buffer;
+    contentType: string;
+    isPublic?: boolean;
+  }): Promise<{ key: string; url: string }> {
+    const presigned = await this.createPresignedUploadUrl({
+      key: options.key,
+      contentType: options.contentType,
+      isPublic: options.isPublic ?? true,
+    });
+
+    const uploadBody = new Uint8Array(options.body);
+    const res = await fetch(presigned.uploadUrl, {
+      method: "PUT",
+      headers: {
+        "Content-Type": options.contentType,
+      },
+      body: uploadBody,
+      signal: AbortSignal.timeout(15000),
+    });
+
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "");
+      throw new Error(`STORAGE_UPLOAD_FAILED: HTTP ${res.status}${errText ? ` - ${errText.slice(0, 180)}` : ""}`);
+    }
+
+    return {
+      key: options.key,
+      url: presigned.publicUrl || this.getPublicUrl(options.key),
+    };
+  }
 }
 
 // -------------------------------------------------------------
@@ -256,6 +292,42 @@ export class MockStorageProvider implements StorageProvider {
 
   async deleteObject(_key: string): Promise<boolean> {
     return true;
+  }
+
+  /**
+   * Uploads an in-memory buffer directly to S3 / Cloudflare R2 via a signed PUT URL.
+   */
+  async uploadObjectBuffer(options: {
+    key: string;
+    body: Uint8Array | Buffer;
+    contentType: string;
+    isPublic?: boolean;
+  }): Promise<{ key: string; url: string }> {
+    const presigned = await this.createPresignedUploadUrl({
+      key: options.key,
+      contentType: options.contentType,
+      isPublic: options.isPublic ?? true,
+    });
+
+    const uploadBody = new Uint8Array(options.body);
+    const res = await fetch(presigned.uploadUrl, {
+      method: "PUT",
+      headers: {
+        "Content-Type": options.contentType,
+      },
+      body: uploadBody,
+      signal: AbortSignal.timeout(15000),
+    });
+
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "");
+      throw new Error(`STORAGE_UPLOAD_FAILED: HTTP ${res.status}${errText ? ` - ${errText.slice(0, 180)}` : ""}`);
+    }
+
+    return {
+      key: options.key,
+      url: presigned.publicUrl || this.getPublicUrl(options.key),
+    };
   }
 }
 

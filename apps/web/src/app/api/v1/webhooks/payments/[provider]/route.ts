@@ -8,6 +8,7 @@ import {
   cancelOrder,
   processPaymentRefund,
   recordPaymentWebhookEventDurable,
+  getSubscriptionInvoiceByReference,
   processSubscriptionPaymentSuccess,
   processSubscriptionPaymentFailure,
 } from "@sharrifna/database";
@@ -147,31 +148,97 @@ export async function POST(request: Request, { params }: RouteParams) {
     }
   }
 
-  // Handle SaaS Subscription Invoices
+  // Handle SaaS Subscription Invoices with authoritative Moyasar verification
   if (parsedPayload.orderReference.startsWith("sub_inv_")) {
+    const subInvoice = await getSubscriptionInvoiceByReference(parsedPayload.orderReference);
+    if (!subInvoice) {
+      return NextResponse.json(
+        { error: "SUBSCRIPTION_INVOICE_NOT_FOUND", code: "INVOICE_NOT_FOUND" },
+        { status: 404 }
+      );
+    }
+
     if (parsedPayload.status === "SUCCEEDED") {
+      let authoritativePayment = null;
+      try {
+        authoritativePayment = await moyasar.fetchAuthoritativePayment(parsedPayload.transactionId);
+      } catch (err: any) {
+        return NextResponse.json(
+          { error: `GATEWAY_FETCH_FAILED: ${err.message}`, code: "GATEWAY_UNAVAILABLE" },
+          { status: 502 }
+        );
+      }
+
+      if (
+        !authoritativePayment ||
+        (authoritativePayment.status !== "paid" && authoritativePayment.status !== "captured")
+      ) {
+        return NextResponse.json(
+          { error: "AUTHORITATIVE_STATUS_NOT_PAID", code: "PAYMENT_STATUS_INVALID" },
+          { status: 409 }
+        );
+      }
+
+      const isProdSub =
+        (process.env.APP_ENV === "production" || process.env.NODE_ENV === "production") &&
+        process.env.NODE_ENV !== "test";
+      if (isProdSub && !authoritativePayment.live) {
+        return NextResponse.json(
+          { error: "TEST_PAYMENT_IN_PRODUCTION", code: "INVALID_ENVIRONMENT" },
+          { status: 400 }
+        );
+      }
+
+      if (authoritativePayment.amount !== subInvoice.totalMinor) {
+        return NextResponse.json(
+          { error: "AMOUNT_MISMATCH", code: "AMOUNT_MISMATCH" },
+          { status: 400 }
+        );
+      }
+
+      if (
+        authoritativePayment.currency.toUpperCase() !==
+        (subInvoice.currency || "SAR").toUpperCase()
+      ) {
+        return NextResponse.json(
+          { error: "CURRENCY_MISMATCH", code: "CURRENCY_MISMATCH" },
+          { status: 400 }
+        );
+      }
+
+      if (
+        authoritativePayment.orderId &&
+        authoritativePayment.orderId !== subInvoice.invoiceReference &&
+        authoritativePayment.orderId !== subInvoice.id
+      ) {
+        return NextResponse.json(
+          { error: "ORDER_MISMATCH", code: "ORDER_MISMATCH" },
+          { status: 400 }
+        );
+      }
+
       const subResult = await processSubscriptionPaymentSuccess({
-        invoiceReference: parsedPayload.orderReference,
+        invoiceReference: subInvoice.invoiceReference,
         provider: normalizedProvider,
-        providerPaymentId: parsedPayload.transactionId,
+        providerPaymentId: authoritativePayment.id,
       });
       return NextResponse.json({
         received: true,
         type: "SUBSCRIPTION",
         status: "ACTIVE",
-        invoiceReference: parsedPayload.orderReference,
+        invoiceReference: subInvoice.invoiceReference,
         aiCreditsGranted: subResult.aiCreditsGranted,
       });
     } else if (parsedPayload.status === "FAILED" || parsedPayload.status === "CANCELLED") {
       await processSubscriptionPaymentFailure({
-        invoiceReference: parsedPayload.orderReference,
-        reason: "Subscription payment failed via gateway webhook",
+        invoiceReference: subInvoice.invoiceReference,
+        reason: parsedPayload.errorMessage || "Subscription payment failed via gateway webhook",
       });
       return NextResponse.json({
         received: true,
         type: "SUBSCRIPTION",
         status: parsedPayload.status,
-        invoiceReference: parsedPayload.orderReference,
+        invoiceReference: subInvoice.invoiceReference,
       });
     }
   }
