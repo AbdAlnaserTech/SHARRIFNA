@@ -5,7 +5,7 @@ import { useDirection } from "@/providers/DirectionProvider";
 import { Sparkles, ArrowRight, ArrowLeft, RotateCcw, Heart, Eye, Volume2, VolumeX, Wand2, Flower2, Sun, Moon, X } from "lucide-react";
 import { BrandLogo } from "../brand/BrandLogo";
 import { ScratchDateReveal } from "./ScratchDateReveal";
-import type { ParticleMood } from "@sharrifna/shared";
+import { resolveOpenerVariantMedia, type ParticleMood } from "@sharrifna/shared";
 
 export type OpenerVariant =
   | "SILK_RIBBON"
@@ -35,6 +35,7 @@ export interface InvitationOpeningExperienceProps {
   paperMode?: "ivory" | "dark";
   onPaperModeChange?: (mode: "ivory" | "dark") => void;
   onTriggerBloom?: () => void;
+  onVariantChange?: (variant: OpenerVariant) => void;
   onOpen?: () => void;
   onSkip?: () => void;
 }
@@ -121,11 +122,19 @@ export function InvitationOpeningExperience({
   paperMode,
   onPaperModeChange,
   onTriggerBloom,
+  onVariantChange,
   onOpen,
   onSkip,
 }: InvitationOpeningExperienceProps) {
   const { locale, direction } = useDirection();
   const [variant, setVariant] = useState<OpenerVariant>(initialVariant);
+  const selectVariant = (next: OpenerVariant) => {
+    setVariant(next);
+    onVariantChange?.(next);
+  };
+  useEffect(() => {
+    onVariantChange?.(variant);
+  }, [variant, onVariantChange]);
   const [isOpening, setIsOpening] = useState(false);
   const [isOpened, setIsOpened] = useState(defaultOpened);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -511,7 +520,7 @@ export function InvitationOpeningExperience({
                         key={opt.id}
                         type="button"
                         onClick={() => {
-                          setVariant(opt.id);
+                          selectVariant(opt.id);
                           setDrawerOpen(false);
                           setIsOpened(false);
                           setIsOpening(false);
@@ -604,6 +613,14 @@ export function InvitationOpeningExperience({
       style={{ perspective: "1200px" }}
       dir={direction}
     >
+      {/* Subtle Bespoke Opener Stage Atmosphere Backdrop */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={resolveOpenerVariantMedia(variant).posterUrl}
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 w-full h-full object-cover opacity-20 blur-[2px] scale-105 pointer-events-none transition-all duration-700"
+      />
       {/* Background Ambient Glow */}
       <div
         className={`absolute inset-0 pointer-events-none ${
@@ -624,7 +641,7 @@ export function InvitationOpeningExperience({
         {allowVariantSwitch ? (
           <div className="flex items-center flex-wrap bg-[#1B1B1B]/95 border border-[#5A5759]/50 rounded-full p-1 text-[10px] gap-1 shadow-md">
             <button
-              onClick={() => setVariant("SILK_RIBBON")}
+              onClick={() => selectVariant("SILK_RIBBON")}
               className={`px-2.5 py-1 rounded-full font-semibold transition-all ${
                 variant === "SILK_RIBBON"
                   ? "bg-[#BC9368] text-[#0C0A0A] shadow"
@@ -634,7 +651,7 @@ export function InvitationOpeningExperience({
               {locale === "ar" ? "شريط الحرير" : "Silk Ribbon"}
             </button>
             <button
-              onClick={() => setVariant("FLORAL_ENVELOPE")}
+              onClick={() => selectVariant("FLORAL_ENVELOPE")}
               className={`px-2.5 py-1 rounded-full font-semibold transition-all ${
                 variant === "FLORAL_ENVELOPE"
                   ? "bg-[#BC9368] text-[#0C0A0A] shadow"
@@ -644,7 +661,7 @@ export function InvitationOpeningExperience({
               {locale === "ar" ? "بستان الورد" : "Botanical"}
             </button>
             <button
-              onClick={() => setVariant("PALACE_DOORS")}
+              onClick={() => selectVariant("PALACE_DOORS")}
               className={`px-2.5 py-1 rounded-full font-semibold transition-all ${
                 variant === "PALACE_DOORS"
                   ? "bg-[#BC9368] text-[#0C0A0A] shadow"
@@ -654,7 +671,7 @@ export function InvitationOpeningExperience({
               {locale === "ar" ? "بوابة محراب" : "Palace Doors"}
             </button>
             <button
-              onClick={() => setVariant("VELVET_POCKET")}
+              onClick={() => selectVariant("VELVET_POCKET")}
               className={`px-2.5 py-1 rounded-full font-semibold transition-all ${
                 variant === "VELVET_POCKET"
                   ? "bg-[#BC9368] text-[#0C0A0A] shadow"
@@ -664,7 +681,7 @@ export function InvitationOpeningExperience({
               {locale === "ar" ? "مخمل أتيلييه" : "Velvet Pocket"}
             </button>
             <button
-              onClick={() => setVariant("ROYAL_ENVELOPE")}
+              onClick={() => selectVariant("ROYAL_ENVELOPE")}
               className={`px-2.5 py-1 rounded-full font-semibold transition-all ${
                 variant === "ROYAL_ENVELOPE"
                   ? "bg-[#BC9368] text-[#0C0A0A] shadow"
@@ -674,7 +691,7 @@ export function InvitationOpeningExperience({
               {locale === "ar" ? "الظرف المذهب" : "Gold Envelope"}
             </button>
             <button
-              onClick={() => setVariant("SILK_CURTAINS")}
+              onClick={() => selectVariant("SILK_CURTAINS")}
               className={`px-2.5 py-1 rounded-full font-semibold transition-all ${
                 variant === "SILK_CURTAINS"
                   ? "bg-[#BC9368] text-[#0C0A0A] shadow"
@@ -684,7 +701,7 @@ export function InvitationOpeningExperience({
               {locale === "ar" ? "ستائر الحرير" : "Silk Curtains"}
             </button>
             <button
-              onClick={() => setVariant("GOLD_SCRATCH")}
+              onClick={() => selectVariant("GOLD_SCRATCH")}
               className={`px-2.5 py-1 rounded-full font-semibold transition-all ${
                 variant === "GOLD_SCRATCH"
                   ? "bg-[#BC9368] text-[#0C0A0A] shadow"
@@ -694,7 +711,7 @@ export function InvitationOpeningExperience({
               {locale === "ar" ? "اكشط واكشف" : "Gold Scratch"}
             </button>
             <button
-              onClick={() => setVariant("ROYAL_SCROLL")}
+              onClick={() => selectVariant("ROYAL_SCROLL")}
               className={`px-2.5 py-1 rounded-full font-semibold transition-all ${
                 variant === "ROYAL_SCROLL"
                   ? "bg-[#BC9368] text-[#0C0A0A] shadow"
@@ -1186,10 +1203,13 @@ export function InvitationOpeningExperience({
           >
             {/* Revealed Inner Film / Hand in Hand Scene turning from monochrome into color bloom */}
             <div className="absolute inset-0">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={coverImageUrl || "/images/cinema/hand_in_hand_silk.webp"}
-                alt={coupleNames || "Royal Invitation"}
+              <video
+                src="/videos/themes/opener_silk_curtains.mp4"
+                poster={coverImageUrl || "/images/cinema/hand_in_hand_silk.webp"}
+                autoPlay
+                loop
+                muted
+                playsInline
                 className={`w-full h-full object-cover transition-all duration-1000 ${
                   isOpening ? "grayscale-0 scale-105 brightness-110" : "grayscale brightness-75"
                 }`}

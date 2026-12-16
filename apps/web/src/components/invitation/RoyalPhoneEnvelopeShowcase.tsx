@@ -23,6 +23,8 @@ import { ScratchDateReveal } from "@/components/invitation/ScratchDateReveal";
 import { MonthlyWeddingCalendar } from "@/components/invitation/MonthlyWeddingCalendar";
 import { VenueRouteMapCard } from "@/components/invitation/VenueRouteMapCard";
 import { resolveOccasionBlessing } from "@/components/invitation/IslamicBlessingsBanner";
+import { LivingCinemaHeroFrame } from "@/components/invitation/LivingCinemaHeroFrame";
+import { resolveOpenerVariantMedia } from "@sharrifna/shared";
 
 function inferShowcaseOccasion(
   occasionType?: string,
@@ -69,6 +71,7 @@ export interface RoyalPhoneEnvelopeShowcaseProps {
   secondaryColor?: string;
   artImageUrl?: string | null;
   coverImageUrl?: string | null;
+  heroVideoUrl?: string | null;
   defaultOpened?: boolean;
   defaultPaperMode?: "ivory" | "dark";
   locale?: "ar" | "en";
@@ -116,6 +119,7 @@ export function RoyalPhoneEnvelopeShowcase({
   accentColor = "#BC9368",
   artImageUrl,
   coverImageUrl,
+  heroVideoUrl,
   defaultOpened = false,
   defaultPaperMode = "ivory",
   locale = "ar",
@@ -235,7 +239,9 @@ export function RoyalPhoneEnvelopeShowcase({
     if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
-  const activeHeroImage = artImageUrl || "/images/cinema/princess_palace_arch.webp";
+  const fallbackOpenerMedia = resolveOpenerVariantMedia(openerVariant);
+  const activeHeroImage = artImageUrl || fallbackOpenerMedia.posterUrl;
+  const activeHeroVideo = heroVideoUrl || fallbackOpenerMedia.videoUrl;
 
   return (
     <div className="w-full flex flex-col items-center space-y-4" data-testid="royal-phone-showcase">
@@ -811,22 +817,18 @@ export function RoyalPhoneEnvelopeShowcase({
                     </button>
                   </div>
 
-                  {/* Arched Botanical / Palace Watercolor Backdrop */}
-                  <div
-                    className={`mt-3 mx-auto w-full h-56 rounded-t-[140px] rounded-b-3xl overflow-hidden border-2 relative shadow-md ${
-                      isIvory ? "border-[#D8C7AE]" : "border-[#BC9368]/45"
-                    }`}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={activeHeroImage}
+                  {/* Arched Botanical / Palace Cinema Video & Watercolor Hero */}
+                  <div className="mt-3">
+                    <LivingCinemaHeroFrame
+                      compact
+                      videoUrl={activeHeroVideo}
+                      posterUrl={activeHeroImage}
                       alt={isAr ? coupleAr : coupleEn}
-                      className="w-full h-full object-cover"
-                    />
-                    <div
-                      className={`absolute inset-0 bg-gradient-to-t ${
-                        isIvory ? "from-[#FAF6EE]/35 via-transparent" : "from-[#0C0A0A]/55 via-transparent"
-                      }`}
+                      accentColor={accentColor}
+                      paperMode={paperMode}
+                      sceneLabelAr={fallbackOpenerMedia.labelAr}
+                      sceneLabelEn={fallbackOpenerMedia.labelEn}
+                      locale={locale}
                     />
                   </div>
                 </section>

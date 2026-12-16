@@ -20,26 +20,26 @@ export interface RoyalMomentsAlbumProps {
 const DEFAULT_ROYAL_MOMENTS: RoyalMomentPhoto[] = [
   {
     id: "m1",
-    src: "/images/cinema/hand_in_hand_silk.webp",
-    captionAr: "يداً بيد نحو فصلٍ جديد من السعادة",
-    captionEn: "Hand in hand into our forever story",
+    src: "/images/themes/theme_silk_curtains.webp",
+    captionAr: "يداً بيد خلف ستائر الحرير والورود",
+    captionEn: "Hand in hand beyond sheer silk curtains",
   },
   {
     id: "m2",
-    src: "/images/cinema/princess_palace_arch.webp",
-    captionAr: "تحت أقواس النور والثريات الكريستالية",
-    captionEn: "Beneath crystal chandeliers and ivory arches",
+    src: "/images/themes/theme_velvet_atelier.webp",
+    captionAr: "على ضوء الشموع والمخمل الملكي الدافئ",
+    captionEn: "By warm candlelight and royal velvet",
   },
   {
     id: "m3",
-    src: "/images/cinema/royal_gala_fireworks.webp",
+    src: "/images/themes/theme_gold_scratch.webp",
     captionAr: "ليلةُ احتفاء تضيء سماء الفرح",
     captionEn: "A radiant night celebrating with loved ones",
   },
   {
     id: "m4",
     src: "/images/homepage/card_weddings_v3.jpg",
-    captionAr: "تفاصيل صيغت بعناية تليق بضيوفنا الكرام",
+    captionAr: "مسيرة القصر الملكية وتفاصيل الفخامة",
     captionEn: "Timeless stationery crafted with love",
   },
 ];

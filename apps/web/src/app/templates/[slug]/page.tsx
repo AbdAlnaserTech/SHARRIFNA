@@ -766,7 +766,13 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
 
   const template = useMemo(() => {
     const legacy = TEMPLATE_CATALOG[slug] || TEMPLATE_CATALOG[curatedTheme.slug];
-    if (legacy && legacy.slug === slug) return legacy;
+    if (legacy && legacy.slug === slug) {
+      return {
+        ...legacy,
+        bgImage: curatedTheme.artSvg || legacy.bgImage,
+        coverPreviewImg: curatedTheme.coverSvg || legacy.coverPreviewImg,
+      };
+    }
 
     return {
       id: curatedTheme.slug,
@@ -1134,8 +1140,9 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                   openerVariant={curatedTheme.openerVariant}
                   accentColor={template.themeColor || "#BC9368"}
                   secondaryColor={template.secondaryColor || "#252322"}
-                  artImageUrl={template.bgImage || curatedTheme.artSvg}
-                  coverImageUrl={template.coverPreviewImg || curatedTheme.coverSvg}
+                  artImageUrl={curatedTheme.artSvg || template.bgImage}
+                  coverImageUrl={curatedTheme.coverSvg || template.coverPreviewImg}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
                   defaultPaperMode="ivory"
                   locale={locale === "en" ? "en" : "ar"}
                   viewportMode={viewportMode}

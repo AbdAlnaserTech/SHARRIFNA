@@ -30,11 +30,19 @@ import {
   ChevronUp,
 } from "lucide-react";
 import { BrandLogo } from "./brand/BrandLogo";
-import { applyPersonalizationTokens, PersonalizationTokens, normalizeLayerDocument, resolveAnimeStoryboard } from "@sharrifna/shared";
+import {
+  applyPersonalizationTokens,
+  PersonalizationTokens,
+  normalizeLayerDocument,
+  resolveAnimeStoryboard,
+  findWeddingThemeOrNull,
+  resolveOpenerVariantMedia,
+} from "@sharrifna/shared";
 import { InvitationCanvasCard } from "./InvitationCanvasCard";
 import { AddToCalendar } from "./invitation/AddToCalendar";
 import { ScrollRevealSection } from "./invitation/ScrollRevealSection";
 import { AnimeStoryInvitation } from "./invitation/AnimeStoryInvitation";
+import { LivingCinemaHeroFrame } from "./invitation/LivingCinemaHeroFrame";
 import { ScratchDateReveal } from "./invitation/ScratchDateReveal";
 import { MonthlyWeddingCalendar } from "./invitation/MonthlyWeddingCalendar";
 import { VenueRouteMapCard } from "./invitation/VenueRouteMapCard";
@@ -132,6 +140,8 @@ export interface InvitationRendererProps {
   viewport?: "mobile" | "tablet" | "desktop";
   motionProfile?: "NONE" | "SUBTLE" | "ELEGANT";
   paperMode?: "ivory" | "dark";
+  activeOpenerVariant?: string | null;
+  hideCountdownScratch?: boolean;
   onRsvpClick?: () => void;
   onDeclineClick?: () => void;
   onRegisterClick?: () => void;
@@ -236,6 +246,8 @@ export function InvitationRenderer({
   viewport = "desktop",
   motionProfile: motionOverride,
   paperMode = "dark",
+  activeOpenerVariant = null,
+  hideCountdownScratch = false,
   onRsvpClick,
   onDeclineClick,
   onRegisterClick,
@@ -635,21 +647,43 @@ export function InvitationRenderer({
                       </div>
                     )}
 
-                    {/* Curated Template Artwork Vignette (when selected template has signature artSvg & no overriding layer canvas) */}
-                    {!layerDoc && !animeStoryboard && templateArtSvg && (
-                      <div
-                        className="max-w-sm mx-auto rounded-2xl overflow-hidden border shadow-xl p-2"
-                        style={{
-                          borderColor: `${primary}66`,
-                          backgroundColor: secondary,
-                        }}
-                      >
-                        <img
-                          src={templateArtSvg}
-                          alt={invitation?.template?.nameAr || event.name}
-                          className="w-full h-48 sm:h-56 object-cover rounded-xl"
-                        />
-                      </div>
+                    {/* Curated Living Cinema Arch Hero (with Auto-Playing H.264 Loop + Per-Opener Scene Sync) */}
+                    {!layerDoc && !animeStoryboard && (
+                      (() => {
+                        const matchedTheme = findWeddingThemeOrNull(invitation?.template?.slug);
+                        const openerMedia = resolveOpenerVariantMedia(
+                          activeOpenerVariant ||
+                            invitation?.template?.openerVariant ||
+                            matchedTheme?.openerVariant ||
+                            "SILK_CURTAINS"
+                        );
+                        const hasCustomThemeArt =
+                          templateArtSvg &&
+                          templateArtSvg !== "/images/cinema/princess_palace_arch.webp" &&
+                          templateArtSvg !== "/images/cinema/princess_palace_arch.jpg";
+                        const useOpenerScene = Boolean(activeOpenerVariant) || !hasCustomThemeArt;
+                        const heroPosterUrl = useOpenerScene
+                          ? openerMedia.posterUrl
+                          : templateArtSvg!;
+                        const heroVideoUrl = useOpenerScene
+                          ? openerMedia.videoUrl
+                          : matchedTheme?.heroVideoUrl || openerMedia.videoUrl;
+
+                        return (
+                          <div className="my-2">
+                            <LivingCinemaHeroFrame
+                              videoUrl={heroVideoUrl}
+                              posterUrl={heroPosterUrl}
+                              alt={invitation?.template?.nameAr || event.name}
+                              accentColor={primary}
+                              paperMode={paperMode}
+                              sceneLabelAr={openerMedia.labelAr}
+                              sceneLabelEn={openerMedia.labelEn}
+                              locale={locale === "en" ? "en" : "ar"}
+                            />
+                          </div>
+                        );
+                      })()
                     )}
 
                     {/* Render Visual Canvas Card if custom layers are defined */}
@@ -816,12 +850,14 @@ export function InvitationRenderer({
                         isIvory ? "border-[#D8C7AE]/70" : "border-white/10"
                       }`}
                     >
-                      <ScratchDateReveal
-                        eventDate={event?.startDateTime}
-                        accentColor={primary}
-                        locale={locale === "en" ? "en" : "ar"}
-                        variant={paperMode}
-                      />
+                      {!hideCountdownScratch && (
+                        <ScratchDateReveal
+                          eventDate={event?.startDateTime}
+                          accentColor={primary}
+                          locale={locale === "en" ? "en" : "ar"}
+                          variant={paperMode}
+                        />
+                      )}
                       <MonthlyWeddingCalendar
                         eventDate={event?.startDateTime}
                         locale={locale === "en" ? "en" : "ar"}
