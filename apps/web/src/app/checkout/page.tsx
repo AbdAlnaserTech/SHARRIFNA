@@ -3,6 +3,7 @@
 import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import QRCode from "qrcode";
 import { useDirection } from "@/providers/DirectionProvider";
 import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
@@ -47,6 +48,7 @@ function CheckoutContent() {
   const eventTypeParam = searchParams.get("eventType");
   const invoiceParam = searchParams.get("invoice");
   const statusParam = searchParams.get("status");
+  const moyasarPaymentIdParam = searchParams.get("payment_id") || searchParams.get("id");
 
   const [authChecked, setAuthChecked] = useState(false);
   const [user, setUser] = useState<any | null>(null);
@@ -58,6 +60,7 @@ function CheckoutContent() {
   const [paymentStatus, setPaymentStatus] = useState<"IDLE" | "SUCCESS" | "FAILED" | "CANCELLED">("IDLE");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [completedInvoice, setCompletedInvoice] = useState<any | null>(null);
+  const [zatcaQrImageUrl, setZatcaQrImageUrl] = useState<string | null>(null);
 
   // 1. Check Authentication on Mount
   useEffect(() => {
@@ -119,9 +122,12 @@ function CheckoutContent() {
         // NEVER trust client URL query parameters (e.g. status=paid) blindly.
         // Always query the server to verify the authentic invoice state (and external payment gateway).
         const targetInvoiceRef = invoiceParam || json.data?.invoiceReference;
-        if (targetInvoiceRef && (statusParam || invoiceParam)) {
+        if (targetInvoiceRef && (statusParam || invoiceParam || moyasarPaymentIdParam)) {
           try {
-            const verifyRes = await fetch(`/api/v1/checkout/invoice/${targetInvoiceRef}`);
+            const verifyUrl = moyasarPaymentIdParam
+              ? `/api/v1/checkout/invoice/${targetInvoiceRef}?payment_id=${encodeURIComponent(moyasarPaymentIdParam)}`
+              : `/api/v1/checkout/invoice/${targetInvoiceRef}`;
+            const verifyRes = await fetch(verifyUrl);
             if (verifyRes.ok) {
               const verifyJson = await verifyRes.json();
               const inv = verifyJson.data;
@@ -131,6 +137,7 @@ function CheckoutContent() {
                   reference: inv.invoiceReference,
                   paidAt: inv.paidAt || new Date().toISOString(),
                   taxProfile: inv.taxProfile,
+                  zatcaQrBase64: inv.zatcaQrBase64 || null,
                   financials: {
                     subtotalMinor: inv.subtotalMinor,
                     vatMinor: inv.vatMinor,
@@ -159,7 +166,57 @@ function CheckoutContent() {
     }
 
     initSession();
-  }, [authChecked, user, planParam, billingCycleParam, templateIdParam, categoryParam, invoiceParam, statusParam]);
+  }, [authChecked, user, planParam, billingCycleParam, templateIdParam, categoryParam, invoiceParam, statusParam, moyasarPaymentIdParam, locale]);
+
+  useEffect(() => {
+    const qrPayload = completedInvoice?.zatcaQrBase64;
+    if (!qrPayload) {
+      setZatcaQrImageUrl(null);
+      return;
+    }
+    QRCode.toDataURL(qrPayload, { width: 160, margin: 1 })
+      .then((url) => setZatcaQrImageUrl(url))
+      .catch(() => setZatcaQrImageUrl(null));
+  }, [completedInvoice?.zatcaQrBase64]);
+
+  const handleMoyasarCheckout = async () => {
+    const invoiceRef = sessionData?.invoiceReference;
+    if (!invoiceRef) {
+      setErrorMessage(locale === "ar" ? "لا يوجد مرجع فاتورة معتمد للسداد" : "Missing invoice reference");
+      return;
+    }
+
+    setIsProcessing(true);
+    setErrorMessage(null);
+    try {
+      const callbackUrl =
+        typeof window !== "undefined"
+          ? `${window.location.origin}/checkout?invoice=${encodeURIComponent(invoiceRef)}&status=callback`
+          : undefined;
+      const res = await fetch("/api/v1/checkout/moyasar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind: "SUBSCRIPTION_INVOICE",
+          reference: invoiceRef,
+          returnUrl: callbackUrl,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.success) {
+        throw new Error(
+          json?.error?.message ||
+            (locale === "ar" ? "تعذر تهيئة رابط الدفع عبر مُيسّر" : "Unable to start Moyasar checkout")
+        );
+      }
+      if (json.data?.checkoutUrl) {
+        window.location.href = json.data.checkoutUrl;
+      }
+    } catch (err: any) {
+      setErrorMessage(err.message || "فشل بدء الدفع عبر مُيسّر");
+      setIsProcessing(false);
+    }
+  };
 
   // Current URL for redirect retention
   const currentUrl = typeof window !== "undefined" ? window.location.pathname + window.location.search : "/checkout";
@@ -408,6 +465,26 @@ function CheckoutContent() {
                   {locale === "ar" ? "مدفوعة ومعتمدة (PAID)" : "PAID (ZATCA)"}
                 </Badge>
               </div>
+              {zatcaQrImageUrl && (
+                <div className="pt-3 mt-2 border-t border-[#5A5759]/20 flex items-center justify-between gap-3">
+                  <div className="text-[11px] text-[#D4D0CD] space-y-0.5">
+                    <div className="font-bold text-[#D5B490]">
+                      {locale === "ar" ? "رمز الفاتورة الضريبية (ZATCA QR)" : "ZATCA Phase 1 QR"}
+                    </div>
+                    <div className="text-[10px] text-[#ABA49D]">
+                      {locale === "ar"
+                        ? "مشفر بصيغة TLV المعتمدة لهيئة الزكاة والضريبة"
+                        : "TLV Base64 encoded tax receipt verification"}
+                    </div>
+                  </div>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={zatcaQrImageUrl}
+                    alt="ZATCA Phase 1 QR"
+                    className="w-20 h-20 rounded-lg bg-white p-1 border border-[#BC9368]/40 shrink-0"
+                  />
+                </div>
+              )}
             </div>
 
             {/* Action to Studio */}
@@ -500,7 +577,7 @@ function CheckoutContent() {
                         : locale === "ar" ? "قالب دعوة رقمي" : "Digital Invitation Template"}
                     </Badge>
                     <span className="text-xs font-mono text-[#A9A4A6]">
-                      {sessionData?.invoiceReference || "SHARRIFNA-COMMERCE"}
+                      {sessionData?.invoiceReference || "INVAILIX-COMMERCE"}
                     </span>
                   </div>
                   <CardTitle className="text-xl font-bold text-white pt-2">
@@ -604,71 +681,136 @@ function CheckoutContent() {
                 </CardHeader>
 
                 <CardContent className="space-y-4">
-                  {/* Gateway Configuration & Staging Status */}
-                  <div className="p-3.5 rounded-xl bg-[#1B1B1B] border border-[#BC9368]/30 space-y-2 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[#D5B490] font-bold flex items-center gap-1.5">
-                        <ShieldCheck className="w-4 h-4 text-[#BC9368]" />
-                        <span>{locale === "ar" ? "حالة الربط التقني للبوابة:" : "Gateway Status:"}</span>
-                      </span>
-                      <Badge variant="neutral" className="text-[10px] bg-amber-500/10 text-amber-300 border border-amber-500/30">
-                        {locale === "ar" ? "وضع المعاينة والتدقيق (Staging)" : "Staging & Audit Mode"}
-                      </Badge>
-                    </div>
-
-                    <p className="text-[#D4D0CD] text-[11px] leading-relaxed">
-                      {locale === "ar"
-                        ? "كود الربط والتكامل مع مُيسّر جاهز بنسبة 100%. تم تعطيل إدخال بيانات البطاقات البنكية الحقيقية حمايةً لبياناتك بانتظار تفعيل حساب التاجر الرسمي وتزويد المفاتيح التشغيلية الحية. يمكنك استخدام زر المحاكاة الآمنة أدناه لاختبار دورة السداد وتفعيل الباقة فوراً."
-                        : "Moyasar integration is fully implemented. Real card inputs are disabled awaiting merchant live credentials. Use the secure sandbox simulation below to test end-to-end activation."}
-                    </p>
-                  </div>
-
-                  {/* Sandbox / Simulation Controls */}
-                  <div className="p-4 rounded-xl bg-[#201E1D] border border-[#5A5759]/40 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                        <Sparkles className="w-3.5 h-3.5 text-[#BC9368]" />
-                        <span>{locale === "ar" ? "لوحة تحكم الاختبار والمحاكاة (Sandbox Simulation)" : "Sandbox Simulation Controls"}</span>
-                      </span>
-                      <span className="text-[10px] text-emerald-400 font-mono">
-                        {locale === "ar" ? "بيئة اختبار آمنة 100%" : "Isolated Safe Environment"}
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                  {sessionData?.moyasarConfig?.isConfigured ? (
+                    <div className="p-4 rounded-xl bg-emerald-950/30 border border-emerald-500/40 space-y-3 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="text-emerald-300 font-bold flex items-center gap-1.5">
+                          <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                          <span>
+                            {locale === "ar" ? "بوابة مُيسّر متصلة وجاهزة للدفع" : "Moyasar Gateway Active"}
+                          </span>
+                        </span>
+                        <Badge variant="gold" className="text-[10px]">
+                          {sessionData.moyasarConfig.isSandbox
+                            ? locale === "ar"
+                              ? "بيئة اختبار مُيسّر"
+                              : "Moyasar Test Mode"
+                            : locale === "ar"
+                            ? "الدفع الحي مفعّل"
+                            : "Live Mode"}
+                        </Badge>
+                      </div>
+                      <p className="text-[#D4D0CD] text-[11px] leading-relaxed">
+                        {locale === "ar"
+                          ? "سيتم تحويلك إلى صفحة الدفع المشفرة الرسمية من مُيسّر لإتمام السداد عبر مدى، Apple Pay، Visa أو MasterCard ثم تفعيل اشتراكك فوراً."
+                          : "You will be routed to Moyasar's official encrypted hosted checkout supporting mada, Apple Pay, Visa & MasterCard."}
+                      </p>
                       <Button
-                        onClick={() => handleSimulatePayment("SUCCEEDED")}
+                        onClick={handleMoyasarCheckout}
                         isLoading={isProcessing}
                         disabled={!user}
-                        className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2.5 rounded-xl shadow-md"
+                        className="w-full bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A] font-bold text-xs py-3 rounded-xl shadow-md"
                       >
-                        <CheckCircle2 className="w-3.5 h-3.5 me-1.5 shrink-0" />
-                        <span>{locale === "ar" ? "تأكيد الدفع التجريبي والتفعيل الفوري" : "Simulate Successful Payment"}</span>
-                      </Button>
-
-                      <Button
-                        onClick={() => handleSimulatePayment("FAILED")}
-                        isLoading={isProcessing}
-                        disabled={!user}
-                        variant="outline"
-                        className="w-full border-red-500/50 hover:bg-red-950/30 text-red-300 text-xs py-2.5 rounded-xl"
-                      >
-                        <XCircle className="w-3.5 h-3.5 me-1.5 shrink-0" />
-                        <span>{locale === "ar" ? "محاكاة فشل العملية (للتجربة)" : "Simulate Declined Payment"}</span>
+                        <CreditCard className="w-4 h-4 me-1.5 shrink-0" />
+                        <span>
+                          {locale === "ar"
+                            ? "الانتقال للدفع الآمن عبر مُيسّر"
+                            : "Proceed to Secure Moyasar Payment"}
+                        </span>
                       </Button>
                     </div>
+                  ) : sessionData?.moyasarConfig?.allowSandboxSimulation ? (
+                    <>
+                      <div className="p-3.5 rounded-xl bg-[#1B1B1B] border border-[#BC9368]/30 space-y-2 text-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[#D5B490] font-bold flex items-center gap-1.5">
+                            <ShieldCheck className="w-4 h-4 text-[#BC9368]" />
+                            <span>{locale === "ar" ? "حالة الربط التقني للبوابة:" : "Gateway Status:"}</span>
+                          </span>
+                          <Badge variant="neutral" className="text-[10px] bg-amber-500/10 text-amber-300 border border-amber-500/30">
+                            {locale === "ar" ? "بيئة الاختبار والتدقيق (Staging)" : "Staging & Audit Mode"}
+                          </Badge>
+                        </div>
+                        <p className="text-[#D4D0CD] text-[11px] leading-relaxed">
+                          {locale === "ar"
+                            ? "محول مُيسّر جاهز ومفاتيح الاختبار متاحة في بيئة التطوير فقط. يمكنك تجربة تفعيل الباقة عبر محاكاة الدفع أدناه."
+                            : "Moyasar adapter is wired cleanly. Use sandbox simulation controls in staging/local development below."}
+                        </p>
+                      </div>
 
-                    <div className="flex items-center justify-between pt-1 border-t border-[#5A5759]/20 text-[10px] text-[#A9A4A6]">
-                      <button
-                        type="button"
-                        onClick={() => setPaymentStatus("CANCELLED")}
-                        className="hover:text-amber-300 transition-colors cursor-pointer"
+                      <div className="p-4 rounded-xl bg-[#201E1D] border border-[#5A5759]/40 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-white flex items-center gap-1.5">
+                            <CreditCard className="w-3.5 h-3.5 text-[#BC9368]" />
+                            <span>{locale === "ar" ? "لوحة الاختبار والمحاكاة (Staging Only)" : "Staging Simulation Controls"}</span>
+                          </span>
+                          <span className="text-[10px] text-emerald-400 font-mono">
+                            {locale === "ar" ? "بيئة معزولة" : "Isolated Sandbox"}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                          <Button
+                            onClick={() => handleSimulatePayment("SUCCEEDED")}
+                            isLoading={isProcessing}
+                            disabled={!user}
+                            className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2.5 rounded-xl shadow-md"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5 me-1.5 shrink-0" />
+                            <span>{locale === "ar" ? "تأكيد الدفع التجريبي والتفعيل الفوري" : "Simulate Successful Payment"}</span>
+                          </Button>
+
+                          <Button
+                            onClick={() => handleSimulatePayment("FAILED")}
+                            isLoading={isProcessing}
+                            disabled={!user}
+                            variant="outline"
+                            className="w-full border-red-500/50 hover:bg-red-950/30 text-red-300 text-xs py-2.5 rounded-xl"
+                          >
+                            <XCircle className="w-3.5 h-3.5 me-1.5 shrink-0" />
+                            <span>{locale === "ar" ? "محاكاة فشل العملية (للتجربة)" : "Simulate Declined Payment"}</span>
+                          </Button>
+                        </div>
+
+                        <div className="flex items-center justify-between pt-1 border-t border-[#5A5759]/20 text-[10px] text-[#A9A4A6]">
+                          <button
+                            type="button"
+                            onClick={() => setPaymentStatus("CANCELLED")}
+                            className="hover:text-amber-300 transition-colors cursor-pointer"
+                          >
+                            {locale === "ar" ? "إلغاء العملية والعودة" : "Cancel Checkout"}
+                          </button>
+                          <span>{locale === "ar" ? "تنبيه: لا يتم خصم أي مبالغ حقيقية في هذا الوضع" : "Notice: No real funds are charged"}</span>
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="p-4 rounded-xl bg-amber-950/30 border border-amber-500/40 space-y-3 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="text-amber-300 font-bold flex items-center gap-1.5">
+                          <AlertCircle className="w-4 h-4 text-amber-400" />
+                          <span>
+                            {locale === "ar"
+                              ? "بوابة الدفع الحي بانتظار ربط مفاتيح التاجر"
+                              : "Live Merchant Gateway Pending Keys"}
+                          </span>
+                        </span>
+                      </div>
+                      <p className="text-amber-100/80 text-[11px] leading-relaxed">
+                        {locale === "ar"
+                          ? "تم إصدار مرجع الفاتورة الإلكتروني بنجاح. لإتمام التفعيل الإلكتروني عبر مدى وApple Pay، يلزم ربط مفاتيح تاجر مُيسّر الرسمية أو التواصل مع الفريق التجاري لتفعيل الفاتورة."
+                          : "Your invoice reference is ready. Live mada/Apple Pay checkout requires configuring official Moyasar merchant keys, or contact our team to activate via commercial invoice."}
+                      </p>
+                      <Link
+                        href={`/contact?plan=${encodeURIComponent(planParam || "CIRCLE_STARTER")}`}
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#BC9368] hover:underline"
                       >
-                        {locale === "ar" ? "إلغاء العملية والعودة" : "Cancel Checkout"}
-                      </button>
-                      <span>{locale === "ar" ? "تنبيه: لا يتم خصم أي مبالغ حقيقية في هذا الوضع" : "Notice: No real funds are charged"}</span>
+                        <span>
+                          {locale === "ar" ? "طلب التفعيل والفاتورة الرسمية ←" : "Request Invoice Activation →"}
+                        </span>
+                      </Link>
                     </div>
-                  </div>
+                  )}
                 </CardContent>
               </Card>
             </div>
@@ -756,18 +898,44 @@ function CheckoutContent() {
                   {/* Primary Checkout CTA */}
                   <div className="pt-2">
                     {user ? (
-                      <Button
-                        onClick={() => handleSimulatePayment("SUCCEEDED")}
-                        isLoading={isProcessing}
-                        className="w-full bg-gradient-to-r from-[#BC9368] to-[#977351] hover:from-[#D5B490] hover:to-[#BC9368] text-[#0C0A0A] font-bold text-xs py-3 rounded-xl shadow-lg"
-                      >
-                        <ShieldCheck className="w-4 h-4 me-2 shrink-0" />
-                        <span>
-                          {locale === "ar"
-                            ? `تأكيد الشراء والتفعيل الفوري (${totalSar.toLocaleString()} ر.س)`
-                            : `Confirm & Activate (${totalSar.toLocaleString()} SAR)`}
-                        </span>
-                      </Button>
+                      sessionData?.moyasarConfig?.isConfigured ? (
+                        <Button
+                          onClick={handleMoyasarCheckout}
+                          isLoading={isProcessing}
+                          className="w-full bg-gradient-to-r from-[#BC9368] to-[#977351] hover:from-[#D5B490] hover:to-[#BC9368] text-[#0C0A0A] font-bold text-xs py-3 rounded-xl shadow-lg"
+                        >
+                          <ShieldCheck className="w-4 h-4 me-2 shrink-0" />
+                          <span>
+                            {locale === "ar"
+                              ? `سداد الفاتورة عبر مُيسّر (${totalSar.toLocaleString()} ر.س)`
+                              : `Pay via Moyasar (${totalSar.toLocaleString()} SAR)`}
+                          </span>
+                        </Button>
+                      ) : sessionData?.moyasarConfig?.allowSandboxSimulation ? (
+                        <Button
+                          onClick={() => handleSimulatePayment("SUCCEEDED")}
+                          isLoading={isProcessing}
+                          className="w-full bg-gradient-to-r from-[#BC9368] to-[#977351] hover:from-[#D5B490] hover:to-[#BC9368] text-[#0C0A0A] font-bold text-xs py-3 rounded-xl shadow-lg"
+                        >
+                          <ShieldCheck className="w-4 h-4 me-2 shrink-0" />
+                          <span>
+                            {locale === "ar"
+                              ? `تأكيد الشراء والتفعيل التجريبي (${totalSar.toLocaleString()} ر.س)`
+                              : `Confirm Sandbox Activation (${totalSar.toLocaleString()} SAR)`}
+                          </span>
+                        </Button>
+                      ) : (
+                        <Link href={`/contact?plan=${encodeURIComponent(planParam || "CIRCLE_STARTER")}`}>
+                          <Button className="w-full bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A] font-bold text-xs py-3 rounded-xl">
+                            <span>
+                              {locale === "ar"
+                                ? `طلب تفعيل الفاتورة (${totalSar.toLocaleString()} ر.س)`
+                                : `Request Invoice Activation (${totalSar.toLocaleString()} SAR)`}
+                            </span>
+                            <ArrowIcon className="w-3.5 h-3.5 ms-1.5" />
+                          </Button>
+                        </Link>
+                      )
                     ) : (
                       <Link href={`/login?returnUrl=${encodeURIComponent(currentUrl)}`}>
                         <Button className="w-full bg-[#BC9368] text-[#0C0A0A] font-bold text-xs py-3 rounded-xl">

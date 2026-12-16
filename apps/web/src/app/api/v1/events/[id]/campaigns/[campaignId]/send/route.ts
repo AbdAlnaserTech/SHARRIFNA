@@ -108,7 +108,7 @@ export async function POST(request: Request, { params }: RouteParams) {
     context: PlaceholderContext;
   }> = [];
 
-  const hostUrl = process.env.NEXT_PUBLIC_APP_URL || "https://sharrifna.com";
+  const hostUrl = process.env.NEXT_PUBLIC_APP_URL || "https://invailix.vercel.app";
 
   if (campaign.targetAudience === "REGISTRANTS") {
     const regs = await getRegistrationsByEvent(id);

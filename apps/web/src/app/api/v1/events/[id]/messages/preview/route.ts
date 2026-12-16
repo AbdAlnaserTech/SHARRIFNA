@@ -62,7 +62,7 @@ export async function POST(request: Request, { params }: RouteParams) {
     // Pick first guest or generate realistic sample context
     const guests = await getGuestsByEvent(id);
     const sampleGuest = guests[0];
-    const hostUrl = process.env.NEXT_PUBLIC_APP_URL || "https://sharrifna.com";
+    const hostUrl = process.env.NEXT_PUBLIC_APP_URL || "https://invailix.vercel.app";
 
     const context: PlaceholderContext = {
       guest_name: sampleGuest ? sampleGuest.name : "سعادة الأستاذ فهد القحطاني",

@@ -77,14 +77,14 @@ export default function TermsOfServicePage() {
             <CardHeader>
               <CardTitle className="text-base text-[#BC9368] flex items-center gap-2">
                 <CreditCard className="w-4 h-4" />
-                <span>{locale === "ar" ? "2. نموذج التسعير والفوترة المعتمد (لكل فعالية)" : "2. Pricing Model & Billing Policy"}</span>
+                <span>{locale === "ar" ? "2. نماذج التسعير والفوترة المعتمدة" : "2. Pricing Models & Billing Policy"}</span>
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-xs sm:text-sm text-[#D4D0CD] leading-relaxed">
               <p>
                 {locale === "ar"
-                  ? "تعتمد المنصة نموذج الشراء لكل فعالية (PER_EVENT). باقات الأفراد (B2C) تشمل ضريبة القيمة المضافة 15%. باقات الشركات والمؤسسات (B2B) تكون مبالغها صافية وتضاف ضريبة القيمة المضافة 15% على الفاتورة الضريبية."
-                  : "INVAILIX operates on an approved per-event pricing model (PER_EVENT). Individual B2C packages include 15% VAT. Corporate B2B packages are quoted net before tax, with 15% VAT itemized on the commercial invoice."}
+                  ? "توفر المنصة باقات لكل فعالية (PER_EVENT) للأفراد والشركات، بالإضافة إلى باقات دائرة الأعمال (INVAILIX Business Circle) بالاشتراك الشهري أو السنوي المتجدد للمؤسسات. الأسعار المعتمدة للأفراد شاملة ضريبة القيمة المضافة 15% عند التسجيل الضريبي، وتُفصّل قيمة الاشتراك والضريبة والإجمالي في الفاتورة الإلكترونية."
+                  : "INVAILIX offers both Per-Event (PER_EVENT) licenses for individuals and organizations, plus monthly/annual INVAILIX Business Circle subscriptions for corporate hosts. Electronic tax invoices itemize pre-tax amount, 15% VAT (when registered), and gross total."}
               </p>
               <p>
                 {locale === "ar"

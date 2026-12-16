@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import jsQR from "jsqr";
 import { useDirection } from "@/providers/DirectionProvider";
 import {
   Button,
@@ -100,6 +101,7 @@ export function GateScanner({ eventId }: GateScannerProps) {
   const [lastScannedTime, setLastScannedTime] = useState<number>(0);
   const videoRef = React.useRef<HTMLVideoElement | null>(null);
   const streamRef = React.useRef<MediaStream | null>(null);
+  const scanCanvasRef = React.useRef<HTMLCanvasElement | null>(null);
   const [manualTokenInput, setManualTokenInput] = useState("");
   const [scanResult, setScanResult] = useState<any>(null);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -221,37 +223,75 @@ export function GateScanner({ eventId }: GateScannerProps) {
     }
   };
 
-  // Real frame decoding loop using native BarcodeDetector if available
+  // Real frame decoding loop: native BarcodeDetector with universal jsQR fallback (iOS Safari / Firefox / Desktop)
   useEffect(() => {
     if (!isScanning) return;
     let animationFrameId: number;
     let isDetecting = false;
+    let lastJsQrAttemptAt = 0;
 
-    // Check BarcodeDetector support
     const hasBarcodeDetector = typeof window !== "undefined" && "BarcodeDetector" in window;
     const barcodeDetector = hasBarcodeDetector
       ? new (window as any).BarcodeDetector({ formats: ["qr_code"] })
       : null;
 
+    if (!barcodeDetector && typeof document !== "undefined" && !scanCanvasRef.current) {
+      scanCanvasRef.current = document.createElement("canvas");
+    }
+
+    const processDecodedValue = (rawValue: string | undefined | null) => {
+      if (!rawValue) return;
+      const now = Date.now();
+      if (rawValue !== lastScannedPayload || now - lastScannedTime > 2000) {
+        setLastScannedPayload(rawValue);
+        setLastScannedTime(now);
+        handleScanSubmit(rawValue);
+      }
+    };
+
     const detectFrame = async () => {
-      if (videoRef.current && videoRef.current.readyState >= 2 && !isDetecting && barcodeDetector) {
-        try {
-          isDetecting = true;
-          const barcodes = await barcodeDetector.detect(videoRef.current);
-          if (barcodes && barcodes.length > 0) {
-            const rawValue = barcodes[0].rawValue;
-            const now = Date.now();
-            // Debounce / deduplicate: do not flood API with the same QR frame within 2 seconds
-            if (rawValue && (rawValue !== lastScannedPayload || now - lastScannedTime > 2000)) {
-              setLastScannedPayload(rawValue);
-              setLastScannedTime(now);
-              handleScanSubmit(rawValue);
+      const video = videoRef.current;
+      if (video && video.readyState >= 2 && !isDetecting) {
+        if (barcodeDetector) {
+          try {
+            isDetecting = true;
+            const barcodes = await barcodeDetector.detect(video);
+            if (barcodes && barcodes.length > 0) {
+              processDecodedValue(barcodes[0].rawValue);
+            }
+          } catch {
+            // Frame decode skip
+          } finally {
+            isDetecting = false;
+          }
+        } else {
+          const now = Date.now();
+          if (now - lastJsQrAttemptAt >= 180 && scanCanvasRef.current && video.videoWidth > 0 && video.videoHeight > 0) {
+            lastJsQrAttemptAt = now;
+            try {
+              const canvas = scanCanvasRef.current;
+              const targetWidth = Math.min(640, video.videoWidth);
+              const scale = targetWidth / video.videoWidth;
+              const targetHeight = Math.max(1, Math.round(video.videoHeight * scale));
+              if (canvas.width !== targetWidth || canvas.height !== targetHeight) {
+                canvas.width = targetWidth;
+                canvas.height = targetHeight;
+              }
+              const ctx = canvas.getContext("2d", { willReadFrequently: true });
+              if (ctx) {
+                ctx.drawImage(video, 0, 0, targetWidth, targetHeight);
+                const imgData = ctx.getImageData(0, 0, targetWidth, targetHeight);
+                const decoded = jsQR(imgData.data, targetWidth, targetHeight, {
+                  inversionAttempts: "dontInvert",
+                });
+                if (decoded?.data) {
+                  processDecodedValue(decoded.data);
+                }
+              }
+            } catch {
+              // Ignore transient canvas read failure
             }
           }
-        } catch {
-          // Frame decode skip
-        } finally {
-          isDetecting = false;
         }
       }
       animationFrameId = requestAnimationFrame(detectFrame);

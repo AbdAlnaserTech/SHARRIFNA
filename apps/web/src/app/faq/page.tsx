@@ -18,8 +18,8 @@ export default function FAQPage() {
     {
       qAr: "كيف يعمل نموذج التسعير في إنفايليكس، وهل الأسعار تشمل ضريبة القيمة المضافة؟",
       qEn: "How does the INVAILIX pricing model work, and is VAT included?",
-      aAr: "تعتمد المنصة نموذج التسعير لكل مناسبة (PER_EVENT). باقات الأفراد (B2C) تبدأ من 49 ريال وتصل إلى 899 ريال للمناسبات الفاخرة وجميعها شاملة لضريبة القيمة المضافة 15%. باقات الشركات والجهات (B2B) تبدأ من 499 ريال وتصل إلى 3,499 ريال وتكون الأسعار قبل الضريبة وتضاف نسبة 15% على الفاتورة الضريبية الرسمية.",
-      aEn: "INVAILIX operates on an approved per-event pricing model (PER_EVENT). Individual B2C packages range from SAR 49 to SAR 899 and are inclusive of 15% VAT. Business B2B packages range from SAR 499 to SAR 3,499 and are quoted before tax (+15% VAT added on the commercial tax invoice).",
+      aAr: "تعتمد المنصة نموذج التسعير لكل مناسبة (PER_EVENT) بباقات أفراد تبدأ من 49 ريال وحتى 899 ريال، بالإضافة إلى باقات دائرة الأعمال (INVAILIX Business Circle) بالاشتراك الشهري والسنوي للشركات (Starter بـ 799 ر.س شهرياً / 7,990 سنوياً، وGrowth بـ 1,699 ر.س شهرياً / 16,990 سنوياً، وEnterprise حسب الاتفاق بدءاً من 34,990 ر.س سنوياً)، مع توضيح ضريبة القيمة المضافة 15% في الفاتورة الإلكترونية عند التسجيل الضريبي.",
+      aEn: "INVAILIX offers both Per-Event (PER_EVENT) packages starting from SAR 49 to SAR 899 and monthly/annual Business Circle subscriptions (Starter SAR 799/mo or SAR 7,990/yr, Growth SAR 1,699/mo or SAR 16,990/yr, and Enterprise custom agreements starting from SAR 34,990/yr) with itemized 15% VAT breakdown when tax-registered.",
     },
     {
       qAr: "هل تتطلب بوابات التحضير ومسح التذاكر أجهزة خاصة؟",

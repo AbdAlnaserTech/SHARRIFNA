@@ -4,7 +4,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
 import { getSession } from "@sharrifna/database";
-import { createSuccessResponse, createErrorResponse } from "@sharrifna/shared";
+import { createSuccessResponse, createErrorResponse, S3StorageProvider } from "@sharrifna/shared";
 
 const MAX_UPLOAD_BYTES = 3 * 1024 * 1024; // 3 MB
 
@@ -93,9 +93,33 @@ export async function POST(request: Request) {
     const safeOrgId = (session.organizationId || "org_default").replace(/[^a-zA-Z0-9_-]/g, "") || "org_default";
     const fileName = `${crypto.randomUUID()}${detected.ext}`;
 
-    // On Vercel Serverless without a configured durable object store / writable mount,
-    // writing into process.cwd()/.uploads triggers EROFS (read-only filesystem).
-    // Return a validated base64 data URI when no local dir is attached so assets remain persistent.
+    // 1. Prefer durable Object Storage (Cloudflare R2 / AWS S3) when configured
+    const storageProviderMode = (process.env.STORAGE_PROVIDER || "").trim().toUpperCase();
+    const hasObjectStorageCreds = Boolean(
+      process.env.STORAGE_ACCESS_KEY_ID && process.env.STORAGE_SECRET_ACCESS_KEY
+    );
+    if ((storageProviderMode === "R2" || storageProviderMode === "S3") && hasObjectStorageCreds) {
+      const storage = new S3StorageProvider();
+      const uploaded = await storage.uploadObjectBuffer({
+        key: `uploads/${safeOrgId}/${fileName}`,
+        body: bytes,
+        contentType: detected.mimeType,
+        isPublic: true,
+      });
+      return NextResponse.json(
+        createSuccessResponse({
+          url: uploaded.url,
+          key: uploaded.key,
+          fileName,
+          mimeType: detected.mimeType,
+          size: bytes.length,
+          storageMode: "OBJECT_STORAGE",
+        }),
+        { status: 201 }
+      );
+    }
+
+    // 2. On Vercel Serverless without durable object storage, use validated inline fallback
     if (shouldUseInlineServerlessFallback()) {
       const dataUrl = `data:${detected.mimeType};base64,${bytes.toString("base64")}`;
       return NextResponse.json(

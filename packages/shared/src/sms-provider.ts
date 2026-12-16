@@ -45,7 +45,7 @@ export class UnifonicSMSProvider implements MessagingProvider {
 
   constructor(config?: UnifonicSMSConfig) {
     this.appSid = config?.appSid || process.env.UNIFONIC_APP_SID || "";
-    this.senderId = config?.senderId || process.env.UNIFONIC_SENDER_ID || "SHARRIFNA";
+    this.senderId = config?.senderId || process.env.UNIFONIC_SENDER_ID || "INVAILIX";
     this.apiBaseUrl = config?.apiBaseUrl || process.env.UNIFONIC_BASE_URL || "https://el.cloud.unifonic.com/rest/SMS/messages";
 
     this.circuitBreaker = new CircuitBreaker({

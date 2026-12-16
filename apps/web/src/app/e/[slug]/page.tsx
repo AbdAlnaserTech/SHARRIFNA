@@ -179,7 +179,47 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
     }
   };
 
-  // Handle Mock Payment Execution
+  // Handle Moyasar Live Hosted Checkout OR Local Demo Sandbox Payment
+  const isProdRuntime = process.env.NEXT_PUBLIC_ENVIRONMENT === "production";
+
+  const handleMoyasarTicketPay = async () => {
+    if (!createdOrder) return;
+    setIsPaying(true);
+    setPaymentError(null);
+    try {
+      const res = await fetch("/api/v1/checkout/moyasar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind: "TICKET_ORDER",
+          reference: createdOrder.publicReference,
+          returnUrl:
+            typeof window !== "undefined"
+              ? `${window.location.origin}/e/${slug}?order=${encodeURIComponent(createdOrder.publicReference)}&status=callback`
+              : undefined,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.success) {
+        setPaymentError(
+          json?.error?.message ||
+            (locale === "ar"
+              ? "تعذر بدء الدفع عبر بوابة مُيسّر حالياً"
+              : "Unable to initiate Moyasar checkout")
+        );
+        setIsPaying(false);
+        return;
+      }
+      if (json.data?.checkoutUrl) {
+        window.location.href = json.data.checkoutUrl;
+      }
+    } catch (err: any) {
+      setPaymentError(err?.message || "Payment network error");
+      setIsPaying(false);
+    }
+  };
+
+  // Handle Mock Payment Execution (Dev/Staging only)
   const handlePayOrder = async (simulateFailure = false) => {
     if (!createdOrder) return;
     setIsPaying(true);
@@ -684,23 +724,42 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
                 )}
 
                 <div className="space-y-2 pt-2">
-                  <Button
-                    variant="primary"
-                    disabled={isPaying}
-                    onClick={() => handlePayOrder(false)}
-                    className="w-full py-3 font-bold"
-                  >
-                    {isPaying ? (locale === "ar" ? "جارٍ تأكيد الدفع والتحقق..." : "Processing...") : locale === "ar" ? "سداد ناجح (Mock Payment Success)" : "Pay Now (Mock Success)"}
-                  </Button>
+                  {isProdRuntime ? (
+                    <Button
+                      variant="primary"
+                      disabled={isPaying}
+                      onClick={handleMoyasarTicketPay}
+                      className="w-full py-3 font-bold"
+                    >
+                      {isPaying
+                        ? locale === "ar"
+                          ? "جارٍ التحويل إلى بوابة الدفع الآمنة..."
+                          : "Redirecting to Moyasar..."
+                        : locale === "ar"
+                        ? "الدفع الآمن عبر مُيسّر (مدى / Apple Pay / Visa)"
+                        : "Pay Securely via Moyasar"}
+                    </Button>
+                  ) : (
+                    <>
+                      <Button
+                        variant="primary"
+                        disabled={isPaying}
+                        onClick={() => handlePayOrder(false)}
+                        className="w-full py-3 font-bold"
+                      >
+                        {isPaying ? (locale === "ar" ? "جارٍ تأكيد الدفع والتحقق..." : "Processing...") : locale === "ar" ? "سداد ناجح (Mock Payment Success)" : "Pay Now (Mock Success)"}
+                      </Button>
 
-                  <Button
-                    variant="secondary"
-                    disabled={isPaying}
-                    onClick={() => handlePayOrder(true)}
-                    className="w-full text-xs text-[#FF3B30] border-[#FF3B30]/30 hover:border-[#FF3B30]"
-                  >
-                    {locale === "ar" ? "محاكاة فشل الدفع (Simulate Card Failure)" : "Simulate Payment Failure"}
-                  </Button>
+                      <Button
+                        variant="secondary"
+                        disabled={isPaying}
+                        onClick={() => handlePayOrder(true)}
+                        className="w-full text-xs text-[#FF3B30] border-[#FF3B30]/30 hover:border-[#FF3B30]"
+                      >
+                        {locale === "ar" ? "محاكاة فشل الدفع (Simulate Card Failure)" : "Simulate Payment Failure"}
+                      </Button>
+                    </>
+                  )}
                 </div>
               </div>
             ) : (

@@ -13035,3 +13035,244 @@ export async function createAdminPlatformUser(data: {
   memoryStore.users.set(newId, userRec);
   return { id: newId, email: userRec.email, fullName: userRec.fullName, platformRole: userRec.platformRole, createdAt: userRec.createdAt };
 }
+
+// ==============================================================================
+// COMMERCIAL LAUNCH PERSISTENCE:
+// 1. Per-Organization Business Circle Workspace (Brand Kit, VIP Events, Cards)
+// 2. Contact & Enterprise Quote Inquiries
+// 3. Email Verification Tokens
+// ==============================================================================
+
+const BC_WORKSPACE_PREFIX = "business_circle_workspace:";
+const CONTACT_INQUIRY_PREFIX = "contact_inquiry:";
+const EMAIL_VERIFY_PREFIX = "email_verify:";
+
+export interface PersistedContactInquiry {
+  id: string;
+  kind: "GENERAL" | "ENTERPRISE_QUOTE";
+  status: "NEW" | "IN_REVIEW" | "QUOTED" | "CLOSED";
+  name: string;
+  email: string;
+  phone: string | null;
+  sector: string;
+  subject: string;
+  message: string;
+  planCode: string | null;
+  organizationId: string | null;
+  userId: string | null;
+  adminNotes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export async function getPersistedBusinessCircleWorkspace<T>(
+  organizationId: string
+): Promise<T | null> {
+  const key = `${BC_WORKSPACE_PREFIX}${organizationId}`;
+  const raw = await getPlatformSetting(key);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
+
+export async function savePersistedBusinessCircleWorkspace<T>(data: {
+  organizationId: string;
+  workspace: T;
+  adminUserId?: string;
+}): Promise<T> {
+  const key = `${BC_WORKSPACE_PREFIX}${data.organizationId}`;
+  await setPlatformSetting({
+    key,
+    value: JSON.stringify(data.workspace),
+    description: `Business Circle persisted workspace for org ${data.organizationId}`,
+    isPublic: false,
+    adminUserId: data.adminUserId,
+  });
+  return data.workspace;
+}
+
+export async function createContactInquiry(input: {
+  kind: "GENERAL" | "ENTERPRISE_QUOTE";
+  name: string;
+  email: string;
+  phone?: string | null;
+  sector?: string;
+  subject: string;
+  message: string;
+  planCode?: string | null;
+  organizationId?: string | null;
+  userId?: string | null;
+}): Promise<PersistedContactInquiry> {
+  const nowIso = new Date().toISOString();
+  const suffix = crypto.randomUUID().slice(0, 8).toUpperCase();
+  const id = `inq_${Date.now()}_${suffix}`;
+  const inquiry: PersistedContactInquiry = {
+    id,
+    kind: input.kind,
+    status: "NEW",
+    name: input.name.trim(),
+    email: input.email.trim().toLowerCase(),
+    phone: input.phone?.trim() || null,
+    sector: (input.sector || "PRIVATE_SOCIAL").trim(),
+    subject: input.subject.trim(),
+    message: input.message.trim(),
+    planCode: input.planCode?.trim() || null,
+    organizationId: input.organizationId || null,
+    userId: input.userId || null,
+    adminNotes: null,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+
+  await setPlatformSetting({
+    key: `${CONTACT_INQUIRY_PREFIX}${id}`,
+    value: JSON.stringify(inquiry),
+    description: `${inquiry.kind} inquiry from ${inquiry.email}`,
+    isPublic: false,
+  });
+
+  logAudit({
+    organizationId: input.organizationId || undefined,
+    userId: input.userId || undefined,
+    action: "PUBLIC_CONTACT_INQUIRY_SUBMITTED",
+    entityType: "CONTACT_INQUIRY",
+    entityId: id,
+    metadata: {
+      kind: inquiry.kind,
+      email: inquiry.email,
+      sector: inquiry.sector,
+      planCode: inquiry.planCode,
+    },
+  });
+
+  return inquiry;
+}
+
+export async function listContactInquiries(limit = 50): Promise<PersistedContactInquiry[]> {
+  const connected = await checkDatabaseConnection();
+  const results: PersistedContactInquiry[] = [];
+
+  if (connected) {
+    const rows = await (prisma as any).platformSetting.findMany({
+      where: { key: { startsWith: CONTACT_INQUIRY_PREFIX } },
+      orderBy: { createdAt: "desc" },
+      take: Math.min(200, Math.max(1, limit)),
+    });
+    for (const row of rows) {
+      try {
+        results.push(JSON.parse(row.value) as PersistedContactInquiry);
+      } catch {
+        // Ignore malformed record safely
+      }
+    }
+  } else {
+    for (const [k, row] of memoryStore.platformSettings.entries()) {
+      if (!k.startsWith(CONTACT_INQUIRY_PREFIX)) continue;
+      try {
+        results.push(JSON.parse(row.value) as PersistedContactInquiry);
+      } catch {
+        // Ignore malformed record safely
+      }
+    }
+  }
+
+  return results
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    .slice(0, limit);
+}
+
+export async function updateContactInquiryStatus(data: {
+  id: string;
+  status: PersistedContactInquiry["status"];
+  adminNotes?: string | null;
+  adminUserId: string;
+}): Promise<PersistedContactInquiry | null> {
+  const key = `${CONTACT_INQUIRY_PREFIX}${data.id}`;
+  const raw = await getPlatformSetting(key);
+  if (!raw) return null;
+
+  const current = JSON.parse(raw) as PersistedContactInquiry;
+  const updated: PersistedContactInquiry = {
+    ...current,
+    status: data.status,
+    adminNotes: data.adminNotes !== undefined ? data.adminNotes : current.adminNotes,
+    updatedAt: new Date().toISOString(),
+  };
+
+  await setPlatformSetting({
+    key,
+    value: JSON.stringify(updated),
+    description: `${updated.kind} inquiry from ${updated.email}`,
+    isPublic: false,
+    adminUserId: data.adminUserId,
+  });
+
+  return updated;
+}
+
+export async function createEmailVerificationToken(
+  userId: string,
+  tokenHash: string,
+  expiresAt: Date
+): Promise<void> {
+  const payload = {
+    userId,
+    expiresAt: expiresAt.toISOString(),
+    usedAt: null as string | null,
+  };
+  await setPlatformSetting({
+    key: `${EMAIL_VERIFY_PREFIX}${tokenHash}`,
+    value: JSON.stringify(payload),
+    description: `Email verification token for user ${userId}`,
+    isPublic: false,
+  });
+}
+
+export async function consumeEmailVerificationToken(
+  tokenHash: string
+): Promise<{ verified: boolean; userId?: string; reason?: string }> {
+  const key = `${EMAIL_VERIFY_PREFIX}${tokenHash}`;
+  const raw = await getPlatformSetting(key);
+  if (!raw) {
+    return { verified: false, reason: "INVALID_TOKEN" };
+  }
+
+  let parsed: { userId: string; expiresAt: string; usedAt: string | null };
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return { verified: false, reason: "INVALID_TOKEN" };
+  }
+
+  if (parsed.usedAt) {
+    return { verified: false, reason: "ALREADY_USED" };
+  }
+  if (new Date(parsed.expiresAt).getTime() < Date.now()) {
+    return { verified: false, reason: "EXPIRED" };
+  }
+
+  const connected = await checkDatabaseConnection();
+  if (connected) {
+    await prisma.user.update({
+      where: { id: parsed.userId },
+      data: { isVerified: true },
+    });
+  } else {
+    const user = memoryStore.users.get(parsed.userId);
+    if (user) {
+      user.isVerified = true;
+      user.updatedAt = new Date();
+    }
+  }
+
+  await setPlatformSetting({
+    key,
+    value: JSON.stringify({ ...parsed, usedAt: new Date().toISOString() }),
+    isPublic: false,
+  });
+
+  return { verified: true, userId: parsed.userId };
+}

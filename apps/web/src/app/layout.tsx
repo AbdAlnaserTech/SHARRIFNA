@@ -41,6 +41,9 @@ const cormorant = Cormorant_Garamond({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    (process.env.NEXT_PUBLIC_APP_URL || "https://invailix.vercel.app").replace(/\/+$/, "")
+  ),
   title: "إنفايليكس | INVAILIX — AI-Native EventTech Platform",
   description: "صمّم دعوتك بالذكاء الاصطناعي، وأدر ضيوفك وتفاصيل مناسبتك بكل سهولة.",
   icons: {

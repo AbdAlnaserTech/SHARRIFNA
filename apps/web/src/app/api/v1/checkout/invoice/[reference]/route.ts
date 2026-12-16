@@ -7,7 +7,7 @@ import {
   processSubscriptionPaymentSuccess,
   processSubscriptionPaymentFailure,
 } from "@sharrifna/database";
-import { createSuccessResponse, createErrorResponse } from "@sharrifna/shared";
+import { createSuccessResponse, createErrorResponse, buildZatcaTlvQrBase64 } from "@sharrifna/shared";
 
 interface RouteParams {
   params: Promise<{ reference: string }>;
@@ -78,6 +78,31 @@ export async function GET(request: Request, { params }: RouteParams) {
 
     const taxProfile = await getPlatformTaxProfile().catch(() => null);
     const hasInvoiceVat = (invoice.vatMinor || 0) > 0;
+    const resolvedTaxProfile = taxProfile
+      ? {
+          ...taxProfile,
+          appliedOnInvoice: hasInvoiceVat,
+          appliedVatPercent: hasInvoiceVat ? taxProfile.vatRatePercent : 0,
+        }
+      : {
+          vatRegistered: hasInvoiceVat,
+          vatRatePercent: hasInvoiceVat ? 15 : 0,
+          taxNumber: null,
+          appliedOnInvoice: hasInvoiceVat,
+          appliedVatPercent: hasInvoiceVat ? 15 : 0,
+          vatIncludedNoticeAr: "الأسعار شاملة ضريبة القيمة المضافة",
+          vatIncludedNoticeEn: "Prices include 15% VAT",
+        };
+
+    const zatcaQrBase64 = resolvedTaxProfile.vatRegistered
+      ? buildZatcaTlvQrBase64({
+          sellerName: "INVAILIX | إنفايليكس",
+          vatNumber: resolvedTaxProfile.taxNumber || "000000000000000",
+          timestampIso: (invoice.paidAt || invoice.createdAt || new Date()).toISOString(),
+          totalWithVat: ((invoice.totalMinor || 0) / 100).toFixed(2),
+          vatTotal: ((invoice.vatMinor || 0) / 100).toFixed(2),
+        })
+      : null;
 
     return NextResponse.json(
       createSuccessResponse({
@@ -90,21 +115,8 @@ export async function GET(request: Request, { params }: RouteParams) {
         totalMinor: invoice.totalMinor,
         currency: invoice.currency || "SAR",
         paidAt: invoice.paidAt,
-        taxProfile: taxProfile
-          ? {
-              ...taxProfile,
-              appliedOnInvoice: hasInvoiceVat,
-              appliedVatPercent: hasInvoiceVat ? taxProfile.vatRatePercent : 0,
-            }
-          : {
-              vatRegistered: hasInvoiceVat,
-              vatRatePercent: hasInvoiceVat ? 15 : 0,
-              taxNumber: null,
-              appliedOnInvoice: hasInvoiceVat,
-              appliedVatPercent: hasInvoiceVat ? 15 : 0,
-              vatIncludedNoticeAr: "الأسعار شاملة ضريبة القيمة المضافة",
-              vatIncludedNoticeEn: "Prices include 15% VAT",
-            },
+        zatcaQrBase64,
+        taxProfile: resolvedTaxProfile,
         plan: invoice.plan
           ? {
               id: invoice.plan.id,
