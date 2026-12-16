@@ -60,6 +60,7 @@ export interface CanonicalWeddingTheme {
   animationProfile: "NONE" | "SUBTLE" | "ELEGANT";
   coverSvg: string | null;
   artSvg: string | null;
+  heroVideoUrl?: string | null;
   supportsCouplePhoto: boolean;
   recommendedPlanCode: "B2C_PRO" | "B2C_LUXURY" | "B2C_BASIC";
   isLuxury: boolean;
@@ -102,8 +103,9 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     categoryLabelEn: "Sealed with Love",
     openerVariant: "SILK_RIBBON",
     animationProfile: "ELEGANT",
-    coverSvg: "/branding/wedding_templates/theme_cover_silk.svg",
-    artSvg: "/branding/wedding_templates/theme_art_silk_ribbon.svg",
+    coverSvg: "/images/themes/theme_silk_ribbon.webp",
+    artSvg: "/images/themes/theme_silk_ribbon.webp",
+    heroVideoUrl: "/videos/themes/opener_silk_ribbon.mp4",
     supportsCouplePhoto: true,
     recommendedPlanCode: "B2C_PRO",
     isLuxury: true,
@@ -151,8 +153,9 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     categoryLabelEn: "Sealed with Love",
     openerVariant: "FLORAL_ENVELOPE",
     animationProfile: "ELEGANT",
-    coverSvg: "/branding/wedding_templates/theme_cover_bustan.svg",
-    artSvg: "/branding/wedding_templates/theme_art_bustan.svg",
+    coverSvg: "/images/themes/theme_bustan_floral.webp",
+    artSvg: "/images/themes/theme_bustan_floral.webp",
+    heroVideoUrl: "/videos/themes/opener_bustan_floral.mp4",
     supportsCouplePhoto: true,
     recommendedPlanCode: "B2C_PRO",
     isLuxury: true,
@@ -200,8 +203,9 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     categoryLabelEn: "Botanicals & Florals",
     openerVariant: "FLORAL_ENVELOPE",
     animationProfile: "ELEGANT",
-    coverSvg: "/branding/wedding_templates/theme_cover_ward.svg",
-    artSvg: "/branding/wedding_templates/theme_art_ward.svg",
+    coverSvg: "/images/themes/theme_silk_curtains.webp",
+    artSvg: "/images/themes/theme_silk_curtains.webp",
+    heroVideoUrl: "/videos/themes/opener_silk_curtains.mp4",
     supportsCouplePhoto: true,
     recommendedPlanCode: "B2C_PRO",
     isLuxury: true,
@@ -249,8 +253,9 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     categoryLabelEn: "Illustrated Worlds",
     openerVariant: "VELVET_POCKET",
     animationProfile: "ELEGANT",
-    coverSvg: "/branding/wedding_templates/theme_cover_velvet.svg",
-    artSvg: "/branding/wedding_templates/theme_art_velvet.svg",
+    coverSvg: "/images/themes/theme_velvet_atelier.webp",
+    artSvg: "/images/themes/theme_velvet_atelier.webp",
+    heroVideoUrl: "/videos/themes/opener_velvet_atelier.mp4",
     supportsCouplePhoto: true,
     recommendedPlanCode: "B2C_PRO",
     isLuxury: true,
@@ -298,8 +303,9 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     categoryLabelEn: "Sealed with Love",
     openerVariant: "FLORAL_ENVELOPE",
     animationProfile: "ELEGANT",
-    coverSvg: "/branding/wedding_templates/theme_cover_liwan.svg",
-    artSvg: "/branding/wedding_templates/theme_art_liwan.svg",
+    coverSvg: "/images/themes/theme_olive_liwan.webp",
+    artSvg: "/images/themes/theme_olive_liwan.webp",
+    heroVideoUrl: "/videos/themes/opener_royal_scroll.mp4",
     supportsCouplePhoto: true,
     recommendedPlanCode: "B2C_PRO",
     isLuxury: true,
@@ -347,8 +353,9 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     categoryLabelEn: "Islamic Design",
     openerVariant: "PALACE_DOORS",
     animationProfile: "ELEGANT",
-    coverSvg: "/branding/wedding_templates/theme_cover_doors.svg",
-    artSvg: "/branding/wedding_templates/theme_art_mihrab.svg",
+    coverSvg: "/images/themes/theme_palace_doors.webp",
+    artSvg: "/images/themes/theme_palace_doors.webp",
+    heroVideoUrl: "/videos/themes/opener_palace_doors.mp4",
     supportsCouplePhoto: true,
     recommendedPlanCode: "B2C_PRO",
     isLuxury: true,
@@ -396,8 +403,9 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     categoryLabelEn: "Illustrated Worlds",
     openerVariant: "PALACE_DOORS",
     animationProfile: "ELEGANT",
-    coverSvg: "/branding/wedding_templates/theme_cover_lilac.svg",
-    artSvg: "/branding/wedding_templates/theme_art_lilac.svg",
+    coverSvg: "/images/themes/theme_pearl_twilight.webp",
+    artSvg: "/images/themes/theme_pearl_twilight.webp",
+    heroVideoUrl: "/videos/themes/opener_pearl_twilight.mp4",
     supportsCouplePhoto: true,
     recommendedPlanCode: "B2C_PRO",
     isLuxury: true,
@@ -445,8 +453,9 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     categoryLabelEn: "Botanicals & Florals",
     openerVariant: "VELVET_POCKET",
     animationProfile: "ELEGANT",
-    coverSvg: "/branding/wedding_templates/theme_cover_ekran.svg",
-    artSvg: "/branding/wedding_templates/theme_art_ekran.svg",
+    coverSvg: "/images/themes/theme_royal_envelope.webp",
+    artSvg: "/images/themes/theme_royal_envelope.webp",
+    heroVideoUrl: "/videos/themes/opener_royal_envelope.mp4",
     supportsCouplePhoto: true,
     recommendedPlanCode: "B2C_PRO",
     isLuxury: true,
@@ -494,8 +503,9 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     categoryLabelEn: "Sealed with Love",
     openerVariant: "ROYAL_ENVELOPE",
     animationProfile: "ELEGANT",
-    coverSvg: "/branding/wedding_templates/theme_cover_silk.svg",
-    artSvg: "/branding/wedding_templates/theme_art_silk_ribbon.svg",
+    coverSvg: "/images/themes/theme_silk_ribbon.webp",
+    artSvg: "/images/themes/theme_silk_ribbon.webp",
+    heroVideoUrl: "/videos/themes/opener_silk_ribbon.mp4",
     supportsCouplePhoto: true,
     recommendedPlanCode: "B2C_PRO",
     isLuxury: true,
@@ -543,8 +553,9 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     categoryLabelEn: "Sealed with Love",
     openerVariant: "SILK_RIBBON",
     animationProfile: "ELEGANT",
-    coverSvg: "/branding/wedding_templates/theme_cover_silk.svg",
-    artSvg: "/branding/wedding_templates/theme_art_bustan.svg",
+    coverSvg: "/images/themes/theme_silk_curtains.webp",
+    artSvg: "/images/themes/theme_silk_curtains.webp",
+    heroVideoUrl: "/videos/themes/opener_silk_curtains.mp4",
     supportsCouplePhoto: true,
     recommendedPlanCode: "B2C_PRO",
     isLuxury: true,
@@ -590,8 +601,9 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     categoryLabelEn: "Galas & Occasions",
     openerVariant: "ROYAL_ENVELOPE",
     animationProfile: "ELEGANT",
-    coverSvg: "/branding/wedding_templates/theme_cover_ward.svg",
-    artSvg: "/branding/wedding_templates/theme_art_ward.svg",
+    coverSvg: "/images/themes/theme_gold_scratch.webp",
+    artSvg: "/images/themes/theme_gold_scratch.webp",
+    heroVideoUrl: "/videos/themes/opener_gold_scratch.mp4",
     supportsCouplePhoto: true,
     recommendedPlanCode: "B2C_PRO",
     isLuxury: false,
@@ -639,8 +651,9 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     categoryLabelEn: "Galas & Occasions",
     openerVariant: "ROYAL_ENVELOPE",
     animationProfile: "SUBTLE",
-    coverSvg: "/branding/wedding_templates/theme_cover_doors.svg",
-    artSvg: "/branding/wedding_templates/theme_art_mihrab.svg",
+    coverSvg: "/images/themes/theme_graduation_honors.webp",
+    artSvg: "/images/themes/theme_graduation_honors.webp",
+    heroVideoUrl: "/videos/themes/opener_graduation_honors.mp4",
     supportsCouplePhoto: false,
     recommendedPlanCode: "B2C_BASIC",
     isLuxury: false,
@@ -688,8 +701,9 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     categoryLabelEn: "Islamic Design",
     openerVariant: "PALACE_DOORS",
     animationProfile: "ELEGANT",
-    coverSvg: "/branding/wedding_templates/theme_cover_doors.svg",
-    artSvg: "/branding/wedding_templates/theme_art_mihrab.svg",
+    coverSvg: "/images/themes/theme_palace_doors.webp",
+    artSvg: "/images/themes/theme_palace_doors.webp",
+    heroVideoUrl: "/videos/themes/opener_palace_doors.mp4",
     supportsCouplePhoto: true,
     recommendedPlanCode: "B2C_PRO",
     isLuxury: true,
@@ -737,8 +751,9 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     categoryLabelEn: "Sealed with Love",
     openerVariant: "ROYAL_ENVELOPE",
     animationProfile: "ELEGANT",
-    coverSvg: "/branding/wedding_templates/theme_cover_silk.svg",
-    artSvg: "/branding/wedding_templates/theme_art_silk_ribbon.svg",
+    coverSvg: "/images/themes/theme_royal_envelope.webp",
+    artSvg: "/images/themes/theme_royal_envelope.webp",
+    heroVideoUrl: "/videos/themes/opener_royal_envelope.mp4",
     supportsCouplePhoto: true,
     recommendedPlanCode: "B2C_PRO",
     isLuxury: true,
@@ -786,8 +801,9 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     categoryLabelEn: "Galas & Occasions",
     openerVariant: "FLORAL_ENVELOPE",
     animationProfile: "ELEGANT",
-    coverSvg: "/branding/wedding_templates/theme_cover_bustan.svg",
-    artSvg: "/branding/wedding_templates/theme_art_bustan.svg",
+    coverSvg: "/images/themes/theme_bustan_floral.webp",
+    artSvg: "/images/themes/theme_bustan_floral.webp",
+    heroVideoUrl: "/videos/themes/opener_bustan_floral.mp4",
     supportsCouplePhoto: true,
     recommendedPlanCode: "B2C_PRO",
     isLuxury: true,
@@ -835,8 +851,9 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     categoryLabelEn: "Conferences & Summits",
     openerVariant: "ROYAL_ENVELOPE",
     animationProfile: "SUBTLE",
-    coverSvg: "/images/homepage/card_conferences_v3.jpg",
-    artSvg: "/images/homepage/card_conferences_v3.jpg",
+    coverSvg: "/images/themes/theme_business_summit.webp",
+    artSvg: "/images/themes/theme_business_summit.webp",
+    heroVideoUrl: "/videos/themes/opener_business_summit.mp4",
     supportsCouplePhoto: false,
     recommendedPlanCode: "B2C_PRO",
     isLuxury: true,
@@ -1717,4 +1734,102 @@ export function resolveThemeReelPreset(theme: CanonicalWeddingTheme): ThemeReelP
     cinemaTheme: "HAND_IN_HAND",
     soundtrack: theme.openerVariant === "ROYAL_ENVELOPE" ? "ROYAL_ZAFFA" : "ROMANTIC_HARP",
   };
+}
+
+export interface OpenerVariantMediaSpec {
+  variant:
+    | "SILK_RIBBON"
+    | "FLORAL_ENVELOPE"
+    | "PALACE_DOORS"
+    | "VELVET_POCKET"
+    | "ROYAL_ENVELOPE"
+    | "SILK_CURTAINS"
+    | "GOLD_SCRATCH"
+    | "ROYAL_SCROLL";
+  posterUrl: string;
+  heroArtUrl: string;
+  videoUrl: string;
+  coverUrl: string;
+  labelAr: string;
+  labelEn: string;
+}
+
+export const OPENER_VARIANT_MEDIA: Record<OpenerVariantMediaSpec["variant"], OpenerVariantMediaSpec> = {
+  SILK_RIBBON: {
+    variant: "SILK_RIBBON",
+    posterUrl: "/images/themes/theme_silk_ribbon.webp",
+    heroArtUrl: "/images/themes/theme_silk_ribbon.jpg",
+    videoUrl: "/videos/themes/opener_silk_ribbon.mp4",
+    coverUrl: "/images/themes/theme_silk_ribbon.webp",
+    labelAr: "مسيرة القصر الملكية",
+    labelEn: "Royal Staircase",
+  },
+  FLORAL_ENVELOPE: {
+    variant: "FLORAL_ENVELOPE",
+    posterUrl: "/images/themes/theme_bustan_floral.webp",
+    heroArtUrl: "/images/themes/theme_bustan_floral.jpg",
+    videoUrl: "/videos/themes/opener_bustan_floral.mp4",
+    coverUrl: "/images/themes/theme_bustan_floral.webp",
+    labelAr: "بستان الورود والشموع",
+    labelEn: "Botanical Candlelight",
+  },
+  PALACE_DOORS: {
+    variant: "PALACE_DOORS",
+    posterUrl: "/images/themes/theme_palace_doors.webp",
+    heroArtUrl: "/images/themes/theme_palace_doors.jpg",
+    videoUrl: "/videos/themes/opener_palace_doors.mp4",
+    coverUrl: "/images/themes/theme_palace_doors.webp",
+    labelAr: "بوابة المحراب والثرية",
+    labelEn: "Crystal Palace Arch",
+  },
+  VELVET_POCKET: {
+    variant: "VELVET_POCKET",
+    posterUrl: "/images/themes/theme_velvet_atelier.webp",
+    heroArtUrl: "/images/themes/theme_velvet_atelier.jpg",
+    videoUrl: "/videos/themes/opener_velvet_atelier.mp4",
+    coverUrl: "/images/themes/theme_velvet_atelier.webp",
+    labelAr: "مخمل الأمسية المخملية",
+    labelEn: "Crimson Velvet Salon",
+  },
+  ROYAL_ENVELOPE: {
+    variant: "ROYAL_ENVELOPE",
+    posterUrl: "/images/themes/theme_royal_envelope.webp",
+    heroArtUrl: "/images/themes/theme_royal_envelope.jpg",
+    videoUrl: "/videos/themes/opener_royal_envelope.mp4",
+    coverUrl: "/images/themes/theme_royal_envelope.webp",
+    labelAr: "قاعة القصر المذهّبة",
+    labelEn: "Grand Gold Ballroom",
+  },
+  SILK_CURTAINS: {
+    variant: "SILK_CURTAINS",
+    posterUrl: "/images/themes/theme_silk_curtains.webp",
+    heroArtUrl: "/images/themes/theme_silk_curtains.jpg",
+    videoUrl: "/videos/themes/opener_silk_curtains.mp4",
+    coverUrl: "/images/themes/theme_silk_curtains.webp",
+    labelAr: "ستائر التول اللؤلؤي",
+    labelEn: "Sheer Silk Curtains",
+  },
+  GOLD_SCRATCH: {
+    variant: "GOLD_SCRATCH",
+    posterUrl: "/images/themes/theme_gold_scratch.webp",
+    heroArtUrl: "/images/themes/theme_gold_scratch.jpg",
+    videoUrl: "/videos/themes/opener_gold_scratch.mp4",
+    coverUrl: "/images/themes/theme_gold_scratch.webp",
+    labelAr: "تراس الألعاب النارية الذهبية",
+    labelEn: "Golden Fireworks Terrace",
+  },
+  ROYAL_SCROLL: {
+    variant: "ROYAL_SCROLL",
+    posterUrl: "/images/themes/theme_olive_liwan.webp",
+    heroArtUrl: "/images/themes/theme_olive_liwan.jpg",
+    videoUrl: "/videos/themes/opener_royal_scroll.mp4",
+    coverUrl: "/images/themes/theme_olive_liwan.webp",
+    labelAr: "ليوان الأقواس وأغصان الزيتون",
+    labelEn: "Olive Colonnade Court",
+  },
+};
+
+export function resolveOpenerVariantMedia(variant?: string | null): OpenerVariantMediaSpec {
+  const key = (variant || "SILK_CURTAINS") as OpenerVariantMediaSpec["variant"];
+  return OPENER_VARIANT_MEDIA[key] || OPENER_VARIANT_MEDIA.SILK_CURTAINS;
 }

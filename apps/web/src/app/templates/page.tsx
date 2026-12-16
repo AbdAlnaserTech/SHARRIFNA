@@ -251,9 +251,12 @@ function DualPhoneCard({
   const isBasicPlan = item.recommendedPlanCode === "B2C_BASIC";
   const openerChip = getOpenerChipLabel(item, locale === "ar");
   const inspirationTag = locale === "ar" ? item.inspirationTagAr : item.inspirationTagEn;
+  const [isHovered, setIsHovered] = useState(false);
 
   return (
     <div
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
       className="group bg-[#252322] rounded-2xl border border-[#5A5759]/40 hover:border-[#BC9368] overflow-hidden shadow-lg hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col"
       data-testid={`template-card-${item.slug}`}
     >
@@ -329,13 +332,31 @@ function DualPhoneCard({
                 className="mt-auto mx-1.5 mb-1.5 h-[92px] rounded-t-[48px] rounded-b-lg relative overflow-hidden border bg-[#F1E9DA]"
                 style={{ borderColor: `${item.palette.primary}66` }}
               >
-                {item.artSvg && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={item.artSvg}
-                    alt={locale === "ar" ? item.nameAr : item.nameEn}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                {item.heroVideoUrl && isHovered ? (
+                  <video
+                    src={item.heroVideoUrl}
+                    poster={item.artSvg || undefined}
+                    autoPlay
+                    loop
+                    muted
+                    playsInline
+                    className="w-full h-full object-cover scale-105"
                   />
+                ) : (
+                  item.artSvg && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={item.artSvg}
+                      alt={locale === "ar" ? item.nameAr : item.nameEn}
+                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                    />
+                  )
+                )}
+                {item.heroVideoUrl && (
+                  <span className="absolute top-1.5 left-1/2 -translate-x-1/2 z-20 px-1.5 py-0.5 rounded-full bg-black/55 backdrop-blur-sm text-[5.5px] font-bold text-[#FDE68A] inline-flex items-center gap-0.5 pointer-events-none">
+                    <Film className="w-2 h-2" />
+                    <span>{locale === "ar" ? "فيديو" : "VIDEO"}</span>
+                  </span>
                 )}
                 <div
                   className="absolute inset-0 opacity-20 mix-blend-multiply pointer-events-none"
@@ -528,10 +549,12 @@ function TemplatesContent() {
   const [previewingTemplate, setPreviewingTemplate] = useState<CanonicalWeddingTheme | null>(null);
   const [previewTab, setPreviewTab] = useState<"card" | "video">("card");
   const [customModalAnimeImg, setCustomModalAnimeImg] = useState<string | null>(null);
+  const [modalOpenerVariant, setModalOpenerVariant] = useState<string | null>(null);
 
   const openQuickPreview = (item: CanonicalWeddingTheme, initialTab: "card" | "video" = "card") => {
     setPreviewTab(initialTab);
     setCustomModalAnimeImg(null);
+    setModalOpenerVariant(null);
     setPreviewingTemplate(item);
   };
 
@@ -796,6 +819,7 @@ function TemplatesContent() {
                     }
                     showScratchDateReveal={true}
                     allowVariantSwitch={true}
+                    onVariantChange={(v) => setModalOpenerVariant(v)}
                     recipientName={locale === "ar" ? "ضيفنا الكريم" : "Honored Guest"}
                     hostsText={locale === "ar" ? previewingTemplate.sampleHostsAr : previewingTemplate.sampleHostsEn}
                     coupleNames={locale === "ar" ? previewingTemplate.sampleCoupleAr : previewingTemplate.sampleCoupleEn}
@@ -831,6 +855,8 @@ function TemplatesContent() {
                           },
                         },
                       }}
+                      activeOpenerVariant={modalOpenerVariant}
+                      hideCountdownScratch={true}
                       guest={{
                         id: "preview-guest",
                         name: locale === "ar" ? "الأستاذ عبدالله بن فهد" : "Abdullah Al-Fahad",

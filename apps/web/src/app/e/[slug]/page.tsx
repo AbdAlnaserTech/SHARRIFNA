@@ -28,7 +28,7 @@ import { GuestbookWishesWall } from "@/components/invitation/GuestbookWishesWall
 import { InvitationOpeningExperience } from "@/components/invitation/InvitationOpeningExperience";
 import { BotanicalBloomStage } from "@/components/invitation/BotanicalBloomStage";
 import { RoyalInvitationSkeleton, PaperModeTogglePill } from "@/components/invitation/RoyalInvitationSkeleton";
-import { resolveOccasionWorld } from "@sharrifna/shared";
+import { resolveOccasionWorld, resolveOpenerVariantMedia } from "@sharrifna/shared";
 
 interface PublicEventPageProps {
   params: Promise<{ slug: string }>;
@@ -69,6 +69,7 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
   const [showVideoStory, setShowVideoStory] = useState(false);
   const [bloomTrigger, setBloomTrigger] = useState(0);
   const [paperMode, setPaperMode] = useState<"ivory" | "dark">("ivory");
+  const [activeOpenerVariant, setActiveOpenerVariant] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadEventData() {
@@ -288,8 +289,8 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
       slug: "silk-ribbon",
       category: worldSpec.nameAr,
       openerVariant: "SILK_CURTAINS",
-      artSvg: "/images/cinema/princess_palace_arch.webp",
-      coverSvg: "/images/cinema/hand_in_hand_silk.webp",
+      artSvg: resolveOpenerVariantMedia(activeOpenerVariant || "SILK_CURTAINS").posterUrl,
+      coverSvg: resolveOpenerVariantMedia(activeOpenerVariant || "SILK_CURTAINS").coverUrl,
     },
     layoutConfig: {
       openerVariant: "SILK_CURTAINS",
@@ -357,6 +358,7 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
             paperMode={paperMode}
             onPaperModeChange={setPaperMode}
             onTriggerBloom={() => setBloomTrigger((c) => c + 1)}
+            onVariantChange={(v) => setActiveOpenerVariant(v)}
             coupleNames={event.name}
             hostsText={
               effectiveInvitation?.layoutConfig?.weddingDetails?.hostsText ||
@@ -365,6 +367,7 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
                 : "Cordially invites you to celebrate with us")
             }
             coverImageUrl={
+              resolveOpenerVariantMedia(activeOpenerVariant || resolvedOpenerVariant).coverUrl ||
               effectiveInvitation?.template?.coverSvg ||
               "/images/cinema/hand_in_hand_silk.webp"
             }
@@ -376,6 +379,8 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
               brand={event.brand}
               invitation={effectiveInvitation}
               paperMode={paperMode}
+              activeOpenerVariant={activeOpenerVariant || resolvedOpenerVariant}
+              hideCountdownScratch={true}
               onRegisterClick={() => setShowRegModal(true)}
               onBuyTicketsClick={() => {
                   if (ticketTypes.length > 0) {

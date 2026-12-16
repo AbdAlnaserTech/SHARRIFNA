@@ -57,6 +57,7 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
   const [showVideoStory, setShowVideoStory] = useState(false);
   const [bloomTrigger, setBloomTrigger] = useState(0);
   const [paperMode, setPaperMode] = useState<"ivory" | "dark">("ivory");
+  const [activeOpenerVariant, setActiveOpenerVariant] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadInvitation() {
@@ -415,6 +416,7 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
                   paperMode={paperMode}
                   onPaperModeChange={setPaperMode}
                   onTriggerBloom={() => setBloomTrigger((c) => c + 1)}
+                  onVariantChange={(v) => setActiveOpenerVariant(v)}
                   recipientName={guest.name}
                   hostsText={effectiveInvitation?.layoutConfig?.weddingDetails?.hostsText}
                   coupleNames={weddingCouple}
@@ -432,6 +434,8 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
                     brand={event.brand}
                     invitation={effectiveInvitation}
                     paperMode={paperMode}
+                    activeOpenerVariant={activeOpenerVariant || resolvedVariant}
+                    hideCountdownScratch={true}
                     guest={{
                       ...guest,
                       seating: seating || null,

@@ -18,7 +18,9 @@ import {
   InvitationOpeningExperience,
   type OpenerVariant,
 } from "@/components/invitation/InvitationOpeningExperience";
+import { LivingCinemaHeroFrame } from "@/components/invitation/LivingCinemaHeroFrame";
 import { resolveOccasionBlessing } from "@/components/invitation/IslamicBlessingsBanner";
+import { resolveOpenerVariantMedia } from "@sharrifna/shared";
 
 interface OpenerOption {
   id: OpenerVariant;
@@ -341,38 +343,22 @@ export function InteractiveOpenersSpotlight({
                   : "Together with our beloved families"
               }
               recipientName={isAr ? "سعادة ضيفنا الكريم" : "Our Honored Guest"}
-              coverImageUrl="/images/cinema/hand_in_hand_silk.webp"
+              coverImageUrl={resolveOpenerVariantMedia(selectedVariant).coverUrl}
               headline={isAr ? "دعوة حفل زفاف ملكي" : "Royal Wedding Invitation"}
               eventDate="2027-05-29T20:00:00Z"
             >
-              <div className="p-6 sm:p-8 text-center space-y-4 bg-gradient-to-b from-[#FAF5EC] via-[#F4ECE0] to-[#EAE0CF] text-[#3B2E22] relative overflow-hidden">
-                {/* Deterministic Ornate Arch Crest SVG */}
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 220 44"
-                  className="w-44 h-9 mx-auto text-[#BC9368]"
-                >
-                  <path
-                    d="M12 36 Q110 2 208 36"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.2"
-                    strokeOpacity="0.55"
-                  />
-                  <path
-                    d="M44 38 Q110 12 176 38"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="0.9"
-                    strokeDasharray="3 3"
-                    strokeOpacity="0.65"
-                  />
-                  <polygon
-                    points="110,8 115,16 110,24 105,16"
-                    fill="currentColor"
-                    fillOpacity="0.75"
-                  />
-                </svg>
+              <div className="p-5 sm:p-7 text-center space-y-4 bg-gradient-to-b from-[#FAF5EC] via-[#F4ECE0] to-[#EAE0CF] text-[#3B2E22] relative overflow-hidden">
+                <LivingCinemaHeroFrame
+                  compact
+                  videoUrl={resolveOpenerVariantMedia(selectedVariant).videoUrl}
+                  posterUrl={resolveOpenerVariantMedia(selectedVariant).posterUrl}
+                  alt={isAr ? "فيصل & نورة" : "Faisal & Noura"}
+                  accentColor="#BC9368"
+                  paperMode="ivory"
+                  sceneLabelAr={resolveOpenerVariantMedia(selectedVariant).labelAr}
+                  sceneLabelEn={resolveOpenerVariantMedia(selectedVariant).labelEn}
+                  locale={locale === "en" ? "en" : "ar"}
+                />
 
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/85 border border-[#D8C7AE] text-[11px] font-bold text-[#8C6436] shadow-sm">
                   <Sparkles className="w-3.5 h-3.5 text-[#BC9368]" />
