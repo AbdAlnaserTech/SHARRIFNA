@@ -330,7 +330,7 @@ const INITIAL_SECTIONS: SectionConfigItem[] = [
   { key: "hosts", visible: true, order: 7, labelAr: "الجهة المنظمة / الداعون الكرام", labelEn: "Host & Organizing Committee" },
   { key: "dressCode", visible: true, order: 8, labelAr: "الزي والبروتوكول المعتمد", labelEn: "Dress Code & Attire Guidance" },
   { key: "location", visible: true, order: 9, labelAr: "الموقع الجغرافي وخريطة الوصول", labelEn: "Venue Map & Coordinates" },
-  { key: "notes", visible: true, order: 10, labelAr: "ملاحظات إرشادية للضيوف (المواقف والخصوصية)", labelEn: "Guest Notes & Valet Parking" },
+  { key: "notes", visible: true, order: 10, labelAr: "ملاحظات هامة للضيوف (عدم اصطحاب الأطفال والمواقف والخصوصية)", labelEn: "Guest Notes, Kids Policy & Valet" },
   { key: "cta", visible: true, order: 11, labelAr: "إجراء الحضور والتأكيد (CTA)", labelEn: "Admission & Response Action (CTA)", required: true },
 ];
 
@@ -547,6 +547,10 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
   const [brideName, setBrideName] = useState<string>("");
   const [weddingHostsText, setWeddingHostsText] = useState<string>("");
   const [couplePhotoUrl, setCouplePhotoUrl] = useState<string>("");
+  const [noKidsPolicy, setNoKidsPolicy] = useState<boolean>(
+    () => event?.eventType === "WEDDING" || event?.eventType === "ENGAGEMENT"
+  );
+  const [customGuestNote, setCustomGuestNote] = useState<string>("");
   const [openerVariant, setOpenerVariant] = useState<any>("SILK_RIBBON");
   const [uploadingAssetTarget, setUploadingAssetTarget] = useState<"couple_photo" | "background" | "logo" | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -764,6 +768,12 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
               setBrideName(invJson.data.layoutConfig.weddingDetails.brideName || "");
               setWeddingHostsText(invJson.data.layoutConfig.weddingDetails.hostsText || "");
               setCouplePhotoUrl(invJson.data.layoutConfig.weddingDetails.couplePhotoUrl || "");
+              if (typeof invJson.data.layoutConfig.weddingDetails.noKidsPolicy === "boolean") {
+                setNoKidsPolicy(invJson.data.layoutConfig.weddingDetails.noKidsPolicy);
+              }
+              if (typeof invJson.data.layoutConfig.weddingDetails.customGuestNote === "string") {
+                setCustomGuestNote(invJson.data.layoutConfig.weddingDetails.customGuestNote);
+              }
             }
           }
         }
@@ -904,6 +914,8 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
               brideName,
               hostsText: weddingHostsText,
               couplePhotoUrl: couplePhotoUrl || null,
+              noKidsPolicy,
+              customGuestNote: customGuestNote.trim() || undefined,
             },
           },
           sectionConfig: sections,
@@ -1002,7 +1014,7 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
         onNotify?.(errMsg, "error");
       }
     },
-    [brand, eventId, invitation, motionProfile, sections, selectedTemplateId, layerDoc, locale, event, groomName, brideName, weddingHostsText, couplePhotoUrl, openerVariant, cinemaTheme, soundtrackMood, editableEvent, onNotify]
+    [brand, eventId, invitation, motionProfile, sections, selectedTemplateId, layerDoc, locale, event, groomName, brideName, weddingHostsText, couplePhotoUrl, noKidsPolicy, customGuestNote, openerVariant, cinemaTheme, soundtrackMood, editableEvent, onNotify]
   );
 
   // Section Reordering Controls
@@ -3455,6 +3467,61 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
                     )}
                   </div>
 
+                  {/* Guest Etiquette & No-Kids Policy Controls */}
+                  <div className="pt-2 border-t border-[#5A5759]/30 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <label className="text-xs font-semibold text-[#D4D0CD] block">
+                          {locale === "ar" ? "تنويه الضيوف في الأعراس (عدم اصطحاب الأطفال)" : "Wedding Guest Etiquette Note"}
+                        </label>
+                        <p className="text-[10px] text-[#9A9591]">
+                          {locale === "ar"
+                            ? "يعرض «نرجو عدم اصطحاب الأطفال، شاكرين لكم حسن تفهمكم وتعاونكم.» داخل ملاحظات الدعوة"
+                            : "Displays the adults-only note inside the invitation guest notes section"}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNoKidsPolicy((prev) => !prev);
+                          setSaveStatus("unsaved");
+                        }}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                          noKidsPolicy
+                            ? "bg-[#BC9368]/25 border-[#BC9368] text-[#FDE68A]"
+                            : "bg-[#1B1B1B] border-[#5A5759]/40 text-[#ABA49D]"
+                        }`}
+                      >
+                        {noKidsPolicy
+                          ? locale === "ar"
+                            ? "مفعّل: نرجو عدم اصطحاب الأطفال"
+                            : "Enabled: No Children"
+                          : locale === "ar"
+                          ? "معطّل (اسمح بالأطفال)"
+                          : "Disabled"}
+                      </button>
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] font-semibold text-[#D4D0CD] block mb-1">
+                        {locale === "ar" ? "ملاحظة إضافية للضيوف (اختياري)" : "Additional Custom Guest Note (Optional)"}
+                      </label>
+                      <Input
+                        value={customGuestNote}
+                        onChange={(e) => {
+                          setCustomGuestNote(e.target.value);
+                          setSaveStatus("unsaved");
+                        }}
+                        placeholder={
+                          locale === "ar"
+                            ? "مثال: تفتح القاعة لاستقبال الضيوف الساعة 7:30 مساءً"
+                            : "e.g. Doors open at 7:30 PM"
+                        }
+                        className="text-xs"
+                      />
+                    </div>
+                  </div>
+
                   {/* Opener Variant Selector */}
                   <div className="pt-2 border-t border-[#5A5759]/30">
                     <label className="text-xs font-semibold text-[#D4D0CD] block mb-2">
@@ -4299,6 +4366,8 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
                         brideName,
                         hostsText: weddingHostsText,
                         couplePhotoUrl: couplePhotoUrl || null,
+                        noKidsPolicy,
+                        customGuestNote: customGuestNote.trim() || undefined,
                       },
                     },
                   }}
@@ -4329,6 +4398,8 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
                       brideName,
                       hostsText: weddingHostsText,
                       couplePhotoUrl: couplePhotoUrl || null,
+                      noKidsPolicy,
+                      customGuestNote: customGuestNote.trim() || undefined,
                     },
                   },
                 }}
