@@ -332,7 +332,10 @@ export function InvitationRenderer({
   const effectiveTokens: PersonalizationTokens = useMemo(() => {
     return {
       guestName: guest?.name || previewTokens?.guestName,
-      hostName: previewTokens?.hostName || (locale === "ar" ? "الداعي الكريم" : "The Host"),
+      hostName:
+        previewTokens?.hostName ||
+        invitation?.layoutConfig?.weddingDetails?.hostsText ||
+        (locale === "ar" ? "الداعي الكريم" : "The Host"),
       eventName: event.name || previewTokens?.eventName,
       venueName: event.venueName || previewTokens?.venueName || (locale === "ar" ? "قاعة الاحتفال" : "Celebration Hall"),
       tableNumber: guest?.seating?.tableNumber ?? previewTokens?.tableNumber,
@@ -341,7 +344,7 @@ export function InvitationRenderer({
       zoneName: guest?.seating?.zoneName ?? previewTokens?.zoneName,
       ...previewTokens,
     };
-  }, [guest, previewTokens, event, locale]);
+  }, [guest, previewTokens, invitation?.layoutConfig?.weddingDetails?.hostsText, event, locale]);
 
   const rawHeadline = invitation?.headline || (locale === "ar" ? `دعوة لحضور ${event.name}` : `Invitation to ${event.name}`);
   const rawSubheadline = invitation?.subheadline || (locale === "ar" ? "يسعدنا ويشرفنا تواجدكم معنا" : "We are honored by your presence");
@@ -1147,10 +1150,19 @@ export function InvitationRenderer({
                     </div>
                     <div className="min-w-0">
                       <span className={`text-[11px] block ${mutedTextClass}`}>
-                        {locale === "ar" ? "الزي والبروتوكول المعتمد" : "Dress Code & Attire"}
+                        {locale === "ar" ? "اللبس والبروتوكول المعتمد" : "Dress Code & Attire"}
                       </span>
                       <span className="text-xs font-semibold block mt-0.5 break-words" style={{ color: text }}>
-                        {locale === "ar" ? "الزي الوطني الرسمي / بدلة رسمية فاخرة" : "Formal National Attire / Black Tie"}
+                        {typeof invitation?.layoutConfig?.weddingDetails?.attireNote === "string" &&
+                        invitation.layoutConfig.weddingDetails.attireNote.trim()
+                          ? invitation.layoutConfig.weddingDetails.attireNote.trim()
+                          : occasionBlessing.isMarriage && !isExplicitNonWeddingEvent
+                          ? locale === "ar"
+                            ? "اللبس الرسمي الفاخر / فستان سهرة مناسب للحفل"
+                            : "Formal Attire / Elegant Evening Dress"
+                          : locale === "ar"
+                          ? "اللبس الوطني الرسمي / بدلة رسمية فاخرة"
+                          : "Formal National Attire / Black Tie"}
                       </span>
                     </div>
                   </div>

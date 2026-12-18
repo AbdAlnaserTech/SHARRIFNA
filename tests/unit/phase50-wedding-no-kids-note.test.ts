@@ -56,6 +56,10 @@ describe("Phase 50: Wedding Etiquette Guest Note ('نرجو عدم اصطحاب 
     expect(html).toContain('data-testid="wedding-no-kids-note"');
     expect(html).toContain("نرجو عدم اصطحاب الأطفال");
     expect(html).toContain("ملاحظات هامة للضيوف");
+    expect(html).toContain("اللبس والبروتوكول المعتمد");
+    expect(html).toContain("اللبس الرسمي الفاخر / فستان سهرة مناسب للحفل");
+    expect(html).toContain("عائلة آل فهد وآل منصور الكرام");
+    expect(html).not.toContain("الزي");
   });
 
   it("allows disabling the no-kids note via weddingDetails.noKidsPolicy=false and renders customGuestNote", () => {
@@ -145,6 +149,8 @@ describe("Phase 50: Wedding Etiquette Guest Note ('نرجو عدم اصطحاب 
     );
     expect(weddingPhoneHtml).toContain('data-testid="phone-wedding-no-kids-note"');
     expect(weddingPhoneHtml).toContain("نرجو عدم اصطحاب الأطفال");
+    expect(weddingPhoneHtml).toContain("فستان سهرة مناسب");
+    expect(weddingPhoneHtml).not.toContain("الزي");
 
     const kidsPhoneHtml = renderToStaticMarkup(
       React.createElement(RoyalPhoneEnvelopeShowcase, {
@@ -190,10 +196,12 @@ describe("Phase 50: Wedding Etiquette Guest Note ('نرجو عدم اصطحاب 
         brideName: "نورة",
         noKidsPolicy: true,
         customGuestNote: "تفتح الأبواب الساعة 7:30 مساءً",
+        attireNote: "فستان سهرة مناسب / اللبس الرسمي",
       },
     });
     expect(parsed.weddingDetails?.noKidsPolicy).toBe(true);
     expect(parsed.weddingDetails?.customGuestNote).toBe("تفتح الأبواب الساعة 7:30 مساءً");
+    expect(parsed.weddingDetails?.attireNote).toBe("فستان سهرة مناسب / اللبس الرسمي");
 
     const res = await getPublicEventBySlug(
       new Request("https://invailix.vercel.app/api/v1/public/events/invailix-royal-wedding"),
