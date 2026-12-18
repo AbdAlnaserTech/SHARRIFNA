@@ -515,9 +515,51 @@ function WizardContent() {
         const draftEventType = pendingData?.eventType || initialEventType;
         const draftAccessModel = pendingData?.accessModel || formData.accessModel;
         const startDateTime = new Date(`${pendingData?.startDate || formData.startDate}T${pendingData?.startTime || formData.startTime || "00:00"}:00Z`);
-        const resolvedBrandLogo = pendingData?.brandLogoUrl || formData.brandLogoUrl || null;
-        const resolvedBrandPrimary = pendingData?.brandPrimaryColor || pendingData?.primaryColor || formData.brandPrimaryColor || formData.primaryColor;
-        const resolvedBrandAccent = pendingData?.brandAccentColor || formData.brandAccentColor;
+        let resolvedBrandLogo = pendingData?.brandLogoUrl || formData.brandLogoUrl || null;
+        let resolvedBrandPrimary = pendingData?.brandPrimaryColor || pendingData?.primaryColor || formData.brandPrimaryColor || formData.primaryColor;
+        let resolvedBrandAccent = pendingData?.brandAccentColor || formData.brandAccentColor;
+        let resolvedSecondary = pendingData?.secondaryColor || formData.secondaryColor;
+
+        // Auto-apply saved AI Brand Kit from Business Circle for uncustomized corporate/official drafts
+        const isCorporateDraft = ["CONFERENCE", "CORPORATE", "EXHIBITION", "PRODUCT_LAUNCH"].includes(draftEventType);
+        if (!resolvedBrandLogo && resolvedBrandPrimary === "#BC9368" && isCorporateDraft) {
+          let autoKit: any = null;
+          try {
+            const kitRes = await fetch("/api/v1/business-circle");
+            if (kitRes.ok) {
+              const kitJson = await kitRes.json();
+              autoKit = kitJson?.data?.brandKit || null;
+            }
+          } catch {
+            // Fall back to local cache
+          }
+          if (!autoKit && typeof window !== "undefined") {
+            try {
+              const cachedKit = window.localStorage.getItem("invailix_active_brand_kit");
+              if (cachedKit) autoKit = JSON.parse(cachedKit);
+            } catch {
+              autoKit = null;
+            }
+          }
+          if (autoKit && typeof autoKit === "object") {
+            if (autoKit.logoUrl) resolvedBrandLogo = autoKit.logoUrl;
+            if (autoKit.primaryColor) resolvedBrandPrimary = autoKit.primaryColor;
+            if (autoKit.accentColor) resolvedBrandAccent = autoKit.accentColor;
+            if (autoKit.secondaryColor) resolvedSecondary = autoKit.secondaryColor;
+            setFormData((prev) => ({
+              ...prev,
+              brandLogoUrl: resolvedBrandLogo || prev.brandLogoUrl,
+              primaryColor: resolvedBrandPrimary || prev.primaryColor,
+              brandPrimaryColor: resolvedBrandPrimary || prev.brandPrimaryColor,
+              brandAccentColor: resolvedBrandAccent || prev.brandAccentColor,
+              secondaryColor: resolvedSecondary || prev.secondaryColor,
+            }));
+            if (autoKit.organizationName) {
+              setBrandKitImportedLabel(String(autoKit.organizationName));
+            }
+          }
+        }
+
         const resolvedThemeConfig = {
           brandLogoUrl: resolvedBrandLogo,
           brandPrimaryColor: resolvedBrandPrimary,
