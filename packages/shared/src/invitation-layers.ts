@@ -81,6 +81,7 @@ export const InvitationLayerDocumentSchema = z
         couplePhotoUrl: z.string().nullable().optional(),
         noKidsPolicy: z.boolean().optional(),
         customGuestNote: z.string().optional(),
+        attireNote: z.string().optional(),
       })
       .optional(),
     coupleNames: z.string().optional(),

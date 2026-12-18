@@ -1040,6 +1040,12 @@ export function RoyalPhoneEnvelopeShowcase({
                             ? "نرجو عدم اصطحاب الأطفال، شاكرين لكم حسن تفهمكم وتعاونكم."
                             : "Kindly no children — thank you warmly for your understanding."}
                         </p>
+                        <p className="opacity-90 leading-relaxed">
+                          •{" "}
+                          {isAr
+                            ? "اللبس المعتمد: فستان سهرة مناسب / اللبس الرسمي الفاخر."
+                            : "Attire: Elegant Evening Dress / Formal Attire."}
+                        </p>
                         <p className="opacity-80 leading-relaxed">
                           •{" "}
                           {isAr

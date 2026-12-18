@@ -328,7 +328,7 @@ const INITIAL_SECTIONS: SectionConfigItem[] = [
   { key: "calendar", visible: true, order: 5, labelAr: "إضافة الموعد للتقويم (Google & Apple)", labelEn: "Add to Calendar (Google & Apple)" },
   { key: "schedule", visible: true, order: 6, labelAr: "جدول وفقرات الحفل والزفة", labelEn: "Program Agenda & Timeline" },
   { key: "hosts", visible: true, order: 7, labelAr: "الجهة المنظمة / الداعون الكرام", labelEn: "Host & Organizing Committee" },
-  { key: "dressCode", visible: true, order: 8, labelAr: "الزي والبروتوكول المعتمد", labelEn: "Dress Code & Attire Guidance" },
+  { key: "dressCode", visible: true, order: 8, labelAr: "اللبس والبروتوكول المعتمد", labelEn: "Dress Code & Attire Guidance" },
   { key: "location", visible: true, order: 9, labelAr: "الموقع الجغرافي وخريطة الوصول", labelEn: "Venue Map & Coordinates" },
   { key: "notes", visible: true, order: 10, labelAr: "ملاحظات هامة للضيوف (عدم اصطحاب الأطفال والمواقف والخصوصية)", labelEn: "Guest Notes, Kids Policy & Valet" },
   { key: "cta", visible: true, order: 11, labelAr: "إجراء الحضور والتأكيد (CTA)", labelEn: "Admission & Response Action (CTA)", required: true },
@@ -551,6 +551,7 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
     () => event?.eventType === "WEDDING" || event?.eventType === "ENGAGEMENT"
   );
   const [customGuestNote, setCustomGuestNote] = useState<string>("");
+  const [attireNote, setAttireNote] = useState<string>("");
   const [openerVariant, setOpenerVariant] = useState<any>("SILK_RIBBON");
   const [uploadingAssetTarget, setUploadingAssetTarget] = useState<"couple_photo" | "background" | "logo" | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -774,6 +775,9 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
               if (typeof invJson.data.layoutConfig.weddingDetails.customGuestNote === "string") {
                 setCustomGuestNote(invJson.data.layoutConfig.weddingDetails.customGuestNote);
               }
+              if (typeof invJson.data.layoutConfig.weddingDetails.attireNote === "string") {
+                setAttireNote(invJson.data.layoutConfig.weddingDetails.attireNote);
+              }
             }
           }
         }
@@ -916,6 +920,7 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
               couplePhotoUrl: couplePhotoUrl || null,
               noKidsPolicy,
               customGuestNote: customGuestNote.trim() || undefined,
+              attireNote: attireNote.trim() || undefined,
             },
           },
           sectionConfig: sections,
@@ -1014,7 +1019,7 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
         onNotify?.(errMsg, "error");
       }
     },
-    [brand, eventId, invitation, motionProfile, sections, selectedTemplateId, layerDoc, locale, event, groomName, brideName, weddingHostsText, couplePhotoUrl, noKidsPolicy, customGuestNote, openerVariant, cinemaTheme, soundtrackMood, editableEvent, onNotify]
+    [brand, eventId, invitation, motionProfile, sections, selectedTemplateId, layerDoc, locale, event, groomName, brideName, weddingHostsText, couplePhotoUrl, noKidsPolicy, customGuestNote, attireNote, openerVariant, cinemaTheme, soundtrackMood, editableEvent, onNotify]
   );
 
   // Section Reordering Controls
@@ -3504,6 +3509,25 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
 
                     <div>
                       <label className="text-[11px] font-semibold text-[#D4D0CD] block mb-1">
+                        {locale === "ar" ? "اللبس المعتمد للحفل (اختياري)" : "Attire & Dress Code Guidance (Optional)"}
+                      </label>
+                      <Input
+                        value={attireNote}
+                        onChange={(e) => {
+                          setAttireNote(e.target.value);
+                          setSaveStatus("unsaved");
+                        }}
+                        placeholder={
+                          locale === "ar"
+                            ? "اللبس الرسمي الفاخر / فستان سهرة مناسب للحفل"
+                            : "Formal Attire / Elegant Evening Dress"
+                        }
+                        className="text-xs"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] font-semibold text-[#D4D0CD] block mb-1">
                         {locale === "ar" ? "ملاحظة إضافية للضيوف (اختياري)" : "Additional Custom Guest Note (Optional)"}
                       </label>
                       <Input
@@ -4368,6 +4392,7 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
                         couplePhotoUrl: couplePhotoUrl || null,
                         noKidsPolicy,
                         customGuestNote: customGuestNote.trim() || undefined,
+                        attireNote: attireNote.trim() || undefined,
                       },
                     },
                   }}
@@ -4400,6 +4425,7 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
                       couplePhotoUrl: couplePhotoUrl || null,
                       noKidsPolicy,
                       customGuestNote: customGuestNote.trim() || undefined,
+                      attireNote: attireNote.trim() || undefined,
                     },
                   },
                 }}
