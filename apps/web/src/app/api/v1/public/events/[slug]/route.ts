@@ -163,6 +163,7 @@ function buildRoyalWeddingShowcasePayload() {
           brideName: "نورة",
           hostsText: "عائلة آل فهد وعائلة آل منصور الكرام",
           couplePhotoUrl: null,
+          noKidsPolicy: true,
         },
       },
       styleConfig: {

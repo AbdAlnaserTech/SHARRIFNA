@@ -928,13 +928,13 @@ export function VideoReelGenerator({
           </div>
           <div>
             <label className="text-[10px] font-bold text-[#D5B490] block mb-1">
-              {isAr ? "ملاحظة التنظيم (مثل جنة الأطفال منازلهم):" : "Etiquette Note:"}
+              {isAr ? "ملاحظة التنظيم (مثل نرجو عدم اصطحاب الأطفال):" : "Etiquette Note:"}
             </label>
             <input
               type="text"
               value={script.etiquetteText}
               onChange={(e) => setScript((s) => ({ ...s, etiquetteText: e.target.value }))}
-              placeholder={isAr ? "مثال: جنة الأطفال منازلهم" : "e.g. Adults-only celebration"}
+              placeholder={isAr ? "مثال: نرجو عدم اصطحاب الأطفال" : "e.g. Adults-only celebration"}
               className="w-full rounded-lg bg-[#0C0A0A] border border-white/15 px-2.5 py-1.5 text-white text-xs"
             />
           </div>

@@ -169,7 +169,11 @@ export function AIConciergeDesigner({
       : isAr
       ? "حضوركم يزيد فرحتنا نوراً وبهاءً"
       : "Your presence makes our celebration complete",
-    etiquetteText: "",
+    etiquetteText: initialBlessing.isMarriage
+      ? isAr
+        ? "نرجو عدم اصطحاب الأطفال"
+        : "Adults-only celebration"
+      : "",
   });
 
   // Guided Inputs & Pro Literary Copywriter State (live-reflected on Sticky Preview)
@@ -179,12 +183,15 @@ export function AIConciergeDesigner({
   const [cwVenue, setCwVenue] = useState("");
   const [cwDate, setCwDate] = useState("");
   const [cwTime, setCwTime] = useState(isAr ? "الساعة ٧:٣٠ مساءً" : "7:30 PM");
-  const [cwKidsPolicy, setCwKidsPolicy] = useState<KidsPolicy>("NONE");
+  const [cwKidsPolicy, setCwKidsPolicy] = useState<KidsPolicy>(
+    initialBlessing.isMarriage ? "NO_KIDS" : "NONE"
+  );
   const [cwSuite, setCwSuite] = useState<ProCopySuiteResult>(() =>
     generateProInvitationCopySuite({
       occasionWorld: initialWorld.slug,
       style: "PRINCESS_FAIRY",
       language: locale,
+      kidsPolicy: initialBlessing.isMarriage ? "NO_KIDS" : "NONE",
     })
   );
   const [selectedVarIdx, setSelectedVarIdx] = useState(0);
@@ -219,10 +226,17 @@ export function AIConciergeDesigner({
 
   const syncBlessingForWorld = (worldSlugOrType: string) => {
     const nextBlessing = resolveOccasionBlessing(worldSlugOrType);
+    const isMarriageWorld = Boolean(nextBlessing.isMarriage);
+    setCwKidsPolicy(isMarriageWorld ? "NO_KIDS" : "NONE");
     setReelEnrichment((prev) => ({
       ...prev,
       blessingText: isAr ? nextBlessing.subShortAr : nextBlessing.quoteEn,
-      closingText: nextBlessing.isMarriage
+      etiquetteText: isMarriageWorld
+        ? isAr
+          ? "نرجو عدم اصطحاب الأطفال"
+          : "Adults-only celebration"
+        : "",
+      closingText: isMarriageWorld
         ? isAr
           ? "وبحضوركم يتم لنا الفرح والسرور"
           : "With Your Presence, Our Joy Is Complete"
@@ -1058,14 +1072,29 @@ export function AIConciergeDesigner({
                       {(
                         [
                           { id: "NONE", ar: "بدون تنويه أطفال", en: "Standard" },
-                          { id: "NO_KIDS", ar: "جنة الأطفال منازلهم", en: "Adults Only" },
+                          { id: "NO_KIDS", ar: "نرجو عدم اصطحاب الأطفال", en: "Adults Only" },
                           { id: "KIDS_WELCOME", ar: "بصحبة الأطفال", en: "Kids Welcome" },
                         ] as const
                       ).map((kp) => (
                         <button
                           key={kp.id}
                           type="button"
-                          onClick={() => setCwKidsPolicy(kp.id)}
+                          onClick={() => {
+                            setCwKidsPolicy(kp.id);
+                            setReelEnrichment((prev) => ({
+                              ...prev,
+                              etiquetteText:
+                                kp.id === "NO_KIDS"
+                                  ? isAr
+                                    ? "نرجو عدم اصطحاب الأطفال"
+                                    : "Adults-only celebration"
+                                  : kp.id === "KIDS_WELCOME"
+                                  ? isAr
+                                    ? "نرحب بحضور الأطفال والعائلات"
+                                    : "Children & families welcome"
+                                  : "",
+                            }));
+                          }}
                           className={`min-h-[36px] px-3 py-1.5 rounded-lg border transition cursor-pointer ${
                             cwKidsPolicy === kp.id
                               ? "border-[#BC9368] bg-[#BC9368]/20 text-[#FDE68A] font-bold"

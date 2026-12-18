@@ -113,7 +113,7 @@ export function resolveOccasionBlessing(occasionType?: string): OccasionBlessing
   if (/(eid|celebrat|general_gala|saffron|festive|عيد|أعياد|اعياد|احتفال|بهجة|عامة)/.test(norm)) {
     return OCCASION_BLESSING_TABLE.eid;
   }
-  if (/(birth|kid|child|newborn|anime|ميلاد|طفل|اطفال|أطفال|اولاد|أولاد|مولود|بشارة|تمايم)/.test(norm)) {
+  if (/(birth|kid|child|newborn|anime|ميلاد|طفل|اطفال|أطفال|اولاد|أولاد|مولود|مواليد|قدوم|بشارة|تمايم)/.test(norm)) {
     return OCCASION_BLESSING_TABLE.birthday;
   }
   if (/(engag|خطوب|ملك)/.test(norm)) {

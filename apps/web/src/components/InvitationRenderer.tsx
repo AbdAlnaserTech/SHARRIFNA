@@ -265,6 +265,20 @@ export function InvitationRenderer({
   const resolvedOccasionType = isCorporateEvent ? "CONFERENCE" : rawOccasionType;
   const occasionBlessing = resolveOccasionBlessing(resolvedOccasionType);
 
+  const combinedOccasionHint = `${event.eventType || ""} ${invitation?.template?.category || ""} ${invitation?.template?.slug || ""}`.toLowerCase();
+  const isExplicitNonWeddingEvent = /(workshop|launch|expo|forum|seminar|kids|newborn|baby|birthday|graduation|eid|corporate|conference|ورشة|إطلاق|ندوة|معرض|تخرج|ميلاد|مولود|مواليد|قدوم|بشارة|تمايم|أطفال|اطفال|عيد|مؤتمر|أعمال|اعمال)/.test(
+    combinedOccasionHint
+  );
+  const explicitNoKidsPolicy = invitation?.layoutConfig?.weddingDetails?.noKidsPolicy;
+  const showNoKidsNotice =
+    explicitNoKidsPolicy !== undefined
+      ? Boolean(explicitNoKidsPolicy)
+      : Boolean(occasionBlessing.isMarriage && !isExplicitNonWeddingEvent);
+  const customGuestNote =
+    typeof invitation?.layoutConfig?.weddingDetails?.customGuestNote === "string"
+      ? invitation.layoutConfig.weddingDetails.customGuestNote.trim()
+      : "";
+
   const [showNetworkingCard, setShowNetworkingCard] = useState(true);
   const [networkingExchanged, setNetworkingExchanged] = useState(false);
 
@@ -1213,6 +1227,22 @@ export function InvitationRenderer({
                       <span>{locale === "ar" ? "ملاحظات هامة للضيوف" : "Important Guest Notes"}</span>
                     </div>
                     <ul className={`list-disc list-inside space-y-1.5 text-[11px] leading-relaxed ${mutedTextClass}`}>
+                      {showNoKidsNotice && (
+                        <li
+                          className="font-semibold"
+                          style={{ color: accent }}
+                          data-testid="wedding-no-kids-note"
+                        >
+                          {locale === "ar"
+                            ? "نرجو عدم اصطحاب الأطفال، شاكرين لكم حسن تفهمكم وتعاونكم."
+                            : "Kindly no children — we thank you warmly for your understanding."}
+                        </li>
+                      )}
+                      {customGuestNote && (
+                        <li className="font-medium" style={{ color: text }}>
+                          {customGuestNote}
+                        </li>
+                      )}
                       <li>{locale === "ar" ? "خدمة ركن السيارات (Valet Parking) متوفرة لجميع الضيوف الكرام." : "Complimentary valet parking is available for all guests."}</li>
                       <li>{locale === "ar" ? "نرجو إبراز بطاقة وتصريح الدخول الرقمي عند مكتب الاستقبال." : "Please present your digital admission pass upon arrival."}</li>
                       <li>{locale === "ar" ? "يمنع التصوير داخل القاعة حفاظاً على خصوصية الحضور الكرام." : "Photography is restricted inside the hall to preserve guest privacy."}</li>

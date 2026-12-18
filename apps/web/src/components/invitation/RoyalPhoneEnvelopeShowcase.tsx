@@ -17,13 +17,13 @@ import {
   ArrowRight,
   ChevronDown,
 } from "lucide-react";
-import { AddToCalendar } from "@/components/invitation/AddToCalendar";
-import { ScrollRevealSection } from "@/components/invitation/ScrollRevealSection";
-import { ScratchDateReveal } from "@/components/invitation/ScratchDateReveal";
-import { MonthlyWeddingCalendar } from "@/components/invitation/MonthlyWeddingCalendar";
-import { VenueRouteMapCard } from "@/components/invitation/VenueRouteMapCard";
-import { resolveOccasionBlessing } from "@/components/invitation/IslamicBlessingsBanner";
-import { LivingCinemaHeroFrame } from "@/components/invitation/LivingCinemaHeroFrame";
+import { AddToCalendar } from "./AddToCalendar";
+import { ScrollRevealSection } from "./ScrollRevealSection";
+import { ScratchDateReveal } from "./ScratchDateReveal";
+import { MonthlyWeddingCalendar } from "./MonthlyWeddingCalendar";
+import { VenueRouteMapCard } from "./VenueRouteMapCard";
+import { resolveOccasionBlessing } from "./IslamicBlessingsBanner";
+import { LivingCinemaHeroFrame } from "./LivingCinemaHeroFrame";
 import { resolveOpenerVariantMedia } from "@sharrifna/shared";
 
 function inferShowcaseOccasion(
@@ -1021,6 +1021,33 @@ export function RoyalPhoneEnvelopeShowcase({
                         </div>
                       ))}
                     </div>
+
+                    {occasionBlessing.isMarriage && (
+                      <div
+                        data-testid="phone-wedding-no-kids-note"
+                        className={`p-3 rounded-2xl border text-start space-y-1.5 text-[11px] ${
+                          isIvory
+                            ? "bg-[#FAF4E8] border-[#CDBB9E] text-[#4A3825]"
+                            : "bg-[#1A1613] border-[#BC9368]/40 text-[#E7DED3]"
+                        }`}
+                      >
+                        <div className="font-bold text-[#BC9368]">
+                          {isAr ? "ملاحظات هامة للضيوف" : "Important Guest Notes"}
+                        </div>
+                        <p className="font-semibold leading-relaxed">
+                          •{" "}
+                          {isAr
+                            ? "نرجو عدم اصطحاب الأطفال، شاكرين لكم حسن تفهمكم وتعاونكم."
+                            : "Kindly no children — thank you warmly for your understanding."}
+                        </p>
+                        <p className="opacity-80 leading-relaxed">
+                          •{" "}
+                          {isAr
+                            ? "يمنع التصوير داخل القاعة حفاظاً على خصوصية الحضور الكرام."
+                            : "Photography is restricted inside the hall to preserve guest privacy."}
+                        </p>
+                      </div>
+                    )}
                   </section>
                 </ScrollRevealSection>
 

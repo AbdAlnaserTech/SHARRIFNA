@@ -79,6 +79,8 @@ export const InvitationLayerDocumentSchema = z
         brideName: z.string().optional(),
         hostsText: z.string().optional(),
         couplePhotoUrl: z.string().nullable().optional(),
+        noKidsPolicy: z.boolean().optional(),
+        customGuestNote: z.string().optional(),
       })
       .optional(),
     coupleNames: z.string().optional(),
