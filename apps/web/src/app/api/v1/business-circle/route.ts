@@ -2,12 +2,15 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import {
   checkDatabaseConnection,
+  createEventDraft,
+  createEventTable,
   getAiGovernanceConfig,
   getPersistedBusinessCircleWorkspace,
   getPlatformTaxProfile,
   getSession,
   prisma,
   savePersistedBusinessCircleWorkspace,
+  updateEventBrand,
 } from "@sharrifna/database";
 import {
   BUSINESS_CIRCLE_PLANS,
@@ -299,6 +302,7 @@ export async function PATCH(request: Request) {
             where: { id: session.organizationId },
             data: {
               planTier: targetPlan.code,
+              aiCreditBalance: nextQuota,
             },
           });
           await prisma.auditLog.create({
@@ -320,16 +324,102 @@ export async function PATCH(request: Request) {
         }
       }
     } else if (input.action === "CREATE_VIP_EVENT") {
+      const activePlan = getBusinessCirclePlan(store.planTier);
+      if (store.vipEvents.length >= activePlan.entitlements.maxEvents) {
+        return NextResponse.json(
+          createErrorResponse(
+            "QUOTA_EXCEEDED",
+            `لقد وصلت إلى الحد الأقصى للفعاليات في باقة ${activePlan.nameAr} (${activePlan.entitlements.maxEvents} فعاليات) — يرجى الترقية لإضافة فعاليات أخرى.`
+          ),
+          { status: 403 }
+        );
+      }
+      if (input.vipEvent.vipSeatsTotal > activePlan.entitlements.maxVipSeats) {
+        return NextResponse.json(
+          createErrorResponse(
+            "QUOTA_EXCEEDED",
+            `عدد مقاعد VIP المطلوب (${input.vipEvent.vipSeatsTotal}) يتجاوز الحد الأقصى في الباقة الحالية (${activePlan.entitlements.maxVipSeats} مقعد).`
+          ),
+          { status: 403 }
+        );
+      }
+
       const createdEvent = buildVipEventFromInput(
         input.vipEvent,
         Date.now()
       );
+
+      if (session && dbConnected) {
+        try {
+          const mappedType =
+            input.vipEvent.eventType === "EXECUTIVE_SUMMIT"
+              ? "CONFERENCE"
+              : input.vipEvent.eventType === "GALA_DINNER"
+              ? "CORPORATE"
+              : input.vipEvent.eventType;
+          const parsedStart = new Date(`${input.vipEvent.eventDate}T19:00:00Z`);
+          const startDateTime = Number.isNaN(parsedStart.getTime())
+            ? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+            : parsedStart;
+
+          const realEvent = await createEventDraft({
+            organizationId: session.organizationId,
+            createdById: session.userId,
+            name: input.vipEvent.titleAr,
+            eventType: mappedType as any,
+            accessModel: "PRIVATE_INVITATION",
+            venueName: input.vipEvent.venueName,
+            startDateTime,
+            capacity: input.vipEvent.vipSeatsTotal,
+          });
+
+          if (realEvent?.id) {
+            createdEvent.realEventId = realEvent.id;
+            createdEvent.slug = realEvent.slug || createdEvent.slug;
+            createdEvent.studioUrl = `/events/${realEvent.id}?tab=studio`;
+            createdEvent.seatingUrl = `/events/${realEvent.id}?tab=seating`;
+            createdEvent.guestsUrl = `/events/${realEvent.id}?tab=guests`;
+            createdEvent.checkinUrl = `/events/${realEvent.id}?tab=checkin`;
+            createdEvent.publicUrl = `/e/${realEvent.slug}`;
+
+            await updateEventBrand(realEvent.id, {
+              logo: store.brandKit.logoUrl || null,
+              primaryColor: store.brandKit.primaryColor || "#BC9368",
+              secondaryColor: store.brandKit.secondaryColor || "#252322",
+              accentColor: store.brandKit.accentColor || "#D5B490",
+              headingFont: store.brandKit.typography || "IBM Plex Sans Arabic",
+              bodyFont: store.brandKit.typography || "IBM Plex Sans Arabic",
+            }).catch(() => {});
+
+            const tablesToSeed = Math.min(Math.max(1, input.vipEvent.vipTablesCount || 1), 20);
+            const seatsPerTable = Math.max(
+              4,
+              Math.ceil((input.vipEvent.vipSeatsTotal || 80) / Math.max(1, input.vipEvent.vipTablesCount || 1))
+            );
+            for (let tIdx = 1; tIdx <= tablesToSeed; tIdx++) {
+              await createEventTable({
+                eventId: realEvent.id,
+                organizationId: session.organizationId,
+                tableNumber: tIdx,
+                name: tIdx <= 3 ? `طاولة كبار الشخصيات VIP ${tIdx}` : `طاولة رقم ${tIdx}`,
+                capacity: seatsPerTable,
+                shape: "ROUND",
+                zoneName: tIdx <= 3 ? "VIP" : "MAIN",
+              }).catch(() => {});
+            }
+          }
+        } catch {
+          // Preserve resilient workspace event recording if DB draft creation is skipped
+        }
+      }
+
       store.vipEvents = [createdEvent, ...store.vipEvents];
       store.usage = computeBusinessCircleUsage({
         planCode: store.planTier,
         vipEvents: store.vipEvents,
         networkingCards: store.networkingCards,
         aiCreditsBalance: store.usage.aiCreditsBalance,
+        aiCreditsMonthlyQuota: aiGovernance?.planMonthlyCredits?.[store.planTier],
       });
 
       if (session && dbConnected) {
@@ -340,13 +430,14 @@ export async function PATCH(request: Request) {
               userId: session.userId,
               action: "BUSINESS_CIRCLE_VIP_EVENT_CREATED",
               entityType: "EVENT",
-              entityId: createdEvent.id,
+              entityId: createdEvent.realEventId || createdEvent.id,
               metadata: {
                 titleAr: createdEvent.titleAr,
                 eventType: createdEvent.eventType,
                 venueName: createdEvent.venueName,
                 vipSeatsTotal: createdEvent.vipSeatsTotal,
                 vipTablesCount: createdEvent.vipTablesCount,
+                realEventId: createdEvent.realEventId || null,
               },
             },
           });

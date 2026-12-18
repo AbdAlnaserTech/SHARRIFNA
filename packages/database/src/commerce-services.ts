@@ -18,9 +18,19 @@ import {
   checkTeamMemberLimit,
   getPlatformTaxProfile,
   setPlatformSetting,
+  getPersistedBusinessCircleWorkspace,
+  savePersistedBusinessCircleWorkspace,
 } from "./services";
 import { getAiGovernanceConfig } from "./ai-credits-governance-services";
-import { ENTITLEMENT_KEYS } from "@sharrifna/shared";
+import {
+  ENTITLEMENT_KEYS,
+  buildInitialBusinessCircleState,
+  computeBusinessCircleUsage,
+  getBusinessCirclePlan,
+  getBusinessCirclePlanPriceSar,
+  type BusinessCircleGlobalStore,
+  type BusinessCirclePlanCode,
+} from "@sharrifna/shared";
 
 // ==========================================
 // SAUDI BANK CODES & ROUTING MAP
@@ -547,6 +557,58 @@ export async function processSubscriptionPaymentSuccess(data: {
       } catch (e) {
         // Credits adjustment logged; does not block subscription activation
       }
+    }
+  }
+
+  if (
+    plan &&
+    (plan.code === "CIRCLE_STARTER" ||
+      plan.code === "CIRCLE_GROWTH" ||
+      plan.code === "CIRCLE_ENTERPRISE")
+  ) {
+    try {
+      const circlePlanCode = plan.code as BusinessCirclePlanCode;
+      const circleCycle = invoice.billingCycle === "YEARLY" ? "ANNUAL" : "MONTHLY";
+      const existingWs =
+        await getPersistedBusinessCircleWorkspace<BusinessCircleGlobalStore>(
+          invoice.organizationId
+        );
+      const baseWs = existingWs
+        ? { ...buildInitialBusinessCircleState(), ...existingWs }
+        : { ...buildInitialBusinessCircleState(), activeCardId: "" };
+      const monthlyQuota =
+        aiCreditsGranted > 0
+          ? aiCreditsGranted
+          : getBusinessCirclePlan(circlePlanCode).entitlements.aiCreditsMonthly;
+
+      baseWs.planTier = circlePlanCode;
+      baseWs.billingCycle = circleCycle;
+      baseWs.subscription = {
+        ...baseWs.subscription,
+        planCode: circlePlanCode,
+        billingCycle: circleCycle,
+        status: "ACTIVE",
+        priceSar: getBusinessCirclePlanPriceSar(circlePlanCode, circleCycle),
+        renewsAt: endsAt
+          ? endsAt.toISOString()
+          : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+      };
+      baseWs.usage = computeBusinessCircleUsage({
+        planCode: circlePlanCode,
+        vipEvents: baseWs.vipEvents,
+        networkingCards: baseWs.networkingCards,
+        aiCreditsBalance: monthlyQuota,
+        aiCreditsMonthlyQuota: monthlyQuota,
+        aiCreditsConsumed: 0,
+      });
+
+      await savePersistedBusinessCircleWorkspace({
+        organizationId: invoice.organizationId,
+        workspace: baseWs,
+        adminUserId: data.adminUserId,
+      });
+    } catch {
+      // Non-blocking workspace sync; subscription and credits remain authoritative
     }
   }
 

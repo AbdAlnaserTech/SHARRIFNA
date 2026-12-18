@@ -381,6 +381,11 @@ export interface BusinessCircleVipEvent {
   qrAdmissionsVerified: number;
   multiGateQrEnabled: boolean;
   studioUrl: string;
+  realEventId?: string;
+  seatingUrl?: string;
+  guestsUrl?: string;
+  checkinUrl?: string;
+  publicUrl?: string;
 }
 
 export const CreateVipEventInputSchema = z.object({

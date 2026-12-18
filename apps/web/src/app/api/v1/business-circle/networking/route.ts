@@ -15,6 +15,7 @@ import {
   computeNetworkingMatches,
   createErrorResponse,
   createSuccessResponse,
+  getBusinessCirclePlan,
   getBusinessCircleStore,
   resolveSessionToken,
   type BusinessCircleGlobalStore,
@@ -138,6 +139,17 @@ export async function POST(request: Request) {
           details
         ),
         { status: 400 }
+      );
+    }
+
+    const activePlan = getBusinessCirclePlan(store.planTier);
+    if (store.networkingCards.length >= activePlan.entitlements.maxNetworkingCards) {
+      return NextResponse.json(
+        createErrorResponse(
+          "QUOTA_EXCEEDED",
+          `لقد وصلت إلى الحد الأقصى لبطاقات التعارف في باقة ${activePlan.nameAr} (${activePlan.entitlements.maxNetworkingCards} بطاقة) — يرجى الترقية لإصدار بطاقات إضافية.`
+        ),
+        { status: 403 }
       );
     }
 

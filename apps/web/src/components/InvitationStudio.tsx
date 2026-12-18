@@ -687,9 +687,46 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
               ...brandJson.data,
               logoUrl: brandJson.data.logoUrl || brandJson.data.logo || null,
             };
-            setBrand(loadedBrand);
           }
         }
+
+        // Auto-apply saved Business Circle AI Brand Kit when corporate/org event still uses default colors & no logo
+        const isDefaultBrand =
+          !loadedBrand.logoUrl &&
+          (!loadedBrand.primaryColor || loadedBrand.primaryColor === "#BC9368");
+        const isOrgCorporateEvent = ["CONFERENCE", "CORPORATE", "EXHIBITION", "PRODUCT_LAUNCH"].includes(
+          String(event?.eventType || "").toUpperCase()
+        );
+        if (isDefaultBrand && isOrgCorporateEvent) {
+          let circleKit: any = null;
+          try {
+            const bcRes = await fetch("/api/v1/business-circle");
+            if (bcRes.ok) {
+              const bcJson = await bcRes.json();
+              circleKit = bcJson?.data?.brandKit || null;
+            }
+          } catch {
+            // Fall back to local cache
+          }
+          if (!circleKit && typeof window !== "undefined") {
+            try {
+              const rawKit = window.localStorage.getItem("invailix_active_brand_kit");
+              if (rawKit) circleKit = JSON.parse(rawKit);
+            } catch {
+              circleKit = null;
+            }
+          }
+          if (circleKit && typeof circleKit === "object") {
+            loadedBrand = {
+              ...loadedBrand,
+              logoUrl: circleKit.logoUrl || loadedBrand.logoUrl || null,
+              primaryColor: circleKit.primaryColor || loadedBrand.primaryColor,
+              secondaryColor: circleKit.secondaryColor || loadedBrand.secondaryColor,
+              accentColor: circleKit.accentColor || loadedBrand.accentColor,
+            };
+          }
+        }
+        setBrand(loadedBrand);
 
         if (invRes.ok) {
           const invJson = await invRes.json();
@@ -1971,9 +2008,54 @@ export function InvitationStudio({ eventId, event, initialTab, onNotify }: Invit
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <Card className="bg-[#252322] border-[#5A5759]/30">
             <CardHeader>
-              <CardTitle className="text-base text-white">
-                {locale === "ar" ? "لوحة ألوان الهوية الفاخرة (Single Source of Truth)" : "Brand Identity Palette"}
-              </CardTitle>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <CardTitle className="text-base text-white">
+                  {locale === "ar" ? "لوحة ألوان الهوية الفاخرة (Single Source of Truth)" : "Brand Identity Palette"}
+                </CardTitle>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={async () => {
+                    let kit: any = null;
+                    try {
+                      const bcRes = await fetch("/api/v1/business-circle");
+                      if (bcRes.ok) {
+                        const bcJson = await bcRes.json();
+                        kit = bcJson?.data?.brandKit || null;
+                      }
+                    } catch {
+                      // Fall back below
+                    }
+                    if (!kit && typeof window !== "undefined") {
+                      try {
+                        const raw = window.localStorage.getItem("invailix_active_brand_kit");
+                        if (raw) kit = JSON.parse(raw);
+                      } catch {
+                        kit = null;
+                      }
+                    }
+                    if (kit) {
+                      updateBrandAndCanvasMeta({
+                        ...(kit.logoUrl ? { logoUrl: kit.logoUrl } : {}),
+                        ...(kit.primaryColor ? { primaryColor: kit.primaryColor } : {}),
+                        ...(kit.secondaryColor ? { secondaryColor: kit.secondaryColor } : {}),
+                        ...(kit.accentColor ? { accentColor: kit.accentColor } : {}),
+                      });
+                      onNotify?.(
+                        locale === "ar"
+                          ? "تم تطبيق شعار وألوان AI Brand Kit تلقائياً على الدعوة"
+                          : "Applied AI Brand Kit logo and colors to invitation",
+                        "success"
+                      );
+                    }
+                  }}
+                  className="text-[11px] h-8 border-[#BC9368]/50 text-[#D5B490] hover:bg-[#BC9368]/15"
+                >
+                  <Sparkles className="w-3.5 h-3.5 me-1 text-[#BC9368]" />
+                  {locale === "ar" ? "تطبيق AI Brand Kit" : "Apply AI Brand Kit"}
+                </Button>
+              </div>
               <CardDescription className="text-xs text-[#D4D0CD]">
                 {locale === "ar"
                   ? "تنعكس هذه الألوان تلقائياً في جدول هوية الفعالية (EventBrand) وكافة واجهات الضيوف."

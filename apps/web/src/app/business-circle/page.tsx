@@ -107,6 +107,12 @@ interface CircleVipEvent {
   confirmedRsvps: number;
   gatesCount: number;
   slug?: string;
+  realEventId?: string;
+  studioUrl?: string;
+  seatingUrl?: string;
+  guestsUrl?: string;
+  checkinUrl?: string;
+  publicUrl?: string;
 }
 
 interface CirclePlan {
@@ -551,6 +557,12 @@ function normalizeVipEvents(rawEvents: unknown): CircleVipEvent[] {
     confirmedRsvps: Number(ev?.confirmedRsvps ?? ev?.vipSeatsConfirmed ?? 85),
     gatesCount: Number(ev?.gatesCount ?? ev?.qrGatesCount ?? 2),
     slug: ev?.slug ? String(ev.slug) : undefined,
+    realEventId: ev?.realEventId ? String(ev.realEventId) : undefined,
+    studioUrl: ev?.studioUrl ? String(ev.studioUrl) : undefined,
+    seatingUrl: ev?.seatingUrl ? String(ev.seatingUrl) : undefined,
+    guestsUrl: ev?.guestsUrl ? String(ev.guestsUrl) : undefined,
+    checkinUrl: ev?.checkinUrl ? String(ev.checkinUrl) : undefined,
+    publicUrl: ev?.publicUrl ? String(ev.publicUrl) : undefined,
   }));
 }
 
@@ -710,6 +722,7 @@ export default function BusinessCirclePage() {
   );
   const [creditOpSeq, setCreditOpSeq] = useState<number>(1);
   const [lastAiActionNotice, setLastAiActionNotice] = useState<string | null>(null);
+  const [authRequiredNotice, setAuthRequiredNotice] = useState<boolean>(false);
 
   // Tab 4: Smart Networking & 3D Card state
   const [selectedCardId, setSelectedCardId] = useState<string>(
@@ -1009,28 +1022,39 @@ export default function BusinessCirclePage() {
         confirmedRsvps: Math.round(localVipEvent.vipSeats * 0.45),
       };
 
-      if (res.ok) {
-        const json = await res.json();
-        if (json?.success && json?.data?.vipEvents) {
-          const normalized = normalizeVipEvents(json.data.vipEvents);
-          setCircleData((prev) => ({
-            ...prev,
-            vipEvents: normalized,
-            usage: json.data.usage || {
-              ...prev.usage,
-              eventsUsed: prev.usage.eventsUsed + 1,
-            },
-          }));
-        } else {
-          setCircleData((prev) => ({
-            ...prev,
-            vipEvents: [createdEvent, ...prev.vipEvents],
-            usage: {
-              ...prev.usage,
-              eventsUsed: prev.usage.eventsUsed + 1,
-            },
-          }));
-        }
+      if (res.status === 401) {
+        setAuthRequiredNotice(true);
+        showToast(
+          isAr
+            ? "يرجى تسجيل الدخول بحساب الجهة لحفظ الفعالية وإدارة طاولاتها في قاعدة البيانات"
+            : "Please sign in with your organization account to persist VIP events & tables.",
+          "error"
+        );
+        return;
+      }
+
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => null);
+        showToast(
+          errJson?.error?.message ||
+            (isAr ? "تعذر إنشاء الفعالية — تحقق من حدود باقتك الحالية" : "Could not create VIP event."),
+          "error"
+        );
+        return;
+      }
+
+      setAuthRequiredNotice(false);
+      const json = await res.json();
+      if (json?.success && json?.data?.vipEvents) {
+        const normalized = normalizeVipEvents(json.data.vipEvents);
+        setCircleData((prev) => ({
+          ...prev,
+          vipEvents: normalized,
+          usage: json.data.usage || {
+            ...prev.usage,
+            eventsUsed: prev.usage.eventsUsed + 1,
+          },
+        }));
       } else {
         setCircleData((prev) => ({
           ...prev,
@@ -1107,11 +1131,32 @@ export default function BusinessCirclePage() {
         }),
       });
 
-      if (res.ok) {
-        const json = await res.json();
-        if (json?.success && json?.data?.brandKit) {
-          persistBrandKitLocally(json.data.brandKit);
-        }
+      if (res.status === 401) {
+        setAuthRequiredNotice(true);
+        setCircleData((prev) => ({
+          ...prev,
+          organizationName: brandKitDraft.organizationName || prev.organizationName,
+          brandKit: brandKitDraft,
+        }));
+        showToast(
+          isAr
+            ? "تم الحفظ في المتصفح مؤقتاً — سجّل الدخول لحفظ هوية AI Brand Kit على حساب المؤسسة"
+            : "Cached locally for Studio — sign in to save permanently to your organization.",
+          "info"
+        );
+        return;
+      }
+
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => null);
+        showToast(errJson?.error?.message || "تعذر حفظ الهوية البصرية", "error");
+        return;
+      }
+
+      setAuthRequiredNotice(false);
+      const json = await res.json();
+      if (json?.success && json?.data?.brandKit) {
+        persistBrandKitLocally(json.data.brandKit);
       }
 
       setCircleData((prev) => ({
@@ -1159,48 +1204,45 @@ export default function BusinessCirclePage() {
       const resolvedQuota =
         planQuotasMap[plan.code as BusinessCirclePlanCode] ?? plan.aiCreditsIncluded;
 
-      if (res.ok) {
-        const json = await res.json();
-        if (json?.success && json?.data) {
-          const nextBal = Number(json.data.usage?.aiCreditsBalance ?? resolvedQuota);
-          setCircleData((prev) => ({
-            ...prev,
-            planTier: json.data.planTier || plan.code,
-            billingCycle: json.data.billingCycle || selectedBillingCycle,
-            subscription: json.data.subscription || {
-              planCode: plan.code,
-              status: "ACTIVE",
-              billingCycle: selectedBillingCycle,
-            },
-            usage: json.data.usage || {
-              ...prev.usage,
-              eventsLimit: plan.eventsLimit,
-              vipSeatsLimit: plan.vipSeatsLimit,
-              aiCreditsBalance: nextBal,
-            },
-          }));
-          setMonthlyCreditsQuota(resolvedQuota);
-          setCreditsConsumed(Number(json.data.usage?.aiCreditsConsumed ?? 0));
-        }
-      } else {
+      if (res.status === 401) {
+        setAuthRequiredNotice(true);
+        showToast(
+          isAr
+            ? "يرجى تسجيل الدخول لإتمام الترقية وإصدار الفاتورة"
+            : "Please sign in to upgrade your plan.",
+          "error"
+        );
+        return;
+      }
+
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => null);
+        showToast(errJson?.error?.message || "تعذر تغيير الباقة", "error");
+        return;
+      }
+
+      setAuthRequiredNotice(false);
+      const json = await res.json();
+      if (json?.success && json?.data) {
+        const nextBal = Number(json.data.usage?.aiCreditsBalance ?? resolvedQuota);
         setCircleData((prev) => ({
           ...prev,
-          planTier: plan.code,
-          billingCycle: selectedBillingCycle,
-          subscription: {
+          planTier: json.data.planTier || plan.code,
+          billingCycle: json.data.billingCycle || selectedBillingCycle,
+          subscription: json.data.subscription || {
             planCode: plan.code,
             status: "ACTIVE",
             billingCycle: selectedBillingCycle,
           },
-          usage: {
+          usage: json.data.usage || {
             ...prev.usage,
             eventsLimit: plan.eventsLimit,
             vipSeatsLimit: plan.vipSeatsLimit,
-            aiCreditsBalance: resolvedQuota,
+            aiCreditsBalance: nextBal,
           },
         }));
         setMonthlyCreditsQuota(resolvedQuota);
-        setCreditsConsumed(0);
+        setCreditsConsumed(Number(json.data.usage?.aiCreditsConsumed ?? 0));
       }
 
       showToast(
@@ -1395,19 +1437,35 @@ export default function BusinessCirclePage() {
       };
       let updatedCardsList: NetworkingCard[] | null = null;
 
-      if (res.ok) {
-        const json = await res.json();
-        if (json?.success && json?.data) {
-          const returnedCard = json.data.card || json.data;
-          if (returnedCard && returnedCard.id) {
-            addedCard = normalizeNetworkingCards([returnedCard])[0] ?? addedCard;
-          }
-          if (Array.isArray(json.data.networkingCards) && json.data.networkingCards.length > 0) {
-            updatedCardsList = normalizeNetworkingCards(json.data.networkingCards);
-          }
-          if (Array.isArray(json.data.matches)) {
-            setApiMatches(json.data.matches);
-          }
+      if (res.status === 401) {
+        setAuthRequiredNotice(true);
+        showToast(
+          isAr
+            ? "يرجى تسجيل الدخول لإصدار وحفظ بطاقة تعارف جديدة"
+            : "Please sign in to issue and persist a new networking card.",
+          "error"
+        );
+        return;
+      }
+
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => null);
+        showToast(errJson?.error?.message || "تعذر إنشاء بطاقة التعارف", "error");
+        return;
+      }
+
+      setAuthRequiredNotice(false);
+      const json = await res.json();
+      if (json?.success && json?.data) {
+        const returnedCard = json.data.card || json.data;
+        if (returnedCard && returnedCard.id) {
+          addedCard = normalizeNetworkingCards([returnedCard])[0] ?? addedCard;
+        }
+        if (Array.isArray(json.data.networkingCards) && json.data.networkingCards.length > 0) {
+          updatedCardsList = normalizeNetworkingCards(json.data.networkingCards);
+        }
+        if (Array.isArray(json.data.matches)) {
+          setApiMatches(json.data.matches);
         }
       }
 
@@ -1674,6 +1732,28 @@ export default function BusinessCirclePage() {
                   ? "جارٍ مزامنة بيانات دائرة الأعمال..."
                   : "Synchronizing Business Circle workspace..."}
               </span>
+            </div>
+          )}
+
+          {authRequiredNotice && (
+            <div
+              data-testid="circle-auth-required-banner"
+              className="rounded-2xl bg-amber-950/50 border border-amber-500/45 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+            >
+              <div className="flex items-center gap-2.5 text-amber-200">
+                <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0" />
+                <span>
+                  {isAr
+                    ? "أنت تشاهد وضع الاستعراض العام. سجّل الدخول بحساب الجهة لحفظ الفعاليات والهوية والاشتراكات وبطاقات التعارف في قاعدة البيانات."
+                    : "You are in public preview mode. Sign in with your organization account to save VIP events, Brand Kit, and networking cards."}
+                </span>
+              </div>
+              <Link
+                href="/login?redirect=/business-circle"
+                className="min-h-[38px] px-4 py-1.5 rounded-xl bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A] font-bold inline-flex items-center justify-center shrink-0"
+              >
+                {isAr ? "تسجيل الدخول" : "Sign In"}
+              </Link>
             </div>
           )}
 
@@ -2089,6 +2169,26 @@ export default function BusinessCirclePage() {
                           </div>
                         </div>
                       </div>
+                      <div className="flex flex-wrap gap-2 pt-2 border-t border-white/10">
+                        <Link
+                          href={ev.seatingUrl || (ev.realEventId ? `/events/${ev.realEventId}?tab=seating` : "/dashboard")}
+                          className="px-3 py-1.5 rounded-lg bg-[#171513] border border-[#BC9368]/35 text-[11px] font-bold text-[#D5B490] hover:text-white"
+                        >
+                          {isAr ? "الطاولات VIP" : "VIP Tables"}
+                        </Link>
+                        <Link
+                          href={ev.guestsUrl || (ev.realEventId ? `/events/${ev.realEventId}?tab=guests` : "/dashboard")}
+                          className="px-3 py-1.5 rounded-lg bg-[#171513] border border-[#5A5759]/35 text-[11px] font-semibold text-[#D4D0CD] hover:text-white"
+                        >
+                          {isAr ? "الضيوف و QR" : "Guests & QR"}
+                        </Link>
+                        <Link
+                          href={ev.studioUrl || "/events/new?eventType=CONFERENCE&world=conferences"}
+                          className="px-3 py-1.5 rounded-lg bg-[#BC9368]/20 border border-[#BC9368]/45 text-[11px] font-bold text-[#FDE68A]"
+                        >
+                          {isAr ? "الاستوديو" : "Studio"}
+                        </Link>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -2158,9 +2258,29 @@ export default function BusinessCirclePage() {
                             </span>
                           </td>
                           <td className="py-4 px-5 text-end">
-                            <span className="inline-flex px-2.5 py-1 rounded-full bg-emerald-950/60 border border-emerald-500/40 text-[11px] font-bold text-emerald-300">
-                              {ev.status || "ACTIVE"}
-                            </span>
+                            <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                              <Link
+                                href={ev.seatingUrl || (ev.realEventId ? `/events/${ev.realEventId}?tab=seating` : "/dashboard")}
+                                className="px-2.5 py-1 rounded-lg bg-[#171513] border border-[#BC9368]/35 text-[11px] font-bold text-[#D5B490] hover:text-white"
+                              >
+                                {isAr ? "الطاولات" : "Tables"}
+                              </Link>
+                              <Link
+                                href={ev.guestsUrl || (ev.realEventId ? `/events/${ev.realEventId}?tab=guests` : "/dashboard")}
+                                className="px-2.5 py-1 rounded-lg bg-[#171513] border border-[#5A5759]/35 text-[11px] font-semibold text-[#D4D0CD] hover:text-white"
+                              >
+                                {isAr ? "الضيوف" : "Guests"}
+                              </Link>
+                              <Link
+                                href={ev.studioUrl || "/events/new?eventType=CONFERENCE&world=conferences"}
+                                className="px-2.5 py-1 rounded-lg bg-[#BC9368]/20 border border-[#BC9368]/40 text-[11px] font-bold text-[#FDE68A]"
+                              >
+                                {isAr ? "الاستوديو" : "Studio"}
+                              </Link>
+                              <span className="inline-flex px-2.5 py-1 rounded-full bg-emerald-950/60 border border-emerald-500/40 text-[11px] font-bold text-emerald-300">
+                                {ev.status || "ACTIVE"}
+                              </span>
+                            </div>
                           </td>
                         </tr>
                       ))}
