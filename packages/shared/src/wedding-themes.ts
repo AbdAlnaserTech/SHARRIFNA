@@ -61,6 +61,9 @@ export interface CanonicalWeddingTheme {
   coverSvg: string | null;
   artSvg: string | null;
   heroVideoUrl?: string | null;
+  durationSec?: number;
+  aspectRatio?: "9:16" | "3:4" | "1:1";
+  isPremium?: boolean;
   supportsCouplePhoto: boolean;
   recommendedPlanCode: "B2C_PRO" | "B2C_LUXURY" | "B2C_BASIC";
   isLuxury: boolean;
@@ -1832,4 +1835,26 @@ export const OPENER_VARIANT_MEDIA: Record<OpenerVariantMediaSpec["variant"], Ope
 export function resolveOpenerVariantMedia(variant?: string | null): OpenerVariantMediaSpec {
   const key = (variant || "SILK_CURTAINS") as OpenerVariantMediaSpec["variant"];
   return OPENER_VARIANT_MEDIA[key] || OPENER_VARIANT_MEDIA.SILK_CURTAINS;
+}
+
+/**
+ * Resolves a theme image or video asset path against an optional CDN / external
+ * storage base URL (`NEXT_PUBLIC_MEDIA_CDN_BASE_URL`) so large videos can be
+ * served from R2/S3/CDN without committing binaries into Git.
+ */
+export function resolveThemeMediaUrl(pathOrUrl?: string | null): string | null {
+  if (!pathOrUrl) return null;
+  const trimmed = pathOrUrl.trim();
+  if (!trimmed) return null;
+  if (/^(https?:\/\/|data:|blob:)/i.test(trimmed)) {
+    return trimmed;
+  }
+  const cdnBase =
+    typeof process !== "undefined" && process.env?.NEXT_PUBLIC_MEDIA_CDN_BASE_URL
+      ? process.env.NEXT_PUBLIC_MEDIA_CDN_BASE_URL.trim().replace(/\/+$/, "")
+      : "";
+  if (cdnBase && trimmed.startsWith("/")) {
+    return `${cdnBase}${trimmed}`;
+  }
+  return trimmed;
 }

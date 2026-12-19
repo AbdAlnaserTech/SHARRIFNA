@@ -1707,7 +1707,7 @@ export default function BusinessCirclePage() {
                   onClick={() => setActiveTab(tab.id)}
                   className={`min-h-[48px] px-4 py-3 rounded-xl flex items-center justify-center sm:justify-start gap-2.5 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                     isSelected
-                      ? "bg-gradient-to-r from-[#BC9368] to-[#D5B490] text-[#0C0A0A] shadow-[0_6px_24px_rgba(188,147,104,0.32)]"
+                      ? "bg-gradient-to-r from-[#BC9368] to-[#D5B490] text-[#0C0A0A] font-extrabold shadow-[0_6px_24px_rgba(188,147,104,0.32)]"
                       : "bg-[#201E1C] text-[#D4D0CD] hover:text-[#FFFFFF] hover:bg-[#2A2725] border border-transparent hover:border-[#BC9368]/30"
                   }`}
                 >
@@ -1716,7 +1716,7 @@ export default function BusinessCirclePage() {
                       isSelected ? "text-[#0C0A0A]" : "text-[#BC9368]"
                     }`}
                   />
-                  <span className="truncate">
+                  <span className={`truncate ${isSelected ? "text-[#0C0A0A]" : ""}`}>
                     {isAr ? tab.labelAr : tab.labelEn}
                   </span>
                 </button>
@@ -2862,7 +2862,14 @@ export default function BusinessCirclePage() {
                           />
                         </div>
                         <div className="text-[11px] text-[#ABA49D] tabular-nums">
-                          {pct}% {isAr ? "مستهلك / متاح" : "utilized"}
+                          {pct}%{" "}
+                          {meter.id === "ai-credits"
+                            ? isAr
+                              ? "متاح"
+                              : "available"
+                            : isAr
+                            ? "مستخدم"
+                            : "used"}
                         </div>
                       </div>
                     );

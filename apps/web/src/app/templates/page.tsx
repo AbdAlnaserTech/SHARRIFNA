@@ -15,6 +15,7 @@ import {
   resolveOccasionWorld,
   resolveThemeReelPreset,
   resolveAnimeStoryboard,
+  resolveThemeMediaUrl,
   type CanonicalWeddingTheme,
 } from "@sharrifna/shared";
 import {
@@ -27,6 +28,9 @@ import {
   Film,
   MailOpen,
   Wand2,
+  Search,
+  Play,
+  Pause,
 } from "lucide-react";
 
 type FilterCategory =
@@ -252,6 +256,9 @@ function DualPhoneCard({
   const openerChip = getOpenerChipLabel(item, locale === "ar");
   const inspirationTag = locale === "ar" ? item.inspirationTagAr : item.inspirationTagEn;
   const [isHovered, setIsHovered] = useState(false);
+  const [manualVideoPlaying, setManualVideoPlaying] = useState(false);
+  const showVideo = Boolean(item.heroVideoUrl && (isHovered || manualVideoPlaying));
+  const resolvedVideoSrc = resolveThemeMediaUrl(item.heroVideoUrl) || item.heroVideoUrl || undefined;
 
   return (
     <div
@@ -332,10 +339,11 @@ function DualPhoneCard({
                 className="mt-auto mx-1.5 mb-1.5 h-[92px] rounded-t-[48px] rounded-b-lg relative overflow-hidden border bg-[#F1E9DA]"
                 style={{ borderColor: `${item.palette.primary}66` }}
               >
-                {item.heroVideoUrl && isHovered ? (
+                {showVideo ? (
                   <video
-                    src={item.heroVideoUrl}
-                    poster={item.artSvg || undefined}
+                    src={resolvedVideoSrc}
+                    poster={resolveThemeMediaUrl(item.artSvg) || item.artSvg || undefined}
+                    preload="none"
                     autoPlay
                     loop
                     muted
@@ -346,17 +354,49 @@ function DualPhoneCard({
                   item.artSvg && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
-                      src={item.artSvg}
+                      src={resolveThemeMediaUrl(item.artSvg) || item.artSvg}
                       alt={locale === "ar" ? item.nameAr : item.nameEn}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                     />
                   )
                 )}
                 {item.heroVideoUrl && (
-                  <span className="absolute top-1.5 left-1/2 -translate-x-1/2 z-20 px-1.5 py-0.5 rounded-full bg-black/55 backdrop-blur-sm text-[5.5px] font-bold text-[#FDE68A] inline-flex items-center gap-0.5 pointer-events-none">
-                    <Film className="w-2 h-2" />
-                    <span>{locale === "ar" ? "فيديو" : "VIDEO"}</span>
-                  </span>
+                  <button
+                    type="button"
+                    data-testid={`template-video-toggle-${item.slug}`}
+                    aria-label={
+                      manualVideoPlaying
+                        ? locale === "ar"
+                          ? "إيقاف معاينة الفيديو"
+                          : "Pause video preview"
+                        : locale === "ar"
+                        ? "تشغيل معاينة الفيديو"
+                        : "Play video preview"
+                    }
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setManualVideoPlaying((prev) => !prev);
+                    }}
+                    className="absolute top-1.5 left-1/2 -translate-x-1/2 z-20 px-1.5 py-0.5 rounded-full bg-black/65 hover:bg-black/85 backdrop-blur-sm text-[5.5px] font-bold text-[#FDE68A] inline-flex items-center gap-0.5 cursor-pointer border border-[#BC9368]/40"
+                  >
+                    {manualVideoPlaying ? (
+                      <Pause className="w-2 h-2" />
+                    ) : (
+                      <Play className="w-2 h-2" />
+                    )}
+                    <span>
+                      {manualVideoPlaying
+                        ? locale === "ar"
+                          ? "إيقاف"
+                          : "PAUSE"
+                        : locale === "ar"
+                        ? "فيديو"
+                        : "VIDEO"}
+                    </span>
+                  </button>
                 )}
                 <div
                   className="absolute inset-0 opacity-20 mix-blend-multiply pointer-events-none"
@@ -380,8 +420,10 @@ function DualPhoneCard({
               {item.coverSvg && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={item.coverSvg}
+                  src={resolveThemeMediaUrl(item.coverSvg) || item.coverSvg}
                   alt={locale === "ar" ? item.nameAr : item.nameEn}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                 />
               )}
@@ -451,7 +493,7 @@ function DualPhoneCard({
         </div>
 
         <div className="pt-2.5 border-t border-[#5A5759]/30 space-y-2.5">
-          <div className="text-[11px] text-[#D4D0CD] font-medium">
+          <div className="flex items-center justify-between gap-2 text-[11px] text-[#D4D0CD] font-medium">
             <span className="font-bold text-[#D5B490]">
               {isBasicPlan
                 ? locale === "ar"
@@ -460,6 +502,21 @@ function DualPhoneCard({
                 : locale === "ar"
                 ? "ضمن باقة برو · 449 ر.س (شاملة الضريبة)"
                 : "In Pro · 449 SAR (VAT incl.)"}
+            </span>
+            <span
+              className={`shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                item.isPremium ?? !isBasicPlan
+                  ? "bg-[#BC9368]/15 border-[#BC9368]/45 text-[#FDE68A]"
+                  : "bg-emerald-950/50 border-emerald-500/40 text-emerald-300"
+              }`}
+            >
+              {item.isPremium ?? !isBasicPlan
+                ? locale === "ar"
+                  ? "مميز"
+                  : "Premium"
+                : locale === "ar"
+                ? "أساسي"
+                : "Standard"}
             </span>
           </div>
 
@@ -546,6 +603,7 @@ function TemplatesContent() {
   const [selectedCategory, setSelectedCategory] = useState<string>(() =>
     resolveFilterCategoryFromQuery(queryCat)
   );
+  const [searchQuery, setSearchQuery] = useState<string>("");
   const [previewingTemplate, setPreviewingTemplate] = useState<CanonicalWeddingTheme | null>(null);
   const [previewTab, setPreviewTab] = useState<"card" | "video">("card");
   const [customModalAnimeImg, setCustomModalAnimeImg] = useState<string | null>(null);
@@ -588,9 +646,30 @@ function TemplatesContent() {
   }, []);
 
   const filteredTemplates = useMemo(() => {
-    if (selectedCategory === "all") return GALLERY_WEDDING_THEMES;
-    return GALLERY_WEDDING_THEMES.filter((t) => t.galleryCategory === selectedCategory);
-  }, [selectedCategory]);
+    const byCat =
+      selectedCategory === "all"
+        ? GALLERY_WEDDING_THEMES
+        : GALLERY_WEDDING_THEMES.filter((t) => t.galleryCategory === selectedCategory);
+
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return byCat;
+
+    return byCat.filter((t) =>
+      [
+        t.nameAr,
+        t.nameEn,
+        t.descAr,
+        t.descEn,
+        t.slug,
+        t.categoryLabelAr,
+        t.categoryLabelEn,
+        t.sampleCoupleAr,
+        t.sampleCoupleEn,
+      ]
+        .filter(Boolean)
+        .some((val) => String(val).toLowerCase().includes(q))
+    );
+  }, [selectedCategory, searchQuery]);
 
   const handleUseTemplate = (theme: CanonicalWeddingTheme) => {
     try {
@@ -648,6 +727,35 @@ function TemplatesContent() {
           </div>
         </div>
 
+        {/* Search Bar */}
+        <div className="max-w-xl mx-auto">
+          <div className="relative flex items-center">
+            <Search className="w-4 h-4 text-[#BC9368] absolute start-4 pointer-events-none" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              data-testid="templates-search-input"
+              placeholder={
+                locale === "ar"
+                  ? "ابحث باسم القالب أو المناسبة (مثل: حرير، تخرج، مولود، أنمي)..."
+                  : "Search templates by name or occasion (e.g. silk, graduation, newborn)..."
+              }
+              className="w-full min-h-[46px] ps-11 pe-10 py-2.5 rounded-2xl bg-[#252322] border border-[#5A5759]/45 focus:border-[#BC9368] text-xs sm:text-sm text-[#FFFFFF] placeholder:text-[#ABA49D] focus:outline-none transition-colors shadow-inner"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                aria-label={locale === "ar" ? "مسح البحث" : "Clear search"}
+                onClick={() => setSearchQuery("")}
+                className="absolute end-3 p-1 rounded-full text-[#ABA49D] hover:text-white hover:bg-white/10 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        </div>
+
         {/* Category Filter Tabs */}
         <div className="flex items-center justify-center flex-wrap gap-2 pt-2">
           {categories.map((cat) => {
@@ -678,7 +786,10 @@ function TemplatesContent() {
             </p>
             <button
               type="button"
-              onClick={() => setSelectedCategory("all")}
+              onClick={() => {
+                setSelectedCategory("all");
+                setSearchQuery("");
+              }}
               className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#BC9368] to-[#977351] text-[#0C0A0A] text-xs font-bold hover:opacity-90 cursor-pointer"
             >
               {locale === "ar" ? "استعراض كافة النماذج" : "Browse All Templates"}
