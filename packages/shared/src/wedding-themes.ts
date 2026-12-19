@@ -2050,6 +2050,12 @@ export interface ThemeReelPreset {
     | "HAND_IN_HAND"
     | "ROYAL_FIREWORKS"
     | "GARDEN_ARCH"
+    | "CRIMSON_OPERA"
+    | "BLUSH_OLIVE"
+    | "PLUM_HYDRANGEA"
+    | "PEARL_SWAN"
+    | "BLUSH_GATEFOLD"
+    | "BAROQUE_AMBER"
     | "ANIME_STORY_ART";
   soundtrack: "ROMANTIC_HARP" | "ROYAL_ZAFFA" | "JOYFUL_CHIMES";
 }
@@ -2058,6 +2064,24 @@ export interface ThemeReelPreset {
  * Deterministically maps a curated wedding/event theme to its matching video reel backdrop & soundtrack mood.
  */
 export function resolveThemeReelPreset(theme: CanonicalWeddingTheme): ThemeReelPreset {
+  if (theme.slug === "crimson-opera-curtains") {
+    return { cinemaTheme: "CRIMSON_OPERA", soundtrack: "ROYAL_ZAFFA" };
+  }
+  if (theme.slug === "blush-olive-silk") {
+    return { cinemaTheme: "BLUSH_OLIVE", soundtrack: "ROMANTIC_HARP" };
+  }
+  if (theme.slug === "plum-silk-hydrangea") {
+    return { cinemaTheme: "PLUM_HYDRANGEA", soundtrack: "ROMANTIC_HARP" };
+  }
+  if (theme.slug === "pearl-swan-sanctuary") {
+    return { cinemaTheme: "PEARL_SWAN", soundtrack: "ROMANTIC_HARP" };
+  }
+  if (theme.slug === "blush-villa-gatefold") {
+    return { cinemaTheme: "BLUSH_GATEFOLD", soundtrack: "ROMANTIC_HARP" };
+  }
+  if (theme.slug === "baroque-amber-atelier") {
+    return { cinemaTheme: "BAROQUE_AMBER", soundtrack: "ROYAL_ZAFFA" };
+  }
   if (isAnimeStoryThemeSlug(theme.slug)) {
     return { cinemaTheme: "ANIME_STORY_ART", soundtrack: "JOYFUL_CHIMES" };
   }

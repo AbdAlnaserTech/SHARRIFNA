@@ -59,7 +59,12 @@ describe("Phase 53: Couture Cinema Video Templates, Openers & Live Personalizer"
 
     const opera = resolveWeddingTheme("crimson-opera-curtains");
     expect(opera.openerVariant).toBe("SILK_CURTAINS");
-    expect(resolveThemeReelPreset(opera).cinemaTheme).toBe("PRINCESS_PALACE");
+    expect(resolveThemeReelPreset(opera).cinemaTheme).toBe("CRIMSON_OPERA");
+    expect(resolveThemeReelPreset(resolveWeddingTheme("blush-olive-silk")).cinemaTheme).toBe("BLUSH_OLIVE");
+    expect(resolveThemeReelPreset(resolveWeddingTheme("plum-silk-hydrangea")).cinemaTheme).toBe("PLUM_HYDRANGEA");
+    expect(resolveThemeReelPreset(resolveWeddingTheme("pearl-swan-sanctuary")).cinemaTheme).toBe("PEARL_SWAN");
+    expect(resolveThemeReelPreset(resolveWeddingTheme("blush-villa-gatefold")).cinemaTheme).toBe("BLUSH_GATEFOLD");
+    expect(resolveThemeReelPreset(resolveWeddingTheme("baroque-amber-atelier")).cinemaTheme).toBe("BAROQUE_AMBER");
   });
 
   it("renders SILK_CURTAINS closed stage with chandelier & bow plus custom dress code, photo, and font when opened", () => {
@@ -238,5 +243,23 @@ describe("Phase 53: Couture Cinema Video Templates, Openers & Live Personalizer"
     );
     expect(animeHtml).not.toContain("opener_bustan_floral.mp4");
     expect(animeHtml).toContain("card_anime_eid_v4.jpg");
+  });
+
+  it("includes all 6 couture video reel presets and custom opening choreographer inside cinema-reel-renderer", () => {
+    const rendererSrc = fs.readFileSync(
+      path.join(REPO_ROOT, "apps/web/src/components/invitation/cinema-reel-renderer.ts"),
+      "utf8"
+    );
+    for (const presetId of [
+      "CRIMSON_OPERA",
+      "BLUSH_OLIVE",
+      "PLUM_HYDRANGEA",
+      "PEARL_SWAN",
+      "BLUSH_GATEFOLD",
+      "BAROQUE_AMBER",
+    ]) {
+      expect(rendererSrc).toContain(`id: "${presetId}"`);
+    }
+    expect(rendererSrc).toContain("function drawCoutureVideoIntro");
   });
 });

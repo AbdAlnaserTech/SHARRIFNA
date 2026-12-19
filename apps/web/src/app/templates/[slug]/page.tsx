@@ -1338,6 +1338,22 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
 
                   <button
                     type="button"
+                    data-testid="open-couture-video-studio-btn"
+                    onClick={() => {
+                      setSimulatorMode("video");
+                      if (typeof window !== "undefined") {
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }
+                    }}
+                    className="min-h-[44px] sm:min-h-[32px] inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A] border border-[#BC9368] text-[11px] font-extrabold transition-colors cursor-pointer"
+                  >
+                    <Film className="w-3.5 h-3.5" />
+                    <span>
+                      {locale === "ar" ? "فيديو الدعوة (MP4)" : "Watch & Export MP4"}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => {
                       setSimulatorMode("device");
                       setSimulatorResetKey((k) => k + 1);

@@ -8,6 +8,12 @@ export type CinemaThemeId =
   | "ZAFAF_GOLDEN_ARCH"
   | "PACEWALK_3D_UNSEAL"
   | "DREAM_LIGHT_RAYS"
+  | "CRIMSON_OPERA"
+  | "BLUSH_OLIVE"
+  | "PLUM_HYDRANGEA"
+  | "PEARL_SWAN"
+  | "BLUSH_GATEFOLD"
+  | "BAROQUE_AMBER"
   | "ANIME_STORY_ART"
   | "CUSTOM_PHOTO";
 
@@ -91,6 +97,54 @@ export const CINEMA_THEMES_META: CinemaThemeMeta[] = [
     accentHex: "#D8AE7F",
   },
   {
+    id: "CRIMSON_OPERA",
+    labelAr: "ستائر الأوبرا القرمزية",
+    labelEn: "Crimson Opera Curtains",
+    badgeAr: "ستائر + ثريا",
+    badgeEn: "Opera Velvet",
+    accentHex: "#DFC07A",
+  },
+  {
+    id: "BLUSH_OLIVE",
+    labelAr: "حرير الزيتون والورد",
+    labelEn: "Blush Olive Silk",
+    badgeAr: "شريط زيتوني",
+    badgeEn: "Olive Bow",
+    accentHex: "#C8A86B",
+  },
+  {
+    id: "PLUM_HYDRANGEA",
+    labelAr: "حرير البرقوق والأرطاسيا",
+    labelEn: "Plum Silk Hydrangea",
+    badgeAr: "حرير برقوقي",
+    badgeEn: "Plum Silk",
+    accentHex: "#DDA5BE",
+  },
+  {
+    id: "PEARL_SWAN",
+    labelAr: "واحة اللؤلؤ والختم العاجي",
+    labelEn: "Pearl Swan Sanctuary",
+    badgeAr: "ختم ريشة لؤلؤي",
+    badgeEn: "Pearl Seal",
+    accentHex: "#D8C6AB",
+  },
+  {
+    id: "BLUSH_GATEFOLD",
+    labelAr: "أبواب الفيلا الوردية",
+    labelEn: "Blush Villa Gatefold",
+    badgeAr: "أبواب 3D",
+    badgeEn: "3D Gatefold",
+    accentHex: "#F3C6C2",
+  },
+  {
+    id: "BAROQUE_AMBER",
+    labelAr: "المتحف الباروكي الذهبي",
+    labelEn: "Baroque Amber Atelier",
+    badgeAr: "إطار باروكي",
+    badgeEn: "Baroque Gold",
+    accentHex: "#D1A95A",
+  },
+  {
     id: "ANIME_STORY_ART",
     labelAr: "عالم الأنمي القصصي",
     labelEn: "Anime Story World",
@@ -161,6 +215,12 @@ export const CINEMA_THEME_BACKDROPS: Record<CinemaThemeId, string | null> = {
   ZAFAF_GOLDEN_ARCH: "/images/cinema/princess_palace_arch.jpg",
   PACEWALK_3D_UNSEAL: "/images/cinema/hand_in_hand_silk.jpg",
   DREAM_LIGHT_RAYS: "/hero/luxury_venue_bg.jpg",
+  CRIMSON_OPERA: "/images/themes/theme_crimson_opera.webp",
+  BLUSH_OLIVE: "/images/themes/theme_floral_olive_blush.webp",
+  PLUM_HYDRANGEA: "/images/themes/theme_floral_hydrangea.webp",
+  PEARL_SWAN: "/images/themes/theme_swan_sanctuary.webp",
+  BLUSH_GATEFOLD: "/images/themes/theme_couple_garden.webp",
+  BAROQUE_AMBER: "/images/themes/theme_couple_palace.webp",
   ANIME_STORY_ART: "/images/anime/anime_soccer_striker.jpg",
   CUSTOM_PHOTO: null,
 };
@@ -173,6 +233,12 @@ export const CINEMA_THEME_BACKDROPS_WEBP: Record<CinemaThemeId, string | null> =
   ZAFAF_GOLDEN_ARCH: "/images/cinema/princess_palace_arch.webp",
   PACEWALK_3D_UNSEAL: "/images/cinema/hand_in_hand_silk.webp",
   DREAM_LIGHT_RAYS: "/hero/luxury_venue_bg.jpg",
+  CRIMSON_OPERA: "/images/themes/theme_crimson_opera.webp",
+  BLUSH_OLIVE: "/images/themes/theme_floral_olive_blush.webp",
+  PLUM_HYDRANGEA: "/images/themes/theme_floral_hydrangea.webp",
+  PEARL_SWAN: "/images/themes/theme_swan_sanctuary.webp",
+  BLUSH_GATEFOLD: "/images/themes/theme_couple_garden.webp",
+  BAROQUE_AMBER: "/images/themes/theme_couple_palace.webp",
   ANIME_STORY_ART: "/images/anime/anime_soccer_striker.jpg",
   CUSTOM_PHOTO: null,
 };
@@ -1042,6 +1108,256 @@ export function drawSheerSilkCurtains(
   ctx.restore();
 }
 
+function drawCoutureVideoIntro(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  cinemaTheme: CinemaThemeId,
+  t: number
+) {
+  const isCoutureIntro =
+    cinemaTheme === "CRIMSON_OPERA" ||
+    cinemaTheme === "BLUSH_OLIVE" ||
+    cinemaTheme === "PLUM_HYDRANGEA" ||
+    cinemaTheme === "PEARL_SWAN" ||
+    cinemaTheme === "BLUSH_GATEFOLD" ||
+    cinemaTheme === "BAROQUE_AMBER";
+  if (!isCoutureIntro) return;
+
+  // Reveal choreography runs from t=0..0.28 of each video loop
+  const openRaw = clamp01((t - 0.03) / 0.25);
+  const eased = easeInOutCubic(openRaw);
+  const fadeOut = clamp01(1 - (t - 0.22) / 0.1);
+  if (fadeOut <= 0.01 && cinemaTheme !== "CRIMSON_OPERA") return;
+
+  ctx.save();
+
+  if (cinemaTheme === "CRIMSON_OPERA") {
+    // Persistent gold marquee theater border bulbs
+    ctx.save();
+    const bulbPulse = 0.65 + 0.35 * Math.sin(t * Math.PI * 16);
+    for (let y = height * 0.08; y <= height * 0.92; y += height * 0.075) {
+      ctx.fillStyle = `rgba(253, 230, 138, ${bulbPulse})`;
+      ctx.shadowBlur = 10;
+      ctx.shadowColor = "#FDE68A";
+      ctx.beginPath();
+      ctx.arc(14, y, 3, 0, Math.PI * 2);
+      ctx.arc(width - 14, y, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    if (eased < 0.98) {
+      // Deep pleated ruby velvet curtains sliding left & right
+      const halfW = width * 0.52 * (1 - eased * 0.92);
+      const drawPleats = (startX: number, dir: 1 | -1) => {
+        ctx.save();
+        ctx.fillStyle = "#4A040A";
+        ctx.fillRect(dir === 1 ? startX : width - halfW, 0, halfW, height);
+        const pleatCount = 6;
+        const pW = halfW / pleatCount;
+        for (let i = 0; i < pleatCount; i++) {
+          const x = dir === 1 ? i * pW : width - halfW + i * pW;
+          const pg = ctx.createLinearGradient(x, 0, x + pW, 0);
+          pg.addColorStop(0, "#2E0206");
+          pg.addColorStop(0.5, "#7F0D1B");
+          pg.addColorStop(1, "#3A0308");
+          ctx.fillStyle = pg;
+          ctx.fillRect(x, 0, pW + 0.5, height);
+        }
+        ctx.restore();
+      };
+      drawPleats(0, 1);
+      drawPleats(width, -1);
+
+      // Gold scalloped top valance
+      ctx.fillStyle = "#3E0308";
+      ctx.strokeStyle = "#DFC07A";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(width, 0);
+      ctx.lineTo(width, height * 0.08);
+      ctx.quadraticCurveTo(width * 0.75, height * 0.16, width * 0.5, height * 0.1);
+      ctx.quadraticCurveTo(width * 0.25, height * 0.16, 0, height * 0.08);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Untying satin crimson bow belt
+      const bowAlpha = clamp01(1 - openRaw * 1.9);
+      if (bowAlpha > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = bowAlpha;
+        const beltY = height * 0.5 + openRaw * 40;
+        const bg = ctx.createLinearGradient(0, beltY - 22, 0, beltY + 22);
+        bg.addColorStop(0, "#9A1222");
+        bg.addColorStop(0.5, "#610610");
+        bg.addColorStop(1, "#3C0208");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, beltY - 20, width, 40);
+        ctx.strokeStyle = "#DFC07A99";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(0, beltY - 20, width, 40);
+        ctx.restore();
+      }
+    }
+  } else if (cinemaTheme === "BLUSH_GATEFOLD") {
+    const halfW = width * 0.51 * (1 - eased * 0.96);
+    if (halfW > 4) {
+      ctx.save();
+      ctx.globalAlpha = fadeOut;
+      // Left & right blush-ivory French gatefold doors
+      ctx.fillStyle = "#FBECE6";
+      ctx.fillRect(0, 0, halfW, height);
+      ctx.fillRect(width - halfW, 0, halfW, height);
+      ctx.strokeStyle = "#C9A463";
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(10, 14, Math.max(0, halfW - 14), height - 28);
+      ctx.strokeRect(width - halfW + 4, 14, Math.max(0, halfW - 14), height - 28);
+
+      // Glossy pearl-pink satin bow belt untying smoothly
+      const bowAlpha = clamp01(1 - openRaw * 1.8);
+      if (bowAlpha > 0.02) {
+        const beltY = height * 0.5 + openRaw * 35;
+        ctx.globalAlpha = fadeOut * bowAlpha;
+        ctx.fillStyle = "#F3C6C2";
+        ctx.fillRect(0, beltY - 18, width, 36);
+        ctx.strokeStyle = "#C9A463";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(0, beltY - 18, width, 36);
+      }
+      ctx.restore();
+    }
+  } else if (cinemaTheme === "BLUSH_OLIVE") {
+    const flapLift = eased * height * 0.62;
+    ctx.globalAlpha = fadeOut;
+    // Scalloped dusty-rose envelope flap
+    ctx.fillStyle = "#ECC3BC";
+    ctx.strokeStyle = "#C8A86B";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -flapLift);
+    ctx.lineTo(width, -flapLift);
+    ctx.lineTo(width, height * 0.42 - flapLift);
+    ctx.quadraticCurveTo(width * 0.75, height * 0.54 - flapLift, width * 0.5, height * 0.62 - flapLift);
+    ctx.quadraticCurveTo(width * 0.25, height * 0.54 - flapLift, 0, height * 0.42 - flapLift);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Olive-green satin ribbon untying downward
+    const bowAlpha = clamp01(1 - openRaw * 1.7);
+    if (bowAlpha > 0.02) {
+      const beltY = height * 0.52 + openRaw * 48;
+      ctx.globalAlpha = fadeOut * bowAlpha;
+      ctx.fillStyle = "#4A512A";
+      ctx.fillRect(0, beltY - 19, width, 38);
+      ctx.strokeStyle = "#C8A86B";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(0, beltY - 19, width, 38);
+    }
+  } else if (cinemaTheme === "PLUM_HYDRANGEA") {
+    const flapLift = eased * height * 0.66;
+    ctx.globalAlpha = fadeOut;
+    // Matte mulberry-plum V-flap + crisp ivory inner liner edge
+    ctx.fillStyle = "#3B1024";
+    ctx.strokeStyle = "#D4AF6A";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, -flapLift);
+    ctx.lineTo(width, -flapLift);
+    ctx.lineTo(width * 0.5, height * 0.56 - flapLift);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Antique gold floral medallion seal
+    const sealAlpha = clamp01(1 - openRaw * 1.9);
+    if (sealAlpha > 0.02) {
+      ctx.globalAlpha = fadeOut * sealAlpha;
+      ctx.fillStyle = "#D4AF6A";
+      ctx.beginPath();
+      ctx.arc(width / 2, height * 0.52 - flapLift * 0.4, 34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#FAF2F6";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  } else if (cinemaTheme === "PEARL_SWAN") {
+    const slide = eased * width * 0.6;
+    ctx.globalAlpha = fadeOut;
+    // Porcelain-ivory diagonal envelope flaps
+    ctx.fillStyle = "#FAF7F2";
+    ctx.strokeStyle = "#C6B49E";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-slide, 0);
+    ctx.lineTo(width / 2 - slide, height / 2);
+    ctx.lineTo(-slide, height);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(width + slide, 0);
+    ctx.lineTo(width / 2 + slide, height / 2);
+    ctx.lineTo(width + slide, height);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Sculpted oval pearl feather wax seal
+    const sealAlpha = clamp01(1 - openRaw * 1.9);
+    if (sealAlpha > 0.02) {
+      ctx.globalAlpha = fadeOut * sealAlpha;
+      ctx.fillStyle = "#EFE8DC";
+      ctx.strokeStyle = "#B89C74";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.ellipse(width / 2, height / 2, 28, 42, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(width / 2, height / 2 - 22);
+      ctx.lineTo(width / 2, height / 2 + 24);
+      ctx.stroke();
+    }
+  } else if (cinemaTheme === "BAROQUE_AMBER") {
+    const flapLift = eased * height * 0.64;
+    ctx.globalAlpha = fadeOut;
+    // Espresso-bronze matte envelope with gold trim
+    ctx.fillStyle = "#2B1C12";
+    ctx.strokeStyle = "#D1A95A";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -flapLift);
+    ctx.lineTo(width, -flapLift);
+    ctx.lineTo(width * 0.5, height * 0.56 - flapLift);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Molten antique-gold wax seal dissolving into Baroque glow
+    const sealAlpha = clamp01(1 - openRaw * 1.8);
+    if (sealAlpha > 0.02) {
+      ctx.globalAlpha = fadeOut * sealAlpha;
+      const g = ctx.createRadialGradient(width / 2 - 6, height / 2 - 6, 4, width / 2, height / 2, 38);
+      g.addColorStop(0, "#F5DE9B");
+      g.addColorStop(0.55, "#C99640");
+      g.addColorStop(1, "#6E4B18");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(width / 2, height / 2 - flapLift * 0.3, 36, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#FFF4D6";
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    }
+  }
+
+  ctx.restore();
+}
+
 export function renderCinemaFrame({
   ctx,
   width,
@@ -1526,6 +1842,7 @@ export function renderCinemaFrame({
     if (cinemaTheme === "PACEWALK_3D_UNSEAL") {
       drawPacewalkEnvelopeUnseal(ctx, width, height, cardX, cardY, cardW, cardH, activeAccent, t, "front");
     }
+    drawCoutureVideoIntro(ctx, width, height, cinemaTheme, t);
   } else {
     // Classic Full-Stage Render with eased entrance & preset accents
     const topFade = easeOutCubic(Math.min(1, t * 4));
