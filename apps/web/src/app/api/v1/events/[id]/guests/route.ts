@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { getSession, getEventById, getGuestsByEvent, createGuest } from "@sharrifna/database";
-import { requireEventAccess, type AuthContext } from "@sharrifna/auth";
+import { requireEventAccess, type SessionContext } from "@sharrifna/auth";
 import { createSuccessResponse, createErrorResponse } from "@sharrifna/shared";
 
 interface RouteParams {
@@ -24,7 +24,7 @@ const CreateGuestSchema = z.object({
   guestGroupId: z.string().trim().optional().or(z.literal("")),
   groupId: z.string().trim().optional().or(z.literal("")),
   companionsAllowed: z.coerce.number().int().min(0).max(20).optional().default(0),
-  accessType: z.string().trim().min(1).max(32).optional().default("GENERAL"),
+  accessType: z.enum(["VIP", "GENERAL", "STAFF"]).optional().default("GENERAL"),
   notes: z.string().trim().max(500).optional(),
   seatInfo: z.string().trim().max(500).optional(),
 });
@@ -57,7 +57,7 @@ export async function GET(request: Request, { params }: RouteParams) {
       {
         user: { id: session.userId, email: "", fullName: "", isVerified: true },
         organizationId: session.organizationId,
-        role: session.role as AuthContext["role"],
+        role: session.role as SessionContext["role"],
       },
       event.organizationId
     );
@@ -70,7 +70,7 @@ export async function GET(request: Request, { params }: RouteParams) {
   const groupId = url.searchParams.get("groupId") || undefined;
   const rawRsvp = url.searchParams.get("rsvpStatus");
   const rsvpStatus =
-    rawRsvp === "PENDING" || rawRsvp === "CONFIRMED" || rawRsvp === "DECLINED" || rawRsvp === "WAITLIST"
+    rawRsvp === "PENDING" || rawRsvp === "CONFIRMED" || rawRsvp === "DECLINED"
       ? rawRsvp
       : undefined;
   const search = url.searchParams.get("search") || undefined;
@@ -103,7 +103,7 @@ export async function POST(request: Request, { params }: RouteParams) {
       {
         user: { id: session.userId, email: "", fullName: "", isVerified: true },
         organizationId: session.organizationId,
-        role: session.role as AuthContext["role"],
+        role: session.role as SessionContext["role"],
       },
       event.organizationId,
       "ORGANIZER"

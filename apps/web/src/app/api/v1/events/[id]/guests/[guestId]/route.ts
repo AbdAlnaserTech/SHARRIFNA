@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { getSession, getEventById, getGuestsByEvent, getGuestById, updateGuest, deleteGuest } from "@sharrifna/database";
-import { requireEventAccess, type AuthContext } from "@sharrifna/auth";
+import { requireEventAccess, type SessionContext } from "@sharrifna/auth";
 import { createSuccessResponse, createErrorResponse } from "@sharrifna/shared";
 
 interface RouteParams {
@@ -22,8 +22,7 @@ const UpdateGuestSchema = z.object({
     .or(z.literal("")),
   guestGroupId: z.string().trim().nullable().optional(),
   companionsAllowed: z.coerce.number().int().min(0).max(20).optional(),
-  accessType: z.string().trim().min(1).max(32).optional(),
-  rsvpStatus: z.enum(["PENDING", "CONFIRMED", "DECLINED", "MAYBE"]).optional(),
+  accessType: z.enum(["VIP", "GENERAL", "STAFF"]).optional(),
   notes: z.string().trim().max(500).nullable().optional(),
   seatInfo: z.string().trim().max(500).nullable().optional(),
 });
@@ -56,7 +55,7 @@ export async function GET(request: Request, { params }: RouteParams) {
       {
         user: { id: session.userId, email: "", fullName: "", isVerified: true },
         organizationId: session.organizationId,
-        role: session.role as AuthContext["role"],
+        role: session.role as SessionContext["role"],
       },
       event.organizationId
     );
@@ -97,7 +96,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
       {
         user: { id: session.userId, email: "", fullName: "", isVerified: true },
         organizationId: session.organizationId,
-        role: session.role as AuthContext["role"],
+        role: session.role as SessionContext["role"],
       },
       event.organizationId,
       "ORGANIZER"
@@ -174,7 +173,6 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     if (input.guestGroupId !== undefined) updatePayload.guestGroupId = input.guestGroupId || undefined;
     if (input.companionsAllowed !== undefined) updatePayload.companionsAllowed = input.companionsAllowed;
     if (input.accessType !== undefined) updatePayload.accessType = input.accessType;
-    if (input.rsvpStatus !== undefined) updatePayload.rsvpStatus = input.rsvpStatus;
     const resolvedNotes = input.notes !== undefined ? input.notes : input.seatInfo;
     if (resolvedNotes !== undefined) updatePayload.notes = resolvedNotes ?? undefined;
 
@@ -219,7 +217,7 @@ export async function DELETE(request: Request, { params }: RouteParams) {
       {
         user: { id: session.userId, email: "", fullName: "", isVerified: true },
         organizationId: session.organizationId,
-        role: session.role as AuthContext["role"],
+        role: session.role as SessionContext["role"],
       },
       event.organizationId,
       "ORGANIZER"
