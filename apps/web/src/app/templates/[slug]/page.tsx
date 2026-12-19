@@ -6,8 +6,16 @@ import { useRouter } from "next/navigation";
 import { useDirection } from "@/providers/DirectionProvider";
 import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
-import { DEFAULT_PLANS, resolveWeddingTheme, GALLERY_WEDDING_THEMES, resolveOccasionWorld, resolveThemeReelPreset, resolveAnimeStoryboard } from "@sharrifna/shared";
-import { RoyalPhoneEnvelopeShowcase } from "@/components/invitation/RoyalPhoneEnvelopeShowcase";
+import {
+  DEFAULT_PLANS,
+  resolveWeddingTheme,
+  GALLERY_WEDDING_THEMES,
+  resolveOccasionWorld,
+  resolveThemeReelPreset,
+  resolveAnimeStoryboard,
+  SUPPORTED_TYPOGRAPHY_FONTS,
+} from "@sharrifna/shared";
+import { RoyalPhoneEnvelopeShowcase, type CoutureMusicTrack } from "@/components/invitation/RoyalPhoneEnvelopeShowcase";
 import { AnimeStoryInvitation } from "@/components/invitation/AnimeStoryInvitation";
 import {
   CheckCircle2,
@@ -56,7 +64,7 @@ const TEMPLATE_CATALOG: Record<
     cityEn: string;
     eventDate: string;
     hijriDateAr: string;
-    openerType: "ROYAL_ENVELOPE" | "PALACE_DOORS" | "SILK_RIBBON";
+    openerType: "ROYAL_ENVELOPE" | "PALACE_DOORS" | "SILK_RIBBON" | "FLORAL_ENVELOPE" | "VELVET_POCKET" | "SILK_CURTAINS";
     themeColor: string;
     accentColor: string;
     secondaryColor: string;
@@ -802,11 +810,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
       cityEn: "Saudi Arabia",
       eventDate: legacy?.eventDate || "2027-05-29T20:00:00",
       hijriDateAr: legacy?.hijriDateAr || curatedTheme.sampleDateStr,
-      openerType: (curatedTheme.openerVariant === "PALACE_DOORS"
-        ? "PALACE_DOORS"
-        : curatedTheme.openerVariant === "SILK_RIBBON"
-        ? "SILK_RIBBON"
-        : "ROYAL_ENVELOPE") as "ROYAL_ENVELOPE" | "PALACE_DOORS" | "SILK_RIBBON",
+      openerType: curatedTheme.openerVariant,
       themeColor: curatedTheme.palette.primary,
       accentColor: curatedTheme.palette.accent,
       secondaryColor: curatedTheme.palette.secondary,
@@ -845,13 +849,75 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
   );
   const reelPreset = useMemo(() => resolveThemeReelPreset(curatedTheme), [curatedTheme]);
   const [customAnimeCharacterUrl, setCustomAnimeCharacterUrl] = useState<string | null>(null);
+  const defaultCoupleText = useMemo(
+    () =>
+      template.category === "WEDDING"
+        ? locale === "ar"
+          ? `${template.groomNameAr} & ${template.brideNameAr}`
+          : `${template.groomNameEn || template.groomNameAr} & ${template.brideNameEn || template.brideNameAr}`
+        : locale === "ar"
+        ? curatedTheme.sampleCoupleAr || template.titleAr
+        : curatedTheme.sampleCoupleEn || template.titleEn,
+    [template, curatedTheme, locale]
+  );
+  const [customCouple, setCustomCouple] = useState<string>("");
+  const [customDate, setCustomDate] = useState<string>(() => template.eventDate.split("T")[0] || "2027-05-29");
+  const [customVenue, setCustomVenue] = useState<string>("");
+  const [customAccentColor, setCustomAccentColor] = useState<string>(() => curatedTheme.palette.primary);
+  const [customFontId, setCustomFontId] = useState<string>(() => curatedTheme.defaultFontId || "Amiri");
+  const [customMusicTrack, setCustomMusicTrack] = useState<CoutureMusicTrack>(
+    () => curatedTheme.defaultMusicTrack || "ROMANTIC_HARP"
+  );
+  const [customOpenerVariant, setCustomOpenerVariant] = useState<
+    "SILK_RIBBON" | "FLORAL_ENVELOPE" | "PALACE_DOORS" | "VELVET_POCKET" | "ROYAL_ENVELOPE" | "SILK_CURTAINS"
+  >(() => curatedTheme.openerVariant);
+  const [customPhotoUrl, setCustomPhotoUrl] = useState<string | null>(null);
+
   useEffect(() => {
     setCustomAnimeCharacterUrl(null);
-  }, [template.slug]);
+    setCustomCouple("");
+    setCustomDate(template.eventDate.split("T")[0] || "2027-05-29");
+    setCustomVenue("");
+    setCustomAccentColor(curatedTheme.palette.primary);
+    setCustomFontId(curatedTheme.defaultFontId || "Amiri");
+    setCustomMusicTrack(curatedTheme.defaultMusicTrack || "ROMANTIC_HARP");
+    setCustomOpenerVariant(curatedTheme.openerVariant);
+    setCustomPhotoUrl(null);
+  }, [template.slug, template.eventDate, curatedTheme]);
+
+  const effectiveCouple = customCouple.trim() || defaultCoupleText;
+  const effectiveVenueAr = customVenue.trim() || template.venueAr;
+  const effectiveVenueEn = customVenue.trim() || template.venueEn || template.venueAr;
+  const effectiveEventDateIso = customDate ? `${customDate}T20:00:00` : template.eventDate;
+  const effectiveFontCss = useMemo(() => {
+    const matched = SUPPORTED_TYPOGRAPHY_FONTS.find((f) => f.id === customFontId);
+    return matched ? `"${matched.id}", sans-serif` : `"Amiri", serif`;
+  }, [customFontId]);
+
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") setCustomPhotoUrl(reader.result);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const coutureSlugs = [
+    "crimson-opera-curtains",
+    "blush-olive-silk",
+    "plum-silk-hydrangea",
+    "pearl-swan-sanctuary",
+  ];
+  const isCoutureTheme = coutureSlugs.includes(template.slug);
 
   const quickCompareThemes = useMemo(() => {
     if (animeStoryboard?.occasionKind === "NEWBORN") {
       return GALLERY_WEDDING_THEMES.filter((t) => t.galleryCategory === "newborn");
+    }
+    if (isCoutureTheme) {
+      return GALLERY_WEDDING_THEMES.filter((t) => coutureSlugs.includes(t.slug));
     }
     return animeStoryboard
       ? GALLERY_WEDDING_THEMES.filter((t) =>
@@ -860,7 +926,8 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
       : GALLERY_WEDDING_THEMES.filter((t) =>
           ["silk-ribbon", "diriyah-najdi", "pearl-zafaf", "saffron-mehfil", "palace-gates"].includes(t.slug)
         ).slice(0, 5);
-  }, [animeStoryboard]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [animeStoryboard, isCoutureTheme]);
 
   // Interactive RSVP toast state
   const [rsvpToast, setRsvpToast] = useState<string | null>(null);
@@ -871,11 +938,34 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
       try {
         localStorage.setItem("invailix_selected_template", template.slug);
         localStorage.setItem("invailix_selected_plan", selectedPlanCode);
+        localStorage.setItem(
+          "invailix_template_draft_prefs",
+          JSON.stringify({
+            templateId: template.slug,
+            title: effectiveCouple,
+            venue: effectiveVenueAr,
+            date: customDate,
+            color: customAccentColor,
+            font: customFontId,
+            music: customMusicTrack,
+            opener: customOpenerVariant,
+          })
+        );
       } catch {}
     }
-    router.push(
-      `/events/new?templateId=${encodeURIComponent(template.slug)}&eventType=${template.category}&plan=${selectedPlanCode}`
-    );
+    const qs = new URLSearchParams({
+      templateId: template.slug,
+      eventType: template.category,
+      plan: selectedPlanCode,
+      title: effectiveCouple,
+      venue: locale === "ar" ? effectiveVenueAr : effectiveVenueEn,
+      date: customDate,
+      color: customAccentColor,
+      font: customFontId,
+      music: customMusicTrack,
+      opener: customOpenerVariant,
+    });
+    router.push(`/events/new?${qs.toString()}`);
   };
 
   // Purchase approved bundle containing template
@@ -1042,19 +1132,18 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                   </button>
                 </div>
                 <VideoReelGenerator
-                  title={
-                    template.category === "WEDDING"
-                      ? locale === "ar"
-                        ? `${template.groomNameAr} & ${template.brideNameAr}`
-                        : `${template.groomNameEn || template.groomNameAr} & ${template.brideNameEn || template.brideNameAr}`
-                      : locale === "ar"
-                      ? curatedTheme.sampleCoupleAr || template.titleAr
-                      : curatedTheme.sampleCoupleEn || template.titleEn
-                  }
+                  title={effectiveCouple}
                   subtitle={locale === "ar" ? template.titleAr : template.titleEn}
                   verse={locale === "ar" ? template.poemAr : template.poemEn || template.poemAr}
-                  venue={locale === "ar" ? template.venueAr : template.venueEn || template.venueAr}
-                  dateStr={locale === "ar" ? (template.hijriDateAr || template.eventDate.split("T")[0]) : new Date(template.eventDate).toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" })}
+                  venue={locale === "ar" ? effectiveVenueAr : effectiveVenueEn}
+                  dateStr={
+                    locale === "ar"
+                      ? customDate || template.hijriDateAr
+                      : new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                          dateStyle: "long",
+                          timeZone: "UTC",
+                        })
+                  }
                   hostsText={locale === "ar" ? template.hostsAr : template.hostsEn || template.hostsAr}
                   particleMood={
                     template.slug === "anime-kids-balloons"
@@ -1067,10 +1156,16 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                   }
                   defaultCinemaTheme={reelPreset.cinemaTheme}
                   defaultSoundtrack={reelPreset.soundtrack}
-                  accentColor={template.themeColor}
+                  accentColor={customAccentColor}
                   secondaryColor={template.accentColor || "#F4E8DB"}
                   backgroundColor={template.secondaryColor || "#0B0B0F"}
-                  coverImageUrl={customAnimeCharacterUrl || template.coverPreviewImg || template.bgImage || null}
+                  coverImageUrl={
+                    customPhotoUrl ||
+                    customAnimeCharacterUrl ||
+                    template.coverPreviewImg ||
+                    template.bgImage ||
+                    null
+                  }
                   locale={locale === "en" ? "en" : "ar"}
                 />
               </div>
@@ -1106,44 +1201,45 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                 </div>
               ) : (
                 <RoyalPhoneEnvelopeShowcase
-                  key={`${template.slug}-${simulatorResetKey}`}
+                  key={`${template.slug}-${customOpenerVariant}-${simulatorResetKey}`}
                   slug={template.slug}
                   titleAr={template.titleAr}
                   titleEn={template.titleEn}
-                  coupleAr={
-                    template.category === "WEDDING"
-                      ? `${template.groomNameAr} & ${template.brideNameAr}`
-                      : curatedTheme.sampleCoupleAr || template.titleAr
-                  }
-                  coupleEn={
-                    template.category === "WEDDING"
-                      ? `${template.groomNameEn || template.groomNameAr} & ${template.brideNameEn || template.brideNameAr}`
-                      : curatedTheme.sampleCoupleEn || template.titleEn
-                  }
+                  coupleAr={customCouple.trim() || (template.category === "WEDDING"
+                    ? `${template.groomNameAr} & ${template.brideNameAr}`
+                    : curatedTheme.sampleCoupleAr || template.titleAr)}
+                  coupleEn={customCouple.trim() || (template.category === "WEDDING"
+                    ? `${template.groomNameEn || template.groomNameAr} & ${template.brideNameEn || template.brideNameAr}`
+                    : curatedTheme.sampleCoupleEn || template.titleEn)}
                   hostsAr={template.hostsAr}
                   hostsEn={template.hostsEn || template.hostsAr}
                   poemAr={template.poemAr}
                   poemEn={template.poemEn || template.poemAr}
-                  venueAr={template.venueAr}
-                  venueEn={template.venueEn || template.venueAr}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
                   cityAr={template.cityAr || "المملكة العربية السعودية"}
                   cityEn={template.cityEn || "Saudi Arabia"}
-                  eventDate={template.eventDate}
+                  eventDate={effectiveEventDateIso}
                   hijriDateAr={template.hijriDateAr}
-                  dateStrAr={template.hijriDateAr || curatedTheme.sampleDateStr}
-                  dateStrEn={new Date(template.eventDate).toLocaleDateString("en-US", {
+                  dateStrAr={customDate || template.hijriDateAr || curatedTheme.sampleDateStr}
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
                     month: "long",
                     day: "numeric",
                     year: "numeric",
                     timeZone: "UTC",
                   })}
-                  openerVariant={curatedTheme.openerVariant}
-                  accentColor={template.themeColor || "#BC9368"}
+                  openerVariant={customOpenerVariant}
+                  motifKey={curatedTheme.motifKey}
+                  accentColor={customAccentColor}
                   secondaryColor={template.secondaryColor || "#252322"}
                   artImageUrl={curatedTheme.artSvg || template.bgImage}
                   coverImageUrl={curatedTheme.coverSvg || template.coverPreviewImg}
                   heroVideoUrl={curatedTheme.heroVideoUrl}
-                  defaultPaperMode="ivory"
+                  customPhotoUrl={customPhotoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  musicTrack={customMusicTrack}
+                  dressCodeSwatches={curatedTheme.dressCodeSwatches}
+                  defaultPaperMode={curatedTheme.palette.isLightBackground ? "ivory" : "dark"}
                   locale={locale === "en" ? "en" : "ar"}
                   viewportMode={viewportMode}
                   onToggleLocale={(nextLoc) => setLocale(nextLoc)}
@@ -1252,6 +1348,202 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                         : (curatedTheme.openerStyleLabelEn || "Test Opener")}
                     </span>
                   </button>
+                </div>
+              </div>
+
+              {/* Live Template Personalizer Panel (Names, Date, Venue, Photo, Color, Font, Music, Opener) */}
+              <div
+                data-testid="live-template-personalizer"
+                className="rounded-2xl bg-[#141211] border border-[#BC9368]/35 p-4 space-y-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-extrabold text-[#F5DFB0]">
+                    <Wand2 className="w-3.5 h-3.5 text-[#BC9368]" />
+                    <span>
+                      {locale === "ar" ? "تخصيص القالب مباشرة" : "Live Template Customizer"}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCustomCouple("");
+                      setCustomDate(template.eventDate.split("T")[0] || "2027-05-29");
+                      setCustomVenue("");
+                      setCustomAccentColor(curatedTheme.palette.primary);
+                      setCustomFontId(curatedTheme.defaultFontId || "Amiri");
+                      setCustomMusicTrack(curatedTheme.defaultMusicTrack || "ROMANTIC_HARP");
+                      setCustomOpenerVariant(curatedTheme.openerVariant);
+                      setCustomPhotoUrl(null);
+                    }}
+                    className="text-[11px] font-semibold text-[#D5B490] hover:text-white cursor-pointer"
+                  >
+                    {locale === "ar" ? "استعادة الافتراضي" : "Reset"}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                  <label className="space-y-1 sm:col-span-2">
+                    <span className="text-[11px] text-[#D4D0CD]">
+                      {locale === "ar" ? "الأسماء على البطاقة" : "Names"}
+                    </span>
+                    <input
+                      type="text"
+                      data-testid="personalizer-couple-input"
+                      value={customCouple}
+                      onChange={(e) => setCustomCouple(e.target.value)}
+                      placeholder={defaultCoupleText}
+                      className="w-full min-h-[40px] px-3 rounded-xl bg-[#1D1B1A] border border-[#5A5759]/45 text-white placeholder:text-[#8E8780] focus:border-[#BC9368] focus:outline-none"
+                    />
+                  </label>
+
+                  <label className="space-y-1">
+                    <span className="text-[11px] text-[#D4D0CD]">
+                      {locale === "ar" ? "التاريخ" : "Date"}
+                    </span>
+                    <input
+                      type="date"
+                      data-testid="personalizer-date-input"
+                      value={customDate}
+                      onChange={(e) => setCustomDate(e.target.value)}
+                      className="w-full min-h-[40px] px-3 rounded-xl bg-[#1D1B1A] border border-[#5A5759]/45 text-white focus:border-[#BC9368] focus:outline-none"
+                    />
+                  </label>
+
+                  <label className="space-y-1">
+                    <span className="text-[11px] text-[#D4D0CD]">
+                      {locale === "ar" ? "المكان / القاعة" : "Venue"}
+                    </span>
+                    <input
+                      type="text"
+                      data-testid="personalizer-venue-input"
+                      value={customVenue}
+                      onChange={(e) => setCustomVenue(e.target.value)}
+                      placeholder={locale === "ar" ? template.venueAr : template.venueEn}
+                      className="w-full min-h-[40px] px-3 rounded-xl bg-[#1D1B1A] border border-[#5A5759]/45 text-white placeholder:text-[#8E8780] focus:border-[#BC9368] focus:outline-none"
+                    />
+                  </label>
+
+                  <label className="space-y-1">
+                    <span className="text-[11px] text-[#D4D0CD]">
+                      {locale === "ar" ? "الخط" : "Font"}
+                    </span>
+                    <select
+                      data-testid="personalizer-font-select"
+                      value={customFontId}
+                      onChange={(e) => setCustomFontId(e.target.value)}
+                      className="w-full min-h-[40px] px-2.5 rounded-xl bg-[#1D1B1A] border border-[#5A5759]/45 text-white focus:border-[#BC9368] focus:outline-none"
+                    >
+                      {SUPPORTED_TYPOGRAPHY_FONTS.map((f) => (
+                        <option key={f.id} value={f.id}>
+                          {locale === "ar" ? f.nameAr : f.nameEn}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="space-y-1">
+                    <span className="text-[11px] text-[#D4D0CD]">
+                      {locale === "ar" ? "الموسيقى التفاعلية" : "Music Mood"}
+                    </span>
+                    <select
+                      data-testid="personalizer-music-select"
+                      value={customMusicTrack}
+                      onChange={(e) => setCustomMusicTrack(e.target.value as CoutureMusicTrack)}
+                      className="w-full min-h-[40px] px-2.5 rounded-xl bg-[#1D1B1A] border border-[#5A5759]/45 text-white focus:border-[#BC9368] focus:outline-none"
+                    >
+                      <option value="WALTZ_STRINGS">{locale === "ar" ? "فالس وتري كلاسيكي" : "Waltz Strings"}</option>
+                      <option value="OPERA_VIOLIN">{locale === "ar" ? "كمان الأوبرا السينمائي" : "Opera Violin"}</option>
+                      <option value="ROMANTIC_HARP">{locale === "ar" ? "هارب رومانسي هادئ" : "Romantic Harp"}</option>
+                      <option value="CELLO_AMBIENT">{locale === "ar" ? "تشيلو مخملي دافئ" : "Cello Ambient"}</option>
+                      <option value="ROYAL_ZAFFA">{locale === "ar" ? "نغمة الزفة الملكية" : "Royal Zaffa"}</option>
+                    </select>
+                  </label>
+
+                  <label className="space-y-1 sm:col-span-2">
+                    <span className="text-[11px] text-[#D4D0CD]">
+                      {locale === "ar" ? "أسلوب الافتتاح" : "Opening Style"}
+                    </span>
+                    <select
+                      data-testid="personalizer-opener-select"
+                      value={customOpenerVariant}
+                      onChange={(e) =>
+                        setCustomOpenerVariant(
+                          e.target.value as
+                            | "SILK_RIBBON"
+                            | "FLORAL_ENVELOPE"
+                            | "PALACE_DOORS"
+                            | "VELVET_POCKET"
+                            | "ROYAL_ENVELOPE"
+                            | "SILK_CURTAINS"
+                        )
+                      }
+                      className="w-full min-h-[40px] px-2.5 rounded-xl bg-[#1D1B1A] border border-[#5A5759]/45 text-white focus:border-[#BC9368] focus:outline-none"
+                    >
+                      <option value="SILK_CURTAINS">{locale === "ar" ? "ستائر الأوبرا المخملية" : "Crimson Opera Curtains"}</option>
+                      <option value="SILK_RIBBON">{locale === "ar" ? "شريط حريري وختم" : "Silk Ribbon & Bow"}</option>
+                      <option value="FLORAL_ENVELOPE">{locale === "ar" ? "ظرف الزهور والختم" : "Floral Wax Seal"}</option>
+                      <option value="ROYAL_ENVELOPE">{locale === "ar" ? "الظرف الملكي المذهب" : "Royal Gold Seal"}</option>
+                      <option value="PALACE_DOORS">{locale === "ar" ? "بوابات القصر 3D" : "3D Palace Doors"}</option>
+                      <option value="VELVET_POCKET">{locale === "ar" ? "الجيب المخملي الفاخر" : "Velvet Pocket"}</option>
+                    </select>
+                  </label>
+
+                  <div className="space-y-1 sm:col-span-2">
+                    <span className="text-[11px] text-[#D4D0CD] block">
+                      {locale === "ar" ? "لون الهوية" : "Accent Color"}
+                    </span>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <input
+                        type="color"
+                        data-testid="personalizer-color-input"
+                        value={customAccentColor}
+                        onChange={(e) => setCustomAccentColor(e.target.value)}
+                        className="w-9 h-9 rounded-lg border border-[#5A5759]/45 bg-transparent cursor-pointer"
+                      />
+                      {(curatedTheme.dressCodeSwatches || [
+                        curatedTheme.palette.primary,
+                        "#C9A463",
+                        "#5C0710",
+                        "#4A512A",
+                        "#3B1024",
+                      ]).map((hex) => (
+                        <button
+                          key={hex}
+                          type="button"
+                          onClick={() => setCustomAccentColor(hex)}
+                          className={`w-7 h-7 rounded-full border-2 cursor-pointer transition ${
+                            customAccentColor === hex ? "border-white scale-110" : "border-white/30"
+                          }`}
+                          style={{ backgroundColor: hex }}
+                          aria-label={hex}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1 sm:col-span-2">
+                    <span className="text-[11px] text-[#D4D0CD] block">
+                      {locale === "ar" ? "صورة اختيارية داخل البطاقة" : "Optional Portrait Photo"}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        data-testid="personalizer-photo-input"
+                        onChange={handlePhotoUpload}
+                        className="text-[11px] text-[#D4D0CD] file:me-2 file:px-3 file:py-1.5 file:rounded-lg file:border-0 file:bg-[#BC9368] file:text-[#0C0A0A] file:font-bold file:cursor-pointer"
+                      />
+                      {customPhotoUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setCustomPhotoUrl(null)}
+                          className="text-[11px] text-rose-400 hover:text-rose-300 cursor-pointer"
+                        >
+                          {locale === "ar" ? "إزالة" : "Remove"}
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 </div>
               </div>
 

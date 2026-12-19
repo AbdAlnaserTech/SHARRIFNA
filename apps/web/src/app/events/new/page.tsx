@@ -269,6 +269,9 @@ function WizardContent() {
     searchParams.get("logo");
   const verseParam = searchParams.get("verse");
   const openerParam = searchParams.get("opener");
+  const fontParam = searchParams.get("font");
+  const musicParam = searchParams.get("music");
+  const dateParam = searchParams.get("date");
   const hostsParam = searchParams.get("hosts");
   const planParam = searchParams.get("plan");
   const purchasedParam = searchParams.get("purchased");
@@ -309,9 +312,15 @@ function WizardContent() {
     accessModel: "PRIVATE_INVITATION",
     shortDescription: verseParam?.trim() || initialMeta.shortDescription,
     description: initialMeta.description,
-    startDate: "2026-11-20",
+    startDate:
+      dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam.trim())
+        ? dateParam.trim()
+        : "2026-11-20",
     startTime: "20:00",
-    endDate: "2026-11-21",
+    endDate:
+      dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam.trim())
+        ? dateParam.trim()
+        : "2026-11-21",
     endTime: "02:00",
     timezone: "Asia/Riyadh",
     venueName: venueParam?.trim() || initialMeta.venueName,
@@ -322,7 +331,7 @@ function WizardContent() {
     brandLogoUrl: logoParam?.trim() || "",
     brandPrimaryColor: colorParam?.trim() || "#BC9368",
     brandAccentColor: accentColorParam?.trim() || "#D5B490",
-    fontPreference: "Tajawal",
+    fontPreference: fontParam?.trim() || "Tajawal",
     guestModeEnabled: true,
     registrationEnabled: false,
     ticketingEnabled: false,
@@ -622,6 +631,8 @@ function WizardContent() {
                   body: hostsParam?.trim() || undefined,
                   layoutConfig: {
                     openerVariant: openerParam?.trim() || undefined,
+                    musicTrack: musicParam?.trim() || undefined,
+                    fontPreference: fontParam?.trim() || formData.fontPreference,
                     themeConfig: resolvedThemeConfig,
                   },
                   styleConfig: {
@@ -629,6 +640,8 @@ function WizardContent() {
                     secondaryColor: secondaryColorParam?.trim() || formData.secondaryColor,
                     accentColor: resolvedBrandAccent,
                     openingStyle: openerParam?.trim() || undefined,
+                    musicTrack: musicParam?.trim() || undefined,
+                    fontFamily: fontParam?.trim() || formData.fontPreference,
                     themeConfig: resolvedThemeConfig,
                   },
                 }),

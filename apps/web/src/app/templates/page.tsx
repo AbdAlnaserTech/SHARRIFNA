@@ -48,6 +48,8 @@ function getOpenerChipLabel(item: CanonicalWeddingTheme, isAr: boolean): string 
   if (isAr && item.openerStyleLabelAr) return item.openerStyleLabelAr;
   if (!isAr && item.openerStyleLabelEn) return item.openerStyleLabelEn;
   switch (item.openerVariant) {
+    case "SILK_CURTAINS":
+      return isAr ? "ستائر الأوبرا" : "Opera Curtains";
     case "PALACE_DOORS":
       return isAr ? "بوابات قصر" : "Palace Doors";
     case "VELVET_POCKET":
@@ -188,6 +190,65 @@ function ThemeCoverFoilOverlay({ item }: { item: CanonicalWeddingTheme }) {
         <circle cx="24" cy="30" r="2" fill={accent} fillOpacity="0.9" />
         <circle cx="86" cy="34" r="1.8" fill={foil} fillOpacity="0.9" />
         <circle cx="55" cy="18" r="2.2" fill={accent} fillOpacity="0.9" />
+      </svg>
+    );
+  }
+
+  if (motif === "opera-velvet") {
+    return (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 110 206"
+        className="pointer-events-none absolute inset-0 w-full h-full z-10"
+      >
+        <rect x="0" y="0" width="110" height="206" fill="#3B0309" fillOpacity="0.28" />
+        <path d="M0 0 L110 0 L110 18 Q82 36 55 20 Q28 36 0 18 Z" fill="#4A040A" stroke={foil} strokeWidth="1" strokeOpacity="0.85" />
+        <line x1="7" y1="26" x2="7" y2="188" stroke={accent} strokeWidth="0.9" strokeDasharray="2 6" strokeOpacity="0.8" />
+        <line x1="103" y1="26" x2="103" y2="188" stroke={accent} strokeWidth="0.9" strokeDasharray="2 6" strokeOpacity="0.8" />
+      </svg>
+    );
+  }
+
+  if (motif === "olive-blush") {
+    return (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 110 206"
+        className="pointer-events-none absolute inset-0 w-full h-full z-10"
+      >
+        <rect x="0" y="0" width="110" height="206" fill="#E7B9B2" fillOpacity="0.14" />
+        <path d="M0 0 L110 0 L110 34 Q82 54 55 40 Q28 54 0 34 Z" fill="none" stroke={foil} strokeWidth="1.2" strokeOpacity="0.85" />
+        <line x1="8" y1="104" x2="102" y2="104" stroke={foil} strokeWidth="2.4" strokeOpacity="0.7" />
+        <circle cx="55" cy="104" r="6" fill={foil} fillOpacity="0.85" stroke={accent} strokeWidth="0.8" />
+      </svg>
+    );
+  }
+
+  if (motif === "plum-silk") {
+    return (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 110 206"
+        className="pointer-events-none absolute inset-0 w-full h-full z-10"
+      >
+        <rect x="0" y="0" width="110" height="206" fill="#2E0B1C" fillOpacity="0.24" />
+        <path d="M0 162 Q55 138 110 162 L110 206 L0 206 Z" fill={accent} fillOpacity="0.12" />
+        <circle cx="55" cy="96" r="14" fill="none" stroke={foil} strokeWidth="1" strokeOpacity="0.85" />
+        <circle cx="55" cy="96" r="18" fill="none" stroke={accent} strokeWidth="0.7" strokeDasharray="2 2" strokeOpacity="0.75" />
+      </svg>
+    );
+  }
+
+  if (motif === "pearl-feather") {
+    return (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 110 206"
+        className="pointer-events-none absolute inset-0 w-full h-full z-10"
+      >
+        <rect x="0" y="0" width="110" height="206" fill="#FAF7F2" fillOpacity="0.08" />
+        <ellipse cx="55" cy="104" rx="14" ry="20" fill="#FAF7F2" fillOpacity="0.22" stroke={foil} strokeWidth="1.1" />
+        <line x1="55" y1="88" x2="55" y2="120" stroke={foil} strokeWidth="0.9" strokeOpacity="0.9" />
       </svg>
     );
   }
