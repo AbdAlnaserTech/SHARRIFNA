@@ -1,0 +1,242 @@
+import { describe, it, expect, vi } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
+vi.mock("@/providers/DirectionProvider", () => ({
+  useDirection: () => ({
+    locale: "ar",
+    direction: "rtl",
+    toggleLocale: () => {},
+    setLocale: () => {},
+  }),
+}));
+import {
+  CURATED_WEDDING_THEMES,
+  GALLERY_WEDDING_THEMES,
+  EIGHT_FLAGSHIP_WEDDING_THEMES,
+  resolveWeddingTheme,
+  resolveThemeReelPreset,
+} from "@sharrifna/shared";
+import { RoyalPhoneEnvelopeShowcase } from "../../apps/web/src/components/invitation/RoyalPhoneEnvelopeShowcase";
+
+const REPO_ROOT = path.resolve(__dirname, "../..");
+
+const COUTURE_SLUGS = [
+  "crimson-opera-curtains",
+  "blush-olive-silk",
+  "plum-silk-hydrangea",
+  "pearl-swan-sanctuary",
+  "blush-villa-gatefold",
+  "baroque-amber-atelier",
+] as const;
+
+const FORBIDDEN_REFERENCE_TOKENS = ["proinvite", "proinvitee", "Оскар", "Мария"];
+
+describe("Phase 53: Couture Cinema Video Templates, Openers & Live Personalizer", () => {
+  it("registers all 4 original Couture themes in CURATED & GALLERY catalogs without copying references", () => {
+    expect(EIGHT_FLAGSHIP_WEDDING_THEMES[0]?.slug).toBe("silk-ribbon");
+    expect(EIGHT_FLAGSHIP_WEDDING_THEMES.length).toBe(8);
+
+    for (const slug of COUTURE_SLUGS) {
+      const theme = CURATED_WEDDING_THEMES.find((t) => t.slug === slug);
+      expect(theme, `Missing theme ${slug}`).toBeDefined();
+      expect(GALLERY_WEDDING_THEMES.some((t) => t.slug === slug)).toBe(true);
+      expect(theme!.showInGallery).toBe(true);
+      expect(theme!.isPremium).toBe(true);
+      expect(theme!.heroVideoUrl).toMatch(/^\/videos\/themes\/.+\.mp4$/);
+      expect(theme!.durationSec).toBeGreaterThanOrEqual(20);
+      expect(theme!.defaultFontId).toBeTruthy();
+      expect(theme!.defaultMusicTrack).toBeTruthy();
+      expect(theme!.dressCodeSwatches?.length).toBeGreaterThanOrEqual(4);
+
+      const serialized = JSON.stringify(theme);
+      for (const token of FORBIDDEN_REFERENCE_TOKENS) {
+        expect(serialized).not.toContain(token);
+      }
+    }
+
+    const opera = resolveWeddingTheme("crimson-opera-curtains");
+    expect(opera.openerVariant).toBe("SILK_CURTAINS");
+    expect(resolveThemeReelPreset(opera).cinemaTheme).toBe("PRINCESS_PALACE");
+  });
+
+  it("renders SILK_CURTAINS closed stage with chandelier & bow plus custom dress code, photo, and font when opened", () => {
+    const opera = resolveWeddingTheme("crimson-opera-curtains");
+    const closedHtml = renderToStaticMarkup(
+      React.createElement(RoyalPhoneEnvelopeShowcase, {
+        slug: opera.slug,
+        titleAr: opera.nameAr,
+        titleEn: opera.nameEn,
+        coupleAr: opera.sampleCoupleAr,
+        coupleEn: opera.sampleCoupleEn,
+        hostsAr: opera.sampleHostsAr,
+        hostsEn: opera.sampleHostsEn,
+        poemAr: opera.poemAr || "",
+        poemEn: opera.poemEn || "",
+        venueAr: opera.sampleVenueAr,
+        venueEn: opera.sampleVenueEn,
+        eventDate: "2027-05-21T20:00:00",
+        openerVariant: opera.openerVariant,
+        motifKey: opera.motifKey,
+        accentColor: opera.palette.primary,
+        defaultOpened: false,
+        defaultPaperMode: "dark",
+        locale: "ar",
+      })
+    );
+    expect(closedHtml).toContain("phone-silk-curtains-opener");
+    expect(closedHtml).toContain("الأوبرا الملكية");
+    expect(closedHtml).toContain("سلطان &amp; ريم");
+
+    const openedHtml = renderToStaticMarkup(
+      React.createElement(RoyalPhoneEnvelopeShowcase, {
+        slug: opera.slug,
+        titleAr: opera.nameAr,
+        titleEn: opera.nameEn,
+        coupleAr: "نايف & دانة",
+        coupleEn: "Naif & Dana",
+        hostsAr: opera.sampleHostsAr,
+        hostsEn: opera.sampleHostsEn,
+        poemAr: opera.poemAr || "",
+        poemEn: opera.poemEn || "",
+        venueAr: opera.sampleVenueAr,
+        venueEn: opera.sampleVenueEn,
+        eventDate: "2027-05-21T20:00:00",
+        openerVariant: opera.openerVariant,
+        motifKey: opera.motifKey,
+        accentColor: "#C9A463",
+        customPhotoUrl: "data:image/png;base64,AAAA",
+        fontFamilyCss: '"Cairo", sans-serif',
+        musicTrack: "OPERA_VIOLIN",
+        dressCodeSwatches: opera.dressCodeSwatches,
+        defaultOpened: true,
+        defaultPaperMode: "dark",
+        locale: "ar",
+      })
+    );
+    expect(openedHtml).toContain("phone-dress-code-swatches");
+    expect(openedHtml).toContain("phone-custom-photo");
+    expect(openedHtml).toContain("Cairo");
+    expect(openedHtml).toContain("نايف &amp; دانة");
+  });
+
+  it("renders olive-blush, plum-silk, pearl-feather, blush-gatefold, and baroque-gold Couture openers cleanly via SSR", () => {
+    for (const slug of [
+      "blush-olive-silk",
+      "plum-silk-hydrangea",
+      "pearl-swan-sanctuary",
+      "blush-villa-gatefold",
+      "baroque-amber-atelier",
+    ] as const) {
+      const theme = resolveWeddingTheme(slug);
+      const html = renderToStaticMarkup(
+        React.createElement(RoyalPhoneEnvelopeShowcase, {
+          slug: theme.slug,
+          titleAr: theme.nameAr,
+          titleEn: theme.nameEn,
+          coupleAr: theme.sampleCoupleAr,
+          coupleEn: theme.sampleCoupleEn,
+          hostsAr: theme.sampleHostsAr,
+          hostsEn: theme.sampleHostsEn,
+          poemAr: theme.poemAr || "",
+          poemEn: theme.poemEn || "",
+          venueAr: theme.sampleVenueAr,
+          venueEn: theme.sampleVenueEn,
+          eventDate: "2027-06-03T20:00:00",
+          openerVariant: theme.openerVariant,
+          motifKey: theme.motifKey,
+          accentColor: theme.palette.primary,
+          dressCodeSwatches: theme.dressCodeSwatches,
+          defaultOpened: false,
+          defaultPaperMode: theme.palette.isLightBackground ? "ivory" : "dark",
+          locale: "ar",
+        })
+      );
+      expect(html).toContain("phone-sealed-envelope");
+      expect(html).toContain(theme.nameAr);
+      if (slug === "blush-villa-gatefold") {
+        expect(html).toContain("phone-blush-gatefold-opener");
+      }
+      if (slug === "baroque-amber-atelier") {
+        expect(html).toContain("phone-baroque-gold-opener");
+      }
+    }
+  });
+
+  it("wires Live Template Personalizer, gallery SILK_CURTAINS overlays, and events/new query params", () => {
+    const detailSrc = fs.readFileSync(
+      path.join(REPO_ROOT, "apps/web/src/app/templates/[slug]/page.tsx"),
+      "utf8"
+    );
+    expect(detailSrc).toContain("live-template-personalizer");
+    expect(detailSrc).toContain("personalizer-couple-input");
+    expect(detailSrc).toContain("personalizer-date-input");
+    expect(detailSrc).toContain("personalizer-venue-input");
+    expect(detailSrc).toContain("personalizer-font-select");
+    expect(detailSrc).toContain("personalizer-music-select");
+    expect(detailSrc).toContain("personalizer-opener-select");
+    expect(detailSrc).toContain("personalizer-photo-input");
+    expect(detailSrc).toContain("invailix_template_draft_prefs");
+
+    const gallerySrc = fs.readFileSync(
+      path.join(REPO_ROOT, "apps/web/src/app/templates/page.tsx"),
+      "utf8"
+    );
+    expect(gallerySrc).toContain('case "SILK_CURTAINS"');
+    expect(gallerySrc).toContain('motif === "opera-velvet"');
+    expect(gallerySrc).toContain('motif === "olive-blush"');
+    expect(gallerySrc).toContain('motif === "plum-silk"');
+    expect(gallerySrc).toContain('motif === "pearl-feather"');
+    expect(gallerySrc).toContain('motif === "blush-gatefold"');
+    expect(gallerySrc).toContain('motif === "baroque-gold"');
+
+    const newEventSrc = fs.readFileSync(
+      path.join(REPO_ROOT, "apps/web/src/app/events/new/page.tsx"),
+      "utf8"
+    );
+    expect(newEventSrc).toContain('searchParams.get("font")');
+    expect(newEventSrc).toContain('searchParams.get("music")');
+    expect(newEventSrc).toContain('searchParams.get("date")');
+  });
+
+  it("ensures every curated theme image exists on disk and anime-eid-lanterns never falls back to dinner-table MP4", () => {
+    const publicDir = path.join(REPO_ROOT, "apps/web/public");
+    for (const theme of CURATED_WEDDING_THEMES) {
+      if (theme.coverSvg && theme.coverSvg.startsWith("/images/")) {
+        const diskPath = path.join(publicDir, theme.coverSvg.replace(/^\/+/, ""));
+        expect(fs.existsSync(diskPath), `Missing image ${theme.coverSvg} for ${theme.slug}`).toBe(true);
+      }
+    }
+
+    const animeEid = resolveWeddingTheme("anime-eid-lanterns");
+    const animeHtml = renderToStaticMarkup(
+      React.createElement(RoyalPhoneEnvelopeShowcase, {
+        slug: animeEid.slug,
+        titleAr: animeEid.nameAr,
+        titleEn: animeEid.nameEn,
+        coupleAr: animeEid.sampleCoupleAr,
+        coupleEn: animeEid.sampleCoupleEn,
+        hostsAr: animeEid.sampleHostsAr,
+        hostsEn: animeEid.sampleHostsEn,
+        poemAr: animeEid.poemAr || "",
+        poemEn: animeEid.poemEn || "",
+        venueAr: animeEid.sampleVenueAr,
+        venueEn: animeEid.sampleVenueEn,
+        eventDate: "2027-03-10T20:00:00",
+        openerVariant: animeEid.openerVariant,
+        motifKey: animeEid.motifKey,
+        category: animeEid.category,
+        artImageUrl: animeEid.artSvg,
+        coverImageUrl: animeEid.coverSvg,
+        heroVideoUrl: animeEid.heroVideoUrl,
+        defaultOpened: true,
+        defaultPaperMode: "dark",
+        locale: "ar",
+      })
+    );
+    expect(animeHtml).not.toContain("opener_bustan_floral.mp4");
+    expect(animeHtml).toContain("card_anime_eid_v4.jpg");
+  });
+});

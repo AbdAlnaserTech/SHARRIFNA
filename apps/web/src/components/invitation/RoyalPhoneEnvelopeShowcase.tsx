@@ -46,6 +46,13 @@ function inferShowcaseOccasion(
   return "WEDDING";
 }
 
+export type CoutureMusicTrack =
+  | "WALTZ_STRINGS"
+  | "OPERA_VIOLIN"
+  | "ROMANTIC_HARP"
+  | "CELLO_AMBIENT"
+  | "ROYAL_ZAFFA";
+
 export interface RoyalPhoneEnvelopeShowcaseProps {
   slug: string;
   titleAr: string;
@@ -64,7 +71,14 @@ export interface RoyalPhoneEnvelopeShowcaseProps {
   hijriDateAr?: string;
   dateStrAr?: string;
   dateStrEn?: string;
-  openerVariant?: "SILK_RIBBON" | "FLORAL_ENVELOPE" | "PALACE_DOORS" | "VELVET_POCKET" | "ROYAL_ENVELOPE";
+  openerVariant?:
+    | "SILK_RIBBON"
+    | "FLORAL_ENVELOPE"
+    | "PALACE_DOORS"
+    | "VELVET_POCKET"
+    | "ROYAL_ENVELOPE"
+    | "SILK_CURTAINS";
+  motifKey?: string;
   occasionType?: string;
   category?: string;
   accentColor?: string;
@@ -72,6 +86,10 @@ export interface RoyalPhoneEnvelopeShowcaseProps {
   artImageUrl?: string | null;
   coverImageUrl?: string | null;
   heroVideoUrl?: string | null;
+  customPhotoUrl?: string | null;
+  fontFamilyCss?: string;
+  musicTrack?: CoutureMusicTrack;
+  dressCodeSwatches?: string[];
   defaultOpened?: boolean;
   defaultPaperMode?: "ivory" | "dark";
   locale?: "ar" | "en";
@@ -114,12 +132,17 @@ export function RoyalPhoneEnvelopeShowcase({
   dateStrAr = "مايو 29, 2026",
   dateStrEn = "May 29, 2026",
   openerVariant = "SILK_RIBBON",
+  motifKey,
   occasionType,
   category,
   accentColor = "#BC9368",
   artImageUrl,
   coverImageUrl,
   heroVideoUrl,
+  customPhotoUrl = null,
+  fontFamilyCss,
+  musicTrack = "ROMANTIC_HARP",
+  dressCodeSwatches,
   defaultOpened = false,
   defaultPaperMode = "ivory",
   locale = "ar",
@@ -179,20 +202,30 @@ export function RoyalPhoneEnvelopeShowcase({
       if (!AudioCtx) return;
       const ctx = new AudioCtx();
       if (ctx.state === "suspended") void ctx.resume();
-      const notes = [523.25, 659.25, 783.99, 1046.5];
-      notes.forEach((f, idx) => {
+      const trackPresets: Record<
+        CoutureMusicTrack,
+        { notes: number[]; wave: OscillatorType; step: number; decay: number; gain: number }
+      > = {
+        WALTZ_STRINGS: { notes: [392.0, 493.88, 587.33, 783.99], wave: "triangle", step: 0.14, decay: 1.0, gain: 0.055 },
+        OPERA_VIOLIN: { notes: [293.66, 349.23, 440.0, 587.33, 698.46], wave: "sawtooth", step: 0.11, decay: 0.95, gain: 0.025 },
+        ROMANTIC_HARP: { notes: [523.25, 659.25, 783.99, 1046.5], wave: "sine", step: 0.08, decay: 0.78, gain: 0.068 },
+        CELLO_AMBIENT: { notes: [196.0, 246.94, 293.66, 392.0], wave: "triangle", step: 0.18, decay: 1.25, gain: 0.055 },
+        ROYAL_ZAFFA: { notes: [261.63, 329.63, 392.0, 523.25, 659.25], wave: "triangle", step: 0.09, decay: 0.85, gain: 0.06 },
+      };
+      const preset = trackPresets[musicTrack] || trackPresets.ROMANTIC_HARP;
+      preset.notes.forEach((f, idx) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.type = "sine";
-        const t = ctx.currentTime + idx * 0.08;
+        osc.type = preset.wave;
+        const t = ctx.currentTime + idx * preset.step;
         osc.frequency.setValueAtTime(f, t);
         gain.gain.setValueAtTime(0.0001, t);
-        gain.gain.linearRampToValueAtTime(0.07, t + 0.03);
-        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.75);
+        gain.gain.linearRampToValueAtTime(preset.gain, t + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + preset.decay);
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start(t);
-        osc.stop(t + 0.8);
+        osc.stop(t + preset.decay + 0.05);
       });
     } catch {}
   };
@@ -215,11 +248,17 @@ export function RoyalPhoneEnvelopeShowcase({
   };
 
   const isIvory = paperMode === "ivory";
+  const isSilkCurtains = openerVariant === "SILK_CURTAINS";
   const isPalaceDoors = openerVariant === "PALACE_DOORS";
   const isVelvetPocket = openerVariant === "VELVET_POCKET";
   const isRoyalGold = openerVariant === "ROYAL_ENVELOPE";
   const isSilkRibbon = openerVariant === "SILK_RIBBON" || isRoyalGold;
   const isFloralSeal = openerVariant === "FLORAL_ENVELOPE";
+  const isOliveBlush = motifKey === "olive-blush";
+  const isPlumSilk = motifKey === "plum-silk";
+  const isPearlFeather = motifKey === "pearl-feather";
+  const isBlushGatefold = motifKey === "blush-gatefold";
+  const isBaroqueGold = motifKey === "baroque-gold";
 
   const fullCouple = isAr ? coupleAr : coupleEn;
   const sealMonogram = React.useMemo(() => {
@@ -240,8 +279,29 @@ export function RoyalPhoneEnvelopeShowcase({
   };
 
   const fallbackOpenerMedia = resolveOpenerVariantMedia(openerVariant);
+  // Themes with bespoke newly generated artwork (or anime/newborn worlds) should display
+  // their exact matching artwork with Ken-Burns motion instead of legacy dinner-table MP4 loops.
+  const ARTWORK_MATCHED_VIDEO_SLUGS = new Set([
+    "silk-ribbon",
+    "palace-gates",
+    "celebration-joy",
+    "graduation-honors",
+    "executive-summit",
+  ]);
+  const isNonWeddingCustomWorld =
+    motifKey === "anime-eid" ||
+    motifKey === "anime-kids" ||
+    slug.startsWith("anime-") ||
+    slug.startsWith("newborn-") ||
+    category === "NEWBORN" ||
+    category === "BIRTHDAY" ||
+    category === "EID";
+  const allowLegacyVideo = ARTWORK_MATCHED_VIDEO_SLUGS.has(slug);
   const activeHeroImage = artImageUrl || fallbackOpenerMedia.posterUrl;
-  const activeHeroVideo = heroVideoUrl || fallbackOpenerMedia.videoUrl;
+  const activeHeroVideo =
+    allowLegacyVideo && !isNonWeddingCustomWorld
+      ? heroVideoUrl || fallbackOpenerMedia.videoUrl
+      : null;
 
   return (
     <div className="w-full flex flex-col items-center space-y-4" data-testid="royal-phone-showcase">
@@ -379,7 +439,19 @@ export function RoyalPhoneEnvelopeShowcase({
                   className={`relative z-10 w-full max-w-[296px] sm:max-w-[308px] h-[410px] rounded-3xl shadow-[0_24px_60px_rgba(30,20,10,0.3)] border-2 transition-all duration-700 overflow-hidden flex flex-col items-center justify-center group ${
                     isOpening ? "scale-[1.03]" : "hover:scale-[1.02]"
                   } ${
-                    isVelvetPocket
+                    isSilkCurtains
+                      ? "bg-gradient-to-b from-[#450309] via-[#260206] to-[#120103] border-[#DFC07A]/80"
+                      : isPlumSilk
+                      ? "bg-gradient-to-b from-[#431229] via-[#2F0B1C] to-[#1D0611] border-[#D4AF6A]/75"
+                      : isOliveBlush
+                      ? "bg-gradient-to-b from-[#F5D6D0] via-[#EABFB8] to-[#DEA8A0] border-[#4A512A]/65"
+                      : isPearlFeather
+                      ? "bg-gradient-to-b from-[#FAF7F2] via-[#F2ECE2] to-[#E7DFD2] border-[#C6B49E]"
+                      : isBlushGatefold
+                      ? "bg-gradient-to-b from-[#FCEBE4] via-[#F7DFD7] to-[#EED0C8] border-[#E9A8A8]"
+                      : isBaroqueGold
+                      ? "bg-gradient-to-b from-[#2B1C12] via-[#20140C] to-[#140D08] border-[#D1A95A]/80"
+                      : isVelvetPocket
                       ? isIvory
                         ? "bg-gradient-to-b from-[#3B0D18] via-[#280710] to-[#170409] border-[#D8AE7F]/80"
                         : "bg-gradient-to-b from-[#2A0B14] via-[#1A060C] to-[#0E0407] border-[#D8AE7F]/70"
@@ -428,24 +500,187 @@ export function RoyalPhoneEnvelopeShowcase({
                     style={{ borderColor: `${accentColor}88` }}
                   />
 
-                  {/* BRANCH 1: PALACE_DOORS — Twin Miniature Gilded Palace Door Panels */}
-                  {isPalaceDoors && (
-                    <>
-                      {/* Illuminated Inner Arch Reveal Behind Doors */}
-                      <div className="absolute inset-4 rounded-2xl overflow-hidden flex flex-col items-center justify-center text-center p-4 bg-[#14100C]">
+                  {/* BRANCH 0: SILK_CURTAINS — Crimson Pleated Opera Curtains + Chandelier + Untying Bow */}
+                  {isSilkCurtains && (
+                    <div data-testid="phone-silk-curtains-opener" className="absolute inset-0 overflow-hidden">
+                      {/* Illuminated Chandelier Backdrop Behind Curtains */}
+                      <div className="absolute inset-0 flex flex-col items-center justify-center p-4 bg-gradient-to-b from-[#2B0408] via-[#190204] to-[#0E0102]">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={activeHeroImage}
                           alt=""
                           className={`absolute inset-0 w-full h-full object-cover transition-all duration-700 ${
-                            isOpening ? "opacity-65 scale-105" : "opacity-25"
+                            isOpening ? "opacity-70 scale-105" : "opacity-30"
                           }`}
                         />
-                        <div className="relative z-10 space-y-1">
-                          <div className="text-[10px] font-bold text-[#FDE68A] tracking-widest uppercase">
-                            {isAr ? "بوابة القصر الملكي" : "Royal Palace Gates"}
+                        <svg
+                          viewBox="0 0 120 80"
+                          className="relative z-10 w-24 h-16 mb-2 drop-shadow-[0_0_16px_rgba(253,230,138,0.65)]"
+                          aria-hidden="true"
+                        >
+                          <line x1="60" y1="0" x2="60" y2="18" stroke="#DFC07A" strokeWidth="2" />
+                          <path d="M22 36 Q60 56 98 36" fill="none" stroke="#DFC07A" strokeWidth="1.6" />
+                          <path d="M32 28 Q60 44 88 28" fill="none" stroke="#F5DFB0" strokeWidth="1.2" />
+                          {[24, 38, 60, 82, 96].map((cx, i) => (
+                            <g key={cx}>
+                              <circle cx={cx} cy={i === 2 ? 48 : i === 1 || i === 3 ? 42 : 35} r="2.6" fill="#FDE68A" />
+                              <path
+                                d={`M${cx} ${i === 2 ? 50 : 44} L${cx - 2} ${i === 2 ? 58 : 50} L${cx + 2} ${i === 2 ? 58 : 50} Z`}
+                                fill="#FFF8E1"
+                                opacity="0.85"
+                              />
+                            </g>
+                          ))}
+                        </svg>
+                        <div className="relative z-10 text-center space-y-1">
+                          <div className="text-[10px] font-bold text-[#F5DFB0] tracking-[0.22em] uppercase">
+                            {isAr ? "الأوبرا الملكية" : "Royal Opera"}
                           </div>
-                          <div className="text-base font-extrabold text-white font-amiri font-arabic">
+                          <div
+                            className="text-lg font-extrabold text-white font-amiri font-arabic"
+                            style={fontFamilyCss ? { fontFamily: fontFamilyCss } : undefined}
+                          >
+                            {fullCouple}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Subtle Marquee Dots Along Left & Right Stage Edges */}
+                      {[14, 24, 34, 44, 54, 64, 74, 84].map((topPct) => (
+                        <React.Fragment key={topPct}>
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute left-1.5 w-1.5 h-1.5 rounded-full bg-[#FDE68A]/80 shadow-[0_0_6px_#FDE68A] z-30"
+                            style={{ top: `${topPct}%` }}
+                          />
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute right-1.5 w-1.5 h-1.5 rounded-full bg-[#FDE68A]/80 shadow-[0_0_6px_#FDE68A] z-30"
+                            style={{ top: `${topPct}%` }}
+                          />
+                        </React.Fragment>
+                      ))}
+
+                      {/* Left Pleated Crimson Velvet Curtain */}
+                      <div
+                        className={`absolute inset-y-0 left-0 w-1/2 z-20 transition-all duration-700 ease-out ${
+                          isOpening ? "-translate-x-full opacity-20" : "translate-x-0"
+                        }`}
+                        style={{
+                          backgroundImage:
+                            "repeating-linear-gradient(90deg, #52040C 0px, #7A0B18 14px, #3A0207 26px, #680914 38px)",
+                          borderRight: "1px solid rgba(223,192,122,0.45)",
+                        }}
+                      />
+
+                      {/* Right Pleated Crimson Velvet Curtain */}
+                      <div
+                        className={`absolute inset-y-0 right-0 w-1/2 z-20 transition-all duration-700 ease-out ${
+                          isOpening ? "translate-x-full opacity-20" : "translate-x-0"
+                        }`}
+                        style={{
+                          backgroundImage:
+                            "repeating-linear-gradient(90deg, #680914 0px, #3A0207 14px, #7A0B18 26px, #52040C 38px)",
+                          borderLeft: "1px solid rgba(223,192,122,0.45)",
+                        }}
+                      />
+
+                      {/* Gold Scalloped Top Valance Arch */}
+                      <svg
+                        viewBox="0 0 300 58"
+                        className="pointer-events-none absolute top-0 inset-x-0 w-full h-14 z-25"
+                        preserveAspectRatio="none"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M0 0 L300 0 L300 22 Q250 56 150 28 Q50 56 0 22 Z"
+                          fill="#42030A"
+                          stroke="#DFC07A"
+                          strokeWidth="2.5"
+                        />
+                        <path
+                          d="M0 20 Q50 52 150 24 Q250 52 300 20"
+                          fill="none"
+                          stroke="#F5DFB0"
+                          strokeWidth="1"
+                          strokeDasharray="3 3"
+                          opacity="0.8"
+                        />
+                      </svg>
+
+                      {/* Satin Crimson Bow Belt */}
+                      <div
+                        className={`pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 h-11 z-25 transition-all duration-700 ${
+                          waxBroken ? "opacity-0 translate-y-6 scale-125" : "opacity-100"
+                        }`}
+                        style={{
+                          background:
+                            "linear-gradient(180deg, #8F0D1D 0%, #5B050F 50%, #3D0209 100%)",
+                          borderTop: "1px solid rgba(223,192,122,0.5)",
+                          borderBottom: "1px solid rgba(223,192,122,0.5)",
+                        }}
+                      />
+                    </div>
+                  )}
+
+                  {/* BRANCH 1: PALACE_DOORS — Twin Miniature Gilded Palace Door Panels OR Blush Villa Gatefold */}
+                  {isPalaceDoors && (
+                    <div
+                      data-testid={isBlushGatefold ? "phone-blush-gatefold-opener" : undefined}
+                      className="absolute inset-0 overflow-hidden"
+                    >
+                      {/* Illuminated Inner Arch Reveal Behind Doors */}
+                      <div
+                        className={`absolute inset-4 rounded-2xl overflow-hidden flex flex-col items-center justify-center text-center p-4 ${
+                          isBlushGatefold
+                            ? "bg-gradient-to-b from-[#9EC3E6] via-[#DCEBF7] to-[#FCEBE4]"
+                            : "bg-[#14100C]"
+                        }`}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={activeHeroImage}
+                          alt=""
+                          className={`absolute inset-0 w-full h-full object-cover transition-all duration-700 ${
+                            isOpening ? "opacity-75 scale-105" : isBlushGatefold ? "opacity-45" : "opacity-25"
+                          }`}
+                        />
+                        {isBlushGatefold && (
+                          <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+                            {[
+                              { t: "18%", l: "20%", c: "#F3A8B2" },
+                              { t: "28%", l: "78%", c: "#FCEBE4" },
+                              { t: "58%", l: "16%", c: "#E9A8A8" },
+                              { t: "66%", l: "82%", c: "#F7D9B9" },
+                            ].map((petal, idx) => (
+                              <span
+                                key={idx}
+                                className="absolute w-2.5 h-2 rounded-full opacity-80"
+                                style={{ top: petal.t, left: petal.l, backgroundColor: petal.c, transform: `rotate(${idx * 35}deg)` }}
+                              />
+                            ))}
+                          </div>
+                        )}
+                        <div className="relative z-10 space-y-1">
+                          <div
+                            className={`text-[10px] font-bold tracking-widest uppercase ${
+                              isBlushGatefold ? "text-[#5E453E]" : "text-[#FDE68A]"
+                            }`}
+                          >
+                            {isBlushGatefold
+                              ? isAr
+                                ? "شرفة الفيلا الوردية"
+                                : "Blush Villa Terrace"
+                              : isAr
+                              ? "بوابة القصر الملكي"
+                              : "Royal Palace Gates"}
+                          </div>
+                          <div
+                            className={`text-base font-extrabold font-amiri font-arabic ${
+                              isBlushGatefold ? "text-[#422D28]" : "text-white"
+                            }`}
+                            style={fontFamilyCss ? { fontFamily: fontFamilyCss } : undefined}
+                          >
                             {fullCouple}
                           </div>
                         </div>
@@ -457,38 +692,83 @@ export function RoyalPhoneEnvelopeShowcase({
                           isOpening ? "w-28 opacity-95" : "w-1.5 opacity-45"
                         }`}
                         style={{
-                          background:
-                            "linear-gradient(180deg, transparent 0%, rgba(253,230,138,0.85) 50%, transparent 100%)",
+                          background: isBlushGatefold
+                            ? "linear-gradient(180deg, transparent 0%, rgba(252,235,228,0.95) 50%, transparent 100%)"
+                            : "linear-gradient(180deg, transparent 0%, rgba(253,230,138,0.85) 50%, transparent 100%)",
                         }}
                         aria-hidden="true"
                       />
 
-                      {/* Left Palace Door Leaf */}
+                      {/* Left Door Leaf */}
                       <div
-                        className={`absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-[#2A241E] via-[#221D18] to-[#1A1612] border-r border-[#BC9368]/70 z-20 transition-all duration-700 ease-out p-2.5 ${
-                          isOpening ? "-translate-x-full opacity-20" : "translate-x-0"
-                        }`}
+                        className={`absolute inset-y-0 left-0 w-1/2 z-20 transition-all duration-700 ease-out p-2.5 ${
+                          isBlushGatefold
+                            ? "bg-gradient-to-r from-[#FDF4EF] via-[#FAEAE3] to-[#F3DDD6] border-r border-[#C9A463]/70"
+                            : "bg-gradient-to-r from-[#2A241E] via-[#221D18] to-[#1A1612] border-r border-[#BC9368]/70"
+                        } ${isOpening ? "-translate-x-full opacity-20" : "translate-x-0"}`}
                       >
-                        <div className="w-full h-full rounded-tl-2xl rounded-bl-2xl border border-[#BC9368]/40 flex items-center justify-end pr-1.5 relative">
-                          <div className="w-5 h-9 rounded-full border-2 border-[#D5B490] bg-[#0C0A0A] flex items-center justify-center shadow">
-                            <span className="w-1.5 h-3.5 rounded-full bg-[#BC9368]/70" />
+                        {isBlushGatefold ? (
+                          <div className="w-full h-full rounded-tl-2xl rounded-bl-2xl border border-[#E9A8A8]/70 flex flex-col justify-between p-2 relative">
+                            <div className="flex gap-1">
+                              <span className="w-3 h-3 rounded-full bg-[#E9A8A8]/80" />
+                              <span className="w-2.5 h-2.5 rounded-full bg-[#F7D9B9]/90" />
+                            </div>
+                            <div className="flex gap-1">
+                              <span className="w-2.5 h-2.5 rounded-full bg-[#C8D9B8]/90" />
+                              <span className="w-3 h-3 rounded-full bg-[#E9A8A8]/80" />
+                            </div>
                           </div>
-                        </div>
+                        ) : (
+                          <div className="w-full h-full rounded-tl-2xl rounded-bl-2xl border border-[#BC9368]/40 flex items-center justify-end pr-1.5 relative">
+                            <div className="w-5 h-9 rounded-full border-2 border-[#D5B490] bg-[#0C0A0A] flex items-center justify-center shadow">
+                              <span className="w-1.5 h-3.5 rounded-full bg-[#BC9368]/70" />
+                            </div>
+                          </div>
+                        )}
                       </div>
 
-                      {/* Right Palace Door Leaf */}
+                      {/* Right Door Leaf */}
                       <div
-                        className={`absolute inset-y-0 right-0 w-1/2 bg-gradient-to-l from-[#2A241E] via-[#221D18] to-[#1A1612] border-l border-[#BC9368]/70 z-20 transition-all duration-700 ease-out p-2.5 ${
-                          isOpening ? "translate-x-full opacity-20" : "translate-x-0"
-                        }`}
+                        className={`absolute inset-y-0 right-0 w-1/2 z-20 transition-all duration-700 ease-out p-2.5 ${
+                          isBlushGatefold
+                            ? "bg-gradient-to-l from-[#FDF4EF] via-[#FAEAE3] to-[#F3DDD6] border-l border-[#C9A463]/70"
+                            : "bg-gradient-to-l from-[#2A241E] via-[#221D18] to-[#1A1612] border-l border-[#BC9368]/70"
+                        } ${isOpening ? "translate-x-full opacity-20" : "translate-x-0"}`}
                       >
-                        <div className="w-full h-full rounded-tr-2xl rounded-br-2xl border border-[#BC9368]/40 flex items-center justify-start pl-1.5 relative">
-                          <div className="w-5 h-9 rounded-full border-2 border-[#D5B490] bg-[#0C0A0A] flex items-center justify-center shadow">
-                            <span className="w-1.5 h-3.5 rounded-full bg-[#BC9368]/70" />
+                        {isBlushGatefold ? (
+                          <div className="w-full h-full rounded-tr-2xl rounded-br-2xl border border-[#E9A8A8]/70 flex flex-col justify-between items-end p-2 relative">
+                            <div className="flex gap-1">
+                              <span className="w-2.5 h-2.5 rounded-full bg-[#F7D9B9]/90" />
+                              <span className="w-3 h-3 rounded-full bg-[#E9A8A8]/80" />
+                            </div>
+                            <div className="flex gap-1">
+                              <span className="w-3 h-3 rounded-full bg-[#E9A8A8]/80" />
+                              <span className="w-2.5 h-2.5 rounded-full bg-[#C8D9B8]/90" />
+                            </div>
                           </div>
-                        </div>
+                        ) : (
+                          <div className="w-full h-full rounded-tr-2xl rounded-br-2xl border border-[#BC9368]/40 flex items-center justify-start pl-1.5 relative">
+                            <div className="w-5 h-9 rounded-full border-2 border-[#D5B490] bg-[#0C0A0A] flex items-center justify-center shadow">
+                              <span className="w-1.5 h-3.5 rounded-full bg-[#BC9368]/70" />
+                            </div>
+                          </div>
+                        )}
                       </div>
-                    </>
+
+                      {/* Pearl-Pink Satin Bow Belt for Blush Villa Gatefold */}
+                      {isBlushGatefold && (
+                        <div
+                          className={`pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 h-11 z-25 transition-all duration-700 ${
+                            waxBroken ? "opacity-0 translate-y-6 scale-125" : "opacity-100"
+                          }`}
+                          style={{
+                            background: "linear-gradient(180deg, #FDF2EE 0%, #F3C6C2 50%, #E7ABA7 100%)",
+                            borderTop: "1px solid rgba(201,164,99,0.55)",
+                            borderBottom: "1px solid rgba(201,164,99,0.55)",
+                          }}
+                        />
+                      )}
+                    </div>
                   )}
 
                   {/* BRANCH 2: VELVET_POCKET — Peeking Keepsake Card + Velvet Sleeve Hem */}
@@ -534,43 +814,77 @@ export function RoyalPhoneEnvelopeShowcase({
                   )}
 
                   {/* BRANCH 3: ENVELOPE VARIANTS (SILK_RIBBON / ROYAL_ENVELOPE / FLORAL_ENVELOPE) */}
-                  {!isPalaceDoors && !isVelvetPocket && (
+                  {!isSilkCurtains && !isPalaceDoors && !isVelvetPocket && (
                     <>
-                      {/* Animated 3D Hinged Top V-Flap */}
+                      {/* Animated 3D Hinged Top V-Flap (Scalloped for Olive Blush, Crisp Ivory Liner for Plum Silk) */}
                       <div
                         className={`absolute top-0 inset-x-0 h-44 origin-top transition-transform duration-700 z-20 pointer-events-none ${
-                          isOpening ? "[transform:perspective(900px)_rotateX(-165deg)] opacity-75" : ""
+                          isOpening ? "[transform:perspective(900px)_rotateX(-165deg)] opacity-85" : ""
                         }`}
                       >
-                        <div
-                          className={`w-full h-full [clip-path:polygon(0_0,100%_0,50%_100%)] shadow-md ${
-                            isIvory
-                              ? "bg-gradient-to-b from-[#EFE6D7] via-[#F7F1E6] to-[#E6D9C3]"
-                              : "bg-gradient-to-b from-[#2C2832] to-[#1B1821]"
-                          }`}
-                        />
-                        <svg
-                          viewBox="0 0 300 170"
-                          className="absolute inset-0 w-full h-full"
-                          preserveAspectRatio="none"
-                        >
-                          <path
-                            d="M0 0 L150 168 L300 0"
-                            fill="none"
-                            stroke={accentColor}
-                            strokeWidth="1.5"
-                            opacity="0.7"
-                          />
-                        </svg>
+                        {isOliveBlush ? (
+                          <svg
+                            viewBox="0 0 300 170"
+                            className="w-full h-full drop-shadow-md"
+                            preserveAspectRatio="none"
+                          >
+                            <path
+                              d="M0 0 L300 0 L300 72 Q265 108 228 96 Q192 145 150 158 Q108 145 72 96 Q35 108 0 72 Z"
+                              fill="#ECC3BC"
+                              stroke="#C8A86B"
+                              strokeWidth="1.5"
+                            />
+                            <path
+                              d="M0 72 Q35 108 72 96 Q108 145 150 158 Q192 145 228 96 Q265 108 300 72"
+                              fill="none"
+                              stroke="#FFFFFF"
+                              strokeWidth="1"
+                              opacity="0.55"
+                            />
+                          </svg>
+                        ) : (
+                          <>
+                            <div
+                              className={`w-full h-full [clip-path:polygon(0_0,100%_0,50%_100%)] shadow-md ${
+                                isPlumSilk
+                                  ? "bg-gradient-to-b from-[#541734] via-[#3B1024] to-[#260816]"
+                                  : isIvory
+                                  ? "bg-gradient-to-b from-[#EFE6D7] via-[#F7F1E6] to-[#E6D9C3]"
+                                  : "bg-gradient-to-b from-[#2C2832] to-[#1B1821]"
+                              }`}
+                            />
+                            {isPlumSilk && (
+                              <div
+                                className="absolute inset-x-3 top-2 bottom-3 [clip-path:polygon(0_0,100%_0,50%_100%)] bg-[#FAF4F6]/90 opacity-0 transition-opacity duration-500"
+                                style={{ opacity: isOpening ? 0.9 : 0 }}
+                              />
+                            )}
+                            <svg
+                              viewBox="0 0 300 170"
+                              className="absolute inset-0 w-full h-full"
+                              preserveAspectRatio="none"
+                            >
+                              <path
+                                d="M0 0 L150 168 L300 0"
+                                fill="none"
+                                stroke={accentColor}
+                                strokeWidth="1.5"
+                                opacity="0.7"
+                              />
+                            </svg>
+                          </>
+                        )}
                       </div>
 
                       {/* Tactile Silk Satin Ribbon Band */}
                       {isSilkRibbon && (
                         <div
                           className={`absolute inset-x-0 top-1/2 -translate-y-1/2 h-14 z-20 transition-all duration-700 ${
-                            waxBroken ? "opacity-0 scale-x-125" : "opacity-100"
+                            waxBroken ? "opacity-0 scale-x-125 translate-y-4" : "opacity-100"
                           } ${
-                            isRoyalGold
+                            isOliveBlush
+                              ? "bg-gradient-to-b from-[#66703B] via-[#4A512A] to-[#31361B] border-y border-[#C8A86B]/70"
+                              : isRoyalGold
                               ? "bg-gradient-to-b from-[#E7D3BC]/45 via-[#BC9368]/60 to-[#8C6436]/45 border-y border-[#D5B490]/65"
                               : isIvory
                               ? "bg-gradient-to-b from-white via-[#F6F0E4] to-[#E8DEC8] border-y border-[#D8C5A6]"
@@ -581,7 +895,9 @@ export function RoyalPhoneEnvelopeShowcase({
                           <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-44 h-12 flex items-center justify-between px-1 pointer-events-none">
                             <div
                               className={`w-14 h-9 rounded-full border shadow-sm -rotate-12 ${
-                                isRoyalGold
+                                isOliveBlush
+                                  ? "bg-gradient-to-r from-[#5D6635] to-[#3B4120] border-[#C8A86B]/70"
+                                  : isRoyalGold
                                   ? "bg-[#BC9368]/55 border-[#FDE68A]/60"
                                   : isIvory
                                   ? "bg-gradient-to-r from-[#F9F5EC] to-[#E6D8C0] border-[#D2BFA0]"
@@ -590,7 +906,9 @@ export function RoyalPhoneEnvelopeShowcase({
                             />
                             <div
                               className={`w-14 h-9 rounded-full border shadow-sm rotate-12 ${
-                                isRoyalGold
+                                isOliveBlush
+                                  ? "bg-gradient-to-l from-[#5D6635] to-[#3B4120] border-[#C8A86B]/70"
+                                  : isRoyalGold
                                   ? "bg-[#BC9368]/55 border-[#FDE68A]/60"
                                   : isIvory
                                   ? "bg-gradient-to-l from-[#F9F5EC] to-[#E6D8C0] border-[#D2BFA0]"
@@ -639,10 +957,25 @@ export function RoyalPhoneEnvelopeShowcase({
                         style={{ backgroundColor: accentColor }}
                       />
                       <span className="pointer-events-none absolute -inset-1.5 rounded-full border border-[#D5B490]/45" />
-                      {/* Wax Drip Organic Circle */}
+                      {/* Wax Drip Organic Circle (Oval for Pearl Feather, Molten Gold Olive for Baroque) */}
                       <div
-                        className={`relative overflow-hidden w-24 h-24 rounded-full flex items-center justify-center border-2 ${
-                          isFloralSeal
+                        data-testid={isBaroqueGold ? "phone-baroque-gold-opener" : undefined}
+                        className={`relative overflow-hidden flex items-center justify-center border-2 ${
+                          isPearlFeather ? "w-20 h-28 rounded-full" : "w-24 h-24 rounded-full"
+                        } ${
+                          isSilkCurtains
+                            ? "bg-gradient-to-br from-[#B51D2B] via-[#7A0A16] to-[#4A040A] border-[#F5DFB0]"
+                            : isBaroqueGold
+                            ? "bg-gradient-to-br from-[#E2BC6B] via-[#B8893A] to-[#6E4D1B] border-[#F7E7C4] shadow-[0_0_24px_rgba(209,169,90,0.5)]"
+                            : isBlushGatefold
+                            ? "bg-gradient-to-br from-[#FFF6F2] via-[#F3C6C2] to-[#DFA29E] border-[#C9A463]"
+                            : isPlumSilk
+                            ? "bg-gradient-to-br from-[#D4AF6A] via-[#A98241] to-[#6E5020] border-[#FAF2F6]"
+                            : isOliveBlush
+                            ? "bg-gradient-to-br from-[#5A6333] via-[#414724] to-[#262A14] border-[#E7D5AE]"
+                            : isPearlFeather
+                            ? "bg-gradient-to-br from-[#FFFFFF] via-[#F1EAE0] to-[#DACBB5] border-[#B89C74]"
+                            : isFloralSeal
                             ? "bg-gradient-to-br from-[#881D29] via-[#66121C] to-[#420910] border-[#D9AE73]"
                             : isVelvetPocket || isPalaceDoors || isRoyalGold || !isIvory
                             ? "bg-gradient-to-br from-[#D5B490] via-[#BC9368] to-[#7C5A34] border-[#F8E7CF]"
@@ -654,26 +987,53 @@ export function RoyalPhoneEnvelopeShowcase({
                           aria-hidden="true"
                         />
                         <div
-                          className="relative z-10 w-[78px] h-[78px] rounded-full border border-dashed flex flex-col items-center justify-center text-center px-1"
+                          className={`relative z-10 rounded-full border border-dashed flex flex-col items-center justify-center text-center px-1 ${
+                            isPearlFeather ? "w-[64px] h-[94px]" : "w-[78px] h-[78px]"
+                          }`}
                           style={{
                             borderColor:
-                              isFloralSeal || isVelvetPocket || isPalaceDoors || isRoyalGold || !isIvory
+                              isPearlFeather
+                                ? "rgba(138,110,74,0.45)"
+                                : isSilkCurtains || isPlumSilk || isOliveBlush || isFloralSeal || isVelvetPocket || isPalaceDoors || isRoyalGold || !isIvory
                                 ? "rgba(255,248,235,0.55)"
                                 : "rgba(140,100,54,0.45)",
                           }}
                         >
+                          {isPearlFeather ? (
+                            <svg viewBox="0 0 36 52" className="w-7 h-10 mb-0.5 text-[#8A7356]" aria-hidden="true">
+                              <path
+                                d="M18 4 C27 14 27 28 18 42 C10 30 9 16 18 4 Z"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.3"
+                              />
+                              <path d="M18 6 L18 48" stroke="currentColor" strokeWidth="1.1" />
+                              <path d="M18 18 L24 14 M18 26 L12 22 M18 32 L23 29" stroke="currentColor" strokeWidth="0.9" />
+                            </svg>
+                          ) : isBaroqueGold ? (
+                            <svg viewBox="0 0 40 44" className="w-8 h-9 mb-0.5 text-[#3B250C]" aria-hidden="true">
+                              <path d="M20 40 Q18 22 24 6" fill="none" stroke="currentColor" strokeWidth="1.6" />
+                              <ellipse cx="14" cy="24" rx="5" ry="2.4" transform="rotate(-30 14 24)" fill="currentColor" opacity="0.85" />
+                              <ellipse cx="26" cy="21" rx="5" ry="2.4" transform="rotate(28 26 21)" fill="currentColor" opacity="0.85" />
+                              <ellipse cx="16" cy="14" rx="4.5" ry="2.1" transform="rotate(-35 16 14)" fill="currentColor" opacity="0.85" />
+                              <ellipse cx="25" cy="12" rx="4.2" ry="2" transform="rotate(24 25 12)" fill="currentColor" opacity="0.85" />
+                            </svg>
+                          ) : (
+                            <span
+                              className={`text-xs font-extrabold font-amiri font-arabic leading-tight ${
+                                isSilkCurtains || isPlumSilk || isOliveBlush || isFloralSeal || isVelvetPocket || isPalaceDoors || isRoyalGold || !isIvory
+                                  ? "text-[#FFFDF8]"
+                                  : "text-[#6D4C25]"
+                              }`}
+                            >
+                              {sealMonogram}
+                            </span>
+                          )}
                           <span
-                            className={`text-xs font-extrabold font-amiri font-arabic leading-tight ${
-                              isFloralSeal || isVelvetPocket || isPalaceDoors || isRoyalGold || !isIvory
-                                ? "text-[#FFFDF8]"
-                                : "text-[#6D4C25]"
-                            }`}
-                          >
-                            {sealMonogram}
-                          </span>
-                          <span
-                            className={`text-[8px] font-mono tracking-widest mt-0.5 ${
-                              isFloralSeal || isVelvetPocket || isPalaceDoors || isRoyalGold || !isIvory
+                            className={`text-[7px] font-mono tracking-widest mt-0.5 ${
+                              isPearlFeather
+                                ? "text-[#7A634C]"
+                                : isSilkCurtains || isPlumSilk || isOliveBlush || isFloralSeal || isVelvetPocket || isPalaceDoors || isRoyalGold || !isIvory
                                 ? "text-[#F5E0C2]"
                                 : "text-[#8C6436]"
                             }`}
@@ -689,8 +1049,12 @@ export function RoyalPhoneEnvelopeShowcase({
                   <div className="absolute bottom-5 inset-x-4 text-center z-30 space-y-1">
                     <div
                       className={`text-[11px] font-bold font-arabic line-clamp-1 ${
-                        isVelvetPocket || isPalaceDoors
+                        isSilkCurtains || isBaroqueGold || isPlumSilk || isVelvetPocket || (isPalaceDoors && !isBlushGatefold)
                           ? "text-[#FDE68A]"
+                          : isBlushGatefold
+                          ? "text-[#5E453E]"
+                          : isOliveBlush
+                          ? "text-[#2E331B]"
                           : isIvory
                           ? "text-[#5C4630]"
                           : "text-[#D5B490]"
@@ -700,8 +1064,12 @@ export function RoyalPhoneEnvelopeShowcase({
                     </div>
                     <div
                       className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold shadow-sm ${
-                        isVelvetPocket || isPalaceDoors
+                        isSilkCurtains || isBaroqueGold || isPlumSilk || isVelvetPocket || (isPalaceDoors && !isBlushGatefold)
                           ? "bg-[#BC9368] text-[#0C0A0A]"
+                          : isBlushGatefold
+                          ? "bg-[#5E453E] text-[#FCEBE4]"
+                          : isOliveBlush
+                          ? "bg-[#4A512A] text-[#FAF4EE]"
                           : isIvory
                           ? "bg-[#3B2E22] text-[#FAF6EE]"
                           : "bg-[#BC9368] text-[#0C0A0A]"
@@ -789,9 +1157,26 @@ export function RoyalPhoneEnvelopeShowcase({
                     className={`text-3xl font-extrabold font-amiri font-arabic leading-snug ${
                       isIvory ? "text-[#3B2E22]" : "text-[#FFFFFF]"
                     }`}
+                    style={fontFamilyCss ? { fontFamily: fontFamilyCss } : undefined}
                   >
                     {isAr ? coupleAr : coupleEn}
                   </h2>
+
+                  {customPhotoUrl && (
+                    <div className="flex justify-center pt-1" data-testid="phone-custom-photo">
+                      <div
+                        className="relative w-28 h-36 rounded-t-full rounded-b-2xl p-1 shadow-xl border-2"
+                        style={{ borderColor: accentColor }}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={customPhotoUrl}
+                          alt={isAr ? coupleAr : coupleEn}
+                          className="w-full h-full object-cover rounded-t-full rounded-b-xl"
+                        />
+                      </div>
+                    </div>
+                  )}
 
                   <div
                     className={`text-xs font-semibold font-arabic ${
@@ -826,8 +1211,8 @@ export function RoyalPhoneEnvelopeShowcase({
                       alt={isAr ? coupleAr : coupleEn}
                       accentColor={accentColor}
                       paperMode={paperMode}
-                      sceneLabelAr={fallbackOpenerMedia.labelAr}
-                      sceneLabelEn={fallbackOpenerMedia.labelEn}
+                      sceneLabelAr={isNonWeddingCustomWorld ? titleAr : fallbackOpenerMedia.labelAr}
+                      sceneLabelEn={isNonWeddingCustomWorld ? titleEn : fallbackOpenerMedia.labelEn}
                       locale={locale}
                     />
                   </div>
@@ -1021,6 +1406,31 @@ export function RoyalPhoneEnvelopeShowcase({
                         </div>
                       ))}
                     </div>
+
+                    {dressCodeSwatches && dressCodeSwatches.length > 0 && (
+                      <div
+                        data-testid="phone-dress-code-swatches"
+                        className={`p-3 rounded-2xl border text-center space-y-2 ${
+                          isIvory
+                            ? "bg-white/90 border-[#D8C7AE] text-[#3B2E22]"
+                            : "bg-[#141520] border-[#BC9368]/35 text-[#F5EFE6]"
+                        }`}
+                      >
+                        <div className="text-[11px] font-bold" style={{ color: accentColor }}>
+                          {isAr ? "لوحة ألوان الحفل المقترحة" : "Dress Code Palette"}
+                        </div>
+                        <div className="flex items-center justify-center gap-2 flex-wrap">
+                          {dressCodeSwatches.map((hex) => (
+                            <span
+                              key={hex}
+                              title={hex}
+                              className="w-7 h-7 rounded-full border-2 border-white/70 shadow-sm"
+                              style={{ backgroundColor: hex }}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    )}
 
                     {occasionBlessing.isMarriage && (
                       <div

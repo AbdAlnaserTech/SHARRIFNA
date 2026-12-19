@@ -48,6 +48,20 @@ interface GuestManagerProps {
   eventSlug: string;
 }
 
+interface GuestItem {
+  id: string;
+  name: string;
+  mobile?: string | null;
+  email?: string | null;
+}
+
+interface CsvPreviewRow {
+  name: string;
+  mobile?: string | null;
+  groupName?: string | null;
+  companionsAllowed?: number;
+}
+
 export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
   const { locale, direction } = useDirection();
   const [guests, setGuests] = useState<any[]>([]);
@@ -148,6 +162,7 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
   const handleCreateGuest = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!guestForm.name.trim()) return;
+    setShareError(null);
 
     try {
       const res = await fetch(`/api/v1/events/${eventId}/guests`, {
@@ -171,9 +186,21 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
           notes: "",
         });
         loadAll();
+      } else {
+        const err = await res.json().catch(() => null);
+        setShareError(
+          err?.error?.message ||
+            (locale === "ar" ? "تعذر إضافة الضيف — يرجى التحقق من البيانات المدخلة." : "Failed to add guest.")
+        );
       }
-    } catch (err) {
-      console.error(err);
+    } catch (err: unknown) {
+      setShareError(
+        err instanceof Error
+          ? err.message
+          : locale === "ar"
+          ? "حدث خطأ أثناء الاتصال بالخادم لإضافة الضيف."
+          : "Network error while adding guest."
+      );
     }
   };
 
@@ -181,6 +208,7 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
   const handleCreateGroup = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!groupForm.name.trim()) return;
+    setShareError(null);
 
     try {
       const res = await fetch(`/api/v1/events/${eventId}/guest-groups`, {
@@ -193,14 +221,26 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
         setShowAddGroupModal(false);
         setGroupForm({ name: "", description: "" });
         loadAll();
+      } else {
+        const err = await res.json().catch(() => null);
+        setShareError(
+          err?.error?.message ||
+            (locale === "ar" ? "تعذر إنشاء المجموعة حالياً." : "Failed to create guest group.")
+        );
       }
-    } catch (err) {
-      console.error(err);
+    } catch (err: unknown) {
+      setShareError(
+        err instanceof Error
+          ? err.message
+          : locale === "ar"
+          ? "حدث خطأ أثناء إنشاء المجموعة."
+          : "Network error creating group."
+      );
     }
   };
 
   // Handle Generate / Copy Token Link
-  const handleCopyInvitationLink = async (guest: any) => {
+  const handleCopyInvitationLink = async (guest: GuestItem) => {
     setShareError(null);
     try {
       const res = await fetch(`/api/v1/events/${eventId}/guests/${guest.id}/invitation-token`, {
@@ -218,13 +258,16 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
       }
       const err = await res.json().catch(() => ({}));
       setShareError(err.error?.message || (locale === "ar" ? "تعذر إصدار رابط الدعوة الموثوق لهذا الضيف." : "Failed to issue trusted invitation link."));
-    } catch (err: any) {
-      setShareError(err.message || (locale === "ar" ? "تعذر الاتصال بالخادم لإصدار الرابط." : "Network error generating link."));
+    } catch (err: unknown) {
+      setShareError(
+        (err instanceof Error ? err.message : "") ||
+          (locale === "ar" ? "تعذر الاتصال بالخادم لإصدار الرابط." : "Network error generating link.")
+      );
     }
   };
 
   // Handle Manual Direct WhatsApp Share
-  const handleShareWhatsApp = async (guest: any) => {
+  const handleShareWhatsApp = async (guest: GuestItem) => {
     setShareError(null);
     try {
       const res = await fetch(`/api/v1/events/${eventId}/guests/${guest.id}/invitation-token`, {
@@ -252,8 +295,11 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
         : `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;
 
       window.open(waUrl, "_blank");
-    } catch (err: any) {
-      setShareError(err.message || (locale === "ar" ? "فشلت مشاركة الرابط عبر واتساب." : "Failed to share on WhatsApp."));
+    } catch (err: unknown) {
+      setShareError(
+        (err instanceof Error ? err.message : "") ||
+          (locale === "ar" ? "فشلت مشاركة الرابط عبر واتساب." : "Failed to share on WhatsApp.")
+      );
     }
   };
 
@@ -264,13 +310,28 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
 
   const handleConfirmDeleteGuest = async () => {
     if (!guestToDelete) return;
+    setShareError(null);
     setIsDeletingGuest(true);
     try {
-      await fetch(`/api/v1/events/${eventId}/guests/${guestToDelete.id}`, { method: "DELETE" });
+      const res = await fetch(`/api/v1/events/${eventId}/guests/${guestToDelete.id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const err = await res.json().catch(() => null);
+        setShareError(
+          err?.error?.message ||
+            (locale === "ar" ? "تعذر حذف الضيف حالياً." : "Failed to delete guest.")
+        );
+        return;
+      }
       setGuestToDelete(null);
       await loadAll();
-    } catch (err) {
-      console.error("Failed to delete guest:", err);
+    } catch (err: unknown) {
+      setShareError(
+        err instanceof Error
+          ? err.message
+          : locale === "ar"
+          ? "حدث خطأ أثناء حذف الضيف."
+          : "Network error deleting guest."
+      );
     } finally {
       setIsDeletingGuest(false);
     }
@@ -1193,7 +1254,7 @@ export function GuestManager({ eventId, eventSlug }: GuestManagerProps) {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#5A5759]/20">
-                      {previewResult?.validRows?.map((row: any, idx: number) => (
+                      {previewResult?.validRows?.map((row: CsvPreviewRow, idx: number) => (
                         <tr key={idx}>
                           <td className="p-2 font-medium text-[#FFFFFF]">{row.name}</td>
                           <td className="p-2 text-[#D4D0CD]">{row.mobile || "—"}</td>
