@@ -279,8 +279,29 @@ export function RoyalPhoneEnvelopeShowcase({
   };
 
   const fallbackOpenerMedia = resolveOpenerVariantMedia(openerVariant);
+  // Themes with bespoke newly generated artwork (or anime/newborn worlds) should display
+  // their exact matching artwork with Ken-Burns motion instead of legacy dinner-table MP4 loops.
+  const ARTWORK_MATCHED_VIDEO_SLUGS = new Set([
+    "silk-ribbon",
+    "palace-gates",
+    "celebration-joy",
+    "graduation-honors",
+    "executive-summit",
+  ]);
+  const isNonWeddingCustomWorld =
+    motifKey === "anime-eid" ||
+    motifKey === "anime-kids" ||
+    slug.startsWith("anime-") ||
+    slug.startsWith("newborn-") ||
+    category === "NEWBORN" ||
+    category === "BIRTHDAY" ||
+    category === "EID";
+  const allowLegacyVideo = ARTWORK_MATCHED_VIDEO_SLUGS.has(slug);
   const activeHeroImage = artImageUrl || fallbackOpenerMedia.posterUrl;
-  const activeHeroVideo = heroVideoUrl || fallbackOpenerMedia.videoUrl;
+  const activeHeroVideo =
+    allowLegacyVideo && !isNonWeddingCustomWorld
+      ? heroVideoUrl || fallbackOpenerMedia.videoUrl
+      : null;
 
   return (
     <div className="w-full flex flex-col items-center space-y-4" data-testid="royal-phone-showcase">
@@ -1190,8 +1211,8 @@ export function RoyalPhoneEnvelopeShowcase({
                       alt={isAr ? coupleAr : coupleEn}
                       accentColor={accentColor}
                       paperMode={paperMode}
-                      sceneLabelAr={fallbackOpenerMedia.labelAr}
-                      sceneLabelEn={fallbackOpenerMedia.labelEn}
+                      sceneLabelAr={isNonWeddingCustomWorld ? titleAr : fallbackOpenerMedia.labelAr}
+                      sceneLabelEn={isNonWeddingCustomWorld ? titleEn : fallbackOpenerMedia.labelEn}
                       locale={locale}
                     />
                   </div>

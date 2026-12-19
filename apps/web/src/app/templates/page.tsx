@@ -345,9 +345,17 @@ function DualPhoneCard({
   const isBasicPlan = item.recommendedPlanCode === "B2C_BASIC";
   const openerChip = getOpenerChipLabel(item, locale === "ar");
   const inspirationTag = locale === "ar" ? item.inspirationTagAr : item.inspirationTagEn;
+  const ARTWORK_MATCHED_VIDEO_SLUGS = new Set([
+    "silk-ribbon",
+    "palace-gates",
+    "celebration-joy",
+    "graduation-honors",
+    "executive-summit",
+  ]);
   const [isHovered, setIsHovered] = useState(false);
   const [manualVideoPlaying, setManualVideoPlaying] = useState(false);
-  const showVideo = Boolean(item.heroVideoUrl && (isHovered || manualVideoPlaying));
+  const hasMatchingVideo = Boolean(item.heroVideoUrl && ARTWORK_MATCHED_VIDEO_SLUGS.has(item.slug));
+  const showVideo = Boolean(hasMatchingVideo && (isHovered || manualVideoPlaying));
   const resolvedVideoSrc = resolveThemeMediaUrl(item.heroVideoUrl) || item.heroVideoUrl || undefined;
 
   return (
@@ -452,7 +460,7 @@ function DualPhoneCard({
                     />
                   )
                 )}
-                {item.heroVideoUrl && (
+                {hasMatchingVideo && (
                   <button
                     type="button"
                     data-testid={`template-video-toggle-${item.slug}`}

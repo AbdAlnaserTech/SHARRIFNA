@@ -1232,6 +1232,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                   })}
                   openerVariant={customOpenerVariant}
                   motifKey={curatedTheme.motifKey}
+                  category={template.category}
                   accentColor={customAccentColor}
                   secondaryColor={template.secondaryColor || "#252322"}
                   artImageUrl={curatedTheme.artSvg || template.bgImage}

@@ -200,4 +200,43 @@ describe("Phase 53: Couture Cinema Video Templates, Openers & Live Personalizer"
     expect(newEventSrc).toContain('searchParams.get("music")');
     expect(newEventSrc).toContain('searchParams.get("date")');
   });
+
+  it("ensures every curated theme image exists on disk and anime-eid-lanterns never falls back to dinner-table MP4", () => {
+    const publicDir = path.join(REPO_ROOT, "apps/web/public");
+    for (const theme of CURATED_WEDDING_THEMES) {
+      if (theme.coverSvg && theme.coverSvg.startsWith("/images/")) {
+        const diskPath = path.join(publicDir, theme.coverSvg.replace(/^\/+/, ""));
+        expect(fs.existsSync(diskPath), `Missing image ${theme.coverSvg} for ${theme.slug}`).toBe(true);
+      }
+    }
+
+    const animeEid = resolveWeddingTheme("anime-eid-lanterns");
+    const animeHtml = renderToStaticMarkup(
+      React.createElement(RoyalPhoneEnvelopeShowcase, {
+        slug: animeEid.slug,
+        titleAr: animeEid.nameAr,
+        titleEn: animeEid.nameEn,
+        coupleAr: animeEid.sampleCoupleAr,
+        coupleEn: animeEid.sampleCoupleEn,
+        hostsAr: animeEid.sampleHostsAr,
+        hostsEn: animeEid.sampleHostsEn,
+        poemAr: animeEid.poemAr || "",
+        poemEn: animeEid.poemEn || "",
+        venueAr: animeEid.sampleVenueAr,
+        venueEn: animeEid.sampleVenueEn,
+        eventDate: "2027-03-10T20:00:00",
+        openerVariant: animeEid.openerVariant,
+        motifKey: animeEid.motifKey,
+        category: animeEid.category,
+        artImageUrl: animeEid.artSvg,
+        coverImageUrl: animeEid.coverSvg,
+        heroVideoUrl: animeEid.heroVideoUrl,
+        defaultOpened: true,
+        defaultPaperMode: "dark",
+        locale: "ar",
+      })
+    );
+    expect(animeHtml).not.toContain("opener_bustan_floral.mp4");
+    expect(animeHtml).toContain("card_anime_eid_v4.jpg");
+  });
 });
