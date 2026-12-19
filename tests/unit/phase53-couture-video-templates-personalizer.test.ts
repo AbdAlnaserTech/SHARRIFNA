@@ -28,6 +28,8 @@ const COUTURE_SLUGS = [
   "blush-olive-silk",
   "plum-silk-hydrangea",
   "pearl-swan-sanctuary",
+  "blush-villa-gatefold",
+  "baroque-amber-atelier",
 ] as const;
 
 const FORBIDDEN_REFERENCE_TOKENS = ["proinvite", "proinvitee", "Оскар", "Мария"];
@@ -120,8 +122,14 @@ describe("Phase 53: Couture Cinema Video Templates, Openers & Live Personalizer"
     expect(openedHtml).toContain("نايف &amp; دانة");
   });
 
-  it("renders olive-blush, plum-silk, and pearl-feather Couture openers cleanly via SSR", () => {
-    for (const slug of ["blush-olive-silk", "plum-silk-hydrangea", "pearl-swan-sanctuary"] as const) {
+  it("renders olive-blush, plum-silk, pearl-feather, blush-gatefold, and baroque-gold Couture openers cleanly via SSR", () => {
+    for (const slug of [
+      "blush-olive-silk",
+      "plum-silk-hydrangea",
+      "pearl-swan-sanctuary",
+      "blush-villa-gatefold",
+      "baroque-amber-atelier",
+    ] as const) {
       const theme = resolveWeddingTheme(slug);
       const html = renderToStaticMarkup(
         React.createElement(RoyalPhoneEnvelopeShowcase, {
@@ -148,6 +156,12 @@ describe("Phase 53: Couture Cinema Video Templates, Openers & Live Personalizer"
       );
       expect(html).toContain("phone-sealed-envelope");
       expect(html).toContain(theme.nameAr);
+      if (slug === "blush-villa-gatefold") {
+        expect(html).toContain("phone-blush-gatefold-opener");
+      }
+      if (slug === "baroque-amber-atelier") {
+        expect(html).toContain("phone-baroque-gold-opener");
+      }
     }
   });
 
@@ -175,6 +189,8 @@ describe("Phase 53: Couture Cinema Video Templates, Openers & Live Personalizer"
     expect(gallerySrc).toContain('motif === "olive-blush"');
     expect(gallerySrc).toContain('motif === "plum-silk"');
     expect(gallerySrc).toContain('motif === "pearl-feather"');
+    expect(gallerySrc).toContain('motif === "blush-gatefold"');
+    expect(gallerySrc).toContain('motif === "baroque-gold"');
 
     const newEventSrc = fs.readFileSync(
       path.join(REPO_ROOT, "apps/web/src/app/events/new/page.tsx"),

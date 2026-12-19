@@ -909,6 +909,8 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
     "blush-olive-silk",
     "plum-silk-hydrangea",
     "pearl-swan-sanctuary",
+    "blush-villa-gatefold",
+    "baroque-amber-atelier",
   ];
   const isCoutureTheme = coutureSlugs.includes(template.slug);
 

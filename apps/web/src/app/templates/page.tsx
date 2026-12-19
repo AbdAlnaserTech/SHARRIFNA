@@ -253,6 +253,35 @@ function ThemeCoverFoilOverlay({ item }: { item: CanonicalWeddingTheme }) {
     );
   }
 
+  if (motif === "blush-gatefold") {
+    return (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 110 206"
+        className="pointer-events-none absolute inset-0 w-full h-full z-10"
+      >
+        <rect x="0" y="0" width="110" height="206" fill="#FCEBE4" fillOpacity="0.16" />
+        <line x1="55" y1="10" x2="55" y2="196" stroke={foil} strokeWidth="1" strokeOpacity="0.7" />
+        <rect x="6" y="10" width="98" height="186" rx="14" fill="none" stroke={foil} strokeWidth="1" strokeOpacity="0.75" />
+        <circle cx="55" cy="103" r="8" fill="#F3C6C2" fillOpacity="0.85" stroke={foil} strokeWidth="1" />
+      </svg>
+    );
+  }
+
+  if (motif === "baroque-gold") {
+    return (
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 110 206"
+        className="pointer-events-none absolute inset-0 w-full h-full z-10"
+      >
+        <rect x="0" y="0" width="110" height="206" fill="#2B1C12" fillOpacity="0.28" />
+        <ellipse cx="55" cy="98" rx="28" ry="40" fill="none" stroke={foil} strokeWidth="1.3" strokeOpacity="0.9" />
+        <ellipse cx="55" cy="98" rx="33" ry="45" fill="none" stroke={accent} strokeWidth="0.7" strokeDasharray="2 3" strokeOpacity="0.8" />
+      </svg>
+    );
+  }
+
   if (motif === "anime-kids") {
     return (
       <svg
