@@ -288,9 +288,26 @@ export class CloudRESTAIProviderAdapter implements AIGateway {
     }
   }
 
+  private parseJsonPayload(rawText: string): Record<string, unknown> {
+    const cleaned = rawText
+      .trim()
+      .replace(/^```(?:json)?\s*/i, "")
+      .replace(/\s*```$/i, "")
+      .trim();
+    try {
+      const parsed = JSON.parse(cleaned);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        throw new Error("Parsed value is not a JSON object");
+      }
+      return parsed as Record<string, unknown>;
+    } catch {
+      throw new Error("AI_PROVIDER_INVALID_JSON: Provider returned malformed JSON payload");
+    }
+  }
+
   async generateInvitationCopy(input: GenerateInvitationCopyInput): Promise<GeneratedInvitationCopyOutput> {
     const isAr = input.language === "ar";
-    const systemPrompt = "You are an elite luxury event copywriter for SHARRIFNA. Generate an invitation headline, subheadline, and body text strictly as JSON. " +
+    const systemPrompt = "You are an elite luxury event copywriter for INVAILIX. Generate an invitation headline, subheadline, and body text strictly as JSON. " +
       "CRITICAL: Do NOT invent event dates, times, venues, or guest names. Focus solely on creative invitation greeting and tone. Return JSON: { \"headline\": \"...\", \"subheadline\": \"...\", \"body\": \"...\" }";
 
     const userPrompt = `Event Name: ${input.eventName}\nEvent Type: ${input.eventType}\nTone: ${input.tone}\nLanguage: ${input.language}\nHost: ${input.hostName || "N/A"}\nNotes: ${input.notes || "None"}`;
@@ -302,9 +319,12 @@ export class CloudRESTAIProviderAdapter implements AIGateway {
 
       while (retries <= maxRetries) {
         try {
-          const response = await fetch(`${this.endpoint}/models/${this.modelName}:generateContent?key=${this.apiKey}`, {
+          const response = await fetch(`${this.endpoint}/models/${this.modelName}:generateContent`, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": this.apiKey,
+            },
             signal: AbortSignal.timeout(15000),
             body: JSON.stringify({
               contents: [{ parts: [{ text: `${systemPrompt}\n\n${userPrompt}` }] }],
@@ -325,20 +345,21 @@ export class CloudRESTAIProviderAdapter implements AIGateway {
           const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
           if (!rawText) throw new Error("AI_PROVIDER_EMPTY_RESPONSE: No text returned by model");
 
-          const parsed = JSON.parse(rawText);
+          const parsed = this.parseJsonPayload(String(rawText));
           return {
-            headline: parsed.headline || input.eventName,
-            subheadline: parsed.subheadline || (isAr ? "يسعدنا ويشرفنا حضوركم" : "Cordially invites you"),
-            body: parsed.body || (isAr ? "يسرنا دعوتكم لمشاركتنا هذه المناسبة الخاصة." : "We look forward to welcoming you to this special gathering."),
+            headline: typeof parsed.headline === "string" && parsed.headline ? parsed.headline : input.eventName,
+            subheadline: typeof parsed.subheadline === "string" && parsed.subheadline ? parsed.subheadline : (isAr ? "يسعدنا ويشرفنا حضوركم" : "Cordially invites you"),
+            body: typeof parsed.body === "string" && parsed.body ? parsed.body : (isAr ? "يسرنا دعوتكم لمشاركتنا هذه المناسبة الخاصة." : "We look forward to welcoming you to this special gathering."),
             tone: input.tone,
             language: input.language,
             tokensUsed: 120,
             creditCost: AI_CREDIT_COSTS.INVITATION_COPY,
             modelUsed: this.modelName
           };
-        } catch (err: any) {
-          lastErr = err;
-          if (retries < maxRetries && (err.name === "TimeoutError" || err.message?.includes("fetch failed"))) {
+        } catch (err: unknown) {
+          const errorObj = err instanceof Error ? err : new Error(String(err));
+          lastErr = errorObj;
+          if (retries < maxRetries && (errorObj.name === "TimeoutError" || errorObj.message.includes("fetch failed"))) {
             retries++;
             await new Promise((res) => setTimeout(res, 300 * Math.pow(2, retries)));
             continue;
@@ -352,38 +373,60 @@ export class CloudRESTAIProviderAdapter implements AIGateway {
   }
 
   async rewriteInvitationCopy(input: RewriteCopyInput): Promise<GeneratedInvitationCopyOutput> {
-    const systemPrompt = "You are an elite luxury event copywriter for SHARRIFNA. Rewrite the provided copy in the specified tone strictly as JSON: { \"headline\": \"...\", \"subheadline\": \"...\", \"body\": \"...\" }. Do NOT invent missing dates or venues.";
+    const systemPrompt = "You are an elite luxury event copywriter for INVAILIX. Rewrite the provided copy in the specified tone strictly as JSON: { \"headline\": \"...\", \"subheadline\": \"...\", \"body\": \"...\" }. Do NOT invent missing dates or venues.";
     const userPrompt = `Current Copy: ${input.currentCopy}\nTarget Tone: ${input.targetTone}\nLanguage: ${input.language}`;
 
-    try {
-      const response = await fetch(`${this.endpoint}/models/${this.modelName}:generateContent?key=${this.apiKey}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: `${systemPrompt}\n\n${userPrompt}` }] }],
-          generationConfig: { responseMimeType: "application/json" }
-        })
-      });
+    const maxRetries = 1;
+    let lastErr: Error | null = null;
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        const response = await fetch(`${this.endpoint}/models/${this.modelName}:generateContent`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": this.apiKey,
+          },
+          signal: AbortSignal.timeout(15000),
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: `${systemPrompt}\n\n${userPrompt}` }] }],
+            generationConfig: { responseMimeType: "application/json" }
+          })
+        });
 
-      if (!response.ok) throw new Error(`AI_PROVIDER_HTTP_ERROR: Provider returned ${response.status}`);
-      const json = await response.json();
-      const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!rawText) throw new Error("AI_PROVIDER_EMPTY_RESPONSE: No text returned by model");
+        if (!response.ok) {
+          if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
+            await new Promise((res) => setTimeout(res, 300));
+            continue;
+          }
+          throw new Error(`AI_PROVIDER_HTTP_ERROR: Provider returned ${response.status}`);
+        }
+        const json = await response.json();
+        const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) throw new Error("AI_PROVIDER_EMPTY_RESPONSE: No text returned by model");
 
-      const parsed = JSON.parse(rawText);
-      return {
-        headline: parsed.headline || "دعوة كريمة",
-        subheadline: parsed.subheadline || "",
-        body: parsed.body || input.currentCopy,
-        tone: input.targetTone,
-        language: input.language,
-        tokensUsed: 95,
-        creditCost: AI_CREDIT_COSTS.REWRITE_COPY,
-        modelUsed: this.modelName
-      };
-    } catch (err: any) {
-      throw new Error(`AI_GATEWAY_EXECUTION_FAILURE: ${err.message}`);
+        const parsed = this.parseJsonPayload(String(rawText));
+        return {
+          headline: typeof parsed.headline === "string" && parsed.headline ? parsed.headline : "دعوة كريمة",
+          subheadline: typeof parsed.subheadline === "string" ? parsed.subheadline : "",
+          body: typeof parsed.body === "string" && parsed.body ? parsed.body : input.currentCopy,
+          tone: input.targetTone,
+          language: input.language,
+          tokensUsed: 95,
+          creditCost: AI_CREDIT_COSTS.REWRITE_COPY,
+          modelUsed: this.modelName
+        };
+      } catch (err: unknown) {
+        const errorObj = err instanceof Error ? err : new Error(String(err));
+        lastErr = errorObj;
+        if (attempt < maxRetries && (errorObj.name === "TimeoutError" || errorObj.message.includes("fetch failed"))) {
+          await new Promise((res) => setTimeout(res, 300));
+          continue;
+        }
+        break;
+      }
     }
+
+    throw new Error(`AI_GATEWAY_EXECUTION_FAILURE: ${lastErr?.message || "Unknown provider failure"}`);
   }
 
   async generateThemeSuggestion(input: ThemeSuggestionInput): Promise<ThemeSuggestionOutput> {
