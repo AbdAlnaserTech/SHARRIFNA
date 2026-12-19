@@ -5,7 +5,8 @@ export type ThemeOpenerVariant =
   | "FLORAL_ENVELOPE"
   | "PALACE_DOORS"
   | "VELVET_POCKET"
-  | "ROYAL_ENVELOPE";
+  | "ROYAL_ENVELOPE"
+  | "SILK_CURTAINS";
 
 export type GalleryFilterCategory =
   | "wax-sealed"
@@ -33,7 +34,11 @@ export type ThemeMotifKey =
   | "honors"
   | "summit"
   | "anime-eid"
-  | "anime-kids";
+  | "anime-kids"
+  | "opera-velvet"
+  | "olive-blush"
+  | "plum-silk"
+  | "pearl-feather";
 
 export interface CanonicalThemePalette {
   primary: string;
@@ -64,6 +69,9 @@ export interface CanonicalWeddingTheme {
   durationSec?: number;
   aspectRatio?: "9:16" | "3:4" | "1:1";
   isPremium?: boolean;
+  dressCodeSwatches?: string[];
+  defaultFontId?: string;
+  defaultMusicTrack?: "WALTZ_STRINGS" | "OPERA_VIOLIN" | "ROMANTIC_HARP" | "CELLO_AMBIENT" | "ROYAL_ZAFFA";
   supportsCouplePhoto: boolean;
   recommendedPlanCode: "B2C_PRO" | "B2C_LUXURY" | "B2C_BASIC";
   isLuxury: boolean;
@@ -1674,6 +1682,230 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     },
     showInGallery: true,
   },
+  {
+    slug: "crimson-opera-curtains",
+    aliases: ["opera-curtains", "crimson-curtains", "velvet-opera"],
+    nameAr: "ستائر الأوبرا القرمزية",
+    nameEn: "Crimson Opera Curtains",
+    descAr: "تجربة افتتاح مسرحية بستائر مخملية قرمزية مطوية وشريطة ساتان حمراء تنفك بلمسة لتكشف ثريا كريستالية وأضواء مسرح دافئة، مع جدول أمسية ولوحة ألوان اللبس.",
+    descEn: "Theatrical crimson velvet curtain reveal with a satin bow that unties on tap to unveil a crystal chandelier, marquee glow, timeline, and dress-code palette.",
+    category: "WEDDING",
+    supportedEventTypes: ["WEDDING", "ENGAGEMENT", "GENERAL_GALA"],
+    galleryCategory: "wax-sealed",
+    categoryLabelAr: "مختومة بالحب • ستائر مخملية",
+    categoryLabelEn: "Sealed with Love • Velvet Curtains",
+    openerVariant: "SILK_CURTAINS",
+    animationProfile: "ELEGANT",
+    coverSvg: "/images/themes/theme_velvet_atelier.webp",
+    artSvg: "/images/themes/theme_velvet_atelier.jpg",
+    heroVideoUrl: "/videos/themes/opener_velvet_atelier.mp4",
+    durationSec: 22,
+    aspectRatio: "9:16",
+    isPremium: true,
+    dressCodeSwatches: ["#5C0710", "#9A1B2B", "#D5B490", "#E8C9B5", "#FAF3EA"],
+    defaultFontId: "Amiri",
+    defaultMusicTrack: "OPERA_VIOLIN",
+    supportsCouplePhoto: true,
+    recommendedPlanCode: "B2C_LUXURY",
+    isLuxury: true,
+    badgeAr: "جديد • أوبرا مخملية",
+    badgeEn: "New • Opera Velvet",
+    openerStyleLabelAr: "ستائر الأوبرا والثريا",
+    openerStyleLabelEn: "Opera Curtains & Chandelier",
+    inspirationTagAr: "ستائر قرمزية + ثريا",
+    inspirationTagEn: "Crimson Curtains",
+    poemAr: "«حين تُرفع الستارة على ليلة العمر، يزداد القصر بهاءً بتشريفكم وحضوركم الكريم»",
+    poemEn: "As the velvet curtains part for our unforgettable night, your presence illuminates every moment.",
+    motifKey: "opera-velvet",
+    sampleCoupleAr: "سلطان & ريم",
+    sampleCoupleEn: "Sultan & Reem",
+    sampleGroomAr: "سلطان",
+    sampleBrideAr: "ريم",
+    sampleGroomEn: "Sultan",
+    sampleBrideEn: "Reem",
+    sampleHostsAr: "عائلة العريس وعائلة العروس الكريمتين",
+    sampleHostsEn: "The Families of Sultan & Reem",
+    sampleVenueAr: "قاعة الأوبرا الكبرى — الرياض",
+    sampleVenueEn: "Grand Opera Ballroom · Riyadh",
+    sampleDateStr: "الجمعة · 21 مايو 2027 م",
+    palette: {
+      primary: "#C9A463",
+      secondary: "#5C0710",
+      accent: "#F5DFB0",
+      background: "#160205",
+      text: "#FFF8F1",
+      isLightBackground: false,
+    },
+    showInGallery: true,
+  },
+  {
+    slug: "blush-olive-silk",
+    aliases: ["olive-blush", "dusty-rose-olive", "scalloped-olive"],
+    nameAr: "حرير الزيتون والورد",
+    nameEn: "Blush Olive Silk",
+    descAr: "ظرف وردي بودري بحواف متموجة ناعمة وشريط ساتان زيتوني ينحل بانسيابية، ليكشف قوساً من اللؤلؤ والزهور فوق خلفية زيتونية فاخرة وموجات حريرية.",
+    descEn: "Scalloped dusty-blush envelope tied with an olive-green satin bow opening smoothly to reveal a floral arch, deep olive silk waves, and bespoke dress-code swatches.",
+    category: "WEDDING",
+    supportedEventTypes: ["WEDDING", "ENGAGEMENT", "PRIVATE"],
+    galleryCategory: "blossom",
+    categoryLabelAr: "ورود وأقواس • حرير زيتوني",
+    categoryLabelEn: "Blossom & Silk • Olive Ribbon",
+    openerVariant: "SILK_RIBBON",
+    animationProfile: "ELEGANT",
+    coverSvg: "/images/themes/theme_olive_liwan.webp",
+    artSvg: "/images/themes/theme_olive_liwan.jpg",
+    heroVideoUrl: "/videos/themes/opener_royal_scroll.mp4",
+    durationSec: 30,
+    aspectRatio: "9:16",
+    isPremium: true,
+    dressCodeSwatches: ["#E7B9B2", "#C98B84", "#8F9B6E", "#4A512A", "#2A3017"],
+    defaultFontId: "Amiri",
+    defaultMusicTrack: "ROMANTIC_HARP",
+    supportsCouplePhoto: true,
+    recommendedPlanCode: "B2C_PRO",
+    isLuxury: true,
+    badgeAr: "جديد • شريط حريري",
+    badgeEn: "New • Olive Silk",
+    openerStyleLabelAr: "ظرف وردي وشريط زيتوني",
+    openerStyleLabelEn: "Scalloped Olive Ribbon",
+    inspirationTagAr: "حرير وردي × زيتوني",
+    inspirationTagEn: "Blush × Olive Silk",
+    poemAr: "«بين ألوان الورد والزيتون نكتب بداية قصتنا، ويزداد فرحنا جمالاً بوجودكم معنا»",
+    poemEn: "Amid blush petals and serene olive silk, our story begins—graced by your warmth and love.",
+    motifKey: "olive-blush",
+    sampleCoupleAr: "راكان & جود",
+    sampleCoupleEn: "Rakan & Joud",
+    sampleGroomAr: "راكان",
+    sampleBrideAr: "جود",
+    sampleGroomEn: "Rakan",
+    sampleBrideEn: "Joud",
+    sampleHostsAr: "عائلة آل راكان وعائلة آل جود الكرام",
+    sampleHostsEn: "The Al-Rakan & Al-Joud Families",
+    sampleVenueAr: "حديقة ليوان الياسمين — جدة",
+    sampleVenueEn: "Liwan Jasmine Courtyard · Jeddah",
+    sampleDateStr: "السبت · 29 مايو 2027 م",
+    palette: {
+      primary: "#4A512A",
+      secondary: "#E7B9B2",
+      accent: "#C8A86B",
+      background: "#F4D7D1",
+      text: "#2E331B",
+      isLightBackground: true,
+    },
+    showInGallery: true,
+  },
+  {
+    slug: "plum-silk-hydrangea",
+    aliases: ["plum-hydrangea", "mulberry-silk", "burgundy-hydrangea"],
+    nameAr: "حرير البرقوق والأرطاسيا",
+    nameEn: "Plum Silk Hydrangea",
+    descAr: "ظرف برقوقي مخملي مطفأ بختم زهري ذهبي بارز ينفتح ليكشف بطانة عاجية نقية وموجات حرير داكنة مع بتلات الأرطاسيا الوردية وبطاقات مقوسة فاخرة.",
+    descEn: "Matte mulberry-plum envelope with a gold-embossed floral medallion unfolding to liquid plum silk waves, pastel hydrangea petals, and arched frosted editorial cards.",
+    category: "WEDDING",
+    supportedEventTypes: ["WEDDING", "ENGAGEMENT", "GENERAL_GALA"],
+    galleryCategory: "blossom",
+    categoryLabelAr: "ورود وأقواس • حرير البرقوق",
+    categoryLabelEn: "Blossom & Silk • Plum Velvet",
+    openerVariant: "FLORAL_ENVELOPE",
+    animationProfile: "ELEGANT",
+    coverSvg: "/images/themes/theme_bustan_floral.webp",
+    artSvg: "/images/themes/theme_bustan_floral.jpg",
+    heroVideoUrl: "/videos/themes/opener_bustan_floral.mp4",
+    durationSec: 22,
+    aspectRatio: "9:16",
+    isPremium: true,
+    dressCodeSwatches: ["#3B1024", "#6E2B4B", "#C88DA6", "#E7CED9", "#1F141A"],
+    defaultFontId: "Amiri",
+    defaultMusicTrack: "CELLO_AMBIENT",
+    supportsCouplePhoto: true,
+    recommendedPlanCode: "B2C_LUXURY",
+    isLuxury: true,
+    badgeAr: "جديد • حرير مخملي",
+    badgeEn: "New • Plum Silk",
+    openerStyleLabelAr: "ظرف البرقوق وختم الزهور",
+    openerStyleLabelEn: "Plum Floral Medallion",
+    inspirationTagAr: "حرير برقوقي + أرطاسيا",
+    inspirationTagEn: "Plum Hydrangea",
+    poemAr: "«على أمواج الحرير الدافئ وعطر الأرطاسيا، نتشرف بدعوتكم لمشاركتنا أمسية الفرح والوفاء»",
+    poemEn: "Framed in flowing plum silk and delicate hydrangea blooms, we warmly invite you to share our evening.",
+    motifKey: "plum-silk",
+    sampleCoupleAr: "تركي & لمى",
+    sampleCoupleEn: "Turki & Lama",
+    sampleGroomAr: "تركي",
+    sampleBrideAr: "لمى",
+    sampleGroomEn: "Turki",
+    sampleBrideEn: "Lama",
+    sampleHostsAr: "عائلة آل تركي وعائلة آل لمى الكرام",
+    sampleHostsEn: "The Al-Turki & Al-Lama Families",
+    sampleVenueAr: "قاعة القمر المخملية — الخبر",
+    sampleVenueEn: "Velvet Moon Pavilion · Khobar",
+    sampleDateStr: "الخميس · 3 يونيو 2027 م",
+    palette: {
+      primary: "#D4AF6A",
+      secondary: "#3B1024",
+      accent: "#DDA5BE",
+      background: "#17070F",
+      text: "#FAF2F6",
+      isLightBackground: false,
+    },
+    showInGallery: true,
+  },
+  {
+    slug: "pearl-swan-sanctuary",
+    aliases: ["pearl-feather", "swan-ivory", "porcelain-wax-seal"],
+    nameAr: "واحة اللؤلؤ والختم العاجي",
+    nameEn: "Pearl Swan Sanctuary",
+    descAr: "ظرف عاجي خزفي بختم شمعي لؤلؤي بيضاوي منقوش بالريشة، ينفض ليكشف مشهداً سينمائياً هادئاً وتقويماً مؤطراً بإطار فاخر وتفاصيل اللبس والوصول.",
+    descEn: "Porcelain-ivory envelope sealed with an oval feather-embossed pearl wax crest opening to a serene twilight sanctuary, framed calendar, and refined guest etiquette.",
+    category: "WEDDING",
+    supportedEventTypes: ["WEDDING", "ENGAGEMENT", "PRIVATE"],
+    galleryCategory: "wax-sealed",
+    categoryLabelAr: "مختومة بالحب • ختم لؤلؤي",
+    categoryLabelEn: "Sealed with Love • Pearl Seal",
+    openerVariant: "ROYAL_ENVELOPE",
+    animationProfile: "ELEGANT",
+    coverSvg: "/images/themes/theme_pearl_twilight.webp",
+    artSvg: "/images/themes/theme_pearl_twilight.jpg",
+    heroVideoUrl: "/videos/themes/opener_pearl_twilight.mp4",
+    durationSec: 28,
+    aspectRatio: "9:16",
+    isPremium: true,
+    dressCodeSwatches: ["#FAF7F2", "#DFD2BE", "#9E8B70", "#4A5246", "#1F241D"],
+    defaultFontId: "Amiri",
+    defaultMusicTrack: "WALTZ_STRINGS",
+    supportsCouplePhoto: true,
+    recommendedPlanCode: "B2C_LUXURY",
+    isLuxury: true,
+    badgeAr: "جديد • ختم لؤلؤي",
+    badgeEn: "New • Pearl Wax Seal",
+    openerStyleLabelAr: "الختم اللؤلؤي بالريشة",
+    openerStyleLabelEn: "Pearl Feather Wax Seal",
+    inspirationTagAr: "لؤلؤ خزفي + ريشة",
+    inspirationTagEn: "Pearl Feather Seal",
+    poemAr: "«صفاء الليلة ونور حضوركم يجمعاننا على مودةٍ لا تنقضي وفرحةٍ تبقى في الذاكرة»",
+    poemEn: "Beneath serene golden twilight, your presence completes a celebration meant to be cherished forever.",
+    motifKey: "pearl-feather",
+    sampleCoupleAr: "فيصل & يارا",
+    sampleCoupleEn: "Faisal & Yara",
+    sampleGroomAr: "فيصل",
+    sampleBrideAr: "يارا",
+    sampleGroomEn: "Faisal",
+    sampleBrideEn: "Yara",
+    sampleHostsAr: "عائلة آل فيصل وعائلة آل يارا الكرام",
+    sampleHostsEn: "The Al-Faisal & Al-Yara Families",
+    sampleVenueAr: "منتجع واحة السكون — الدرعية",
+    sampleVenueEn: "Serenity Oasis Estate · Diriyah",
+    sampleDateStr: "الجمعة · 11 يونيو 2027 م",
+    palette: {
+      primary: "#B89C74",
+      secondary: "#232922",
+      accent: "#E7D9C4",
+      background: "#FAF7F2",
+      text: "#25201D",
+      isLightBackground: true,
+    },
+    showInGallery: true,
+  },
 ];
 
 export const GALLERY_WEDDING_THEMES = CURATED_WEDDING_THEMES.filter((t) => t.showInGallery);
@@ -1715,7 +1947,11 @@ export function resolveThemeReelPreset(theme: CanonicalWeddingTheme): ThemeReelP
   if (isAnimeStoryThemeSlug(theme.slug)) {
     return { cinemaTheme: "ANIME_STORY_ART", soundtrack: "JOYFUL_CHIMES" };
   }
-  if (theme.openerVariant === "PALACE_DOORS" || theme.galleryCategory === "islamic") {
+  if (
+    theme.openerVariant === "PALACE_DOORS" ||
+    theme.openerVariant === "SILK_CURTAINS" ||
+    theme.galleryCategory === "islamic"
+  ) {
     return { cinemaTheme: "PRINCESS_PALACE", soundtrack: "ROYAL_ZAFFA" };
   }
   if (
