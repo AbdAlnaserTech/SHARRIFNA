@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, Suspense } from "react";
+import React, { useState, useEffect, useMemo, useRef, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useDirection } from "@/providers/DirectionProvider";
@@ -36,7 +36,7 @@ import {
 
 type FilterCategory =
   | "all"
-  | "video-couture"
+  | "weddings"
   | "wax-sealed"
   | "illustrated"
   | "islamic"
@@ -48,11 +48,12 @@ type FilterCategory =
 
 const COUTURE_VIDEO_SUITE_SLUGS = [
   "crimson-opera-curtains",
+  "blush-villa-gatefold",
+  "baroque-amber-atelier",
+  "pearl-zafaf",
   "blush-olive-silk",
   "plum-silk-hydrangea",
   "pearl-swan-sanctuary",
-  "blush-villa-gatefold",
-  "baroque-amber-atelier",
 ] as const;
 
 const COUTURE_VIDEO_SUITE_SET = new Set<string>(COUTURE_VIDEO_SUITE_SLUGS);
@@ -360,20 +361,59 @@ function DualPhoneCard({
   const inspirationTag = locale === "ar" ? item.inspirationTagAr : item.inspirationTagEn;
   const ARTWORK_MATCHED_VIDEO_SLUGS = new Set([
     "silk-ribbon",
+    "bustan-floral",
+    "ward-rose",
+    "velvet-atelier",
+    "liwan-olive",
     "palace-gates",
+    "lilac-lavender",
+    "emerald-ekran",
+    "diriyah-najdi",
+    "pearl-zafaf",
+    "saffron-mehfil",
     "celebration-joy",
     "graduation-honors",
     "executive-summit",
-    ...COUTURE_VIDEO_SUITE_SLUGS,
+    "crimson-opera-curtains",
+    "blush-olive-silk",
+    "plum-silk-hydrangea",
+    "pearl-swan-sanctuary",
+    "blush-villa-gatefold",
+    "baroque-amber-atelier",
   ]);
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const [isInView, setIsInView] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
-  const [manualVideoPlaying, setManualVideoPlaying] = useState(false);
+  const [manualVideoPaused, setManualVideoPaused] = useState(false);
   const hasMatchingVideo = Boolean(item.heroVideoUrl && ARTWORK_MATCHED_VIDEO_SLUGS.has(item.slug));
-  const showVideo = Boolean(hasMatchingVideo && (isHovered || manualVideoPlaying));
+  const showVideo = Boolean(hasMatchingVideo && !manualVideoPaused && (isInView || isHovered));
   const resolvedVideoSrc = resolveThemeMediaUrl(item.heroVideoUrl) || item.heroVideoUrl || undefined;
+
+  useEffect(() => {
+    if (!hasMatchingVideo || typeof window === "undefined") return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+    const node = cardRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") {
+      setIsInView(true);
+      return;
+    }
+    const obs = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          setIsInView(entry.isIntersecting);
+        }
+      },
+      { rootMargin: "120px 0px", threshold: 0.12 }
+    );
+    obs.observe(node);
+    return () => obs.disconnect();
+  }, [hasMatchingVideo]);
 
   return (
     <div
+      ref={cardRef}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       className="group bg-[#252322] rounded-2xl border border-[#5A5759]/40 hover:border-[#BC9368] overflow-hidden shadow-lg hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col"
@@ -382,153 +422,25 @@ function DualPhoneCard({
       {/* Phone Stage Preview Container (Zaffa Dual Tactile Phones + Hover Curtain/Flap Peek) */}
       <Link
         href={`/templates/${item.slug}`}
-        className="bg-gradient-to-b from-[#171411] via-[#1C1814] to-[#131110] relative h-[288px] sm:h-[296px] flex flex-col items-center justify-center p-4 pb-10 overflow-hidden select-none cursor-pointer border-b border-[#5A5759]/30"
+        className="bg-gradient-to-b from-[#171411] via-[#1C1814] to-[#131110] relative h-[342px] sm:h-[354px] flex flex-col items-center justify-center p-4 pb-10 overflow-hidden select-none cursor-pointer border-b border-[#5A5759]/30"
       >
         {/* Subtle studio glow tinted to theme palette */}
         <div
-          className="absolute inset-x-10 top-6 bottom-6 rounded-full blur-2xl opacity-25 pointer-events-none group-hover:opacity-40 transition-opacity duration-500"
+          className="absolute inset-x-8 top-5 bottom-5 rounded-full blur-2xl opacity-30 pointer-events-none group-hover:opacity-45 transition-opacity duration-500"
           style={{ backgroundColor: item.palette.primary }}
         />
 
         <div className="relative flex items-center justify-center">
-          {/* Left Phone (Opened Ivory Royal Stationery View) */}
+          {/* Secondary Companion Phone (Tactile Sealed Envelope + Hover Curtain/Flap Peek + Specular Foil Sweep) */}
           <div
-            className="w-[108px] h-[202px] bg-[#141211] rounded-[24px] p-[3.5px] shadow-[0_14px_30px_rgba(0,0,0,0.65)] border -rotate-3 translate-x-2.5 translate-y-1 z-0 transition-transform duration-500 group-hover:-translate-y-1 group-hover:-rotate-6 group-hover:translate-x-3.5"
-            style={{ borderColor: `${item.palette.primary}66` }}
+            className="w-[106px] h-[198px] bg-[#141211] rounded-[23px] p-[3px] shadow-[0_14px_30px_rgba(0,0,0,0.65)] border -rotate-6 translate-x-4 translate-y-3 z-0 transition-transform duration-500 group-hover:-translate-y-0.5 group-hover:-rotate-9 group-hover:translate-x-5"
+            style={{ borderColor: `${item.palette.primary}77` }}
           >
             <div
-              className="w-full h-full bg-[#FAF6EE] rounded-[20px] overflow-hidden flex flex-col relative border"
-              style={{ borderColor: `${item.palette.primary}55` }}
+              className="w-full h-full rounded-[19px] overflow-hidden relative bg-[#F8F3EA] border flex flex-col items-center justify-center"
+              style={{ borderColor: `${item.palette.accent}99` }}
             >
-              {/* Delicate Foil Arch Hairline inside Left Phone */}
-              <div
-                className="pointer-events-none absolute inset-1.5 rounded-[15px] border opacity-35"
-                style={{ borderColor: item.palette.primary }}
-              />
-              <div className="w-9 h-2.5 bg-[#0C0A0A] rounded-full mx-auto mt-1.5 z-20" />
-              <div className="px-2 pt-2 pb-1 text-center space-y-0.5 relative z-10">
-                <div
-                  className="text-[5.5px] tracking-widest uppercase font-bold"
-                  style={{ color: item.palette.secondary === "#252322" ? "#8C6E4E" : "#7A5B3A" }}
-                >
-                  {item.category === "CONFERENCE"
-                    ? locale === "ar"
-                      ? "دعوة قمة تنفيذية"
-                      : "EXECUTIVE SUMMIT"
-                    : item.slug === "anime-eid-lanterns"
-                    ? locale === "ar"
-                      ? "عيدكم مبارك"
-                      : "EID MUBARAK"
-                    : item.slug === "anime-kids-balloons"
-                    ? locale === "ar"
-                      ? "عالم البالونات"
-                      : "KIDS FIESTA"
-                    : locale === "ar"
-                    ? "يسعدنا حضوركم"
-                    : "INVITATION"}
-                </div>
-                <div className="font-amiri font-arabic text-[10.5px] font-extrabold text-[#3B2E22] leading-tight line-clamp-1">
-                  {locale === "ar" ? item.sampleCoupleAr : item.sampleCoupleEn}
-                </div>
-                <div className="text-[6px] text-[#8C6436] font-semibold">
-                  {item.sampleDateStr}
-                </div>
-                <div
-                  className="text-[5.5px] bg-[#EFE6D7] border text-[#4A3825] rounded-full px-1.5 py-0.5 inline-block font-bold"
-                  style={{ borderColor: `${item.palette.primary}88` }}
-                >
-                  {item.category === "CONFERENCE"
-                    ? locale === "ar"
-                      ? "تأكيد التسجيل"
-                      : "Confirm Seat"
-                    : locale === "ar"
-                    ? "تأكيد الحضور"
-                    : "Confirm RSVP"}
-                </div>
-              </div>
-
-              <div
-                className="mt-auto mx-1.5 mb-1.5 h-[92px] rounded-t-[48px] rounded-b-lg relative overflow-hidden border bg-[#F1E9DA]"
-                style={{ borderColor: `${item.palette.primary}66` }}
-              >
-                {showVideo ? (
-                  <video
-                    src={resolvedVideoSrc}
-                    poster={resolveThemeMediaUrl(item.artSvg) || item.artSvg || undefined}
-                    preload="none"
-                    autoPlay
-                    loop
-                    muted
-                    playsInline
-                    className="w-full h-full object-cover scale-105"
-                  />
-                ) : (
-                  item.artSvg && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={resolveThemeMediaUrl(item.artSvg) || item.artSvg}
-                      alt={locale === "ar" ? item.nameAr : item.nameEn}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                    />
-                  )
-                )}
-                {hasMatchingVideo && (
-                  <button
-                    type="button"
-                    data-testid={`template-video-toggle-${item.slug}`}
-                    aria-label={
-                      manualVideoPlaying
-                        ? locale === "ar"
-                          ? "إيقاف معاينة الفيديو"
-                          : "Pause video preview"
-                        : locale === "ar"
-                        ? "تشغيل معاينة الفيديو"
-                        : "Play video preview"
-                    }
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setManualVideoPlaying((prev) => !prev);
-                    }}
-                    className="absolute top-1.5 left-1/2 -translate-x-1/2 z-20 px-1.5 py-0.5 rounded-full bg-black/65 hover:bg-black/85 backdrop-blur-sm text-[5.5px] font-bold text-[#FDE68A] inline-flex items-center gap-0.5 cursor-pointer border border-[#BC9368]/40"
-                  >
-                    {manualVideoPlaying ? (
-                      <Pause className="w-2 h-2" />
-                    ) : (
-                      <Play className="w-2 h-2" />
-                    )}
-                    <span>
-                      {manualVideoPlaying
-                        ? locale === "ar"
-                          ? "إيقاف"
-                          : "PAUSE"
-                        : locale === "ar"
-                        ? "فيديو"
-                        : "VIDEO"}
-                    </span>
-                  </button>
-                )}
-                <div
-                  className="absolute inset-0 opacity-20 mix-blend-multiply pointer-events-none"
-                  style={{ background: `linear-gradient(to top, ${item.palette.primary}, transparent)` }}
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#3B2E22]/15 via-transparent to-transparent" />
-              </div>
-            </div>
-          </div>
-
-          {/* Right Phone (Tactile Sealed Envelope + Hover Curtain/Flap Peek + Specular Foil Sweep) */}
-          <div
-            className="w-[110px] h-[206px] bg-[#141211] rounded-[24px] p-[3.5px] shadow-[0_18px_38px_rgba(0,0,0,0.75)] border rotate-3 -translate-x-2.5 -translate-y-1 z-10 transition-transform duration-500 group-hover:-translate-y-2.5 group-hover:rotate-6 group-hover:-translate-x-3.5"
-            style={{ borderColor: `${item.palette.primary}99` }}
-          >
-            <div
-              className="w-full h-full rounded-[20px] overflow-hidden relative bg-[#F8F3EA] border flex flex-col items-center justify-center"
-              style={{ borderColor: `${item.palette.accent}AA` }}
-            >
-              <div className="w-9 h-2.5 bg-[#0C0A0A] rounded-full mx-auto absolute top-1.5 left-1/2 -translate-x-1/2 z-30" />
+              <div className="w-8 h-2 bg-[#0C0A0A] rounded-full mx-auto absolute top-1.5 left-1/2 -translate-x-1/2 z-30" />
               {item.coverSvg && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -540,11 +452,94 @@ function DualPhoneCard({
                 />
               )}
               <ThemeCoverFoilOverlay item={item} />
-              {/* Diagonal Metallic Foil Specular Sweep */}
               <div className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-[#FFF8E6]/45 to-transparent skew-x-[-20deg] -translate-x-full group-hover:translate-x-[320%] transition-transform duration-700 ease-out z-20" />
-              {/* Hover Curtain/Flap Peek Sheens */}
               <div className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-[#FAF6EE]/30 to-transparent -translate-x-full group-hover:translate-x-0 transition-transform duration-500 z-20" />
               <div className="pointer-events-none absolute inset-y-0 right-0 w-1/3 bg-gradient-to-l from-[#FAF6EE]/30 to-transparent translate-x-full group-hover:translate-x-0 transition-transform duration-500 z-20" />
+            </div>
+          </div>
+
+          {/* Primary Foreground Cinema iPhone (Full-Screen Animated Invitation Video / Hero Showcase) */}
+          <div
+            className="w-[156px] h-[278px] bg-[#141211] rounded-[30px] p-[4.5px] shadow-[0_22px_48px_rgba(0,0,0,0.85)] border-2 rotate-2 -translate-x-2 z-10 transition-transform duration-500 group-hover:-translate-y-2 group-hover:rotate-0"
+            style={{ borderColor: `${item.palette.primary}CC` }}
+          >
+            <div
+              className="w-full h-full rounded-[25px] overflow-hidden relative bg-[#120F0D] border flex flex-col"
+              style={{ borderColor: `${item.palette.accent}88` }}
+            >
+              {/* iPhone Dynamic Island */}
+              <div className="w-12 h-3 bg-[#080707] rounded-full mx-auto absolute top-2 left-1/2 -translate-x-1/2 z-30 border border-white/10" />
+
+              {showVideo ? (
+                <video
+                  src={resolvedVideoSrc}
+                  poster={resolveThemeMediaUrl(item.artSvg) || item.artSvg || undefined}
+                  preload="none"
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <>
+                  {item.artSvg && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={resolveThemeMediaUrl(item.artSvg) || item.artSvg}
+                      alt={locale === "ar" ? item.nameAr : item.nameEn}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    />
+                  )}
+                  <div className="absolute inset-x-0 bottom-0 p-2.5 pt-8 bg-gradient-to-t from-black/90 via-black/55 to-transparent text-center z-10">
+                    <div className="font-amiri font-arabic text-xs font-extrabold text-white leading-tight line-clamp-1">
+                      {locale === "ar" ? item.sampleCoupleAr : item.sampleCoupleEn}
+                    </div>
+                    <div className="text-[8.5px] text-[#F5DFB0] font-semibold mt-0.5 line-clamp-1">
+                      {item.sampleDateStr}
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {hasMatchingVideo && (
+                <button
+                  type="button"
+                  data-testid={`template-video-toggle-${item.slug}`}
+                  aria-label={
+                    !manualVideoPaused && showVideo
+                      ? locale === "ar"
+                        ? "إيقاف معاينة الفيديو"
+                        : "Pause video preview"
+                      : locale === "ar"
+                      ? "تشغيل معاينة الفيديو"
+                      : "Play video preview"
+                  }
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setManualVideoPaused((prev) => !prev);
+                  }}
+                  className="absolute bottom-2 left-2 z-30 px-2 py-0.5 rounded-full bg-black/70 hover:bg-black/90 backdrop-blur-sm text-[9px] font-bold text-[#FDE68A] inline-flex items-center gap-1 cursor-pointer border border-[#BC9368]/50 shadow"
+                >
+                  {!manualVideoPaused && showVideo ? (
+                    <Pause className="w-2.5 h-2.5" />
+                  ) : (
+                    <Play className="w-2.5 h-2.5" />
+                  )}
+                  <span>
+                    {!manualVideoPaused && showVideo
+                      ? locale === "ar"
+                        ? "حي"
+                        : "LIVE"
+                      : locale === "ar"
+                      ? "تشغيل"
+                      : "PLAY"}
+                  </span>
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -669,11 +664,11 @@ function DualPhoneCard({
 function resolveFilterCategoryFromQuery(queryCat?: string | null): string {
   if (!queryCat) return "all";
   const normalized = queryCat.trim().toLowerCase();
-  if (normalized === "all" || normalized === "wedding" || normalized === "weddings") {
+  if (normalized === "all") {
     return "all";
   }
-  if (normalized.includes("video") || normalized.includes("couture") || normalized.includes("فيديو")) {
-    return "video-couture";
+  if (normalized === "wedding" || normalized === "weddings" || normalized.includes("زفاف") || normalized.includes("أعراس")) {
+    return "weddings";
   }
   if (normalized.includes("paint") || normalized.includes("illustrat") || normalized.includes("عالم")) {
     return "illustrated";
@@ -741,7 +736,7 @@ function TemplatesContent() {
   }, [queryCat]);
 
   // Dynamically derived filter counts from curated catalog (zero fabricated numbers)
-  const coutureVideoThemes = useMemo(
+  const couturePriorityThemes = useMemo(
     () =>
       COUTURE_VIDEO_SUITE_SLUGS.map((slug) =>
         GALLERY_WEDDING_THEMES.find((t) => t.slug === slug)
@@ -749,20 +744,24 @@ function TemplatesContent() {
     []
   );
 
+  const weddingThemesOrdered = useMemo(() => {
+    const allWeddings = GALLERY_WEDDING_THEMES.filter((t) => t.category === "WEDDING");
+    return [
+      ...couturePriorityThemes.filter((t) => t.category === "WEDDING"),
+      ...allWeddings.filter((t) => !COUTURE_VIDEO_SUITE_SET.has(t.slug)),
+    ];
+  }, [couturePriorityThemes]);
+
   const categories = useMemo(() => {
     const countOf = (cat: FilterCategory) => {
       if (cat === "all") return GALLERY_WEDDING_THEMES.length;
-      if (cat === "video-couture") return coutureVideoThemes.length;
+      if (cat === "weddings") return weddingThemesOrdered.length;
       return GALLERY_WEDDING_THEMES.filter((t) => t.galleryCategory === cat).length;
     };
 
     return [
       { id: "all" as const, labelAr: `الكل (${countOf("all")})`, labelEn: `All (${countOf("all")})` },
-      {
-        id: "video-couture" as const,
-        labelAr: `عروض الفيديو المتحركة (${countOf("video-couture")})`,
-        labelEn: `Animated Video Suites (${countOf("video-couture")})`,
-      },
+      { id: "weddings" as const, labelAr: `حفلات الزفاف (${countOf("weddings")})`, labelEn: `Weddings (${countOf("weddings")})` },
       { id: "wax-sealed" as const, labelAr: `مختومة بالحب (${countOf("wax-sealed")})`, labelEn: `Sealed with Love (${countOf("wax-sealed")})` },
       { id: "illustrated" as const, labelAr: `عوالم مرسومة (${countOf("illustrated")})`, labelEn: `Illustrated Worlds (${countOf("illustrated")})` },
       { id: "islamic" as const, labelAr: `تصاميم إسلامية (${countOf("islamic")})`, labelEn: `Islamic Heritage (${countOf("islamic")})` },
@@ -772,18 +771,20 @@ function TemplatesContent() {
       { id: "anime-kids" as const, labelAr: `أنمي الأعياد والأطفال (${countOf("anime-kids")})`, labelEn: `Anime Eid & Kids (${countOf("anime-kids")})` },
       { id: "newborn" as const, labelAr: `قدوم مولود (${countOf("newborn")})`, labelEn: `Newborn Arrival (${countOf("newborn")})` },
     ];
-  }, [coutureVideoThemes.length]);
+  }, [weddingThemesOrdered.length]);
 
   const filteredTemplates = useMemo(() => {
+    const orderedAll = [
+      ...couturePriorityThemes,
+      ...GALLERY_WEDDING_THEMES.filter((t) => !COUTURE_VIDEO_SUITE_SET.has(t.slug)),
+    ];
+
     const byCat =
       selectedCategory === "all"
-        ? [
-            ...coutureVideoThemes,
-            ...GALLERY_WEDDING_THEMES.filter((t) => !COUTURE_VIDEO_SUITE_SET.has(t.slug)),
-          ]
-        : selectedCategory === "video-couture"
-        ? coutureVideoThemes
-        : GALLERY_WEDDING_THEMES.filter((t) => t.galleryCategory === selectedCategory);
+        ? orderedAll
+        : selectedCategory === "weddings"
+        ? weddingThemesOrdered
+        : orderedAll.filter((t) => t.galleryCategory === selectedCategory);
 
     const q = searchQuery.trim().toLowerCase();
     if (!q) return byCat;
@@ -803,7 +804,7 @@ function TemplatesContent() {
         .filter(Boolean)
         .some((val) => String(val).toLowerCase().includes(q))
     );
-  }, [selectedCategory, searchQuery, coutureVideoThemes]);
+  }, [selectedCategory, searchQuery, couturePriorityThemes, weddingThemesOrdered]);
 
   const handleUseTemplate = (theme: CanonicalWeddingTheme) => {
     try {
@@ -909,124 +910,6 @@ function TemplatesContent() {
             );
           })}
         </div>
-
-        {/* Live Couture Video Suites Spotlight (6 Auto-Playing Motion Previews at Top of Page) */}
-        {(selectedCategory === "all" || selectedCategory === "video-couture") && !searchQuery.trim() && (
-          <section
-            data-testid="couture-video-suites-spotlight"
-            className="rounded-3xl bg-gradient-to-b from-[#171310] via-[#1E1915] to-[#14110F] border border-[#BC9368]/45 p-5 sm:p-7 shadow-2xl space-y-5"
-          >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#5A5759]/30 pb-4">
-              <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#BC9368]/15 border border-[#BC9368]/40 text-[#F5DFB0] text-xs font-bold">
-                  <Film className="w-3.5 h-3.5 text-[#BC9368]" />
-                  <span>
-                    {locale === "ar"
-                      ? "عروض الفيديو السينمائية الجديدة (6 قوالب متحركة)"
-                      : "New Couture Video Suites (6 Animated Openers)"}
-                  </span>
-                </div>
-                <h2 className="text-lg sm:text-2xl font-extrabold text-[#FFFFFF]">
-                  {locale === "ar"
-                    ? "ستائر مخملية، شرائط حرير، أبواب ثلاثية الأبعاد، وأختام شمعية متحركة"
-                    : "Velvet Curtains, Silk Ribbons, 3D Gatefold Doors & Wax Seals in Motion"}
-                </h2>
-                <p className="text-xs sm:text-sm text-[#D4D0CD]">
-                  {locale === "ar"
-                    ? "تعمل المعاينة تلقائياً بدون صوت — اضغطوا على أي تصميم لتخصيص الأسماء والتاريخ والموسيقى أو تصدير فيديو الدعوة MP4."
-                    : "Muted live previews play automatically — open any suite to personalize names, date, music, and export full MP4 video."}
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 self-start sm:self-center shrink-0">
-                <Link
-                  href="/reels"
-                  data-testid="open-full-reels-studio-link"
-                  className="min-h-[44px] px-4 py-2 rounded-xl bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A] text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors shadow"
-                >
-                  <Film className="w-3.5 h-3.5" />
-                  <span>{locale === "ar" ? "استوديو صناعة الريلز (MP4)" : "Open Reels Studio (MP4)"}</span>
-                </Link>
-                {selectedCategory !== "video-couture" && (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedCategory("video-couture")}
-                    className="min-h-[44px] px-4 py-2 rounded-xl bg-[#252322] hover:bg-[#BC9368] text-[#D5B490] hover:text-[#0C0A0A] border border-[#BC9368]/45 text-xs font-bold transition-colors cursor-pointer"
-                  >
-                    {locale === "ar" ? "عرض فيديوهات الكوتور فقط" : "Filter Couture Videos"}
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 sm:gap-4">
-              {coutureVideoThemes.map((suite) => {
-                const videoSrc = resolveThemeMediaUrl(suite.heroVideoUrl) || suite.heroVideoUrl || undefined;
-                const posterSrc = resolveThemeMediaUrl(suite.coverSvg) || suite.coverSvg || undefined;
-                return (
-                  <div
-                    key={suite.slug}
-                    data-testid={`couture-spotlight-card-${suite.slug}`}
-                    className="group rounded-2xl bg-[#221E1B] border border-[#5A5759]/45 hover:border-[#BC9368] overflow-hidden flex flex-col shadow-lg transition-all duration-300 hover:-translate-y-1"
-                  >
-                    <Link
-                      href={`/templates/${suite.slug}`}
-                      className="relative aspect-[3/4] w-full bg-[#0E0C0B] overflow-hidden block"
-                    >
-                      {videoSrc && (
-                        <video
-                          src={videoSrc}
-                          poster={posterSrc}
-                          preload="metadata"
-                          autoPlay
-                          loop
-                          muted
-                          playsInline
-                          className="w-full h-full object-cover"
-                        />
-                      )}
-                      <div className="absolute inset-x-0 top-0 p-2 flex items-center justify-between bg-gradient-to-b from-black/70 to-transparent">
-                        <span className="px-2 py-0.5 rounded-full bg-black/65 border border-[#BC9368]/50 text-[9.5px] font-bold text-[#F5DFB0] inline-flex items-center gap-1">
-                          <Film className="w-2.5 h-2.5 text-[#BC9368]" />
-                          <span>MP4</span>
-                        </span>
-                        {suite.durationSec && (
-                          <span dir="ltr" className="px-1.5 py-0.5 rounded bg-black/60 text-[9px] font-mono text-[#E4D3C4]">
-                            {suite.durationSec}s
-                          </span>
-                        )}
-                      </div>
-                      <div className="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-black/90 via-black/55 to-transparent">
-                        <div className="text-xs sm:text-sm font-extrabold text-white line-clamp-1">
-                          {locale === "ar" ? suite.nameAr : suite.nameEn}
-                        </div>
-                        <div className="text-[10px] text-[#D5B490] line-clamp-1">
-                          {locale === "ar" ? suite.openerStyleLabelAr : suite.openerStyleLabelEn}
-                        </div>
-                      </div>
-                    </Link>
-
-                    <div className="p-2.5 flex flex-col gap-1.5 bg-[#221E1B]">
-                      <Link
-                        href={`/templates/${suite.slug}`}
-                        className="min-h-[44px] sm:min-h-[36px] w-full rounded-xl bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A] text-[11px] font-extrabold inline-flex items-center justify-center gap-1 transition-colors px-2"
-                      >
-                        <span>{locale === "ar" ? "تخصيص القالب" : "Customize"}</span>
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => openQuickPreview(suite, "video")}
-                        className="min-h-[44px] sm:min-h-[34px] w-full rounded-xl bg-[#161412] hover:bg-[#2E2925] border border-[#BC9368]/40 text-[#F5DFB0] text-[10.5px] font-bold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer px-2"
-                      >
-                        <Play className="w-3 h-3 text-[#BC9368]" />
-                        <span>{locale === "ar" ? "تشغيل ريلز الصوت" : "Full Video Reel"}</span>
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        )}
 
         {/* Dual-Phone Cards Grid or Empty State */}
         {filteredTemplates.length === 0 ? (

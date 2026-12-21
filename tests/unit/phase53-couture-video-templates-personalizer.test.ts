@@ -217,8 +217,9 @@ describe("Phase 53: Couture Cinema Video Templates, Openers & Live Personalizer"
     expect(gallerySrc).toContain('motif === "pearl-feather"');
     expect(gallerySrc).toContain('motif === "blush-gatefold"');
     expect(gallerySrc).toContain('motif === "baroque-gold"');
-    expect(gallerySrc).toContain("couture-video-suites-spotlight");
-    expect(gallerySrc).toContain('"video-couture"');
+    expect(gallerySrc).toContain('"weddings"');
+    expect(gallerySrc).not.toContain("couture-video-suites-spotlight");
+    expect(fs.existsSync(path.join(REPO_ROOT, "apps/web/src/app/reels/page.tsx"))).toBe(false);
 
     const newEventSrc = fs.readFileSync(
       path.join(REPO_ROOT, "apps/web/src/app/events/new/page.tsx"),
@@ -285,13 +286,6 @@ describe("Phase 53: Couture Cinema Video Templates, Openers & Live Personalizer"
     }
     expect(rendererSrc).toContain("function drawCoutureVideoIntro");
     expect(rendererSrc).toContain("function renderCouturePhoneScrollReel");
-
-    const reelsPageSrc = fs.readFileSync(
-      path.join(REPO_ROOT, "apps/web/src/app/reels/page.tsx"),
-      "utf8"
-    );
-    expect(reelsPageSrc).toContain("couture-reels-studio-page");
-    expect(reelsPageSrc).toContain("VideoReelGenerator");
 
     const couturePresets: CinemaThemeId[] = [
       "CRIMSON_OPERA",

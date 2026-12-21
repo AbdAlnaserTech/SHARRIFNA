@@ -412,7 +412,16 @@ export function RoyalPhoneEnvelopeShowcase({
   // their exact matching artwork with Ken-Burns motion instead of legacy dinner-table MP4 loops.
   const ARTWORK_MATCHED_VIDEO_SLUGS = new Set([
     "silk-ribbon",
+    "bustan-floral",
+    "ward-rose",
+    "velvet-atelier",
+    "liwan-olive",
     "palace-gates",
+    "lilac-lavender",
+    "emerald-ekran",
+    "diriyah-najdi",
+    "pearl-zafaf",
+    "saffron-mehfil",
     "celebration-joy",
     "graduation-honors",
     "executive-summit",

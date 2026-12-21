@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Building2, Crown, Film, MailOpen } from "lucide-react";
+import { ArrowLeft, ArrowRight, Building2, Crown, MailOpen } from "lucide-react";
 import { useDirection } from "@/providers/DirectionProvider";
 import { usePrefersReducedMotion } from "@/components/motion/CinematicMotionEngine";
 
@@ -125,20 +125,8 @@ export const HeroContent: React.FC<HeroContentProps> = () => {
           </Link>
         </div>
 
-        {/* Subtle Quick Pill Links to Business Circle & Couture Reels Studio */}
-        <div className="pt-1 hero-cta-secondary-reveal flex flex-wrap items-center gap-2">
-          <Link
-            href="/reels"
-            data-testid="hero-couture-reels-pill"
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#241B13]/85 hover:bg-[#312419] border border-[#DFC07A]/55 hover:border-[#FDE68A] text-xs font-bold text-[#F5DFB0] hover:text-[#FFFFFF] backdrop-blur-md transition-all group shadow"
-          >
-            <Film className="w-3.5 h-3.5 text-[#FDE68A] shrink-0" />
-            <span>
-              {isAr ? "جديد: استوديو ريلز الدعوات التفاعلية ✦" : "New: Couture Invitation Reels Studio ✦"}
-            </span>
-            <ArrowIcon className="w-3.5 h-3.5 text-[#FDE68A] transition-transform duration-200 group-hover:-translate-x-0.5 rtl:group-hover:-translate-x-0.5 ltr:group-hover:translate-x-0.5" />
-          </Link>
-
+        {/* Subtle Quick Pill Link to Business Circle */}
+        <div className="pt-1 hero-cta-secondary-reveal">
           <Link
             href="/business-circle"
             data-testid="hero-business-circle-pill"
