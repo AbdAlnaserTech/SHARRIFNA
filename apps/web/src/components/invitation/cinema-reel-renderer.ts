@@ -41,6 +41,54 @@ export interface SoundtrackMoodMeta {
 
 export const CINEMA_THEMES_META: CinemaThemeMeta[] = [
   {
+    id: "CRIMSON_OPERA",
+    labelAr: "ريلز ستائر الأوبرا القرمزية",
+    labelEn: "Crimson Opera Reel",
+    badgeAr: "ستائر + ثريا",
+    badgeEn: "Opera Velvet",
+    accentHex: "#DFC07A",
+  },
+  {
+    id: "BLUSH_OLIVE",
+    labelAr: "ريلز حرير الزيتون والورد",
+    labelEn: "Blush Olive Silk Reel",
+    badgeAr: "شريط زيتوني",
+    badgeEn: "Olive Bow",
+    accentHex: "#C8A86B",
+  },
+  {
+    id: "PLUM_HYDRANGEA",
+    labelAr: "ريلز حرير البرقوق والأرطاسيا",
+    labelEn: "Plum Hydrangea Reel",
+    badgeAr: "حرير برقوقي",
+    badgeEn: "Plum Silk",
+    accentHex: "#DDA5BE",
+  },
+  {
+    id: "PEARL_SWAN",
+    labelAr: "ريلز واحة اللؤلؤ والبجع",
+    labelEn: "Pearl Swan Reel",
+    badgeAr: "ختم ريشة لؤلؤي",
+    badgeEn: "Pearl Seal",
+    accentHex: "#D8C6AB",
+  },
+  {
+    id: "BLUSH_GATEFOLD",
+    labelAr: "ريلز أبواب الفيلا الوردية 3D",
+    labelEn: "Blush Gatefold 3D Reel",
+    badgeAr: "أبواب 3D",
+    badgeEn: "3D Gatefold",
+    accentHex: "#F3C6C2",
+  },
+  {
+    id: "BAROQUE_AMBER",
+    labelAr: "ريلز المتحف الباروكي الذهبي",
+    labelEn: "Baroque Amber Reel",
+    badgeAr: "إطار باروكي",
+    badgeEn: "Baroque Gold",
+    accentHex: "#D1A95A",
+  },
+  {
     id: "ZAFAF_GOLDEN_ARCH",
     labelAr: "بوابة زفاف الذهبية",
     labelEn: "Zafaf Golden Arch",
@@ -97,54 +145,6 @@ export const CINEMA_THEMES_META: CinemaThemeMeta[] = [
     accentHex: "#D8AE7F",
   },
   {
-    id: "CRIMSON_OPERA",
-    labelAr: "ستائر الأوبرا القرمزية",
-    labelEn: "Crimson Opera Curtains",
-    badgeAr: "ستائر + ثريا",
-    badgeEn: "Opera Velvet",
-    accentHex: "#DFC07A",
-  },
-  {
-    id: "BLUSH_OLIVE",
-    labelAr: "حرير الزيتون والورد",
-    labelEn: "Blush Olive Silk",
-    badgeAr: "شريط زيتوني",
-    badgeEn: "Olive Bow",
-    accentHex: "#C8A86B",
-  },
-  {
-    id: "PLUM_HYDRANGEA",
-    labelAr: "حرير البرقوق والأرطاسيا",
-    labelEn: "Plum Silk Hydrangea",
-    badgeAr: "حرير برقوقي",
-    badgeEn: "Plum Silk",
-    accentHex: "#DDA5BE",
-  },
-  {
-    id: "PEARL_SWAN",
-    labelAr: "واحة اللؤلؤ والختم العاجي",
-    labelEn: "Pearl Swan Sanctuary",
-    badgeAr: "ختم ريشة لؤلؤي",
-    badgeEn: "Pearl Seal",
-    accentHex: "#D8C6AB",
-  },
-  {
-    id: "BLUSH_GATEFOLD",
-    labelAr: "أبواب الفيلا الوردية",
-    labelEn: "Blush Villa Gatefold",
-    badgeAr: "أبواب 3D",
-    badgeEn: "3D Gatefold",
-    accentHex: "#F3C6C2",
-  },
-  {
-    id: "BAROQUE_AMBER",
-    labelAr: "المتحف الباروكي الذهبي",
-    labelEn: "Baroque Amber Atelier",
-    badgeAr: "إطار باروكي",
-    badgeEn: "Baroque Gold",
-    accentHex: "#D1A95A",
-  },
-  {
     id: "ANIME_STORY_ART",
     labelAr: "عالم الأنمي القصصي",
     labelEn: "Anime Story World",
@@ -153,6 +153,17 @@ export const CINEMA_THEMES_META: CinemaThemeMeta[] = [
     accentHex: "#F59E0B",
   },
 ];
+
+export function isCoutureReelTheme(cinemaTheme: CinemaThemeId): boolean {
+  return (
+    cinemaTheme === "CRIMSON_OPERA" ||
+    cinemaTheme === "BLUSH_OLIVE" ||
+    cinemaTheme === "PLUM_HYDRANGEA" ||
+    cinemaTheme === "PEARL_SWAN" ||
+    cinemaTheme === "BLUSH_GATEFOLD" ||
+    cinemaTheme === "BAROQUE_AMBER"
+  );
+}
 
 export const SOUNDTRACK_MOODS_META: SoundtrackMoodMeta[] = [
   { id: "ROMANTIC_HARP", labelAr: "هارب رومانسي", labelEn: "Romantic Harp" },
@@ -205,6 +216,7 @@ export interface RenderCinemaFrameParams {
   script: CinemaSceneScript;
   particles: ReelParticle[];
   backdropImg: HTMLImageElement | null;
+  phoneMockupMode?: boolean;
 }
 
 export const CINEMA_THEME_BACKDROPS: Record<CinemaThemeId, string | null> = {
@@ -1108,6 +1120,1118 @@ export function drawSheerSilkCurtains(
   ctx.restore();
 }
 
+function fillAndStrokeRoundedBox(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+  fill: string | CanvasGradient,
+  stroke: string | CanvasGradient,
+  lineWidth = 1.5
+) {
+  ctx.save();
+  ctx.fillStyle = fill;
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = lineWidth;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function draw3DSatinBow(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  scaleFactor: number,
+  ribbonLight: string,
+  ribbonMid: string,
+  ribbonDark: string,
+  trimGold: string
+) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scaleFactor, scaleFactor);
+
+  const tailGrad = ctx.createLinearGradient(0, 0, 0, 96);
+  tailGrad.addColorStop(0, ribbonMid);
+  tailGrad.addColorStop(1, ribbonDark);
+  ctx.fillStyle = tailGrad;
+  ctx.strokeStyle = trimGold;
+  ctx.lineWidth = 1;
+
+  ctx.beginPath();
+  ctx.moveTo(-8, 8);
+  ctx.quadraticCurveTo(-24, 48, -32, 92);
+  ctx.lineTo(-15, 84);
+  ctx.lineTo(-10, 96);
+  ctx.quadraticCurveTo(-6, 52, 0, 12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(8, 8);
+  ctx.quadraticCurveTo(24, 48, 32, 92);
+  ctx.lineTo(15, 84);
+  ctx.lineTo(10, 96);
+  ctx.quadraticCurveTo(6, 52, 0, 12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  const leftLoop = ctx.createLinearGradient(-64, -22, -6, 16);
+  leftLoop.addColorStop(0, ribbonLight);
+  leftLoop.addColorStop(0.55, ribbonMid);
+  leftLoop.addColorStop(1, ribbonDark);
+  ctx.fillStyle = leftLoop;
+  ctx.beginPath();
+  ctx.moveTo(-4, 0);
+  ctx.bezierCurveTo(-28, -34, -68, -24, -62, 6);
+  ctx.bezierCurveTo(-58, 26, -24, 20, -4, 4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  const rightLoop = ctx.createLinearGradient(64, -22, 6, 16);
+  rightLoop.addColorStop(0, ribbonLight);
+  rightLoop.addColorStop(0.55, ribbonMid);
+  rightLoop.addColorStop(1, ribbonDark);
+  ctx.fillStyle = rightLoop;
+  ctx.beginPath();
+  ctx.moveTo(4, 0);
+  ctx.bezierCurveTo(28, -34, 68, -24, 62, 6);
+  ctx.bezierCurveTo(58, 26, 24, 20, 4, 4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  const knotGrad = ctx.createRadialGradient(-3, -3, 2, 0, 0, 14);
+  knotGrad.addColorStop(0, ribbonLight);
+  knotGrad.addColorStop(0.7, ribbonMid);
+  knotGrad.addColorStop(1, ribbonDark);
+  fillAndStrokeRoundedBox(ctx, -11, -11, 22, 22, 7, knotGrad, trimGold, 1.2);
+  ctx.restore();
+}
+
+const COUTURE_REEL_SWATCHES: Record<CinemaThemeId, string[]> = {
+  CRIMSON_OPERA: ["#5C0710", "#9A1B2B", "#DFC07A", "#E8C9B5", "#FAF3EA"],
+  BLUSH_OLIVE: ["#E7B9B2", "#C98B84", "#8F9B6E", "#4A512A", "#2A3017"],
+  PLUM_HYDRANGEA: ["#3B1024", "#6E2B4B", "#C88DA6", "#BFD4E3", "#FAF2F6"],
+  PEARL_SWAN: ["#FAF7F2", "#DFD2BE", "#9E8B70", "#4A5246", "#1F241D"],
+  BLUSH_GATEFOLD: ["#F3C6C2", "#F7D9B9", "#D7C9E6", "#B7D4E8", "#C8D9B8"],
+  BAROQUE_AMBER: ["#F7F1E8", "#DFCFB8", "#C9A25B", "#6A4B32", "#2B1C12"],
+  PRINCESS_PALACE: ["#BC9368", "#F4E8DB", "#252322", "#8C6436", "#FAF6EE"],
+  HAND_IN_HAND: ["#D5B490", "#FAF6EE", "#8C6436", "#3B2E22", "#1B1510"],
+  ROYAL_FIREWORKS: ["#FBBF24", "#FDE68A", "#BC9368", "#1E293B", "#0F172A"],
+  GARDEN_ARCH: ["#D8AE7F", "#A3B18A", "#FAF6EE", "#588157", "#344E41"],
+  ZAFAF_GOLDEN_ARCH: ["#D4AF37", "#F5DFB0", "#2A1F14", "#8C6436", "#140E09"],
+  PACEWALK_3D_UNSEAL: ["#E4C590", "#FAF3E6", "#BC9368", "#3B2E22", "#19120D"],
+  DREAM_LIGHT_RAYS: ["#FDE68A", "#FAF6EE", "#D8AE7F", "#7C5A34", "#271F18"],
+  ANIME_STORY_ART: ["#F59E0B", "#38BDF8", "#F472B6", "#A78BFA", "#34D399"],
+  CUSTOM_PHOTO: ["#BC9368", "#F4E8DB", "#8C6436", "#252322", "#0C0A0A"],
+};
+
+function renderCouturePhoneScrollReel(params: {
+  ctx: CanvasRenderingContext2D;
+  width: number;
+  height: number;
+  aspect: "9:16" | "1:1" | "16:9";
+  t: number;
+  elapsedMs: number;
+  cinemaTheme: CinemaThemeId;
+  locale: "ar" | "en";
+  script: CinemaSceneScript;
+  backdropImg: HTMLImageElement | null;
+  phoneMockupMode: boolean;
+}) {
+  const {
+    ctx,
+    width,
+    height,
+    aspect,
+    t,
+    elapsedMs,
+    cinemaTheme,
+    locale,
+    script,
+    backdropImg,
+    phoneMockupMode,
+  } = params;
+
+  const isAr = locale === "ar";
+  const serifFont = isAr
+    ? "'Amiri', 'Tajawal', 'Cairo', Georgia, serif"
+    : "'Cormorant Garamond', 'Playfair Display', Georgia, serif";
+  const sansFont = isAr ? "'Tajawal', 'Cairo', 'Segoe UI', sans-serif" : "'Inter', 'Segoe UI', sans-serif";
+
+  let sx = 0;
+  let sy = 0;
+  let sw = width;
+  let sh = height;
+  let screenRadius = 0;
+
+  if (phoneMockupMode) {
+    if (aspect === "9:16") {
+      sw = Math.round(width * 0.77);
+      sh = Math.round(height * 0.835);
+    } else if (aspect === "1:1") {
+      sh = Math.round(height * 0.88);
+      sw = Math.round(sh * 0.49);
+    } else {
+      sh = Math.round(height * 0.9);
+      sw = Math.round(sh * 0.5);
+    }
+    sx = Math.round((width - sw) / 2);
+    sy = Math.round((height - sh) / 2 + Math.sin(t * Math.PI * 2) * 3.5);
+    screenRadius = Math.round(sw * 0.105);
+
+    ctx.save();
+    ctx.shadowBlur = 38;
+    ctx.shadowColor = "rgba(0, 0, 0, 0.78)";
+    const bezelGrad = ctx.createLinearGradient(sx - 12, sy - 12, sx + sw + 12, sy + sh + 12);
+    bezelGrad.addColorStop(0, "#524C46");
+    bezelGrad.addColorStop(0.35, "#23201E");
+    bezelGrad.addColorStop(0.7, "#3D3833");
+    bezelGrad.addColorStop(1, "#171513");
+    fillAndStrokeRoundedBox(
+      ctx,
+      sx - 10,
+      sy - 10,
+      sw + 20,
+      sh + 20,
+      screenRadius + 9,
+      bezelGrad,
+      "rgba(245, 223, 176, 0.48)",
+      1.8
+    );
+    ctx.shadowBlur = 0;
+
+    fillAndStrokeRoundedBox(
+      ctx,
+      sx - 4,
+      sy - 4,
+      sw + 8,
+      sh + 8,
+      screenRadius + 3,
+      "#0A0909",
+      "rgba(255,255,255,0.12)",
+      1
+    );
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(sx, sy, sw, sh, screenRadius);
+  if (typeof ctx.clip === "function") {
+    ctx.clip();
+  }
+
+  const isLightPage = cinemaTheme === "PEARL_SWAN" || cinemaTheme === "BLUSH_GATEFOLD";
+  const pageBgTop =
+    cinemaTheme === "CRIMSON_OPERA"
+      ? "#3B0309"
+      : cinemaTheme === "BLUSH_OLIVE"
+      ? "#333A1C"
+      : cinemaTheme === "PLUM_HYDRANGEA"
+      ? "#2A091B"
+      : cinemaTheme === "BAROQUE_AMBER"
+      ? "#25170E"
+      : cinemaTheme === "BLUSH_GATEFOLD"
+      ? "#FDF4EF"
+      : "#FAF8F4";
+  const pageBgBottom =
+    cinemaTheme === "CRIMSON_OPERA"
+      ? "#180103"
+      : cinemaTheme === "BLUSH_OLIVE"
+      ? "#232812"
+      : cinemaTheme === "PLUM_HYDRANGEA"
+      ? "#13030B"
+      : cinemaTheme === "BAROQUE_AMBER"
+      ? "#130B06"
+      : cinemaTheme === "BLUSH_GATEFOLD"
+      ? "#F8E4DC"
+      : "#F3EFE8";
+
+  const pageGrad = ctx.createLinearGradient(sx, sy, sx, sy + sh);
+  pageGrad.addColorStop(0, pageBgTop);
+  pageGrad.addColorStop(1, pageBgBottom);
+  ctx.fillStyle = pageGrad;
+  ctx.fillRect(sx, sy, sw, sh);
+
+  const scrollRaw = clamp01((t - 0.25) / 0.71);
+  const scrollY = easeInOutSine(scrollRaw) * (sh * 1.92);
+  const cx = sx + sw / 2;
+  const primaryText = isLightPage ? "#2A211C" : "#FFF9F2";
+  const mutedText = isLightPage ? "#6E5B4F" : "#E5D6C5";
+  const goldTone =
+    cinemaTheme === "CRIMSON_OPERA"
+      ? "#DFC07A"
+      : cinemaTheme === "BLUSH_OLIVE"
+      ? "#EABFB8"
+      : cinemaTheme === "PLUM_HYDRANGEA"
+      ? "#DDA5BE"
+      : cinemaTheme === "BAROQUE_AMBER"
+      ? "#D1A95A"
+      : "#B89566";
+
+  if (cinemaTheme === "CRIMSON_OPERA") {
+    const pleatW = sw / 10;
+    for (let i = 0; i < 10; i++) {
+      const px = sx + i * pleatW;
+      const pg = ctx.createLinearGradient(px, 0, px + pleatW, 0);
+      pg.addColorStop(0, "rgba(25, 1, 4, 0.36)");
+      pg.addColorStop(0.5, "rgba(135, 12, 26, 0.28)");
+      pg.addColorStop(1, "rgba(25, 1, 4, 0.36)");
+      ctx.fillStyle = pg;
+      ctx.fillRect(px, sy, pleatW + 0.5, sh);
+    }
+    const bulbGlow = 0.68 + 0.32 * Math.sin(elapsedMs * 0.006);
+    ctx.save();
+    ctx.fillStyle = `rgba(253, 230, 138, ${bulbGlow.toFixed(2)})`;
+    ctx.shadowBlur = 8;
+    ctx.shadowColor = "#FDE68A";
+    for (let by = sy + 44; by < sy + sh - 20; by += 26) {
+      ctx.beginPath();
+      ctx.arc(sx + 11, by, 2.3, 0, Math.PI * 2);
+      ctx.arc(sx + sw - 11, by, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  } else if (cinemaTheme === "PLUM_HYDRANGEA") {
+    for (let wIdx = 0; wIdx < 5; wIdx++) {
+      const wy = sy + ((wIdx * sh * 0.28 - (scrollY * 0.35) % (sh * 0.28)) + sh) % sh;
+      const wg = ctx.createLinearGradient(sx, wy - 40, sx + sw, wy + 50);
+      wg.addColorStop(0, "rgba(110, 43, 75, 0)");
+      wg.addColorStop(0.5, "rgba(138, 56, 95, 0.24)");
+      wg.addColorStop(1, "rgba(110, 43, 75, 0)");
+      ctx.fillStyle = wg;
+      ctx.beginPath();
+      ctx.moveTo(sx, wy);
+      ctx.quadraticCurveTo(cx, wy - 34, sx + sw, wy + 12);
+      ctx.lineTo(sx + sw, wy + 68);
+      ctx.quadraticCurveTo(cx, wy + 34, sx, wy + 56);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  ctx.save();
+  ctx.translate(0, -scrollY);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const dirCtx = ctx as CanvasRenderingContext2D & { direction?: CanvasDirection };
+  if ("direction" in ctx) {
+    dirCtx.direction = isAr ? "rtl" : "ltr";
+  }
+
+  // --- SECTION 1: HERO STAGE ---
+  const heroH = sh * 0.9;
+  if (cinemaTheme === "PEARL_SWAN" || cinemaTheme === "BLUSH_GATEFOLD") {
+    const imgH = sh * 0.72;
+    if (backdropImg && backdropImg.complete && backdropImg.naturalWidth > 0) {
+      const sc = Math.max(sw / backdropImg.width, imgH / backdropImg.height);
+      const dw = backdropImg.width * sc;
+      const dh = backdropImg.height * sc;
+      ctx.drawImage(backdropImg, sx + (sw - dw) / 2, sy + (imgH - dh) / 2, dw, dh);
+    } else {
+      const fallbackHero = ctx.createLinearGradient(sx, sy, sx, sy + imgH);
+      fallbackHero.addColorStop(0, cinemaTheme === "PEARL_SWAN" ? "#2E3227" : "#9EC3E6");
+      fallbackHero.addColorStop(1, cinemaTheme === "PEARL_SWAN" ? "#171A13" : "#FCEBE4");
+      ctx.fillStyle = fallbackHero;
+      ctx.fillRect(sx, sy, sw, imgH);
+    }
+    const heroFade = ctx.createLinearGradient(sx, sy + imgH * 0.55, sx, sy + imgH);
+    heroFade.addColorStop(0, "rgba(0,0,0,0)");
+    heroFade.addColorStop(1, pageBgTop);
+    ctx.fillStyle = heroFade;
+    ctx.fillRect(sx, sy + imgH * 0.55, sw, imgH * 0.46);
+
+    if (cinemaTheme === "PEARL_SWAN") {
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,255,255,0.82)";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(cx, sy + sh * 0.23, sw * 0.14, sh * 0.085, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(cx, sy + sh * 0.23, sw * 0.115, sh * 0.07, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const glide = easeOutCubic(clamp01((t - 0.16) / 0.22));
+      const gap = (1 - glide) * sw * 0.18 + 11;
+      const swanY = sy + sh * 0.43;
+      for (const dir of [-1, 1] as const) {
+        ctx.save();
+        ctx.translate(cx + dir * gap, swanY);
+        ctx.scale(dir, 1);
+        ctx.fillStyle = "rgba(255, 253, 249, 0.94)";
+        ctx.beginPath();
+        ctx.ellipse(14, 8, 16, 7.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#FFFDF9";
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(4, 4);
+        ctx.bezierCurveTo(6, -14, -8, -20, -10, -8);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    ctx.fillStyle = cinemaTheme === "PEARL_SWAN" ? "#FFFFFF" : "#3E2A24";
+    ctx.font = `700 ${Math.round(sw * 0.085)}px ${serifFont}`;
+    const heroNames = wrapCanvasText(ctx, script.title || "فيصل & يارا", sw - 44, 2);
+    heroNames.forEach((ln, idx) => {
+      ctx.fillText(ln, cx, sy + sh * 0.54 + idx * 34);
+    });
+    ctx.fillStyle = cinemaTheme === "PEARL_SWAN" ? "#F5DFB0" : "#6E4D44";
+    ctx.font = `600 ${Math.round(sw * 0.036)}px ${sansFont}`;
+    ctx.fillText(script.dateStr, cx, sy + sh * 0.65);
+  } else if (cinemaTheme === "BLUSH_OLIVE") {
+    const archGrad = ctx.createLinearGradient(sx, sy, sx, sy + heroH * 0.85);
+    archGrad.addColorStop(0, "#F5D7D1");
+    archGrad.addColorStop(0.75, "#E8BBB3");
+    archGrad.addColorStop(1, "#333A1C");
+    ctx.fillStyle = archGrad;
+    ctx.fillRect(sx, sy, sw, heroH * 0.86);
+
+    fillAndStrokeRoundedBox(
+      ctx,
+      sx + 24,
+      sy + 44,
+      sw - 48,
+      heroH * 0.64,
+      (sw - 48) / 2,
+      "rgba(250, 224, 218, 0.92)",
+      "rgba(74, 81, 42, 0.35)",
+      1.3
+    );
+
+    ctx.fillStyle = "#2E331B";
+    ctx.font = `700 ${Math.round(sw * 0.032)}px ${sansFont}`;
+    ctx.fillText(isAr ? "يسعدنا دعوتكم لحضور حفلنا" : "WEDDING INVITATION", cx, sy + sh * 0.22);
+
+    ctx.font = `700 ${Math.round(sw * 0.088)}px ${serifFont}`;
+    const names = wrapCanvasText(ctx, script.title || "راكان & جود", sw - 76, 2);
+    names.forEach((ln, i) => {
+      ctx.fillText(ln, cx, sy + sh * 0.35 + i * 36);
+    });
+
+    ctx.font = `600 ${Math.round(sw * 0.035)}px ${sansFont}`;
+    ctx.fillStyle = "#4A512A";
+    ctx.fillText(script.dateStr, cx, sy + sh * 0.49);
+
+    ctx.fillStyle = "#333A1C";
+    ctx.beginPath();
+    ctx.moveTo(sx, sy + heroH * 0.72);
+    ctx.bezierCurveTo(sx + sw * 0.32, sy + heroH * 0.62, sx + sw * 0.68, sy + heroH * 0.88, sx + sw, sy + heroH * 0.74);
+    ctx.lineTo(sx + sw, sy + heroH);
+    ctx.lineTo(sx, sy + heroH);
+    ctx.closePath();
+    ctx.fill();
+  } else if (cinemaTheme === "BAROQUE_AMBER") {
+    const ovalCx = cx;
+    const ovalCy = sy + sh * 0.31;
+    const ovalRx = sw * 0.29;
+    const ovalRy = sh * 0.19;
+
+    if (backdropImg && backdropImg.complete && backdropImg.naturalWidth > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(ovalCx, ovalCy, ovalRx - 6, ovalRy - 6, 0, 0, Math.PI * 2);
+      if (typeof ctx.clip === "function") ctx.clip();
+      const sc = Math.max((ovalRx * 2) / backdropImg.width, (ovalRy * 2) / backdropImg.height);
+      ctx.drawImage(
+        backdropImg,
+        ovalCx - (backdropImg.width * sc) / 2,
+        ovalCy - (backdropImg.height * sc) / 2,
+        backdropImg.width * sc,
+        backdropImg.height * sc
+      );
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.strokeStyle = "#D1A95A";
+    ctx.lineWidth = 5;
+    ctx.shadowBlur = 16;
+    ctx.shadowColor = "rgba(209, 169, 90, 0.55)";
+    ctx.beginPath();
+    ctx.ellipse(ovalCx, ovalCy, ovalRx, ovalRy, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = "#F5DFB0";
+    ctx.beginPath();
+    ctx.ellipse(ovalCx, ovalCy, ovalRx + 6, ovalRy + 6, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = "#FFF8EE";
+    ctx.font = `700 ${Math.round(sw * 0.085)}px ${serifFont}`;
+    const names = wrapCanvasText(ctx, script.title || "وليد & تالا", sw - 48, 2);
+    names.forEach((ln, i) => {
+      ctx.fillText(ln, cx, sy + sh * 0.6 + i * 34);
+    });
+    ctx.fillStyle = "#D1A95A";
+    ctx.font = `600 ${Math.round(sw * 0.035)}px ${sansFont}`;
+    ctx.fillText(script.dateStr, cx, sy + sh * 0.71);
+  } else {
+    if (cinemaTheme === "CRIMSON_OPERA") {
+      ctx.save();
+      ctx.strokeStyle = "#DFC07A";
+      ctx.lineWidth = 1.8;
+      ctx.shadowBlur = 14;
+      ctx.shadowColor = "#FDE68A";
+      const chY = sy + 44;
+      ctx.beginPath();
+      ctx.moveTo(cx, sy);
+      ctx.lineTo(cx, chY + 14);
+      ctx.moveTo(cx - 56, chY + 26);
+      ctx.quadraticCurveTo(cx, chY + 52, cx + 56, chY + 26);
+      ctx.moveTo(cx - 36, chY + 18);
+      ctx.quadraticCurveTo(cx, chY + 38, cx + 36, chY + 18);
+      ctx.stroke();
+      for (const off of [-54, -34, -16, 0, 16, 34, 54]) {
+        ctx.fillStyle = "#FFF7D6";
+        ctx.beginPath();
+        ctx.arc(cx + off, chY + 22, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    } else if (cinemaTheme === "PLUM_HYDRANGEA") {
+      const petals = [
+        { x: cx - 54, y: sy + sh * 0.66, r: 24, c: "#DDA5BE" },
+        { x: cx - 22, y: sy + sh * 0.63, r: 28, c: "#ECC4D6" },
+        { x: cx + 22, y: sy + sh * 0.65, r: 26, c: "#C7DCEB" },
+        { x: cx + 56, y: sy + sh * 0.68, r: 22, c: "#B8849E" },
+      ];
+      for (const fl of petals) {
+        ctx.fillStyle = fl.c;
+        ctx.globalAlpha = 0.72;
+        ctx.beginPath();
+        ctx.arc(fl.x, fl.y, fl.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.fillStyle = goldTone;
+    ctx.font = `700 ${Math.round(sw * 0.032)}px ${sansFont}`;
+    ctx.fillText(isAr ? "يسعدنا تشريفكم في ليلة العمر" : "TOGETHER WITH OUR FAMILIES", cx, sy + sh * 0.3);
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = `700 ${Math.round(sw * 0.092)}px ${serifFont}`;
+    const names = wrapCanvasText(ctx, script.title || "سلطان & ريم", sw - 52, 2);
+    names.forEach((ln, i) => {
+      ctx.fillText(ln, cx, sy + sh * 0.42 + i * 38);
+    });
+
+    drawCalligraphicFlourish(ctx, cx, sy + sh * 0.51, sw * 0.24, 1, goldTone);
+
+    ctx.fillStyle = "#F5DFB0";
+    ctx.font = `600 ${Math.round(sw * 0.035)}px ${sansFont}`;
+    ctx.fillText(script.dateStr, cx, sy + sh * 0.56);
+  }
+
+  ctx.fillStyle = mutedText;
+  ctx.font = `600 ${Math.round(sw * 0.028)}px ${sansFont}`;
+  ctx.fillText(isAr ? "مرّروا للأسفل" : "SCROLL DOWN", cx, sy + sh * 0.81);
+
+  // --- SECTION 2: WELCOME & SIGNATURE DATE / VENUE PLAQUE ---
+  const sec2Y = sy + sh * 0.94;
+  const cardPad = 20;
+  const cardW = sw - cardPad * 2;
+  const plaqueBg =
+    cinemaTheme === "BLUSH_OLIVE"
+      ? "#EABFB8"
+      : cinemaTheme === "PLUM_HYDRANGEA"
+      ? "#F7EEF2"
+      : cinemaTheme === "CRIMSON_OPERA"
+      ? "rgba(52, 3, 9, 0.92)"
+      : cinemaTheme === "BAROQUE_AMBER"
+      ? "rgba(42, 26, 16, 0.92)"
+      : "#FFFFFF";
+  const plaqueText =
+    cinemaTheme === "BLUSH_OLIVE"
+      ? "#2E331B"
+      : cinemaTheme === "PLUM_HYDRANGEA"
+      ? "#2B091B"
+      : cinemaTheme === "CRIMSON_OPERA" || cinemaTheme === "BAROQUE_AMBER"
+      ? "#FFF8F0"
+      : "#2B211B";
+  const plaqueRadius =
+    cinemaTheme === "BLUSH_OLIVE" || cinemaTheme === "PLUM_HYDRANGEA" ? Math.round(cardW * 0.42) : 22;
+
+  fillAndStrokeRoundedBox(ctx, sx + cardPad, sec2Y, cardW, sh * 0.48, plaqueRadius, plaqueBg, goldTone, 1.6);
+
+  ctx.fillStyle = plaqueText;
+  ctx.font = `700 ${Math.round(sw * 0.048)}px ${serifFont}`;
+  ctx.fillText(isAr ? "بكل الحب نستقبلكم" : "Dear Family & Friends", cx, sec2Y + sh * 0.075);
+
+  ctx.font = `500 ${Math.round(sw * 0.032)}px ${sansFont}`;
+  const hostLines = wrapCanvasText(ctx, script.hostsText || script.blessingText, cardW - 36, 2);
+  hostLines.forEach((ln, idx) => {
+    ctx.fillText(ln, cx, sec2Y + sh * 0.145 + idx * 20);
+  });
+
+  ctx.fillStyle =
+    cinemaTheme === "CRIMSON_OPERA" || cinemaTheme === "BAROQUE_AMBER" ? "#F5DFB0" : plaqueText;
+  ctx.font = `700 ${Math.round(sw * 0.062)}px ${serifFont}`;
+  ctx.fillText(script.dateStr, cx, sec2Y + sh * 0.27);
+
+  ctx.font = `700 ${Math.round(sw * 0.037)}px ${sansFont}`;
+  const venLines = wrapCanvasText(ctx, script.venue, cardW - 34, 2);
+  venLines.forEach((ln, idx) => {
+    ctx.fillText(ln, cx, sec2Y + sh * 0.35 + idx * 20);
+  });
+
+  fillAndStrokeRoundedBox(
+    ctx,
+    cx - sw * 0.24,
+    sec2Y + sh * 0.405,
+    sw * 0.48,
+    28,
+    14,
+    cinemaTheme === "BLUSH_OLIVE" ? "#333A1C" : goldTone,
+    goldTone,
+    1
+  );
+  ctx.fillStyle = cinemaTheme === "BLUSH_OLIVE" ? "#FAF5EE" : "#140E0A";
+  ctx.font = `700 ${Math.round(sw * 0.03)}px ${sansFont}`;
+  ctx.fillText(isAr ? "موقع القاعة على الخريطة" : "Open Venue Map", cx, sec2Y + sh * 0.405 + 14);
+
+  // --- SECTION 3: EVENING PROGRAM TIMELINE ("جدول الأمسية") ---
+  const sec3Y = sy + sh * 1.5;
+  ctx.fillStyle = primaryText;
+  ctx.font = `700 ${Math.round(sw * 0.056)}px ${serifFont}`;
+  ctx.fillText(isAr ? "جدول الأمسية" : "Evening Timeline", cx, sec3Y + 18);
+
+  const timelineRows = [
+    { time: "19:30", ar: "استقبال الضيوف والترحيب", en: "Welcome Reception" },
+    { time: script.timeStr || "20:30", ar: "مراسم الزفة والاحتفال", en: "Grand Entrance" },
+    { time: "22:00", ar: "مأدبة العشاء الفاخرة", en: "Gala Dinner" },
+  ];
+
+  timelineRows.forEach((row, idx) => {
+    const ry = sec3Y + 62 + idx * (sh * 0.095);
+    fillAndStrokeRoundedBox(
+      ctx,
+      sx + cardPad,
+      ry - 20,
+      cardW,
+      44,
+      14,
+      isLightPage ? "rgba(255,255,255,0.88)" : "rgba(255,255,255,0.07)",
+      `${goldTone}77`,
+      1.1
+    );
+    ctx.fillStyle = goldTone;
+    ctx.font = `700 ${Math.round(sw * 0.038)}px ${sansFont}`;
+    ctx.fillText(row.time, isAr ? sx + cardPad + 42 : sx + sw - cardPad - 42, ry + 2);
+
+    ctx.fillStyle = primaryText;
+    ctx.font = `600 ${Math.round(sw * 0.034)}px ${sansFont}`;
+    ctx.fillText(isAr ? row.ar : row.en, cx + (isAr ? 18 : -18), ry + 2);
+  });
+
+  if (cinemaTheme === "CRIMSON_OPERA") {
+    const stY = sec3Y + sh * 0.38;
+    ctx.save();
+    ctx.fillStyle = "#8F0D1D";
+    ctx.beginPath();
+    ctx.moveTo(cx - 28, stY - 12);
+    ctx.lineTo(cx + 28, stY - 12);
+    ctx.lineTo(cx + 46, stY + 22);
+    ctx.lineTo(cx - 46, stY + 22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#DFC07A";
+    ctx.lineWidth = 2;
+    for (const pxOff of [-68, -36, 36, 68]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + pxOff, stY - 14);
+      ctx.lineTo(cx + pxOff, stY + 18);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // --- SECTION 4: DRESS CODE PALETTE & ETIQUETTE ---
+  const sec4Y = sy + sh * 2.02;
+  ctx.fillStyle = primaryText;
+  ctx.font = `700 ${Math.round(sw * 0.054)}px ${serifFont}`;
+  ctx.fillText(isAr ? "لوحة ألوان الحفل" : "Dress Code", cx, sec4Y + 16);
+
+  ctx.fillStyle = mutedText;
+  ctx.font = `500 ${Math.round(sw * 0.03)}px ${sansFont}`;
+  ctx.fillText(
+    isAr ? "نسعد بتنسيق إطلالتكم مع ألوان أمسيتنا" : "We love seeing you in our evening palette",
+    cx,
+    sec4Y + 44
+  );
+
+  const swatches = COUTURE_REEL_SWATCHES[cinemaTheme] || COUTURE_REEL_SWATCHES.CRIMSON_OPERA;
+  const swCount = swatches.length;
+  const swGap = sw * 0.13;
+  const startSwX = cx - ((swCount - 1) * swGap) / 2;
+  swatches.forEach((hex, idx) => {
+    const scx = startSwX + idx * swGap;
+    const scy = sec4Y + 92;
+    if (cinemaTheme === "BLUSH_OLIVE") {
+      fillAndStrokeRoundedBox(ctx, scx - 13, scy - 22, 26, 44, 13, hex, "#FFFFFF", 1.6);
+    } else if (cinemaTheme === "PLUM_HYDRANGEA" || cinemaTheme === "BAROQUE_AMBER") {
+      fillAndStrokeRoundedBox(ctx, scx - 15, scy - 18, 30, 36, 8, hex, goldTone, 1.4);
+    } else {
+      ctx.save();
+      ctx.fillStyle = hex;
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(scx, scy, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  });
+
+  if (script.etiquetteText) {
+    fillAndStrokeRoundedBox(
+      ctx,
+      sx + cardPad + 8,
+      sec4Y + 136,
+      cardW - 16,
+      32,
+      16,
+      isLightPage ? "rgba(184, 149, 102, 0.14)" : "rgba(255, 255, 255, 0.08)",
+      `${goldTone}88`,
+      1
+    );
+    ctx.fillStyle = isLightPage ? "#4E3831" : "#FDE68A";
+    ctx.font = `600 ${Math.round(sw * 0.029)}px ${sansFont}`;
+    ctx.fillText(script.etiquetteText, cx, sec4Y + 152);
+  }
+
+  // --- SECTION 5: INTERACTIVE GUEST RSVP FINALE ---
+  const sec5Y = sy + sh * 2.38;
+  fillAndStrokeRoundedBox(ctx, sx + cardPad, sec5Y, cardW, sh * 0.42, 24, plaqueBg, goldTone, 1.6);
+
+  ctx.fillStyle = plaqueText;
+  ctx.font = `700 ${Math.round(sw * 0.052)}px ${serifFont}`;
+  ctx.fillText(isAr ? "تأكيد الحضور (RSVP)" : "Guest RSVP", cx, sec5Y + 34);
+
+  fillAndStrokeRoundedBox(
+    ctx,
+    sx + cardPad + 16,
+    sec5Y + 62,
+    cardW - 32,
+    36,
+    10,
+    "rgba(0,0,0,0.06)",
+    `${goldTone}77`,
+    1
+  );
+  ctx.fillStyle = plaqueText;
+  ctx.font = `600 ${Math.round(sw * 0.031)}px ${sansFont}`;
+  ctx.fillText(isAr ? "ضيفنا الكريم وعائلته" : "Honored Guest", cx, sec5Y + 80);
+
+  const checked = t > 0.83;
+  fillAndStrokeRoundedBox(
+    ctx,
+    sx + cardPad + 16,
+    sec5Y + 110,
+    cardW - 32,
+    38,
+    10,
+    checked ? "rgba(16, 185, 129, 0.18)" : "rgba(0,0,0,0.04)",
+    checked ? "#10B981" : `${goldTone}66`,
+    1.4
+  );
+  ctx.fillStyle = checked ? "#10B981" : plaqueText;
+  ctx.font = `700 ${Math.round(sw * 0.032)}px ${sansFont}`;
+  ctx.fillText(
+    checked
+      ? isAr
+        ? "✓ أؤكد الحضور بكل سرور"
+        : "✓ Joyfully Attending"
+      : isAr
+      ? "○ أؤكد الحضور بكل سرور"
+      : "○ Joyfully Attending",
+    cx,
+    sec5Y + 129
+  );
+
+  fillAndStrokeRoundedBox(
+    ctx,
+    sx + cardPad + 24,
+    sec5Y + 164,
+    cardW - 48,
+    40,
+    14,
+    checked ? "#059669" : goldTone,
+    goldTone,
+    1
+  );
+  ctx.fillStyle = checked ? "#FFFFFF" : "#140E0A";
+  ctx.font = `700 ${Math.round(sw * 0.033)}px ${sansFont}`;
+  ctx.fillText(
+    checked
+      ? isAr
+        ? "تم إصدار بطاقة الدخول QR"
+        : "VIP Pass Issued"
+      : isAr
+      ? "إرسال تأكيد الحضور"
+      : "Confirm Attendance",
+    cx,
+    sec5Y + 184
+  );
+
+  ctx.fillStyle = plaqueText;
+  ctx.font = `600 ${Math.round(sw * 0.028)}px ${serifFont}`;
+  ctx.fillText(script.closingText, cx, sec5Y + sh * 0.37);
+
+  ctx.restore();
+
+  if (cinemaTheme === "BLUSH_GATEFOLD") {
+    for (let p = 0; p < 10; p++) {
+      const px = sx + (((p * 0.137 + t * 0.4) % 1) * sw);
+      const py = sy + (((p * 0.21 + t * 1.6) % 1) * sh);
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(p + t * 6);
+      ctx.fillStyle = p % 2 === 0 ? "rgba(243, 168, 178, 0.72)" : "rgba(252, 224, 216, 0.8)";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 5.5, 3.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  // --- ACT 1 OVERLAY: TACTILE 3D ENVELOPE / CURTAINS / DOORS + TAP RIPPLE ---
+  if (t < 0.27) {
+    const openProg = easeInOutCubic(clamp01((t - 0.09) / 0.16));
+    const coverAlpha = clamp01(1 - (t - 0.22) / 0.05);
+    const sealCenterY = sy + sh * 0.5;
+
+    ctx.save();
+    ctx.globalAlpha = coverAlpha;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    if (cinemaTheme === "CRIMSON_OPERA") {
+      const halfW = sw * 0.52 * (1 - openProg * 0.96);
+      for (const side of [0, 1] as const) {
+        const startX = side === 0 ? sx : sx + sw - halfW;
+        const pleatCount = 6;
+        const pw = halfW / pleatCount;
+        for (let i = 0; i < pleatCount; i++) {
+          const px = startX + i * pw;
+          const pg = ctx.createLinearGradient(px, 0, px + pw, 0);
+          pg.addColorStop(0, "#2B0206");
+          pg.addColorStop(0.5, "#8A0D1C");
+          pg.addColorStop(1, "#3A0308");
+          ctx.fillStyle = pg;
+          ctx.fillRect(px, sy, pw + 0.6, sh);
+        }
+      }
+      ctx.fillStyle = "#46030A";
+      ctx.strokeStyle = "#DFC07A";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx + sw, sy);
+      ctx.lineTo(sx + sw, sy + sh * 0.09);
+      ctx.quadraticCurveTo(sx + sw * 0.75, sy + sh * 0.16, cx, sy + sh * 0.1);
+      ctx.quadraticCurveTo(sx + sw * 0.25, sy + sh * 0.16, sx, sy + sh * 0.09);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      const bowFade = clamp01(1 - openProg * 1.75);
+      if (bowFade > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = coverAlpha * bowFade;
+        const dropY = openProg * 36;
+        const beltGrad = ctx.createLinearGradient(0, sealCenterY - 16 + dropY, 0, sealCenterY + 16 + dropY);
+        beltGrad.addColorStop(0, "#A81425");
+        beltGrad.addColorStop(0.5, "#6E0713");
+        beltGrad.addColorStop(1, "#3E0209");
+        ctx.fillStyle = beltGrad;
+        ctx.fillRect(sx, sealCenterY - 15 + dropY, sw, 30);
+        draw3DSatinBow(ctx, cx, sealCenterY + dropY, 0.95, "#C91C30", "#820A18", "#42030A", "#DFC07A");
+        ctx.fillStyle = "#F5DFB0";
+        ctx.font = `700 ${Math.round(sw * 0.033)}px ${sansFont}`;
+        ctx.fillText(isAr ? "اضغطوا على الشريطة" : "TAP THE RIBBON", cx, sealCenterY - 56);
+        ctx.restore();
+      }
+    } else if (cinemaTheme === "BLUSH_OLIVE") {
+      const lift = openProg * sh * 0.58;
+      ctx.fillStyle = "#ECC2BA";
+      ctx.fillRect(sx, sy + lift * 0.55, sw, sh);
+      ctx.fillStyle = "#F4CFC8";
+      ctx.strokeStyle = "#C8A86B";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - lift);
+      ctx.lineTo(sx + sw, sy - lift);
+      ctx.lineTo(sx + sw, sy + sh * 0.36 - lift);
+      ctx.quadraticCurveTo(sx + sw * 0.72, sy + sh * 0.48 - lift, cx, sy + sh * 0.54 - lift);
+      ctx.quadraticCurveTo(sx + sw * 0.28, sy + sh * 0.48 - lift, sx, sy + sh * 0.36 - lift);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      const bowFade = clamp01(1 - openProg * 1.7);
+      if (bowFade > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = coverAlpha * bowFade;
+        const dropY = openProg * 42;
+        ctx.fillStyle = "#4A512A";
+        ctx.fillRect(sx, sealCenterY - 14 + dropY, sw, 28);
+        draw3DSatinBow(ctx, cx, sealCenterY + dropY, 0.92, "#6E7843", "#4A512A", "#2C3118", "#C8A86B");
+        ctx.fillStyle = "#2E331B";
+        ctx.font = `700 ${Math.round(sw * 0.032)}px ${sansFont}`;
+        ctx.fillText(isAr ? "اضغطوا على الشريطة" : "TAP THE BOW", cx, sealCenterY + 114);
+        ctx.restore();
+      }
+    } else if (cinemaTheme === "BLUSH_GATEFOLD") {
+      const halfW = sw * 0.505 * (1 - openProg * 0.96);
+      fillAndStrokeRoundedBox(ctx, sx, sy, halfW, sh, 0, "#FDF3EE", "#C9A463", 1.8);
+      fillAndStrokeRoundedBox(ctx, sx + sw - halfW, sy, halfW, sh, 0, "#FDF3EE", "#C9A463", 1.8);
+      for (const bx of [sx + halfW * 0.5, sx + sw - halfW * 0.5]) {
+        for (const by of [sy + sh * 0.3, sy + sh * 0.68]) {
+          ctx.fillStyle = "#E9A8A8";
+          ctx.beginPath();
+          ctx.arc(bx, by, Math.min(18, halfW * 0.25), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#C8D9B8";
+          ctx.beginPath();
+          ctx.arc(bx - 8, by + 10, Math.min(10, halfW * 0.14), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      const bowFade = clamp01(1 - openProg * 1.75);
+      if (bowFade > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = coverAlpha * bowFade;
+        const dropY = openProg * 36;
+        ctx.fillStyle = "#F3C6C2";
+        ctx.fillRect(sx, sealCenterY - 14 + dropY, sw, 28);
+        draw3DSatinBow(ctx, cx, sealCenterY + dropY, 0.95, "#FFF7F4", "#F3C6C2", "#D99B96", "#C9A463");
+        ctx.fillStyle = "#5E453E";
+        ctx.font = `700 ${Math.round(sw * 0.031)}px ${sansFont}`;
+        ctx.fillText(isAr ? "اضغطوا على الشريطة" : "TAP THE BOW", cx, sealCenterY - 54);
+        ctx.restore();
+      }
+    } else {
+      const slide = openProg * sw * 0.58;
+      const lift = openProg * sh * 0.58;
+      const envMain =
+        cinemaTheme === "PLUM_HYDRANGEA"
+          ? "#3B1024"
+          : cinemaTheme === "BAROQUE_AMBER"
+          ? "#2B1C12"
+          : "#F6F1E9";
+      const envSide =
+        cinemaTheme === "PLUM_HYDRANGEA"
+          ? "#2E0B1C"
+          : cinemaTheme === "BAROQUE_AMBER"
+          ? "#5E432C"
+          : "#ECE4D8";
+      const envStroke =
+        cinemaTheme === "PLUM_HYDRANGEA"
+          ? "#D4AF6A"
+          : cinemaTheme === "BAROQUE_AMBER"
+          ? "#D1A95A"
+          : "#C7B69E";
+
+      ctx.fillStyle = envSide;
+      ctx.strokeStyle = envStroke;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(sx - slide, sy);
+      ctx.lineTo(cx - slide, sealCenterY);
+      ctx.lineTo(sx - slide, sy + sh);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(sx + sw + slide, sy);
+      ctx.lineTo(cx + slide, sealCenterY);
+      ctx.lineTo(sx + sw + slide, sy + sh);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = envMain;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy + sh + lift);
+      ctx.lineTo(cx, sealCenterY + lift * 0.8);
+      ctx.lineTo(sx + sw, sy + sh + lift);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      if (cinemaTheme === "PLUM_HYDRANGEA" && openProg > 0.04) {
+        ctx.fillStyle = "#FAF5F7";
+        ctx.beginPath();
+        ctx.moveTo(sx + 10, sy - lift + 12);
+        ctx.lineTo(sx + sw - 10, sy - lift + 12);
+        ctx.lineTo(cx, sealCenterY + 24 - lift);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = envMain;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - lift);
+      ctx.lineTo(sx + sw, sy - lift);
+      ctx.lineTo(cx, sealCenterY + 8 - lift);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      const sealFade = clamp01(1 - openProg * 1.75);
+      if (sealFade > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = coverAlpha * sealFade;
+        const syPos = sealCenterY - lift * 0.35;
+        if (cinemaTheme === "PEARL_SWAN") {
+          ctx.fillStyle = "#EFE9DF";
+          ctx.strokeStyle = "#B89C74";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(cx, syPos, 28, 42, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(cx, syPos - 22);
+          ctx.lineTo(cx, syPos + 24);
+          ctx.moveTo(cx, syPos - 8);
+          ctx.lineTo(cx + 8, syPos - 14);
+          ctx.moveTo(cx, syPos + 4);
+          ctx.lineTo(cx - 8, syPos - 2);
+          ctx.stroke();
+        } else {
+          const wg = ctx.createRadialGradient(cx - 6, syPos - 6, 3, cx, syPos, 36);
+          wg.addColorStop(0, "#FCE7AC");
+          wg.addColorStop(0.55, "#C9963E");
+          wg.addColorStop(1, "#6E4B17");
+          ctx.fillStyle = wg;
+          ctx.strokeStyle = "#FFF5D6";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(cx, syPos, 34, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.strokeStyle = "#3E260A";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(cx - 4, syPos + 16);
+          ctx.quadraticCurveTo(cx, syPos, cx + 6, syPos - 16);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = cinemaTheme === "PEARL_SWAN" ? "#6E5D4B" : "#F5DFB0";
+        ctx.font = `700 ${Math.round(sw * 0.031)}px ${sansFont}`;
+        ctx.fillText(isAr ? "اضغطوا على الختم" : "TAP THE SEAL", cx, syPos + 64);
+        ctx.restore();
+      }
+    }
+
+    if (t >= 0.05 && t <= 0.135) {
+      const tapP = clamp01((t - 0.05) / 0.085);
+      const r1 = 14 + tapP * 48;
+      ctx.save();
+      ctx.strokeStyle = `rgba(255, 248, 220, ${(1 - tapP).toFixed(2)})`;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(cx, sealCenterY, r1, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = `rgba(255, 255, 255, ${(0.55 * (1 - tapP)).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(cx, sealCenterY, 16 * (1 - tapP * 0.3), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  if (phoneMockupMode) {
+    const diW = Math.round(sw * 0.27);
+    const diH = Math.max(16, Math.round(sh * 0.028));
+    fillAndStrokeRoundedBox(
+      ctx,
+      cx - diW / 2,
+      sy + 10,
+      diW,
+      diH,
+      diH / 2,
+      "#070707",
+      "rgba(255,255,255,0.14)",
+      0.8
+    );
+
+    ctx.save();
+    ctx.fillStyle = isLightPage && t > 0.24 ? "#25201D" : "#FFFFFF";
+    ctx.font = `700 ${Math.max(10, Math.round(sw * 0.028))}px ${sansFont}`;
+    ctx.textAlign = "left";
+    ctx.fillText("20:30", sx + 18, sy + 10 + diH / 2);
+
+    fillAndStrokeRoundedBox(
+      ctx,
+      sx + sw - 38,
+      sy + 36,
+      24,
+      24,
+      12,
+      "rgba(15, 13, 12, 0.55)",
+      "rgba(255, 255, 255, 0.35)",
+      1
+    );
+    // Vector speaker sound glyph (zero Unicode pictorial symbols)
+    const spX = sx + sw - 26;
+    const spY = sy + 48;
+    ctx.fillStyle = "#FDE68A";
+    ctx.strokeStyle = "#FDE68A";
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(spX - 5, spY - 2);
+    ctx.lineTo(spX - 2, spY - 2);
+    ctx.lineTo(spX + 1, spY - 5);
+    ctx.lineTo(spX + 1, spY + 5);
+    ctx.lineTo(spX - 2, spY + 2);
+    ctx.lineTo(spX - 5, spY + 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(spX + 1, spY, 4.2, -0.7, 0.7);
+    ctx.stroke();
+
+    fillAndStrokeRoundedBox(
+      ctx,
+      cx - sw * 0.17,
+      sy + sh - 12,
+      sw * 0.34,
+      4,
+      2,
+      isLightPage && t > 0.24 ? "rgba(37,32,29,0.35)" : "rgba(255,255,255,0.45)",
+      "transparent",
+      0.5
+    );
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
 function drawCoutureVideoIntro(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -1375,6 +2499,7 @@ export function renderCinemaFrame({
   script,
   particles,
   backdropImg,
+  phoneMockupMode = true,
 }: RenderCinemaFrameParams) {
   const safeDuration = Math.max(1000, loopDurationMs);
   const t = ((elapsedMs % safeDuration) + safeDuration) % safeDuration / safeDuration; // 0 .. 1
@@ -1544,6 +2669,24 @@ export function renderCinemaFrame({
       ctx.fill();
     }
     ctx.restore();
+  }
+
+  // 4b. Dedicated 4-Act Interactive Smartphone Unseal-and-Scroll Showcase Reel for all 6 Couture Presets
+  if (reelStyle === "storyboard" && isCoutureReelTheme(cinemaTheme)) {
+    renderCouturePhoneScrollReel({
+      ctx,
+      width,
+      height,
+      aspect,
+      t,
+      elapsedMs,
+      cinemaTheme,
+      locale,
+      script,
+      backdropImg,
+      phoneMockupMode,
+    });
+    return;
   }
 
   // 5. Parting Sheer Silk Tulle Curtains on Opening Act

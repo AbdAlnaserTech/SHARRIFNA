@@ -26,6 +26,7 @@ import {
   CINEMA_THEMES_META,
   SOUNDTRACK_MOODS_META,
   createFestiveAudioTrack,
+  isCoutureReelTheme,
   resolveCinemaBackdrop,
   getMoodColors,
   renderCinemaFrame,
@@ -160,7 +161,10 @@ export function VideoReelGenerator({
   const [reelStyle, setReelStyle] = useState<"storyboard" | "classic">("storyboard");
   const [cinemaTheme, setCinemaTheme] = useState<CinemaThemeId>(resolvedDefaultCinemaTheme);
   const [soundtrackMood, setSoundtrackMood] = useState<SoundtrackMood>(defaultSoundtrack);
-  const [durationSec, setDurationSec] = useState<10 | 14>(14);
+  const [durationSec, setDurationSec] = useState<10 | 14 | 20>(() =>
+    isCoutureReelTheme(resolvedDefaultCinemaTheme) ? 20 : 14
+  );
+  const [phoneMockupMode, setPhoneMockupMode] = useState<boolean>(true);
   const [includeAudio, setIncludeAudio] = useState(true);
   const [isPreviewingAudio, setIsPreviewingAudio] = useState(false);
   const [isPlaying, setIsPlaying] = useState(true);
@@ -177,6 +181,9 @@ export function VideoReelGenerator({
   useEffect(() => {
     if (defaultCinemaTheme) {
       setCinemaTheme(defaultCinemaTheme);
+      if (isCoutureReelTheme(defaultCinemaTheme)) {
+        setDurationSec(20);
+      }
     }
   }, [defaultCinemaTheme]);
 
@@ -384,6 +391,7 @@ export function VideoReelGenerator({
         script,
         particles: particlesRef.current,
         backdropImg: backdropImageRef.current,
+        phoneMockupMode,
       });
     },
     [
@@ -395,6 +403,7 @@ export function VideoReelGenerator({
       locale,
       loopDurationMs,
       particleMood,
+      phoneMockupMode,
       reelStyle,
       script,
       secondaryColor,
@@ -617,6 +626,9 @@ export function VideoReelGenerator({
 
   const handleSelectCinemaTheme = (id: CinemaThemeId) => {
     setCinemaTheme(id);
+    if (isCoutureReelTheme(id)) {
+      setDurationSec(20);
+    }
     onCinemaThemeChange?.(id);
   };
 
@@ -744,7 +756,9 @@ export function VideoReelGenerator({
 
           <button
             type="button"
-            onClick={() => setDurationSec((d) => (d === 14 ? 10 : 14))}
+            onClick={() =>
+              setDurationSec((d) => (d === 20 ? 14 : d === 14 ? 10 : 20))
+            }
             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#5A5759]/50 bg-[#1B1B1B] text-[11px] font-semibold text-[#D5B490] hover:border-[#BC9368] transition cursor-pointer"
           >
             <span>{durationSec}s</span>
@@ -803,8 +817,32 @@ export function VideoReelGenerator({
           )}
         </div>
 
-        {/* Music Soundtrack Mood Selector */}
+        {/* Music Soundtrack Mood Selector + Couture iPhone Frame Switch */}
         <div className="flex flex-wrap items-center gap-1.5">
+          {isCoutureReelTheme(cinemaTheme) && (
+            <button
+              type="button"
+              data-testid="toggle-phone-mockup-mode"
+              onClick={() => setPhoneMockupMode((prev) => !prev)}
+              className={`min-h-[32px] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition cursor-pointer ${
+                phoneMockupMode
+                  ? "border-[#FDE68A]/70 bg-[#BC9368]/20 text-[#FDE68A]"
+                  : "border-[#5A5759]/45 bg-[#1B1B1B] text-[#D4D0CD]"
+              }`}
+            >
+              <Smartphone className="w-3.5 h-3.5 text-[#BC9368]" />
+              <span>
+                {phoneMockupMode
+                  ? isAr
+                    ? "إطار آيفون ريلز (مفعّل)"
+                    : "iPhone Reel Frame"
+                  : isAr
+                  ? "ملء الشاشة بالكامل"
+                  : "Full Screen"}
+              </span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => {
@@ -967,21 +1005,27 @@ export function VideoReelGenerator({
           </div>
         </div>
 
-        {/* 3-Act Interactive Chapter Scrubber */}
+        {/* Interactive Chapter Scrubber (4-Act Scroll Showcase for Couture Reels, 3-Act for Classic) */}
         <div className="flex flex-wrap items-center justify-center gap-1.5 text-[10px]">
-          {[
-            { ratio: 0.04, labelAr: "١. الافتتاحية والقصر", labelEn: "1. Grand Reveal" },
-            { ratio: 0.34, labelAr: "٢. الأسماء والجوهرة", labelEn: "2. Couple & Ring" },
-            { ratio: 0.68, labelAr: "٣. الموعد والقاعة", labelEn: "3. Venue & Details" },
-          ].map((act, idx) => (
+          {(isCoutureReelTheme(cinemaTheme)
+            ? [
+                { ratio: 0.05, min: 0, max: 0.24, labelAr: "١. لمس وفك الشريطة/الختم", labelEn: "1. Tap & Unseal" },
+                { ratio: 0.30, min: 0.24, max: 0.50, labelAr: "٢. المشهد والأسماء", labelEn: "2. Hero & Names" },
+                { ratio: 0.62, min: 0.50, max: 0.80, labelAr: "٣. الجدول وألوان اللبس", labelEn: "3. Timeline & Palette" },
+                { ratio: 0.88, min: 0.80, max: 1.01, labelAr: "٤. تأكيد الحضور RSVP", labelEn: "4. Guest RSVP" },
+              ]
+            : [
+                { ratio: 0.04, min: 0, max: 0.25, labelAr: "١. الافتتاحية والقصر", labelEn: "1. Grand Reveal" },
+                { ratio: 0.34, min: 0.25, max: 0.56, labelAr: "٢. الأسماء والجوهرة", labelEn: "2. Couple & Ring" },
+                { ratio: 0.68, min: 0.56, max: 1.01, labelAr: "٣. الموعد والقاعة", labelEn: "3. Venue & Details" },
+              ]
+          ).map((act, idx) => (
             <button
               key={idx}
               type="button"
               onClick={() => jumpToScene(act.ratio)}
               className={`px-2.5 py-1 rounded-full border transition cursor-pointer ${
-                (idx === 0 && progressRatio < 0.25) ||
-                (idx === 1 && progressRatio >= 0.25 && progressRatio < 0.56) ||
-                (idx === 2 && progressRatio >= 0.56)
+                progressRatio >= act.min && progressRatio < act.max
                   ? "bg-[#BC9368]/25 border-[#BC9368] text-[#FDE68A] font-bold"
                   : "bg-[#161412] border-white/10 text-[#A8A29E] hover:text-white"
               }`}

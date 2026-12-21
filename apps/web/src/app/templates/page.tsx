@@ -937,15 +937,25 @@ function TemplatesContent() {
                     : "Muted live previews play automatically — open any suite to personalize names, date, music, and export full MP4 video."}
                 </p>
               </div>
-              {selectedCategory !== "video-couture" && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedCategory("video-couture")}
-                  className="min-h-[44px] px-4 py-2 rounded-xl bg-[#252322] hover:bg-[#BC9368] text-[#D5B490] hover:text-[#0C0A0A] border border-[#BC9368]/45 text-xs font-bold transition-colors cursor-pointer shrink-0 self-start sm:self-center"
+              <div className="flex flex-wrap items-center gap-2 self-start sm:self-center shrink-0">
+                <Link
+                  href="/reels"
+                  data-testid="open-full-reels-studio-link"
+                  className="min-h-[44px] px-4 py-2 rounded-xl bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A] text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors shadow"
                 >
-                  {locale === "ar" ? "عرض فيديوهات الكوتور فقط" : "Filter Couture Videos"}
-                </button>
-              )}
+                  <Film className="w-3.5 h-3.5" />
+                  <span>{locale === "ar" ? "استوديو صناعة الريلز (MP4)" : "Open Reels Studio (MP4)"}</span>
+                </Link>
+                {selectedCategory !== "video-couture" && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCategory("video-couture")}
+                    className="min-h-[44px] px-4 py-2 rounded-xl bg-[#252322] hover:bg-[#BC9368] text-[#D5B490] hover:text-[#0C0A0A] border border-[#BC9368]/45 text-xs font-bold transition-colors cursor-pointer"
+                  >
+                    {locale === "ar" ? "عرض فيديوهات الكوتور فقط" : "Filter Couture Videos"}
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 sm:gap-4">

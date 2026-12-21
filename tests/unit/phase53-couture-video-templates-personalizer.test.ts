@@ -20,6 +20,11 @@ import {
   resolveThemeReelPreset,
 } from "@sharrifna/shared";
 import { RoyalPhoneEnvelopeShowcase } from "../../apps/web/src/components/invitation/RoyalPhoneEnvelopeShowcase";
+import {
+  renderCinemaFrame,
+  isCoutureReelTheme,
+  type CinemaThemeId,
+} from "../../apps/web/src/components/invitation/cinema-reel-renderer";
 
 const REPO_ROOT = path.resolve(__dirname, "../..");
 
@@ -279,5 +284,104 @@ describe("Phase 53: Couture Cinema Video Templates, Openers & Live Personalizer"
       expect(rendererSrc).toContain(`id: "${presetId}"`);
     }
     expect(rendererSrc).toContain("function drawCoutureVideoIntro");
+    expect(rendererSrc).toContain("function renderCouturePhoneScrollReel");
+
+    const reelsPageSrc = fs.readFileSync(
+      path.join(REPO_ROOT, "apps/web/src/app/reels/page.tsx"),
+      "utf8"
+    );
+    expect(reelsPageSrc).toContain("couture-reels-studio-page");
+    expect(reelsPageSrc).toContain("VideoReelGenerator");
+
+    const couturePresets: CinemaThemeId[] = [
+      "CRIMSON_OPERA",
+      "BLUSH_OLIVE",
+      "PLUM_HYDRANGEA",
+      "PEARL_SWAN",
+      "BLUSH_GATEFOLD",
+      "BAROQUE_AMBER",
+    ];
+
+    for (const preset of couturePresets) {
+      expect(isCoutureReelTheme(preset)).toBe(true);
+      const fillTexts: string[] = [];
+      const gradStub = { addColorStop: vi.fn() };
+      const mockCtx = {
+        fillStyle: "#000",
+        strokeStyle: "#000",
+        lineWidth: 1,
+        font: "14px sans-serif",
+        textAlign: "center",
+        textBaseline: "middle",
+        globalAlpha: 1,
+        shadowBlur: 0,
+        shadowColor: "transparent",
+        filter: "none",
+        globalCompositeOperation: "source-over",
+        direction: "rtl",
+        save: vi.fn(),
+        restore: vi.fn(),
+        translate: vi.fn(),
+        rotate: vi.fn(),
+        scale: vi.fn(),
+        transform: vi.fn(),
+        beginPath: vi.fn(),
+        closePath: vi.fn(),
+        clip: vi.fn(),
+        moveTo: vi.fn(),
+        lineTo: vi.fn(),
+        quadraticCurveTo: vi.fn(),
+        bezierCurveTo: vi.fn(),
+        arc: vi.fn(),
+        ellipse: vi.fn(),
+        roundRect: vi.fn(),
+        fill: vi.fn(),
+        stroke: vi.fn(),
+        fillRect: vi.fn(),
+        drawImage: vi.fn(),
+        fillText: vi.fn((txt: string) => fillTexts.push(txt)),
+        measureText: vi.fn((txt: string) => ({ width: txt.length * 8 })),
+        createLinearGradient: vi.fn(() => gradStub),
+        createRadialGradient: vi.fn(() => gradStub),
+      } as unknown as CanvasRenderingContext2D;
+
+      for (const elapsedMs of [1600, 6200, 12800, 18200]) {
+        renderCinemaFrame({
+          ctx: mockCtx,
+          width: 540,
+          height: 960,
+          aspect: "9:16",
+          elapsedMs,
+          loopDurationMs: 20000,
+          reelStyle: "storyboard",
+          cinemaTheme: preset,
+          particleMood: "ROSE_PETALS",
+          accentColor: "#C9A463",
+          secondaryColor: "#3B1024",
+          backgroundColor: "#12060C",
+          locale: "ar",
+          script: {
+            blessingText: "بارك الله لهما وبارك عليهما",
+            hostsText: "تتشرف العائلتان بدعوتكم",
+            title: "سلطان & ريم",
+            subtitle: "زفاف ملكي",
+            verse: "أهلاً بكم في ليلة العمر",
+            dateStr: "21 مايو 2027",
+            timeStr: "20:30",
+            venue: "قاعة الأوبرا الكبرى — الرياض",
+            closingText: "وبحضوركم يتم الفرح والسرور",
+            etiquetteText: "نرجو عدم اصطحاب الأطفال",
+          },
+          particles: [],
+          backdropImg: null,
+          phoneMockupMode: true,
+        });
+      }
+
+      expect(fillTexts.some((t) => t.includes("سلطان"))).toBe(true);
+      expect(fillTexts.some((t) => t.includes("جدول الأمسية"))).toBe(true);
+      expect(fillTexts.some((t) => t.includes("لوحة ألوان الحفل"))).toBe(true);
+      expect(fillTexts.some((t) => t.includes("أؤكد الحضور"))).toBe(true);
+    }
   });
 });
