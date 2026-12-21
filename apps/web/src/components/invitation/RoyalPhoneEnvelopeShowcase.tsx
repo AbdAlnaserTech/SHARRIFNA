@@ -227,8 +227,121 @@ export function RoyalPhoneEnvelopeShowcase({
         osc.start(t);
         osc.stop(t + preset.decay + 0.05);
       });
+      setTimeout(() => {
+        void ctx.close().catch(() => {});
+      }, 2200);
     } catch {}
   };
+
+  // Continuous gentle ambient soundtrack loop while invitation is opened & unmuted
+  useEffect(() => {
+    if (!isOpened || !soundEnabled || typeof window === "undefined") return;
+    const AudioCtx =
+      window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+
+    let ctx: AudioContext | null = null;
+    let loopTimer: ReturnType<typeof setInterval> | null = null;
+    try {
+      ctx = new AudioCtx();
+      if (ctx.state === "suspended") void ctx.resume();
+
+      const progressions: Record<
+        CoutureMusicTrack,
+        { bars: number[][]; wave: OscillatorType; gain: number; noteDur: number }
+      > = {
+        OPERA_VIOLIN: {
+          bars: [
+            [293.66, 349.23, 440.0, 587.33],
+            [261.63, 329.63, 440.0, 523.25],
+            [233.08, 293.66, 349.23, 466.16],
+            [220.0, 277.18, 329.63, 440.0],
+          ],
+          wave: "triangle",
+          gain: 0.026,
+          noteDur: 0.65,
+        },
+        WALTZ_STRINGS: {
+          bars: [
+            [261.63, 329.63, 392.0, 523.25],
+            [246.94, 392.0, 493.88, 587.33],
+            [220.0, 329.63, 440.0, 523.25],
+            [196.0, 293.66, 392.0, 493.88],
+          ],
+          wave: "triangle",
+          gain: 0.028,
+          noteDur: 0.62,
+        },
+        ROMANTIC_HARP: {
+          bars: [
+            [329.63, 392.0, 493.88, 659.25],
+            [293.66, 369.99, 440.0, 587.33],
+            [261.63, 329.63, 392.0, 523.25],
+            [293.66, 392.0, 493.88, 587.33],
+          ],
+          wave: "sine",
+          gain: 0.032,
+          noteDur: 0.58,
+        },
+        CELLO_AMBIENT: {
+          bars: [
+            [196.0, 246.94, 293.66, 392.0],
+            [174.61, 220.0, 261.63, 349.23],
+            [164.81, 246.94, 329.63, 392.0],
+            [196.0, 293.66, 369.99, 440.0],
+          ],
+          wave: "triangle",
+          gain: 0.03,
+          noteDur: 0.75,
+        },
+        ROYAL_ZAFFA: {
+          bars: [
+            [261.63, 329.63, 392.0, 523.25],
+            [293.66, 349.23, 440.0, 587.33],
+            [329.63, 392.0, 493.88, 659.25],
+            [261.63, 392.0, 523.25, 659.25],
+          ],
+          wave: "triangle",
+          gain: 0.028,
+          noteDur: 0.55,
+        },
+      };
+
+      const spec = progressions[musicTrack] || progressions.ROMANTIC_HARP;
+      let barIdx = 0;
+
+      const scheduleBar = () => {
+        if (!ctx || ctx.state === "closed") return;
+        const bar = spec.bars[barIdx % spec.bars.length]!;
+        barIdx += 1;
+        bar.forEach((freq, i) => {
+          if (!ctx) return;
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = spec.wave;
+          const start = ctx.currentTime + i * 0.48;
+          osc.frequency.setValueAtTime(freq, start);
+          g.gain.setValueAtTime(0.0001, start);
+          g.gain.linearRampToValueAtTime(spec.gain, start + 0.08);
+          g.gain.exponentialRampToValueAtTime(0.0001, start + spec.noteDur + 0.45);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + spec.noteDur + 0.5);
+        });
+      };
+
+      scheduleBar();
+      loopTimer = setInterval(scheduleBar, 2100);
+    } catch {}
+
+    return () => {
+      if (loopTimer) clearInterval(loopTimer);
+      if (ctx && ctx.state !== "closed") {
+        void ctx.close().catch(() => {});
+      }
+    };
+  }, [isOpened, soundEnabled, musicTrack]);
 
   const handleOpenEnvelope = () => {
     if (isOpening || isOpened) return;
@@ -259,6 +372,22 @@ export function RoyalPhoneEnvelopeShowcase({
   const isPearlFeather = motifKey === "pearl-feather";
   const isBlushGatefold = motifKey === "blush-gatefold";
   const isBaroqueGold = motifKey === "baroque-gold";
+  const isCoutureWorld =
+    isSilkCurtains ||
+    isOliveBlush ||
+    isPlumSilk ||
+    isPearlFeather ||
+    isBlushGatefold ||
+    isBaroqueGold;
+  const parsedEventDate = React.useMemo(() => {
+    const d = new Date(eventDate);
+    if (Number.isNaN(d.getTime())) return { day: "29", month: "05", year: "27" };
+    return {
+      day: String(d.getUTCDate()).padStart(2, "0"),
+      month: String(d.getUTCMonth() + 1).padStart(2, "0"),
+      year: String(d.getUTCFullYear()).slice(-2),
+    };
+  }, [eventDate]);
 
   const fullCouple = isAr ? coupleAr : coupleEn;
   const sealMonogram = React.useMemo(() => {
@@ -393,7 +522,21 @@ export function RoyalPhoneEnvelopeShowcase({
           {/* Scrollable Viewport */}
           <div
             className={`relative w-full h-[640px] overflow-y-auto overflow-x-hidden scrollbar-thin ${
-              isIvory ? "bg-[#FAF6EE] text-[#3B2E22]" : "bg-[#0C0A0A] text-[#FFFFFF]"
+              isOpened && isSilkCurtains
+                ? "bg-gradient-to-b from-[#3A0308] via-[#240205] to-[#140103] text-[#FFF8F1]"
+                : isOpened && isOliveBlush
+                ? "bg-[#333A1C] text-[#FAF5EE]"
+                : isOpened && isPlumSilk
+                ? "bg-gradient-to-b from-[#2B091B] via-[#1A0510] to-[#11030A] text-[#FAF2F6]"
+                : isOpened && isBaroqueGold
+                ? "bg-gradient-to-b from-[#24170E] via-[#19100A] to-[#110A06] text-[#F7EFE4]"
+                : isOpened && isBlushGatefold
+                ? "bg-gradient-to-b from-[#FDF4EF] via-[#FCEBE4] to-[#F7E2DA] text-[#4E3831]"
+                : isOpened && isPearlFeather
+                ? "bg-[#FAF8F5] text-[#25201D]"
+                : isIvory
+                ? "bg-[#FAF6EE] text-[#3B2E22]"
+                : "bg-[#0C0A0A] text-[#FFFFFF]"
             }`}
           >
             {!isOpened ? (
@@ -403,7 +546,9 @@ export function RoyalPhoneEnvelopeShowcase({
               <div
                 onClick={handleOpenEnvelope}
                 data-testid="phone-sealed-envelope"
-                className={`min-h-[640px] relative flex flex-col items-center justify-between p-5 cursor-pointer select-none overflow-hidden transition-colors ${
+                className={`min-h-[640px] relative flex flex-col items-center justify-between cursor-pointer select-none overflow-hidden transition-colors ${
+                  isCoutureWorld ? "p-0" : "p-5"
+                } ${
                   isIvory
                     ? "bg-gradient-to-b from-[#FBF8F1] via-[#F4ECE0] to-[#EAE0CF]"
                     : "bg-gradient-to-b from-[#161419] via-[#0E0D11] to-[#1A1612]"
@@ -419,31 +564,46 @@ export function RoyalPhoneEnvelopeShowcase({
                   }}
                 />
 
-                {/* Top Monogram Header */}
-                <div className="z-10 text-center space-y-1 pt-2">
-                  <span
-                    className={`inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-[10px] font-bold border ${
-                      isIvory
-                        ? "bg-white/80 border-[#D8C7AE] text-[#8C6436]"
-                        : "bg-[#BC9368]/15 border-[#BC9368]/35 text-[#D5B490]"
-                    }`}
-                  >
-                    <Sparkles className="w-3 h-3 text-[#BC9368]" />
-                    <span>{isAr ? titleAr : titleEn}</span>
-                  </span>
-                  <div
-                    className={`text-xs font-arabic pt-1 ${
-                      isIvory ? "text-[#6D5B4B]" : "text-[#D4D0CD]"
-                    }`}
-                  >
-                    {isAr ? "دعوة خاصة إلى ضيفنا الكريم" : "Personal Royal Invitation"}
+                {/* Top Monogram Header (Sleek Floating Locale Pill on Full-Bleed Couture Worlds) */}
+                {isCoutureWorld ? (
+                  <div className="absolute top-5 inset-x-0 z-30 flex flex-col items-center gap-1 pointer-events-none">
+                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[10px] font-bold backdrop-blur-md bg-black/25 border border-white/25 text-white shadow">
+                      <span>AR</span>
+                      <span className="opacity-45">|</span>
+                      <span>EN</span>
+                    </span>
+                    <span className="sr-only">{isAr ? titleAr : titleEn}</span>
                   </div>
-                </div>
+                ) : (
+                  <div className="z-10 text-center space-y-1 pt-2">
+                    <span
+                      className={`inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-[10px] font-bold border ${
+                        isIvory
+                          ? "bg-white/80 border-[#D8C7AE] text-[#8C6436]"
+                          : "bg-[#BC9368]/15 border-[#BC9368]/35 text-[#D5B490]"
+                      }`}
+                    >
+                      <Sparkles className="w-3 h-3 text-[#BC9368]" />
+                      <span>{isAr ? titleAr : titleEn}</span>
+                    </span>
+                    <div
+                      className={`text-xs font-arabic pt-1 ${
+                        isIvory ? "text-[#6D5B4B]" : "text-[#D4D0CD]"
+                      }`}
+                    >
+                      {isAr ? "دعوة خاصة إلى ضيفنا الكريم" : "Personal Royal Invitation"}
+                    </div>
+                  </div>
+                )}
 
-                {/* Central 3D Envelope / Palace Doors / Velvet Pocket Card */}
+                {/* Central 3D Envelope / Palace Doors / Velvet Pocket Card (Full-Bleed on Couture Worlds) */}
                 <div
-                  className={`relative z-10 w-full max-w-[296px] sm:max-w-[308px] h-[410px] rounded-3xl shadow-[0_24px_60px_rgba(30,20,10,0.3)] border-2 transition-all duration-700 overflow-hidden flex flex-col items-center justify-center group ${
-                    isOpening ? "scale-[1.03]" : "hover:scale-[1.02]"
+                  className={`relative z-10 w-full transition-all duration-700 overflow-hidden flex flex-col items-center justify-center group ${
+                    isCoutureWorld
+                      ? "min-h-[640px] rounded-none border-0"
+                      : "max-w-[296px] sm:max-w-[308px] h-[410px] rounded-3xl shadow-[0_24px_60px_rgba(30,20,10,0.3)] border-2"
+                  } ${
+                    isOpening ? "scale-[1.02]" : isCoutureWorld ? "" : "hover:scale-[1.02]"
                   } ${
                     isSilkCurtains
                       ? "bg-gradient-to-b from-[#450309] via-[#260206] to-[#120103] border-[#DFC07A]/80"
@@ -1088,14 +1248,20 @@ export function RoyalPhoneEnvelopeShowcase({
                 </div>
 
                 {/* Bottom Date Hint & Button */}
-                <div className="z-10 w-full text-center space-y-2 pb-1">
+                <div
+                  className={`z-30 w-full text-center space-y-2 ${
+                    isCoutureWorld ? "absolute bottom-4 inset-x-0 px-5" : "pb-1"
+                  }`}
+                >
                   <button
                     type="button"
                     onClick={handleOpenEnvelope}
                     disabled={isOpening}
                     data-testid="phone-open-envelope-btn"
-                    className={`w-full max-w-[300px] mx-auto py-3 rounded-2xl font-bold text-xs shadow-lg inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                      isIvory
+                    className={`w-full max-w-[300px] mx-auto py-2.5 rounded-2xl font-bold text-xs shadow-lg inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                      isCoutureWorld
+                        ? "bg-black/35 hover:bg-black/55 backdrop-blur-md border border-white/30 text-white"
+                        : isIvory
                         ? "bg-[#3B2E22] hover:bg-[#52402F] text-[#FAF6EE]"
                         : "bg-gradient-to-r from-[#BC9368] to-[#977351] text-[#0C0A0A]"
                     }`}
@@ -1111,13 +1277,15 @@ export function RoyalPhoneEnvelopeShowcase({
                     </span>
                     <ArrowIcon className="w-3.5 h-3.5" />
                   </button>
-                  <p
-                    className={`text-[10px] font-medium ${
-                      isIvory ? "text-[#8A755F]" : "text-[#A8A29E]"
-                    }`}
-                  >
-                    {isAr ? `${dateStrAr} · معاينة مطابقة لهاتف الضيف` : `${dateStrEn} · Authentic Guest Mobile View`}
-                  </p>
+                  {!isCoutureWorld && (
+                    <p
+                      className={`text-[10px] font-medium ${
+                        isIvory ? "text-[#8A755F]" : "text-[#A8A29E]"
+                      }`}
+                    >
+                      {isAr ? `${dateStrAr} · معاينة مطابقة لهاتف الضيف` : `${dateStrEn} · Authentic Guest Mobile View`}
+                    </p>
+                  )}
                 </div>
               </div>
             ) : (
@@ -1128,11 +1296,137 @@ export function RoyalPhoneEnvelopeShowcase({
                 className="relative pb-28 space-y-6 animate-fadeIn"
                 data-testid="phone-opened-invitation"
               >
-                {/* 1. HERO SECTION (Couple Names + Calligraphic Entrance + Quick RSVP + Botanical/Palace Arch Art) */}
-                <section className="px-5 pt-4 text-center space-y-3">
+                {/* Floating In-Screen Sound Toggle (Matches Reference Couture Videos) */}
+                <button
+                  type="button"
+                  onClick={() => setSoundEnabled((prev) => !prev)}
+                  aria-label={isAr ? "كتم أو تشغيل الموسيقى" : "Mute or unmute music"}
+                  className="sticky top-2 float-end me-3 z-40 w-8 h-8 rounded-full bg-black/45 backdrop-blur-md border border-white/25 text-white flex items-center justify-center shadow-lg cursor-pointer"
+                >
+                  {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-[#FDE68A]" /> : <VolumeX className="w-3.5 h-3.5 text-white/75" />}
+                </button>
+
+                {/* Couture World Ambient Overlays Inside Opened Invitation */}
+                {isSilkCurtains && (
+                  <div className="pointer-events-none absolute inset-0 overflow-hidden z-0" aria-hidden="true">
+                    {/* Pleated Crimson Theatre Curtain Sheen */}
+                    <div
+                      className="absolute inset-0 opacity-30"
+                      style={{
+                        backgroundImage:
+                          "repeating-linear-gradient(90deg, rgba(138,11,26,0.38) 0px, rgba(35,2,6,0.45) 18px, rgba(112,9,21,0.35) 36px)",
+                      }}
+                    />
+                    {/* Continuous Left & Right Marquee Stage Bulbs */}
+                    {Array.from({ length: 22 }, (_, i) => i * 4.5 + 2).map((pct) => (
+                      <React.Fragment key={pct}>
+                        <span
+                          className="absolute left-2 w-1.5 h-1.5 rounded-full bg-[#FDE68A] shadow-[0_0_8px_#FDE68A]"
+                          style={{ top: `${pct}%` }}
+                        />
+                        <span
+                          className="absolute right-2 w-1.5 h-1.5 rounded-full bg-[#FDE68A] shadow-[0_0_8px_#FDE68A]"
+                          style={{ top: `${pct}%` }}
+                        />
+                      </React.Fragment>
+                    ))}
+                  </div>
+                )}
+
+                {isBlushGatefold && (
+                  <div className="pointer-events-none absolute inset-0 overflow-hidden z-0" aria-hidden="true">
+                    {[
+                      { top: "6%", left: "12%", rot: 18 },
+                      { top: "14%", left: "84%", rot: -26 },
+                      { top: "26%", left: "18%", rot: 42 },
+                      { top: "38%", left: "78%", rot: -15 },
+                      { top: "52%", left: "10%", rot: 33 },
+                      { top: "64%", left: "86%", rot: -38 },
+                      { top: "76%", left: "22%", rot: 25 },
+                      { top: "88%", left: "74%", rot: -20 },
+                    ].map((p, idx) => (
+                      <span
+                        key={idx}
+                        className="absolute w-3 h-2 rounded-full bg-[#F3B3BA]/65 shadow-sm"
+                        style={{ top: p.top, left: p.left, transform: `rotate(${p.rot}deg)` }}
+                      />
+                    ))}
+                  </div>
+                )}
+
+                {/* 1. HERO SECTION (Bespoke Couture Headers + Couple Names + Cinema Video) */}
+                <section
+                  className={`relative z-10 text-center space-y-3 ${
+                    isOliveBlush
+                      ? "bg-gradient-to-b from-[#F2CEC8] via-[#EABFB8] to-[#333A1C] px-5 pt-4 pb-8"
+                      : isPearlFeather || isBlushGatefold
+                      ? "px-3 pt-2"
+                      : "px-5 pt-4"
+                  }`}
+                >
+                  {/* Hanging Glowing Crystal Chandelier for Crimson Opera */}
+                  {isSilkCurtains && (
+                    <div className="flex justify-center -mt-2 mb-1" aria-hidden="true">
+                      <svg
+                        viewBox="0 0 180 96"
+                        className="w-40 h-22 drop-shadow-[0_0_20px_rgba(253,230,138,0.75)]"
+                      >
+                        <line x1="90" y1="0" x2="90" y2="20" stroke="#DFC07A" strokeWidth="2.2" />
+                        <path d="M24 48 Q90 78 156 48" fill="none" stroke="#DFC07A" strokeWidth="1.8" />
+                        <path d="M44 36 Q90 58 136 36" fill="none" stroke="#F5DFB0" strokeWidth="1.3" />
+                        {[26, 48, 70, 90, 110, 132, 154].map((cx, idx) => (
+                          <g key={cx}>
+                            <line x1={cx} y1={idx % 2 === 0 ? 40 : 45} x2={cx} y2={idx % 2 === 0 ? 31 : 36} stroke="#F5DFB0" strokeWidth="1.2" />
+                            <ellipse cx={cx} cy={idx % 2 === 0 ? 28 : 33} rx="2.4" ry="4" fill="#FFF6D6" />
+                            <circle cx={cx} cy={idx === 3 ? 64 : 56} r="2.5" fill="#FDE68A" />
+                          </g>
+                        ))}
+                      </svg>
+                    </div>
+                  )}
+
+                  {/* Ornate Silver-Pearl Oval Monogram Crest for Pearl Swan Sanctuary */}
+                  {isPearlFeather && (
+                    <div className="mx-auto w-20 h-24 rounded-full border-2 border-[#C8BCA9] bg-white/80 shadow-md flex items-center justify-center mb-1">
+                      <div className="w-16 h-20 rounded-full border border-dashed border-[#9E8B70] flex items-center justify-center font-serif text-sm font-bold text-[#4A4035]">
+                        {sealMonogram}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Sculpted Antique-Gold Baroque Oval Portrait Frame for Baroque Amber Atelier */}
+                  {isBaroqueGold && (
+                    <div className="relative mx-auto w-48 h-60 mb-2 flex items-center justify-center">
+                      <div className="absolute inset-0 rounded-full border-[5px] border-[#D1A95A] shadow-[0_0_28px_rgba(209,169,90,0.35)]" />
+                      <div className="absolute -inset-2 rounded-full border border-dashed border-[#E8DAC6]/55" />
+                      <div className="w-40 h-52 rounded-full overflow-hidden border-2 border-[#F5DFB0]/70">
+                        {activeHeroVideo ? (
+                          <video
+                            src={activeHeroVideo}
+                            poster={activeHeroImage}
+                            autoPlay
+                            loop
+                            muted
+                            playsInline
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={activeHeroImage} alt={fullCouple} className="w-full h-full object-cover" />
+                        )}
+                      </div>
+                    </div>
+                  )}
+
                   <div
                     className={`text-[10px] font-bold uppercase tracking-[0.22em] ${
-                      isIvory ? "text-[#9A8570]" : "text-[#BC9368]"
+                      isOliveBlush
+                        ? "text-[#3B4220]"
+                        : isSilkCurtains || isPlumSilk || isBaroqueGold
+                        ? "text-[#F5DFB0]"
+                        : isIvory
+                        ? "text-[#9A8570]"
+                        : "text-[#BC9368]"
                     }`}
                   >
                     {occasionBlessing.isMarriage
@@ -1161,7 +1455,17 @@ export function RoyalPhoneEnvelopeShowcase({
 
                   <h2
                     className={`text-3xl font-extrabold font-amiri font-arabic leading-snug ${
-                      isIvory ? "text-[#3B2E22]" : "text-[#FFFFFF]"
+                      isOliveBlush
+                        ? "text-[#2A3017]"
+                        : isBlushGatefold
+                        ? "text-[#4E3831]"
+                        : isPearlFeather
+                        ? "text-[#25201D]"
+                        : isSilkCurtains || isPlumSilk || isBaroqueGold
+                        ? "text-[#FFF9F0]"
+                        : isIvory
+                        ? "text-[#3B2E22]"
+                        : "text-[#FFFFFF]"
                     }`}
                     style={fontFamilyCss ? { fontFamily: fontFamilyCss } : undefined}
                   >
@@ -1186,7 +1490,17 @@ export function RoyalPhoneEnvelopeShowcase({
 
                   <div
                     className={`text-xs font-semibold font-arabic ${
-                      isIvory ? "text-[#7A634C]" : "text-[#D5B490]"
+                      isOliveBlush
+                        ? "text-[#3B4220]"
+                        : isBlushGatefold
+                        ? "text-[#7A564C]"
+                        : isPearlFeather
+                        ? "text-[#6D5D4B]"
+                        : isSilkCurtains || isPlumSilk || isBaroqueGold
+                        ? "text-[#F5DFB0]"
+                        : isIvory
+                        ? "text-[#7A634C]"
+                        : "text-[#D5B490]"
                     }`}
                   >
                     {isAr ? dateStrAr : dateStrEn}
@@ -1198,7 +1512,13 @@ export function RoyalPhoneEnvelopeShowcase({
                       type="button"
                       onClick={scrollToRsvpInsidePhone}
                       className={`px-6 py-2 rounded-full text-xs font-bold shadow-sm transition cursor-pointer inline-flex items-center gap-1.5 ${
-                        isIvory
+                        isOliveBlush
+                          ? "bg-[#333A1C] text-[#FAF5EE] border border-[#C8A86B]/55"
+                          : isSilkCurtains
+                          ? "bg-[#7A0A16] hover:bg-[#96101F] text-[#FFF8F1] border border-[#DFC07A]/70"
+                          : isPlumSilk
+                          ? "bg-[#F7EEF2] text-[#2B091B] border border-[#D4AF6A]"
+                          : isIvory || isPearlFeather || isBlushGatefold
                           ? "bg-[#F1E8D8] hover:bg-[#E7DAC3] text-[#4A3825] border border-[#CDBB9E]"
                           : "bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A]"
                       }`}
@@ -1209,19 +1529,44 @@ export function RoyalPhoneEnvelopeShowcase({
                   </div>
 
                   {/* Arched Botanical / Palace Cinema Video & Watercolor Hero */}
-                  <div className="mt-3">
-                    <LivingCinemaHeroFrame
-                      compact
-                      videoUrl={activeHeroVideo}
-                      posterUrl={activeHeroImage}
-                      alt={isAr ? coupleAr : coupleEn}
-                      accentColor={accentColor}
-                      paperMode={paperMode}
-                      sceneLabelAr={isNonWeddingCustomWorld ? titleAr : fallbackOpenerMedia.labelAr}
-                      sceneLabelEn={isNonWeddingCustomWorld ? titleEn : fallbackOpenerMedia.labelEn}
-                      locale={locale}
-                    />
-                  </div>
+                  {!isBaroqueGold && (
+                    <div className="mt-3">
+                      <LivingCinemaHeroFrame
+                        compact
+                        videoUrl={activeHeroVideo}
+                        posterUrl={activeHeroImage}
+                        alt={isAr ? coupleAr : coupleEn}
+                        accentColor={accentColor}
+                        paperMode={isPearlFeather || isBlushGatefold || isOliveBlush ? "ivory" : paperMode}
+                        sceneLabelAr={isNonWeddingCustomWorld ? titleAr : titleAr || fallbackOpenerMedia.labelAr}
+                        sceneLabelEn={isNonWeddingCustomWorld ? titleEn : titleEn || fallbackOpenerMedia.labelEn}
+                        locale={locale}
+                      />
+                    </div>
+                  )}
+
+                  {/* Editorial Vertical Stacked Date Pill for Olive-Blush & Plum-Silk (Matches Reference Videos) */}
+                  {(isOliveBlush || isPlumSilk) && (
+                    <div
+                      className={`mx-auto mt-4 w-44 rounded-full py-6 px-4 shadow-xl border text-center space-y-1 ${
+                        isOliveBlush
+                          ? "bg-[#EABFB8] text-[#2E331B] border-[#C8A86B]/60"
+                          : "bg-[#F7EEF2] text-[#2B091B] border-[#D4AF6A]/65"
+                      }`}
+                    >
+                      <div className="text-[10px] font-bold tracking-widest uppercase opacity-75">
+                        {isAr ? "موعد اللقاء" : "SAVE THE DATE"}
+                      </div>
+                      <div className="font-serif text-3xl font-extrabold leading-tight tracking-tight">
+                        <div>{parsedEventDate.day}</div>
+                        <div>{parsedEventDate.month}</div>
+                        <div>{parsedEventDate.year}</div>
+                      </div>
+                      <div className="text-[10px] font-bold pt-1 line-clamp-2">
+                        {isAr ? venueAr : venueEn}
+                      </div>
+                    </div>
+                  )}
                 </section>
 
                 {/* 2. QURANIC VERSE & BLESSING (Context-Aware by Occasion/Category) */}
@@ -1374,11 +1719,39 @@ export function RoyalPhoneEnvelopeShowcase({
                       {isAr ? poemAr : poemEn}
                     </p>
 
+                    {/* Red-Carpet Gold Stanchions SVG for Crimson Opera Stage */}
+                    {isSilkCurtains && (
+                      <div className="flex justify-center py-1" aria-hidden="true">
+                        <svg viewBox="0 0 220 48" className="w-44 h-10">
+                          <polygon points="82,46 138,46 122,14 98,14" fill="#8F0D1D" opacity="0.85" />
+                          {[38, 72, 148, 182].map((x) => (
+                            <g key={x}>
+                              <line x1={x} y1="14" x2={x} y2="44" stroke="#DFC07A" strokeWidth="2.2" />
+                              <circle cx={x} cy="12" r="3" fill="#FDE68A" />
+                              <ellipse cx={x} cy="44" rx="5" ry="1.8" fill="#DFC07A" />
+                            </g>
+                          ))}
+                          <path d="M38 18 Q55 30 72 18" fill="none" stroke="#B51D2B" strokeWidth="2.2" />
+                          <path d="M148 18 Q165 30 182 18" fill="none" stroke="#B51D2B" strokeWidth="2.2" />
+                        </svg>
+                      </div>
+                    )}
+
                     <div
-                      className={`p-3.5 rounded-2xl border space-y-2 text-xs text-start ${
-                        isIvory
-                          ? "bg-white/90 border-[#D8C7AE]"
-                          : "bg-[#141520] border-[#5A5759]/35"
+                      className={`p-3.5 border space-y-2 text-xs text-start ${
+                        isPlumSilk
+                          ? "rounded-t-[36px] rounded-b-2xl bg-[#F7EEF2] text-[#2B091B] border-[#D4AF6A]/65 shadow-lg"
+                          : isOliveBlush
+                          ? "rounded-3xl bg-[#272D14] text-[#FAF5EE] border-[#EABFB8]/35"
+                          : isSilkCurtains
+                          ? "rounded-2xl bg-[#2A0206]/90 text-[#FFF8F1] border-[#DFC07A]/45"
+                          : isBaroqueGold
+                          ? "rounded-2xl bg-[#26180F]/90 text-[#F7EFE4] border-[#D1A95A]/55"
+                          : isBlushGatefold
+                          ? "rounded-3xl bg-white/90 text-[#4E3831] border-[#E9A8A8]/55 shadow-sm"
+                          : isPearlFeather || isIvory
+                          ? "rounded-2xl bg-white/95 border-[#D8C7AE] text-[#3B2E22] shadow-sm"
+                          : "rounded-2xl bg-[#141520] border-[#5A5759]/35"
                       }`}
                     >
                       <div className="flex items-center gap-1.5 font-bold pb-1 border-b border-current/10">
@@ -1416,13 +1789,24 @@ export function RoyalPhoneEnvelopeShowcase({
                     {dressCodeSwatches && dressCodeSwatches.length > 0 && (
                       <div
                         data-testid="phone-dress-code-swatches"
-                        className={`p-3 rounded-2xl border text-center space-y-2 ${
-                          isIvory
-                            ? "bg-white/90 border-[#D8C7AE] text-[#3B2E22]"
-                            : "bg-[#141520] border-[#BC9368]/35 text-[#F5EFE6]"
+                        className={`p-3.5 border text-center space-y-2.5 ${
+                          isOliveBlush
+                            ? "rounded-3xl bg-[#EABFB8] text-[#2E331B] border-[#C8A86B]/55"
+                            : isPlumSilk
+                            ? "rounded-2xl bg-[#220715] text-[#FAF2F6] border-[#D4AF6A]/45"
+                            : isSilkCurtains
+                            ? "rounded-2xl bg-[#2A0206]/90 text-[#FFF8F1] border-[#DFC07A]/45"
+                            : isBaroqueGold
+                            ? "rounded-2xl bg-[#26180F]/90 text-[#F7EFE4] border-[#D1A95A]/55"
+                            : isIvory || isPearlFeather || isBlushGatefold
+                            ? "rounded-2xl bg-white/90 border-[#D8C7AE] text-[#3B2E22]"
+                            : "rounded-2xl bg-[#141520] border-[#BC9368]/35 text-[#F5EFE6]"
                         }`}
                       >
-                        <div className="text-[11px] font-bold" style={{ color: accentColor }}>
+                        <div
+                          className="text-[11px] font-bold"
+                          style={{ color: isOliveBlush ? "#2E331B" : accentColor }}
+                        >
                           {isAr ? "لوحة ألوان الحفل المقترحة" : "Dress Code Palette"}
                         </div>
                         <div className="flex items-center justify-center gap-2 flex-wrap">
@@ -1430,7 +1814,13 @@ export function RoyalPhoneEnvelopeShowcase({
                             <span
                               key={hex}
                               title={hex}
-                              className="w-7 h-7 rounded-full border-2 border-white/70 shadow-sm"
+                              className={`border-2 border-white/75 shadow-sm ${
+                                isOliveBlush
+                                  ? "w-7 h-11 rounded-full"
+                                  : isPlumSilk
+                                  ? "w-8 h-10 rounded-xl"
+                                  : "w-8 h-8 rounded-full"
+                              }`}
                               style={{ backgroundColor: hex }}
                             />
                           ))}

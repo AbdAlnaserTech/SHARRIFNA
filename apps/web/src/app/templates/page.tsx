@@ -10,6 +10,7 @@ import { InvitationOpeningExperience } from "@/components/invitation/InvitationO
 import { InvitationRenderer } from "@/components/InvitationRenderer";
 import { VideoReelGenerator } from "@/components/invitation/VideoReelGenerator";
 import { AnimeStoryInvitation } from "@/components/invitation/AnimeStoryInvitation";
+import { RoyalPhoneEnvelopeShowcase } from "@/components/invitation/RoyalPhoneEnvelopeShowcase";
 import {
   GALLERY_WEDDING_THEMES,
   resolveOccasionWorld,
@@ -1157,6 +1158,35 @@ function TemplatesContent() {
                       locale={locale === "en" ? "en" : "ar"}
                     />
                   </div>
+                ) : COUTURE_VIDEO_SUITE_SET.has(previewingTemplate.slug) ? (
+                  <RoyalPhoneEnvelopeShowcase
+                    key={previewingTemplate.slug}
+                    slug={previewingTemplate.slug}
+                    titleAr={previewingTemplate.nameAr}
+                    titleEn={previewingTemplate.nameEn}
+                    coupleAr={previewingTemplate.sampleCoupleAr}
+                    coupleEn={previewingTemplate.sampleCoupleEn}
+                    hostsAr={previewingTemplate.sampleHostsAr}
+                    hostsEn={previewingTemplate.sampleHostsEn}
+                    poemAr={previewingTemplate.poemAr || previewingTemplate.descAr}
+                    poemEn={previewingTemplate.poemEn || previewingTemplate.descEn}
+                    venueAr={previewingTemplate.sampleVenueAr}
+                    venueEn={previewingTemplate.sampleVenueEn}
+                    eventDate="2027-05-29T20:00:00"
+                    dateStrAr={previewingTemplate.sampleDateStr}
+                    openerVariant={previewingTemplate.openerVariant}
+                    motifKey={previewingTemplate.motifKey}
+                    category={previewingTemplate.category}
+                    accentColor={previewingTemplate.palette.primary}
+                    secondaryColor={previewingTemplate.palette.secondary}
+                    artImageUrl={previewingTemplate.artSvg}
+                    coverImageUrl={previewingTemplate.coverSvg}
+                    heroVideoUrl={previewingTemplate.heroVideoUrl}
+                    musicTrack={previewingTemplate.defaultMusicTrack || "ROMANTIC_HARP"}
+                    dressCodeSwatches={previewingTemplate.dressCodeSwatches}
+                    defaultPaperMode={previewingTemplate.palette.isLightBackground ? "ivory" : "dark"}
+                    locale={locale === "en" ? "en" : "ar"}
+                  />
                 ) : (
                   <InvitationOpeningExperience
                     variant={previewingTemplate.openerVariant || "ROYAL_ENVELOPE"}

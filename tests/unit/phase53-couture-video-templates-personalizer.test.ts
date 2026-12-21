@@ -140,6 +140,7 @@ describe("Phase 53: Couture Cinema Video Templates, Openers & Live Personalizer"
     expect(openedHtml).toContain("phone-custom-photo");
     expect(openedHtml).toContain("Cairo");
     expect(openedHtml).toContain("نايف &amp; دانة");
+    expect(openedHtml).toContain("from-[#3A0308]");
   });
 
   it("renders olive-blush, plum-silk, pearl-feather, blush-gatefold, and baroque-gold Couture openers cleanly via SSR", () => {
