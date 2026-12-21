@@ -348,11 +348,13 @@ function DualPhoneCard({
   item,
   locale,
   isRtl,
+  eager = false,
   onQuickPreview,
 }: {
   item: CanonicalWeddingTheme;
   locale: string;
   isRtl: boolean;
+  eager?: boolean;
   onQuickPreview: (item: CanonicalWeddingTheme, initialTab?: "card" | "video") => void;
 }) {
   const ArrowIcon = isRtl ? ArrowLeft : ArrowRight;
@@ -380,6 +382,22 @@ function DualPhoneCard({
     "pearl-swan-sanctuary",
     "blush-villa-gatefold",
     "baroque-amber-atelier",
+    "anime-eid-lanterns",
+    "anime-kids-balloons",
+    "anime-sea-captain",
+    "anime-soccer-striker",
+    "anime-ocean-coral",
+    "anime-royal-princess",
+    "anime-sky-hero",
+    "anime-ninja-scroll",
+    "anime-sakura-party",
+    "newborn-prince-cradle",
+    "newborn-princess-blossom",
+    "newborn-celestial-moon",
+    "newborn-royal-blue-reception",
+    "newborn-blush-pram-reception",
+    "newborn-pastel-table-welcome",
+    "newborn-sage-cart-reception",
   ]);
   const cardRef = useRef<HTMLDivElement | null>(null);
   const [isInView, setIsInView] = useState(false);
@@ -405,7 +423,7 @@ function DualPhoneCard({
           setIsInView(entry.isIntersecting);
         }
       },
-      { rootMargin: "120px 0px", threshold: 0.12 }
+      { rootMargin: "300px 0px", threshold: 0.08 }
     );
     obs.observe(node);
     return () => obs.disconnect();
@@ -441,16 +459,26 @@ function DualPhoneCard({
               style={{ borderColor: `${item.palette.accent}99` }}
             >
               <div className="w-8 h-2 bg-[#0C0A0A] rounded-full mx-auto absolute top-1.5 left-1/2 -translate-x-1/2 z-30" />
-              {item.coverSvg && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={resolveThemeMediaUrl(item.coverSvg) || item.coverSvg}
-                  alt={locale === "ar" ? item.nameAr : item.nameEn}
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-              )}
+              {item.coverSvg &&
+                (eager ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={resolveThemeMediaUrl(item.coverSvg) || item.coverSvg}
+                    alt={locale === "ar" ? item.nameAr : item.nameEn}
+                    loading="eager"
+                    decoding="sync"
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={resolveThemeMediaUrl(item.coverSvg) || item.coverSvg}
+                    alt={locale === "ar" ? item.nameAr : item.nameEn}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                ))}
               <ThemeCoverFoilOverlay item={item} />
               <div className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-[#FFF8E6]/45 to-transparent skew-x-[-20deg] -translate-x-full group-hover:translate-x-[320%] transition-transform duration-700 ease-out z-20" />
               <div className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-[#FAF6EE]/30 to-transparent -translate-x-full group-hover:translate-x-0 transition-transform duration-500 z-20" />
@@ -483,16 +511,26 @@ function DualPhoneCard({
                 />
               ) : (
                 <>
-                  {item.artSvg && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={resolveThemeMediaUrl(item.artSvg) || item.artSvg}
-                      alt={locale === "ar" ? item.nameAr : item.nameEn}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                    />
-                  )}
+                  {item.artSvg &&
+                    (eager ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={resolveThemeMediaUrl(item.artSvg) || item.artSvg}
+                        alt={locale === "ar" ? item.nameAr : item.nameEn}
+                        loading="eager"
+                        decoding="sync"
+                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      />
+                    ) : (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={resolveThemeMediaUrl(item.artSvg) || item.artSvg}
+                        alt={locale === "ar" ? item.nameAr : item.nameEn}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      />
+                    ))}
                   <div className="absolute inset-x-0 bottom-0 p-2.5 pt-8 bg-gradient-to-t from-black/90 via-black/55 to-transparent text-center z-10">
                     <div className="font-amiri font-arabic text-xs font-extrabold text-white leading-tight line-clamp-1">
                       {locale === "ar" ? item.sampleCoupleAr : item.sampleCoupleEn}
@@ -522,7 +560,7 @@ function DualPhoneCard({
                     e.stopPropagation();
                     setManualVideoPaused((prev) => !prev);
                   }}
-                  className="absolute bottom-2 left-2 z-30 px-2 py-0.5 rounded-full bg-black/70 hover:bg-black/90 backdrop-blur-sm text-[9px] font-bold text-[#FDE68A] inline-flex items-center gap-1 cursor-pointer border border-[#BC9368]/50 shadow"
+                  className="absolute top-7 right-2 z-30 px-2 py-0.5 rounded-full bg-black/70 hover:bg-black/90 backdrop-blur-sm text-[9px] font-bold text-[#FDE68A] inline-flex items-center gap-1 cursor-pointer border border-[#BC9368]/50 shadow"
                 >
                   {!manualVideoPaused && showVideo ? (
                     <Pause className="w-2.5 h-2.5" />
@@ -873,8 +911,8 @@ function TemplatesContent() {
               data-testid="templates-search-input"
               placeholder={
                 locale === "ar"
-                  ? "ابحث باسم القالب أو المناسبة (مثل: حرير، تخرج، مولود، أنمي)..."
-                  : "Search templates by name or occasion (e.g. silk, graduation, newborn)..."
+                  ? "ابحث باسم القالب أو المناسبة..."
+                  : "Search by template or occasion..."
               }
               className="w-full min-h-[46px] ps-11 pe-10 py-2.5 rounded-2xl bg-[#252322] border border-[#5A5759]/45 focus:border-[#BC9368] text-xs sm:text-sm text-[#FFFFFF] placeholder:text-[#ABA49D] focus:outline-none transition-colors shadow-inner"
             />
@@ -932,12 +970,13 @@ function TemplatesContent() {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6 pt-4">
-            {filteredTemplates.map((item) => (
+            {filteredTemplates.map((item, idx) => (
               <DualPhoneCard
                 key={item.slug}
                 item={item}
                 locale={locale}
                 isRtl={isRtl}
+                eager={idx < 12}
                 onQuickPreview={openQuickPreview}
               />
             ))}

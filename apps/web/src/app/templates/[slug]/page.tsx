@@ -782,6 +782,20 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
       };
     }
 
+    const THEME_DEFAULT_EVENT_DATES: Record<string, string> = {
+      "crimson-opera-curtains": "2027-05-21T20:00:00",
+      "blush-olive-silk": "2027-05-29T20:00:00",
+      "plum-silk-hydrangea": "2027-06-03T20:00:00",
+      "pearl-swan-sanctuary": "2027-06-11T20:00:00",
+      "blush-villa-gatefold": "2027-06-19T20:00:00",
+      "baroque-amber-atelier": "2027-06-24T20:00:00",
+      "diriyah-najdi": "2027-01-14T20:00:00",
+      "pearl-zafaf": "2027-02-04T20:00:00",
+      "saffron-mehfil": "2027-03-19T20:00:00",
+      "executive-summit": "2026-10-18T18:00:00",
+      "graduation-honors": "2027-06-10T19:00:00",
+    };
+
     return {
       id: curatedTheme.slug,
       slug: curatedTheme.slug,
@@ -808,8 +822,8 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
       venueEn: curatedTheme.sampleVenueEn,
       cityAr: "المملكة العربية السعودية",
       cityEn: "Saudi Arabia",
-      eventDate: legacy?.eventDate || "2027-05-29T20:00:00",
-      hijriDateAr: legacy?.hijriDateAr || curatedTheme.sampleDateStr,
+      eventDate: THEME_DEFAULT_EVENT_DATES[curatedTheme.slug] || legacy?.eventDate || "2027-05-29T20:00:00",
+      hijriDateAr: "",
       openerType: curatedTheme.openerVariant,
       themeColor: curatedTheme.palette.primary,
       accentColor: curatedTheme.palette.accent,
@@ -993,23 +1007,23 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
     <div className="min-h-screen bg-[#0C0A0A] text-[#FFFFFF] flex flex-col selection:bg-[#BC9368]/30 font-sans" dir={direction}>
       <Navigation />
 
-      {/* Breadcrumb Navigation & Top Summary Bar */}
-      <div className="w-full border-b border-[#5A5759]/25 bg-[#1B1B1B]/95 backdrop-blur-md sticky top-16 sm:top-18 lg:top-20 mt-16 sm:mt-18 lg:mt-20 z-40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2 text-[#D4D0CD]">
-            <Link href="/templates" className="hover:text-[#BC9368] transition-colors flex items-center gap-1 font-medium">
+      {/* Breadcrumb Navigation & Top Summary Bar (non-sticky on mobile so controls never overlap) */}
+      <div className="w-full border-b border-[#5A5759]/25 bg-[#1B1B1B]/95 backdrop-blur-md relative lg:sticky lg:top-20 mt-16 sm:mt-18 lg:mt-20 z-30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3.5 flex items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2 text-[#D4D0CD] min-w-0 overflow-hidden whitespace-nowrap">
+            <Link href="/templates" className="hover:text-[#BC9368] transition-colors flex items-center gap-1 font-medium shrink-0">
               <BackArrowIcon className="w-3.5 h-3.5" />
               <span>{locale === "ar" ? "معرض القوالب" : "Templates"}</span>
             </Link>
-            <span className="text-[#ABA49D]">/</span>
-            <span className="text-[#BC9368] font-semibold">{locale === "ar" ? template.categoryTitleAr : template.categoryTitleEn}</span>
-            <span className="text-[#ABA49D]">/</span>
-            <span className="text-[#FFFFFF] font-bold truncate max-w-[200px] sm:max-w-none">
+            <span className="text-[#ABA49D] hidden sm:inline shrink-0">/</span>
+            <span className="text-[#BC9368] font-semibold hidden sm:inline truncate">{locale === "ar" ? template.categoryTitleAr : template.categoryTitleEn}</span>
+            <span className="text-[#ABA49D] shrink-0">/</span>
+            <span className="text-[#FFFFFF] font-bold truncate">
               {locale === "ar" ? template.titleAr : template.titleEn}
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="hidden sm:flex items-center gap-2 shrink-0">
             <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-bold text-[11px] flex items-center gap-1">
               <CheckCircle2 className="w-3 h-3" />
               <span>{locale === "ar" ? "تصميم أصلي ومعتمد 100%" : "100% Authentic Design"}</span>
@@ -1231,7 +1245,17 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                   cityEn={template.cityEn || "Saudi Arabia"}
                   eventDate={effectiveEventDateIso}
                   hijriDateAr={template.hijriDateAr}
-                  dateStrAr={customDate || template.hijriDateAr || curatedTheme.sampleDateStr}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || template.hijriDateAr
+                  }
                   dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
                     month: "long",
                     day: "numeric",

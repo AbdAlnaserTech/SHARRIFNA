@@ -64,12 +64,12 @@ export const Navigation: React.FC = () => {
   // Home | Services | Our Work | Contact + Pricing
   const navLinks = [
     { href: "/", labelAr: "الرئيسية", labelEn: "Home" },
-    { href: "/occasions", labelAr: "الحفلات والمناسبات", labelEn: "Occasions" },
+    { href: "/occasions", labelAr: "المناسبات", labelEn: "Occasions" },
     { href: "/business-circle", labelAr: "دائرة الأعمال", labelEn: "Business Circle", isVip: true },
-    { href: "/product", labelAr: "الخدمات والأنظمة", labelEn: "Services" },
-    { href: "/templates", labelAr: "أعمالنا وتصاميمنا", labelEn: "Our Work" },
+    { href: "/product", labelAr: "الخدمات", labelEn: "Services" },
+    { href: "/templates", labelAr: "القوالب", labelEn: "Templates" },
     { href: "/pricing", labelAr: "الباقات", labelEn: "Pricing" },
-    { href: "/contact", labelAr: "تواصل معنا", labelEn: "Contact" },
+    { href: "/contact", labelAr: "تواصل", labelEn: "Contact" },
   ];
 
   return (
@@ -82,14 +82,14 @@ export const Navigation: React.FC = () => {
       dir={direction}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 sm:h-18 lg:h-20">
+        <div className="flex items-center justify-between gap-3 h-16 sm:h-18 lg:h-20">
           {/* 1. Official Approved INVAILIX Brand Logo */}
-          <div className="flex items-center">
+          <div className="flex items-center shrink-0">
             <BrandLogo variant="horizontal" asLink priority />
           </div>
 
-          {/* 2. Desktop Navigation Links (with elegant active bottom underline matching preview) */}
-          <nav className="hidden lg:flex items-center gap-4 xl:gap-7">
+          {/* 2. Desktop Navigation Links (cleanly balanced at 1280px+ with zero overlap) */}
+          <nav className="hidden xl:flex items-center gap-5 2xl:gap-7 shrink-0">
             {navLinks.map((link) => {
               const isActive = link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
               return (
@@ -97,7 +97,7 @@ export const Navigation: React.FC = () => {
                   key={link.href}
                   href={link.href}
                   data-testid={link.isVip ? "nav-business-circle-link" : undefined}
-                  className={`relative py-2 text-sm xl:text-[15px] font-medium whitespace-nowrap transition-colors inline-flex items-center gap-1.5 ${
+                  className={`relative py-2 text-sm font-medium whitespace-nowrap shrink-0 transition-colors inline-flex items-center gap-1.5 ${
                     isActive
                       ? "text-[#FFFFFF] font-semibold"
                       : link.isVip
@@ -118,12 +118,12 @@ export const Navigation: React.FC = () => {
           </nav>
 
           {/* 3. Right Header Actions (Desktop & Tablet) */}
-          <div className="hidden sm:flex items-center gap-3">
+          <div className="hidden sm:flex items-center gap-2.5 shrink-0">
             {/* Language Switcher */}
             <button
               onClick={toggleLocale}
               type="button"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#1B1917]/90 hover:bg-[#252322] border border-[#C9A77E]/40 text-xs font-semibold text-[#D4D0CD] hover:text-[#FFFFFF] transition-all cursor-pointer shadow-sm"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#1B1917]/90 hover:bg-[#252322] border border-[#C9A77E]/40 text-xs font-semibold text-[#D4D0CD] hover:text-[#FFFFFF] transition-all cursor-pointer shadow-sm whitespace-nowrap shrink-0"
               aria-label="Toggle language"
             >
               <Globe className="w-3.5 h-3.5 text-[#C9A77E]" />
@@ -167,27 +167,27 @@ export const Navigation: React.FC = () => {
                 </button>
               </div>
             ) : (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 <Link
                   href="/login"
-                  className="px-3 py-1.5 text-xs sm:text-sm font-semibold text-[#D4D0CD] hover:text-[#FFFFFF] transition-colors"
+                  className="px-3 py-1.5 text-xs sm:text-sm font-semibold text-[#D4D0CD] hover:text-[#FFFFFF] transition-colors whitespace-nowrap shrink-0"
                 >
                   {locale === "ar" ? "تسجيل الدخول" : "Sign In"}
                 </Link>
 
                 <Link
                   href="/signup"
-                  className="px-4 py-2 rounded-full bg-[#EAE3D9] hover:bg-white text-[#1B1917] text-xs sm:text-sm font-bold shadow-[0_2px_15px_rgba(234,227,217,0.25)] hover:shadow-[0_4px_25px_rgba(234,227,217,0.4)] transition-all transform hover:-translate-y-0.5 active:translate-y-0"
+                  className="px-4 py-2 rounded-full bg-[#EAE3D9] hover:bg-white text-[#1B1917] text-xs sm:text-sm font-bold shadow-[0_2px_15px_rgba(234,227,217,0.25)] hover:shadow-[0_4px_25px_rgba(234,227,217,0.4)] transition-all transform hover:-translate-y-0.5 active:translate-y-0 whitespace-nowrap shrink-0"
                 >
                   {locale === "ar" ? "ابدأ الآن" : "Get Started"}
                 </Link>
               </div>
             )}
 
-            {/* Tablet Menu Trigger (Visible on screens < lg) */}
+            {/* Tablet Menu Trigger (Visible on screens < xl) */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2 rounded-full bg-[#1B1917]/90 border border-[#C9A77E]/40 text-[#D4D0CD] hover:text-white transition-all cursor-pointer ms-1"
+              className="xl:hidden p-2 rounded-full bg-[#1B1917]/90 border border-[#C9A77E]/40 text-[#D4D0CD] hover:text-white transition-all cursor-pointer ms-1 shrink-0"
               aria-label="Toggle navigation menu"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -215,9 +215,9 @@ export const Navigation: React.FC = () => {
         </div>
       </div>
 
-      {/* Mobile & Tablet Luxury Navigation Drawer (< lg) */}
+      {/* Mobile & Tablet Luxury Navigation Drawer (< xl) */}
       {mobileMenuOpen && (
-        <div className="lg:hidden fixed inset-x-0 top-16 sm:top-18 bottom-0 bg-[#0C0A09]/95 backdrop-blur-2xl border-t border-[#C9A77E]/25 px-5 sm:px-8 py-6 flex flex-col justify-between overflow-y-auto z-50">
+        <div className="xl:hidden fixed inset-x-0 top-16 sm:top-18 bottom-0 bg-[#0C0A09]/95 backdrop-blur-2xl border-t border-[#C9A77E]/25 px-5 sm:px-8 py-6 flex flex-col justify-between overflow-y-auto z-50">
           <div className="space-y-4">
             {/* Header Monogram Badge */}
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1B1917] border border-[#C9A77E]/30 text-[#C9A77E] text-[11px] font-medium mb-1">

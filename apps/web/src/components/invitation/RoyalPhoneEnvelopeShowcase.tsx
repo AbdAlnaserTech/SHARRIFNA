@@ -431,6 +431,22 @@ export function RoyalPhoneEnvelopeShowcase({
     "pearl-swan-sanctuary",
     "blush-villa-gatefold",
     "baroque-amber-atelier",
+    "anime-eid-lanterns",
+    "anime-kids-balloons",
+    "anime-sea-captain",
+    "anime-soccer-striker",
+    "anime-ocean-coral",
+    "anime-royal-princess",
+    "anime-sky-hero",
+    "anime-ninja-scroll",
+    "anime-sakura-party",
+    "newborn-prince-cradle",
+    "newborn-princess-blossom",
+    "newborn-celestial-moon",
+    "newborn-royal-blue-reception",
+    "newborn-blush-pram-reception",
+    "newborn-pastel-table-welcome",
+    "newborn-sage-cart-reception",
   ]);
   const isNonWeddingCustomWorld =
     motifKey === "anime-eid" ||
@@ -441,11 +457,13 @@ export function RoyalPhoneEnvelopeShowcase({
     category === "BIRTHDAY" ||
     category === "EID";
   const allowLegacyVideo = ARTWORK_MATCHED_VIDEO_SLUGS.has(slug);
+  const hasBespokeReelVideo = Boolean(heroVideoUrl && heroVideoUrl.includes("/reel_"));
   const activeHeroImage = artImageUrl || fallbackOpenerMedia.posterUrl;
-  const activeHeroVideo =
-    allowLegacyVideo && !isNonWeddingCustomWorld
-      ? heroVideoUrl || fallbackOpenerMedia.videoUrl
-      : null;
+  const activeHeroVideo = hasBespokeReelVideo
+    ? heroVideoUrl
+    : allowLegacyVideo && !isNonWeddingCustomWorld
+    ? heroVideoUrl || fallbackOpenerMedia.videoUrl
+    : null;
 
   return (
     <div className="w-full flex flex-col items-center space-y-4" data-testid="royal-phone-showcase">
@@ -1302,7 +1320,7 @@ export function RoyalPhoneEnvelopeShowcase({
               /* STATE B: OPENED SCROLLABLE ROYAL WEDDING SUITE          */
               /* ======================================================= */
               <div
-                className="relative pb-28 space-y-6 animate-fadeIn"
+                className="relative pb-36 space-y-6 animate-fadeIn"
                 data-testid="phone-opened-invitation"
               >
                 {/* Floating In-Screen Sound Toggle (Matches Reference Couture Videos) */}
@@ -1310,7 +1328,7 @@ export function RoyalPhoneEnvelopeShowcase({
                   type="button"
                   onClick={() => setSoundEnabled((prev) => !prev)}
                   aria-label={isAr ? "كتم أو تشغيل الموسيقى" : "Mute or unmute music"}
-                  className="sticky top-2 float-end me-3 z-40 w-8 h-8 rounded-full bg-black/45 backdrop-blur-md border border-white/25 text-white flex items-center justify-center shadow-lg cursor-pointer"
+                  className="sticky top-3 float-end me-3 z-20 w-8 h-8 rounded-full bg-black/45 backdrop-blur-md border border-white/25 text-white flex items-center justify-center shadow-lg cursor-pointer"
                 >
                   {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-[#FDE68A]" /> : <VolumeX className="w-3.5 h-3.5 text-white/75" />}
                 </button>
@@ -1768,7 +1786,7 @@ export function RoyalPhoneEnvelopeShowcase({
                         <span>{isAr ? "جدول الأمسية السعيدة" : "Evening Program"}</span>
                       </div>
                       {[
-                        { time: "07:30 م", labelAr: "استقبال الضيوف والقهوة العربية", labelEn: "Guest Reception" },
+                        { time: "08:00 م", labelAr: "استقبال الضيوف والقهوة العربية", labelEn: "Guest Reception" },
                         {
                           time: "09:30 م",
                           labelAr: occasionBlessing.isMarriage
@@ -1786,7 +1804,7 @@ export function RoyalPhoneEnvelopeShowcase({
                             ? "Opening Keynote"
                             : "Main Celebration",
                         },
-                        { time: "11:00 م", labelAr: "مأدبة العشاء الاحتفالية", labelEn: "Gala Dinner" },
+                        { time: "11:00 م", labelAr: "مأدبة العشاء الملكية", labelEn: "Royal Gala Dinner" },
                       ].map((row) => (
                         <div key={row.time} className="flex items-center justify-between py-1">
                           <span>{isAr ? row.labelAr : row.labelEn}</span>
