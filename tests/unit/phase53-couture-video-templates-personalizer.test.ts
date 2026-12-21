@@ -35,9 +35,18 @@ const COUTURE_SLUGS = [
 const FORBIDDEN_REFERENCE_TOKENS = ["proinvite", "proinvitee", "Оскар", "Мария"];
 
 describe("Phase 53: Couture Cinema Video Templates, Openers & Live Personalizer", () => {
-  it("registers all 4 original Couture themes in CURATED & GALLERY catalogs without copying references", () => {
+  it("registers all 6 original Couture themes with bespoke faststart MP4 opener videos on disk", () => {
     expect(EIGHT_FLAGSHIP_WEDDING_THEMES[0]?.slug).toBe("silk-ribbon");
     expect(EIGHT_FLAGSHIP_WEDDING_THEMES.length).toBe(8);
+
+    const expectedVideos: Record<(typeof COUTURE_SLUGS)[number], string> = {
+      "crimson-opera-curtains": "/videos/themes/opener_crimson_opera.mp4",
+      "blush-olive-silk": "/videos/themes/opener_blush_olive.mp4",
+      "plum-silk-hydrangea": "/videos/themes/opener_plum_hydrangea.mp4",
+      "pearl-swan-sanctuary": "/videos/themes/opener_pearl_swan.mp4",
+      "blush-villa-gatefold": "/videos/themes/opener_blush_gatefold.mp4",
+      "baroque-amber-atelier": "/videos/themes/opener_baroque_amber.mp4",
+    };
 
     for (const slug of COUTURE_SLUGS) {
       const theme = CURATED_WEDDING_THEMES.find((t) => t.slug === slug);
@@ -45,11 +54,17 @@ describe("Phase 53: Couture Cinema Video Templates, Openers & Live Personalizer"
       expect(GALLERY_WEDDING_THEMES.some((t) => t.slug === slug)).toBe(true);
       expect(theme!.showInGallery).toBe(true);
       expect(theme!.isPremium).toBe(true);
-      expect(theme!.heroVideoUrl).toMatch(/^\/videos\/themes\/.+\.mp4$/);
+      expect(theme!.heroVideoUrl).toBe(expectedVideos[slug]);
       expect(theme!.durationSec).toBeGreaterThanOrEqual(20);
       expect(theme!.defaultFontId).toBeTruthy();
       expect(theme!.defaultMusicTrack).toBeTruthy();
       expect(theme!.dressCodeSwatches?.length).toBeGreaterThanOrEqual(4);
+
+      const mp4DiskPath = path.join(REPO_ROOT, "apps/web/public", expectedVideos[slug].replace(/^\/+/, ""));
+      expect(fs.existsSync(mp4DiskPath), `Missing MP4 on disk: ${expectedVideos[slug]}`).toBe(true);
+      expect(fs.statSync(mp4DiskPath).size).toBeGreaterThan(50 * 1024);
+      const header = fs.readFileSync(mp4DiskPath).subarray(0, 32).toString("latin1");
+      expect(header).toContain("ftyp");
 
       const serialized = JSON.stringify(theme);
       for (const token of FORBIDDEN_REFERENCE_TOKENS) {
@@ -196,6 +211,8 @@ describe("Phase 53: Couture Cinema Video Templates, Openers & Live Personalizer"
     expect(gallerySrc).toContain('motif === "pearl-feather"');
     expect(gallerySrc).toContain('motif === "blush-gatefold"');
     expect(gallerySrc).toContain('motif === "baroque-gold"');
+    expect(gallerySrc).toContain("couture-video-suites-spotlight");
+    expect(gallerySrc).toContain('"video-couture"');
 
     const newEventSrc = fs.readFileSync(
       path.join(REPO_ROOT, "apps/web/src/app/events/new/page.tsx"),

@@ -35,6 +35,7 @@ import {
 
 type FilterCategory =
   | "all"
+  | "video-couture"
   | "wax-sealed"
   | "illustrated"
   | "islamic"
@@ -43,6 +44,17 @@ type FilterCategory =
   | "conferences"
   | "anime-kids"
   | "newborn";
+
+const COUTURE_VIDEO_SUITE_SLUGS = [
+  "crimson-opera-curtains",
+  "blush-olive-silk",
+  "plum-silk-hydrangea",
+  "pearl-swan-sanctuary",
+  "blush-villa-gatefold",
+  "baroque-amber-atelier",
+] as const;
+
+const COUTURE_VIDEO_SUITE_SET = new Set<string>(COUTURE_VIDEO_SUITE_SLUGS);
 
 function getOpenerChipLabel(item: CanonicalWeddingTheme, isAr: boolean): string {
   if (isAr && item.openerStyleLabelAr) return item.openerStyleLabelAr;
@@ -351,6 +363,7 @@ function DualPhoneCard({
     "celebration-joy",
     "graduation-honors",
     "executive-summit",
+    ...COUTURE_VIDEO_SUITE_SLUGS,
   ]);
   const [isHovered, setIsHovered] = useState(false);
   const [manualVideoPlaying, setManualVideoPlaying] = useState(false);
@@ -658,6 +671,9 @@ function resolveFilterCategoryFromQuery(queryCat?: string | null): string {
   if (normalized === "all" || normalized === "wedding" || normalized === "weddings") {
     return "all";
   }
+  if (normalized.includes("video") || normalized.includes("couture") || normalized.includes("فيديو")) {
+    return "video-couture";
+  }
   if (normalized.includes("paint") || normalized.includes("illustrat") || normalized.includes("عالم")) {
     return "illustrated";
   }
@@ -724,14 +740,28 @@ function TemplatesContent() {
   }, [queryCat]);
 
   // Dynamically derived filter counts from curated catalog (zero fabricated numbers)
+  const coutureVideoThemes = useMemo(
+    () =>
+      COUTURE_VIDEO_SUITE_SLUGS.map((slug) =>
+        GALLERY_WEDDING_THEMES.find((t) => t.slug === slug)
+      ).filter((t): t is CanonicalWeddingTheme => Boolean(t)),
+    []
+  );
+
   const categories = useMemo(() => {
-    const countOf = (cat: FilterCategory) =>
-      cat === "all"
-        ? GALLERY_WEDDING_THEMES.length
-        : GALLERY_WEDDING_THEMES.filter((t) => t.galleryCategory === cat).length;
+    const countOf = (cat: FilterCategory) => {
+      if (cat === "all") return GALLERY_WEDDING_THEMES.length;
+      if (cat === "video-couture") return coutureVideoThemes.length;
+      return GALLERY_WEDDING_THEMES.filter((t) => t.galleryCategory === cat).length;
+    };
 
     return [
       { id: "all" as const, labelAr: `الكل (${countOf("all")})`, labelEn: `All (${countOf("all")})` },
+      {
+        id: "video-couture" as const,
+        labelAr: `عروض الفيديو المتحركة (${countOf("video-couture")})`,
+        labelEn: `Animated Video Suites (${countOf("video-couture")})`,
+      },
       { id: "wax-sealed" as const, labelAr: `مختومة بالحب (${countOf("wax-sealed")})`, labelEn: `Sealed with Love (${countOf("wax-sealed")})` },
       { id: "illustrated" as const, labelAr: `عوالم مرسومة (${countOf("illustrated")})`, labelEn: `Illustrated Worlds (${countOf("illustrated")})` },
       { id: "islamic" as const, labelAr: `تصاميم إسلامية (${countOf("islamic")})`, labelEn: `Islamic Heritage (${countOf("islamic")})` },
@@ -741,12 +771,17 @@ function TemplatesContent() {
       { id: "anime-kids" as const, labelAr: `أنمي الأعياد والأطفال (${countOf("anime-kids")})`, labelEn: `Anime Eid & Kids (${countOf("anime-kids")})` },
       { id: "newborn" as const, labelAr: `قدوم مولود (${countOf("newborn")})`, labelEn: `Newborn Arrival (${countOf("newborn")})` },
     ];
-  }, []);
+  }, [coutureVideoThemes.length]);
 
   const filteredTemplates = useMemo(() => {
     const byCat =
       selectedCategory === "all"
-        ? GALLERY_WEDDING_THEMES
+        ? [
+            ...coutureVideoThemes,
+            ...GALLERY_WEDDING_THEMES.filter((t) => !COUTURE_VIDEO_SUITE_SET.has(t.slug)),
+          ]
+        : selectedCategory === "video-couture"
+        ? coutureVideoThemes
         : GALLERY_WEDDING_THEMES.filter((t) => t.galleryCategory === selectedCategory);
 
     const q = searchQuery.trim().toLowerCase();
@@ -767,7 +802,7 @@ function TemplatesContent() {
         .filter(Boolean)
         .some((val) => String(val).toLowerCase().includes(q))
     );
-  }, [selectedCategory, searchQuery]);
+  }, [selectedCategory, searchQuery, coutureVideoThemes]);
 
   const handleUseTemplate = (theme: CanonicalWeddingTheme) => {
     try {
@@ -873,6 +908,114 @@ function TemplatesContent() {
             );
           })}
         </div>
+
+        {/* Live Couture Video Suites Spotlight (6 Auto-Playing Motion Previews at Top of Page) */}
+        {(selectedCategory === "all" || selectedCategory === "video-couture") && !searchQuery.trim() && (
+          <section
+            data-testid="couture-video-suites-spotlight"
+            className="rounded-3xl bg-gradient-to-b from-[#171310] via-[#1E1915] to-[#14110F] border border-[#BC9368]/45 p-5 sm:p-7 shadow-2xl space-y-5"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#5A5759]/30 pb-4">
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#BC9368]/15 border border-[#BC9368]/40 text-[#F5DFB0] text-xs font-bold">
+                  <Film className="w-3.5 h-3.5 text-[#BC9368]" />
+                  <span>
+                    {locale === "ar"
+                      ? "عروض الفيديو السينمائية الجديدة (6 قوالب متحركة)"
+                      : "New Couture Video Suites (6 Animated Openers)"}
+                  </span>
+                </div>
+                <h2 className="text-lg sm:text-2xl font-extrabold text-[#FFFFFF]">
+                  {locale === "ar"
+                    ? "ستائر مخملية، شرائط حرير، أبواب ثلاثية الأبعاد، وأختام شمعية متحركة"
+                    : "Velvet Curtains, Silk Ribbons, 3D Gatefold Doors & Wax Seals in Motion"}
+                </h2>
+                <p className="text-xs sm:text-sm text-[#D4D0CD]">
+                  {locale === "ar"
+                    ? "تعمل المعاينة تلقائياً بدون صوت — اضغطوا على أي تصميم لتخصيص الأسماء والتاريخ والموسيقى أو تصدير فيديو الدعوة MP4."
+                    : "Muted live previews play automatically — open any suite to personalize names, date, music, and export full MP4 video."}
+                </p>
+              </div>
+              {selectedCategory !== "video-couture" && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedCategory("video-couture")}
+                  className="min-h-[44px] px-4 py-2 rounded-xl bg-[#252322] hover:bg-[#BC9368] text-[#D5B490] hover:text-[#0C0A0A] border border-[#BC9368]/45 text-xs font-bold transition-colors cursor-pointer shrink-0 self-start sm:self-center"
+                >
+                  {locale === "ar" ? "عرض فيديوهات الكوتور فقط" : "Filter Couture Videos"}
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 sm:gap-4">
+              {coutureVideoThemes.map((suite) => {
+                const videoSrc = resolveThemeMediaUrl(suite.heroVideoUrl) || suite.heroVideoUrl || undefined;
+                const posterSrc = resolveThemeMediaUrl(suite.coverSvg) || suite.coverSvg || undefined;
+                return (
+                  <div
+                    key={suite.slug}
+                    data-testid={`couture-spotlight-card-${suite.slug}`}
+                    className="group rounded-2xl bg-[#221E1B] border border-[#5A5759]/45 hover:border-[#BC9368] overflow-hidden flex flex-col shadow-lg transition-all duration-300 hover:-translate-y-1"
+                  >
+                    <Link
+                      href={`/templates/${suite.slug}`}
+                      className="relative aspect-[3/4] w-full bg-[#0E0C0B] overflow-hidden block"
+                    >
+                      {videoSrc && (
+                        <video
+                          src={videoSrc}
+                          poster={posterSrc}
+                          preload="metadata"
+                          autoPlay
+                          loop
+                          muted
+                          playsInline
+                          className="w-full h-full object-cover"
+                        />
+                      )}
+                      <div className="absolute inset-x-0 top-0 p-2 flex items-center justify-between bg-gradient-to-b from-black/70 to-transparent">
+                        <span className="px-2 py-0.5 rounded-full bg-black/65 border border-[#BC9368]/50 text-[9.5px] font-bold text-[#F5DFB0] inline-flex items-center gap-1">
+                          <Film className="w-2.5 h-2.5 text-[#BC9368]" />
+                          <span>MP4</span>
+                        </span>
+                        {suite.durationSec && (
+                          <span dir="ltr" className="px-1.5 py-0.5 rounded bg-black/60 text-[9px] font-mono text-[#E4D3C4]">
+                            {suite.durationSec}s
+                          </span>
+                        )}
+                      </div>
+                      <div className="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-black/90 via-black/55 to-transparent">
+                        <div className="text-xs sm:text-sm font-extrabold text-white line-clamp-1">
+                          {locale === "ar" ? suite.nameAr : suite.nameEn}
+                        </div>
+                        <div className="text-[10px] text-[#D5B490] line-clamp-1">
+                          {locale === "ar" ? suite.openerStyleLabelAr : suite.openerStyleLabelEn}
+                        </div>
+                      </div>
+                    </Link>
+
+                    <div className="p-2.5 flex flex-col gap-1.5 bg-[#221E1B]">
+                      <Link
+                        href={`/templates/${suite.slug}`}
+                        className="min-h-[44px] sm:min-h-[36px] w-full rounded-xl bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A] text-[11px] font-extrabold inline-flex items-center justify-center gap-1 transition-colors px-2"
+                      >
+                        <span>{locale === "ar" ? "تخصيص القالب" : "Customize"}</span>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => openQuickPreview(suite, "video")}
+                        className="min-h-[44px] sm:min-h-[34px] w-full rounded-xl bg-[#161412] hover:bg-[#2E2925] border border-[#BC9368]/40 text-[#F5DFB0] text-[10.5px] font-bold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer px-2"
+                      >
+                        <Play className="w-3 h-3 text-[#BC9368]" />
+                        <span>{locale === "ar" ? "تشغيل ريلز الصوت" : "Full Video Reel"}</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         {/* Dual-Phone Cards Grid or Empty State */}
         {filteredTemplates.length === 0 ? (

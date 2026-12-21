@@ -287,6 +287,12 @@ export function RoyalPhoneEnvelopeShowcase({
     "celebration-joy",
     "graduation-honors",
     "executive-summit",
+    "crimson-opera-curtains",
+    "blush-olive-silk",
+    "plum-silk-hydrangea",
+    "pearl-swan-sanctuary",
+    "blush-villa-gatefold",
+    "baroque-amber-atelier",
   ]);
   const isNonWeddingCustomWorld =
     motifKey === "anime-eid" ||

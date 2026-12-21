@@ -843,6 +843,14 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
   );
   const [simulatorMode, setSimulatorMode] = useState<"device" | "video">("device");
   const [simulatorResetKey, setSimulatorResetKey] = useState(0);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mode = new URLSearchParams(window.location.search).get("mode");
+    if (mode === "video") {
+      setSimulatorMode("video");
+    }
+  }, [slug]);
   const templateWorld = useMemo(
     () => resolveOccasionWorld(template.category),
     [template.category]
