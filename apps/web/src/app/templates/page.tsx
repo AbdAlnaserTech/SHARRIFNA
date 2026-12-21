@@ -438,17 +438,19 @@ function DualPhoneCard({
       data-testid={`template-card-${item.slug}`}
     >
       {/* Phone Stage Preview Container (Zaffa Dual Tactile Phones + Hover Curtain/Flap Peek) */}
-      <Link
-        href={`/templates/${item.slug}`}
-        className="bg-gradient-to-b from-[#171411] via-[#1C1814] to-[#131110] relative h-[342px] sm:h-[354px] flex flex-col items-center justify-center p-4 pb-10 overflow-hidden select-none cursor-pointer border-b border-[#5A5759]/30"
-      >
+      <div className="bg-gradient-to-b from-[#171411] via-[#1C1814] to-[#131110] relative h-[342px] sm:h-[354px] flex flex-col items-center justify-center p-4 pb-10 overflow-hidden select-none border-b border-[#5A5759]/30">
+        <Link
+          href={`/templates/${item.slug}`}
+          aria-label={locale === "ar" ? item.nameAr : item.nameEn}
+          className="absolute inset-0 z-10 cursor-pointer"
+        />
         {/* Subtle studio glow tinted to theme palette */}
         <div
           className="absolute inset-x-8 top-5 bottom-5 rounded-full blur-2xl opacity-30 pointer-events-none group-hover:opacity-45 transition-opacity duration-500"
           style={{ backgroundColor: item.palette.primary }}
         />
 
-        <div className="relative flex items-center justify-center">
+        <div className="relative z-20 flex items-center justify-center pointer-events-none">
           {/* Secondary Companion Phone (Tactile Sealed Envelope + Hover Curtain/Flap Peek + Specular Foil Sweep) */}
           <div
             className="w-[106px] h-[198px] bg-[#141211] rounded-[23px] p-[3px] shadow-[0_14px_30px_rgba(0,0,0,0.65)] border -rotate-6 translate-x-4 translate-y-3 z-0 transition-transform duration-500 group-hover:-translate-y-0.5 group-hover:-rotate-9 group-hover:translate-x-5"
@@ -560,7 +562,7 @@ function DualPhoneCard({
                     e.stopPropagation();
                     setManualVideoPaused((prev) => !prev);
                   }}
-                  className="absolute top-7 right-2 z-30 px-2 py-0.5 rounded-full bg-black/70 hover:bg-black/90 backdrop-blur-sm text-[9px] font-bold text-[#FDE68A] inline-flex items-center gap-1 cursor-pointer border border-[#BC9368]/50 shadow"
+                  className="pointer-events-auto absolute top-7 right-2 z-30 px-2 py-0.5 rounded-full bg-black/70 hover:bg-black/90 backdrop-blur-sm text-[9px] font-bold text-[#FDE68A] inline-flex items-center gap-1 cursor-pointer border border-[#BC9368]/50 shadow"
                 >
                   {!manualVideoPaused && showVideo ? (
                     <Pause className="w-2.5 h-2.5" />
@@ -588,7 +590,7 @@ function DualPhoneCard({
             {locale === "ar" ? "اضغطوا لفتح الدعوة" : "Tap to Open"}
           </span>
         </div>
-      </Link>
+      </div>
 
       {/* Card Info Details */}
       <div className="p-4 sm:p-5 flex flex-col flex-1 justify-between gap-3 bg-[#252322]">

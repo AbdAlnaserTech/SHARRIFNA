@@ -1239,7 +1239,11 @@ export function RoyalPhoneEnvelopeShowcase({
                   </div>
 
                   {/* Subtle Bottom Monogram on Envelope */}
-                  <div className="absolute bottom-5 inset-x-4 text-center z-30 space-y-1">
+                  <div
+                    className={`absolute inset-x-4 text-center z-30 space-y-1 ${
+                      isCoutureWorld ? "bottom-16 sm:bottom-18" : "bottom-5"
+                    }`}
+                  >
                     <div
                       className={`text-[11px] font-bold font-arabic line-clamp-1 ${
                         isSilkCurtains || isBaroqueGold || isPlumSilk || isVelvetPocket || (isPalaceDoors && !isBlushGatefold)
