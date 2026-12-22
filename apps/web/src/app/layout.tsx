@@ -44,16 +44,58 @@ export const metadata: Metadata = {
   metadataBase: new URL(
     (process.env.NEXT_PUBLIC_APP_URL || "https://invailix.vercel.app").replace(/\/+$/, "")
   ),
-  title: "إنفايليكس | INVAILIX — AI-Native EventTech Platform",
-  description: "صمّم دعوتك بالذكاء الاصطناعي، وأدر ضيوفك وتفاصيل مناسبتك بكل سهولة.",
+  title: {
+    default: "إنفايليكس | INVAILIX — منصة الدعوات الرقمية الفاخرة وإدارة المناسبات",
+    template: "%s | إنفايليكس INVAILIX",
+  },
+  description:
+    "صمّم دعوتك الرقمية الفاخرة بالذكاء الاصطناعي مع فيديوهات تفاعلية، تأكيد حضور فوري، بطاقات QR، وإدارة الضيوف والطاولات للأفراد والشركات.",
+  keywords: [
+    "INVAILIX",
+    "إنفايليكس",
+    "دعوات زفاف إلكترونية",
+    "دعوة رقمية فاخرة",
+    "بطاقة دعوة فيديو",
+    "تأكيد حضور QR",
+    "دعوات مؤتمرات وشركات",
+    "دعوة قدوم مولود",
+    "دعوات تخرج",
+    "Business Circle",
+  ],
+  authors: [{ name: "INVAILIX" }],
+  creator: "INVAILIX",
+  publisher: "INVAILIX",
+  robots: {
+    index: true,
+    follow: true,
+  },
   icons: {
     icon: "/favicon.ico",
     apple: "/apple-icon.png",
   },
   openGraph: {
-    title: "إنفايليكس | INVAILIX",
-    description: "صمّم دعوتك بالذكاء الاصطناعي، وأدر ضيوفك وتفاصيل مناسبتك بكل سهولة.",
-    images: [{ url: "/brand/invailix_stacked_gold.png" }],
+    type: "website",
+    locale: "ar_SA",
+    alternateLocale: ["en_US"],
+    siteName: "إنفايليكس | INVAILIX",
+    title: "إنفايليكس | INVAILIX — منصة الدعوات الرقمية الفاخرة",
+    description:
+      "دعوات رقمية تفاعلية بالفيديو والذكاء الاصطناعي، روابط خاصة لكل ضيف، خرائط، وتأكيد حضور فوري عبر QR.",
+    images: [
+      {
+        url: "/brand/invailix_stacked_gold.png",
+        width: 1200,
+        height: 630,
+        alt: "إنفايليكس | INVAILIX",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "إنفايليكس | INVAILIX — منصة الدعوات الرقمية الفاخرة",
+    description:
+      "صمّم دعوتك بالذكاء الاصطناعي وأدر ضيوفك وتأكيد الحضور عبر QR بكل أناقة وسهولة.",
+    images: ["/brand/invailix_stacked_gold.png"],
   },
 };
 
