@@ -25,6 +25,7 @@ export interface InvitationOpeningExperienceProps {
   coupleNames?: string;
   couplePhotoUrl?: string | null;
   coverImageUrl?: string | null;
+  openerVideoUrl?: string | null;
   headline?: string;
   eventDate?: string;
   children: React.ReactNode;
@@ -112,6 +113,7 @@ export function InvitationOpeningExperience({
   coupleNames,
   couplePhotoUrl,
   coverImageUrl,
+  openerVideoUrl,
   headline,
   eventDate,
   children,
@@ -280,6 +282,7 @@ export function InvitationOpeningExperience({
     if (typeof window === "undefined") return;
     const sources = [
       coverImageUrl,
+  openerVideoUrl,
       "/images/cinema/hand_in_hand_silk.webp",
       "/images/cinema/princess_palace_arch.webp",
     ].filter(Boolean) as string[];
@@ -1204,14 +1207,14 @@ export function InvitationOpeningExperience({
             {/* Revealed Inner Film / Hand in Hand Scene turning from monochrome into color bloom */}
             <div className="absolute inset-0">
               <video
-                src="/videos/themes/opener_silk_curtains.mp4"
-                poster={coverImageUrl || "/images/cinema/hand_in_hand_silk.webp"}
+                src={openerVideoUrl || "/videos/themes/opener_silk_curtains.mp4"}
+                poster={coverImageUrl || "/images/themes/royal_showcase_ballroom.webp"}
                 autoPlay
                 loop
                 muted
                 playsInline
                 className={`w-full h-full object-cover transition-all duration-1000 ${
-                  isOpening ? "grayscale-0 scale-105 brightness-110" : "grayscale brightness-75"
+                  isOpening ? "scale-105 brightness-110" : "scale-100 brightness-95"
                 }`}
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/50 flex flex-col items-center justify-center p-5 text-center">
@@ -1299,9 +1302,9 @@ export function InvitationOpeningExperience({
                 <span className="pointer-events-none absolute -inset-3 rounded-full border-2 border-[#FDA4AF]/60 animate-ping" />
                 <div className="relative overflow-hidden w-24 h-24 rounded-full bg-gradient-to-br from-[#FFF9FA] via-[#FDE8EE] to-[#F3E2D2] border-2 border-[#BC9368] shadow-[0_14px_35px_rgba(188,147,104,0.7)] flex flex-col items-center justify-center p-2 text-center">
                   <WaxSealSpecSweep />
-                  <Flower2 className="relative z-10 w-7 h-7 text-[#BE123C] mb-1" />
+                  <Sparkles className="relative z-10 w-6 h-6 text-[#BC9368] mb-1" />
                   <span className="relative z-10 text-[10px] font-extrabold text-[#3D2E20] font-arabic leading-tight">
-                    {locale === "ar" ? "المس الباقة للفتح" : "TOUCH BOUQUET"}
+                    {locale === "ar" ? "المس لفتح الستائر" : "OPEN CURTAINS"}
                   </span>
                 </div>
               </button>

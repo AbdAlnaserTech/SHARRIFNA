@@ -118,6 +118,7 @@ export interface InvitationRendererProps {
       artSvg?: string | null;
       coverSvg?: string | null;
       openerVariant?: string | null;
+      heroVideoUrl?: string | null;
     } | null;
     sectionConfig?: any;
     layoutConfig?: any;
@@ -674,17 +675,23 @@ export function InvitationRenderer({
                             matchedTheme?.openerVariant ||
                             "SILK_CURTAINS"
                         );
+                        const customShowcaseVideo: string | undefined =
+                          invitation?.template?.heroVideoUrl || undefined;
                         const hasCustomThemeArt =
                           templateArtSvg &&
                           templateArtSvg !== "/images/cinema/princess_palace_arch.webp" &&
                           templateArtSvg !== "/images/cinema/princess_palace_arch.jpg";
-                        const useOpenerScene = Boolean(activeOpenerVariant) || !hasCustomThemeArt;
+                        const useOpenerScene =
+                          !customShowcaseVideo &&
+                          (Boolean(activeOpenerVariant) || !hasCustomThemeArt);
                         const heroPosterUrl = useOpenerScene
                           ? openerMedia.posterUrl
-                          : templateArtSvg!;
-                        const heroVideoUrl = useOpenerScene
-                          ? openerMedia.videoUrl
-                          : matchedTheme?.heroVideoUrl || openerMedia.videoUrl;
+                          : templateArtSvg || openerMedia.posterUrl;
+                        const heroVideoUrl =
+                          customShowcaseVideo ||
+                          (useOpenerScene
+                            ? openerMedia.videoUrl
+                            : matchedTheme?.heroVideoUrl || openerMedia.videoUrl);
 
                         return (
                           <div className="my-2">
@@ -694,8 +701,8 @@ export function InvitationRenderer({
                               alt={invitation?.template?.nameAr || event.name}
                               accentColor={primary}
                               paperMode={paperMode}
-                              sceneLabelAr={openerMedia.labelAr}
-                              sceneLabelEn={openerMedia.labelEn}
+                              sceneLabelAr={customShowcaseVideo ? "فيلم الزفاف الملكي" : openerMedia.labelAr}
+                              sceneLabelEn={customShowcaseVideo ? "Royal Wedding Film" : openerMedia.labelEn}
                               locale={locale === "en" ? "en" : "ar"}
                             />
                           </div>

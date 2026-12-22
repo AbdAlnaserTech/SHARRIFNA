@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { X, Sparkles, Camera, Maximize2 } from "lucide-react";
 
 export interface RoyalMomentPhoto {
@@ -20,32 +21,32 @@ export interface RoyalMomentsAlbumProps {
 const DEFAULT_ROYAL_MOMENTS: RoyalMomentPhoto[] = [
   {
     id: "m1",
-    src: "/images/themes/theme_silk_curtains.webp",
-    captionAr: "يداً بيد خلف ستائر الحرير والورود",
-    captionEn: "Hand in hand beyond sheer silk curtains",
+    src: "/images/themes/royal_showcase_ballroom.webp",
+    captionAr: "تحت ثريات القاعة الملكية",
+    captionEn: "Beneath the royal ballroom chandeliers",
   },
   {
     id: "m2",
-    src: "/images/themes/theme_velvet_atelier.webp",
-    captionAr: "على ضوء الشموع والمخمل الملكي الدافئ",
-    captionEn: "By warm candlelight and royal velvet",
+    src: "/images/themes/royal_showcase_garden.webp",
+    captionAr: "في حديقة الورد وأقواس الياسمين",
+    captionEn: "Through the blooming rose garden arch",
   },
   {
     id: "m3",
-    src: "/images/themes/theme_gold_scratch.webp",
-    captionAr: "ليلةُ احتفاء تضيء سماء الفرح",
-    captionEn: "A radiant night celebrating with loved ones",
+    src: "/images/themes/royal_showcase_olive.webp",
+    captionAr: "لحظة دفء تحت أشجار الزيتون",
+    captionEn: "Golden hour beneath the olive grove",
   },
   {
     id: "m4",
-    src: "/images/homepage/card_weddings_v3.jpg",
-    captionAr: "مسيرة القصر الملكية وتفاصيل الفخامة",
-    captionEn: "Timeless stationery crafted with love",
+    src: "/images/themes/royal_showcase_lights.webp",
+    captionAr: "أمسية الفرح تحت أضواء السماء",
+    captionEn: "A joyful dance under twilight string lights",
   },
 ];
 
 /**
- * Arched-frame wedding album inspired by Koroty's "From Our Album" with click-to-zoom lightbox.
+ * Arched-frame wedding album with fullscreen viewport portal lightbox & Escape close.
  */
 export function RoyalMomentsAlbum({
   photos,
@@ -57,6 +58,25 @@ export function RoyalMomentsAlbum({
   const isIvory = variant === "ivory";
   const items = photos && photos.length > 0 ? photos : DEFAULT_ROYAL_MOMENTS;
   const [selected, setSelected] = useState<RoyalMomentPhoto | null>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!selected) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelected(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [selected]);
 
   return (
     <div
@@ -107,9 +127,9 @@ export function RoyalMomentsAlbum({
             <img
               src={photo.src}
               alt={isAr ? photo.captionAr : photo.captionEn}
-              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+              className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-110"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent opacity-80 group-hover:opacity-95 transition-opacity" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent opacity-80 group-hover:opacity-95 transition-opacity" />
             <div className="absolute top-3 right-3 w-7 h-7 rounded-full bg-black/55 border border-white/20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
               <Maximize2 className="w-3.5 h-3.5 text-[#FDE68A]" />
             </div>
@@ -122,40 +142,47 @@ export function RoyalMomentsAlbum({
         ))}
       </div>
 
-      {/* Fullscreen Lightbox Modal */}
-      {selected && (
-        <div
-          className="fixed inset-0 z-50 bg-black/90 backdrop-blur-lg flex items-center justify-center p-4 animate-fadeIn"
-          onClick={() => setSelected(null)}
-        >
+      {/* True Viewport Fullscreen Lightbox Portal */}
+      {mounted &&
+        selected &&
+        createPortal(
           <div
-            className="relative max-w-xl w-full rounded-3xl overflow-hidden bg-[#161311] border-2 border-[#BC9368]/60 shadow-[0_25px_80px_rgba(0,0,0,0.95)]"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-[100] bg-black/92 backdrop-blur-lg flex items-center justify-center p-4"
+            onClick={() => setSelected(null)}
+            role="dialog"
+            aria-modal="true"
+            aria-label={isAr ? selected.captionAr : selected.captionEn}
           >
-            <button
-              type="button"
-              onClick={() => setSelected(null)}
-              className="absolute top-3 right-3 z-20 w-9 h-9 rounded-full bg-black/75 border border-white/20 text-white flex items-center justify-center hover:bg-[#BC9368] hover:text-black transition cursor-pointer"
+            <div
+              className="relative max-w-lg w-full rounded-3xl overflow-hidden bg-[#161311] border-2 border-[#BC9368]/60 shadow-[0_25px_80px_rgba(0,0,0,0.95)]"
+              onClick={(e) => e.stopPropagation()}
             >
-              <X className="w-4 h-4" />
-            </button>
-            <div className="relative aspect-[4/5] sm:aspect-[4/3] w-full bg-black">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={selected.src}
-                alt={isAr ? selected.captionAr : selected.captionEn}
-                className="w-full h-full object-cover"
-              />
+              <button
+                type="button"
+                onClick={() => setSelected(null)}
+                aria-label={isAr ? "إغلاق الصورة" : "Close photo"}
+                className="absolute top-3 right-3 z-20 w-10 h-10 rounded-full bg-black/75 border border-white/25 text-white flex items-center justify-center hover:bg-[#BC9368] hover:text-black transition cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+              <div className="relative w-full max-h-[75vh] aspect-[3/4] bg-black overflow-hidden">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={selected.src}
+                  alt={isAr ? selected.captionAr : selected.captionEn}
+                  className="w-full h-full object-cover object-top"
+                />
+              </div>
+              <div className="p-4 text-center bg-[#161311] border-t border-[#BC9368]/30 flex items-center justify-center gap-2">
+                <Sparkles className="w-4 h-4 text-[#BC9368] shrink-0" />
+                <span className="text-sm font-bold text-[#F4E8DB] font-arabic">
+                  {isAr ? selected.captionAr : selected.captionEn}
+                </span>
+              </div>
             </div>
-            <div className="p-4 text-center bg-[#161311] border-t border-[#BC9368]/30 flex items-center justify-center gap-2">
-              <Sparkles className="w-4 h-4 text-[#BC9368]" />
-              <span className="text-sm font-bold text-[#F4E8DB] font-arabic">
-                {isAr ? selected.captionAr : selected.captionEn}
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

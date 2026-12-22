@@ -68,7 +68,9 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [showVideoStory, setShowVideoStory] = useState(false);
   const [bloomTrigger, setBloomTrigger] = useState(0);
-  const [paperMode, setPaperMode] = useState<"ivory" | "dark">("ivory");
+  const [paperMode, setPaperMode] = useState<"ivory" | "dark">(() =>
+    slug === "invailix-royal-wedding" ? "dark" : "ivory"
+  );
   const [activeOpenerVariant, setActiveOpenerVariant] = useState<string | null>(null);
 
   useEffect(() => {
@@ -367,10 +369,13 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
                 : "Cordially invites you to celebrate with us")
             }
             coverImageUrl={
-              resolveOpenerVariantMedia(activeOpenerVariant || resolvedOpenerVariant).coverUrl ||
-              effectiveInvitation?.template?.coverSvg ||
-              "/images/cinema/hand_in_hand_silk.webp"
+              effectiveInvitation?.template?.heroVideoUrl
+                ? effectiveInvitation?.template?.coverSvg || "/images/themes/royal_showcase_ballroom.webp"
+                : resolveOpenerVariantMedia(activeOpenerVariant || resolvedOpenerVariant).coverUrl ||
+                  effectiveInvitation?.template?.coverSvg ||
+                  "/images/themes/royal_showcase_ballroom.webp"
             }
+            openerVideoUrl={effectiveInvitation?.template?.heroVideoUrl || undefined}
             headline={effectiveInvitation.headline || event.name}
             eventDate={event.startDateTime}
           >

@@ -129,12 +129,12 @@ export function LivingCinemaHeroFrame({
         aria-hidden="true"
       />
 
-      {/* Soft Arch Vignette Blending */}
+      {/* Soft Arch Vignette Blending (subtle so full-color film & calligraphy shine clearly) */}
       <div
         className={`pointer-events-none absolute inset-0 z-10 bg-gradient-to-t ${
           isIvory
-            ? "from-[#FAF6EE]/85 via-transparent to-[#0C0A0A]/15"
-            : "from-[#16120F]/88 via-transparent to-[#0C0A0A]/25"
+            ? "from-[#FAF6EE]/40 via-transparent to-transparent"
+            : "from-[#0C0A0A]/40 via-transparent to-transparent"
         }`}
         aria-hidden="true"
       />
@@ -158,7 +158,7 @@ export function LivingCinemaHeroFrame({
       ))}
 
       {/* Subtle Bottom Film / Scene Pill */}
-      <div className="absolute bottom-3.5 inset-x-4 z-30 flex items-center justify-between gap-2">
+      <div className="absolute bottom-2.5 inset-x-4 z-30 flex items-center justify-between gap-2">
         <span
           className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold backdrop-blur-md border shadow-sm ${
             isIvory
