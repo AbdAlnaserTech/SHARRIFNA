@@ -242,7 +242,10 @@ export async function GET(request: Request, { params }: RouteParams) {
     timezone: event.timezone,
     venueName: event.venueName,
     address: event.address,
-    coverImage: event.coverImage,
+    coverImage:
+      normalizedSlug === ROYAL_WEDDING_SHOWCASE_SLUG
+        ? "/images/themes/royal_showcase_ballroom.webp"
+        : event.coverImage,
     registrationEnabled: event.registrationEnabled,
     registrationCapacity: event.registrationCapacity,
     registrationOpenAt: event.registrationOpenAt,
@@ -270,7 +273,18 @@ export async function GET(request: Request, { params }: RouteParams) {
         },
     schedules: event.schedules,
     organization: event.organization,
-    invitation: invitation,
+    invitation:
+      normalizedSlug === ROYAL_WEDDING_SHOWCASE_SLUG && invitation
+        ? {
+            ...invitation,
+            template: {
+              ...((invitation as { template?: Record<string, unknown> }).template || {}),
+              artSvg: "/images/themes/royal_showcase_ballroom.webp",
+              coverSvg: "/images/themes/royal_showcase_ballroom.webp",
+              heroVideoUrl: "/videos/themes/royal_wedding_showcase.mp4",
+            },
+          }
+        : invitation,
   };
 
   return NextResponse.json(createSuccessResponse(publicSafeEvent));

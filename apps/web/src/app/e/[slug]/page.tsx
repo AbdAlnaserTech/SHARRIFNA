@@ -276,7 +276,7 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
   const brandColor = event.brand?.primaryColor || "#BC9368";
   const selectedTicket = ticketTypes.find((t) => t.id === selectedTicketId);
   const worldSpec = resolveOccasionWorld(event.eventType);
-  const effectiveInvitation = event.invitation || {
+  const baseInvitation = event.invitation || {
     headline: event.name,
     subheadline:
       locale === "ar"
@@ -304,6 +304,18 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
       },
     },
   };
+  const isFlagshipRoyalShowcase = slug === "invailix-royal-wedding";
+  const effectiveInvitation = isFlagshipRoyalShowcase
+    ? {
+        ...baseInvitation,
+        template: {
+          ...(baseInvitation.template || {}),
+          artSvg: "/images/themes/royal_showcase_ballroom.webp",
+          coverSvg: "/images/themes/royal_showcase_ballroom.webp",
+          heroVideoUrl: "/videos/themes/royal_wedding_showcase.mp4",
+        },
+      }
+    : baseInvitation;
   const resolvedOpenerVariant =
     effectiveInvitation?.layoutConfig?.openerVariant ||
     effectiveInvitation?.template?.openerVariant ||
