@@ -53,11 +53,21 @@ export const Navigation: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (mobileMenuOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
+    if (!mobileMenuOpen) {
       document.body.style.overflow = "unset";
+      return;
     }
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = "unset";
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [mobileMenuOpen]);
 
   // Aligned with the approved website_preview.jpg navigation structure:
@@ -189,6 +199,8 @@ export const Navigation: React.FC = () => {
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="xl:hidden p-2 rounded-full bg-[#1B1917]/90 border border-[#C9A77E]/40 text-[#D4D0CD] hover:text-white transition-all cursor-pointer ms-1 shrink-0"
               aria-label="Toggle navigation menu"
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-navigation-drawer"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -208,6 +220,8 @@ export const Navigation: React.FC = () => {
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="w-11 h-11 rounded-full bg-[#1B1917]/90 border border-[#C9A77E]/40 text-[#D4D0CD] hover:text-white flex items-center justify-center transition-all cursor-pointer"
               aria-label="Toggle navigation menu"
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-navigation-drawer"
             >
               {mobileMenuOpen ? <X className="w-5 h-5 text-[#C9A77E]" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -217,7 +231,10 @@ export const Navigation: React.FC = () => {
 
       {/* Mobile & Tablet Luxury Navigation Drawer (< xl) */}
       {mobileMenuOpen && (
-        <div className="xl:hidden fixed inset-x-0 top-16 sm:top-18 bottom-0 bg-[#0C0A09]/95 backdrop-blur-2xl border-t border-[#C9A77E]/25 px-5 sm:px-8 py-6 flex flex-col justify-between overflow-y-auto z-50">
+        <div
+          id="mobile-navigation-drawer"
+          className="xl:hidden fixed inset-x-0 top-16 sm:top-18 bottom-0 bg-[#0C0A09]/95 backdrop-blur-2xl border-t border-[#C9A77E]/25 px-5 sm:px-8 py-6 flex flex-col justify-between overflow-y-auto z-50"
+        >
           <div className="space-y-4">
             {/* Header Monogram Badge */}
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1B1917] border border-[#C9A77E]/30 text-[#C9A77E] text-[11px] font-medium mb-1">

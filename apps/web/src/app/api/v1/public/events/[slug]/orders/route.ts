@@ -37,7 +37,7 @@ export async function POST(request: Request, { params }: RouteParams) {
   } catch {
     const { getEventsByOrganization } = await import("@sharrifna/database");
     const all = await getEventsByOrganization("any");
-    const found = all.find((e) => e.slug === slug.toLowerCase());
+    const found = all.find((e: OrderEventRef) => e.slug === slug.toLowerCase());
     event = found
       ? {
           id: found.id,

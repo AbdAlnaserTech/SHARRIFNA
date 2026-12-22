@@ -154,7 +154,7 @@ export async function POST(request: Request, { params }: RouteParams) {
     // Duplicate guest prevention within the same event
     if (normalizedEmail || mobileDigits.length >= 7) {
       const existingGuests = await getGuestsByEvent(id);
-      const duplicate = existingGuests.find((g) => {
+      const duplicate = existingGuests.find((g: { email?: string | null; mobile?: string | null }) => {
         const emailMatch =
           Boolean(normalizedEmail) &&
           typeof g.email === "string" &&

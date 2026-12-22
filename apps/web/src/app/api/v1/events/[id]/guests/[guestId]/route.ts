@@ -145,7 +145,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
 
     if (normalizedEmail || mobileDigits.length >= 7) {
       const allGuests = await getGuestsByEvent(id);
-      const duplicate = allGuests.find((g) => {
+      const duplicate = allGuests.find((g: { id?: string; email?: string | null; mobile?: string | null }) => {
         if (g.id === guestId) return false;
         const emailMatch =
           Boolean(normalizedEmail) &&
