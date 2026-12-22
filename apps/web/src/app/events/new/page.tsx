@@ -50,6 +50,9 @@ import {
   X,
   PartyPopper,
   Star,
+  Undo2,
+  Redo2,
+  RotateCcw,
 } from "lucide-react";
 import {
   getSectorProfileByEventType,
@@ -338,6 +341,121 @@ function WizardContent() {
     schedules: initialMeta.schedules,
     version: 1,
   });
+
+  // Local offline draft recovery, Undo/Redo history & unsaved-changes guard
+  const WIZARD_LOCAL_BACKUP_KEY = "invailix_wizard_local_backup_v1";
+  const [hasUnsavedLocalEdit, setHasUnsavedLocalEdit] = useState(false);
+  const [recoverableDraft, setRecoverableDraft] = useState<typeof formData | null>(null);
+  const [undoStack, setUndoStack] = useState<Array<typeof formData>>([]);
+  const [redoStack, setRedoStack] = useState<Array<typeof formData>>([]);
+  const isApplyingHistoryRef = useRef(false);
+  const lastSnapshotRef = useRef<string>("");
+  const lastSnapshotValueRef = useRef<typeof formData>(formData);
+  const mountedBackupCheckRef = useRef(false);
+
+  // Check once on mount for an unfinished local draft (new events only)
+  useEffect(() => {
+    if (mountedBackupCheckRef.current || existingEventId || typeof window === "undefined") return;
+    mountedBackupCheckRef.current = true;
+    try {
+      const raw = localStorage.getItem(WIZARD_LOCAL_BACKUP_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as { savedAt?: number; data?: typeof formData };
+      if (parsed?.data && parsed.data.name && (!titleParam || parsed.data.name !== titleParam.trim())) {
+        setRecoverableDraft(parsed.data);
+      }
+    } catch {
+      // Ignore malformed local draft
+    }
+  }, [existingEventId, titleParam]);
+
+  // Track snapshots for Undo/Redo & persist local backup safely (debounced)
+  useEffect(() => {
+    const serialized = JSON.stringify(formData);
+    if (!lastSnapshotRef.current) {
+      lastSnapshotRef.current = serialized;
+      lastSnapshotValueRef.current = formData;
+      return;
+    }
+    if (serialized === lastSnapshotRef.current) return;
+
+    if (!isApplyingHistoryRef.current) {
+      const prevSnapshot = lastSnapshotValueRef.current;
+      setUndoStack((prev) => [...prev.slice(-14), prevSnapshot]);
+      setRedoStack([]);
+      setHasUnsavedLocalEdit(true);
+    } else {
+      isApplyingHistoryRef.current = false;
+    }
+
+    lastSnapshotRef.current = serialized;
+    lastSnapshotValueRef.current = formData;
+
+    if (existingEventId || publishSuccess || typeof window === "undefined") return;
+    const timer = window.setTimeout(() => {
+      try {
+        localStorage.setItem(
+          WIZARD_LOCAL_BACKUP_KEY,
+          JSON.stringify({ savedAt: Date.now(), data: formData })
+        );
+      } catch {
+        // Ignore storage quota errors
+      }
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, [formData, existingEventId, publishSuccess]);
+
+  const handleUndo = useCallback(() => {
+    setUndoStack((prev) => {
+      if (prev.length === 0) return prev;
+      const target = prev[prev.length - 1];
+      if (!target) return prev;
+      setRedoStack((r) => [lastSnapshotValueRef.current, ...r.slice(0, 14)]);
+      isApplyingHistoryRef.current = true;
+      setFormData(target);
+      return prev.slice(0, -1);
+    });
+  }, []);
+
+  const handleRedo = useCallback(() => {
+    setRedoStack((prev) => {
+      if (prev.length === 0) return prev;
+      const target = prev[0];
+      if (!target) return prev;
+      setUndoStack((u) => [...u.slice(-14), lastSnapshotValueRef.current]);
+      isApplyingHistoryRef.current = true;
+      setFormData(target);
+      return prev.slice(1);
+    });
+  }, []);
+
+  // Warn user before leaving tab with unsaved local edits
+  useEffect(() => {
+    if (!hasUnsavedLocalEdit || publishSuccess || typeof window === "undefined") return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [hasUnsavedLocalEdit, publishSuccess]);
+
+  // Keyboard shortcuts Ctrl+Z / Ctrl+Shift+Z
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z") return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      e.preventDefault();
+      if (e.shiftKey) handleRedo();
+      else handleUndo();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [handleUndo, handleRedo]);
+
+  const progressPct = Math.round((currentStep / 7) * 100);
 
   const steps = [
     { id: 1, titleAr: "نوع المناسبة", titleEn: "Event Type", icon: Calendar },
@@ -1073,6 +1191,10 @@ function WizardContent() {
       }
 
       setPublishSuccess(true);
+      setHasUnsavedLocalEdit(false);
+      try {
+        localStorage.removeItem(WIZARD_LOCAL_BACKUP_KEY);
+      } catch {}
       setTimeout(() => {
         router.push(`/events/${eventId}${templateIdParam ? `?tab=invitation&templateId=${templateIdParam}` : ""}`);
       }, 1200);
@@ -1100,7 +1222,34 @@ function WizardContent() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Undo / Redo history controls */}
+            <div className="inline-flex items-center rounded-xl bg-[#252322] border border-[#5A5759]/40 overflow-hidden">
+              <button
+                type="button"
+                onClick={handleUndo}
+                disabled={undoStack.length === 0}
+                data-testid="wizard-undo-btn"
+                title={locale === "ar" ? "تراجع (Ctrl+Z)" : "Undo (Ctrl+Z)"}
+                aria-label={locale === "ar" ? "تراجع" : "Undo"}
+                className="p-2 text-[#D4D0CD] hover:text-white hover:bg-[#322F2D] disabled:opacity-35 disabled:cursor-not-allowed transition cursor-pointer"
+              >
+                <Undo2 className="w-3.5 h-3.5" />
+              </button>
+              <span className="w-px h-4 bg-[#5A5759]/40" />
+              <button
+                type="button"
+                onClick={handleRedo}
+                disabled={redoStack.length === 0}
+                data-testid="wizard-redo-btn"
+                title={locale === "ar" ? "إعادة (Ctrl+Shift+Z)" : "Redo (Ctrl+Shift+Z)"}
+                aria-label={locale === "ar" ? "إعادة" : "Redo"}
+                className="p-2 text-[#D4D0CD] hover:text-white hover:bg-[#322F2D] disabled:opacity-35 disabled:cursor-not-allowed transition cursor-pointer"
+              >
+                <Redo2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
             <Badge variant={saveStatus === "error" ? "danger" : saveStatus === "saving" ? "warning" : "gold"}>
               {saveStatus === "saving"
                 ? locale === "ar"
@@ -1126,8 +1275,68 @@ function WizardContent() {
           </div>
         </div>
 
-        {/* Stepper Navigation */}
-        <div className="grid grid-cols-7 gap-2 overflow-x-auto pb-2">
+        {/* Live Progress Bar */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-[11px] font-semibold">
+            <span className="text-[#D4D0CD]">
+              {locale === "ar" ? "نسبة إنجاز الدعوة" : "Completion Progress"}
+            </span>
+            <span className="text-[#D5B490] font-mono">{progressPct}%</span>
+          </div>
+          <div className="w-full h-1.5 rounded-full bg-[#252322] border border-[#5A5759]/30 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-gradient-to-l from-[#D5B490] to-[#BC9368] transition-all duration-300"
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+        </div>
+
+        {/* Local Draft Recovery Banner */}
+        {recoverableDraft && (
+          <div
+            data-testid="wizard-recover-draft-banner"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#252322] border border-[#BC9368]/45 px-4 py-3 text-xs"
+          >
+            <div className="flex items-center gap-2 text-[#EAE3D9]">
+              <RotateCcw className="w-4 h-4 text-[#BC9368] shrink-0" />
+              <span>
+                {locale === "ar"
+                  ? `تم العثور على مسودة محفوظة محلياً باسم «${recoverableDraft.name}». هل ترغب في استعادتها؟`
+                  : `Found an unfinished local draft "${recoverableDraft.name}". Would you like to restore it?`}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  isApplyingHistoryRef.current = true;
+                  setFormData(recoverableDraft);
+                  setRecoverableDraft(null);
+                  setHasUnsavedLocalEdit(true);
+                }}
+                className="px-3 py-1.5 rounded-xl bg-[#BC9368] text-[#0C0A0A] font-bold hover:bg-[#D5B490] transition cursor-pointer"
+              >
+                {locale === "ar" ? "استعادة المسودة" : "Restore"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setRecoverableDraft(null);
+                  try {
+                    localStorage.removeItem(WIZARD_LOCAL_BACKUP_KEY);
+                  } catch {}
+                }}
+                className="px-3 py-1.5 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/50 text-[#D4D0CD] hover:text-white transition cursor-pointer"
+              >
+                {locale === "ar" ? "تجاهل" : "Dismiss"}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Stepper Navigation (Horizontally scrollable on narrow mobile screens) */}
+        <div className="overflow-x-auto pb-2 -mx-4 px-4 sm:mx-0 sm:px-0">
+          <div className="grid grid-cols-7 gap-2 min-w-[540px] sm:min-w-0">
           {steps.map((s) => {
             const isCompleted = s.id < currentStep;
             const isCurrent = s.id === currentStep;
@@ -1158,12 +1367,13 @@ function WizardContent() {
                 >
                   {isCompleted ? <Check className="w-3.5 h-3.5" /> : s.id}
                 </div>
-                <span className="text-[10px] font-medium hidden sm:block truncate max-w-full">
+                <span className="text-[9.5px] sm:text-[10px] font-medium truncate max-w-full">
                   {locale === "ar" ? s.titleAr : s.titleEn}
                 </span>
               </button>
             );
           })}
+          </div>
         </div>
 
         {/* Auth required banner if visitor is not logged in */}
