@@ -402,9 +402,11 @@ function DualPhoneCard({
   const cardRef = useRef<HTMLDivElement | null>(null);
   const [isInView, setIsInView] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
-  const [manualVideoPaused, setManualVideoPaused] = useState(false);
+  const [manualVideoState, setManualVideoState] = useState<null | "play" | "pause">(null);
   const hasMatchingVideo = Boolean(item.heroVideoUrl && ARTWORK_MATCHED_VIDEO_SLUGS.has(item.slug));
-  const showVideo = Boolean(hasMatchingVideo && !manualVideoPaused && (isInView || isHovered));
+  const showVideo = Boolean(
+    hasMatchingVideo && (manualVideoState === "play" || (manualVideoState === null && (isInView || isHovered)))
+  );
   const resolvedVideoSrc = resolveThemeMediaUrl(item.heroVideoUrl) || item.heroVideoUrl || undefined;
 
   useEffect(() => {
@@ -549,7 +551,7 @@ function DualPhoneCard({
                   type="button"
                   data-testid={`template-video-toggle-${item.slug}`}
                   aria-label={
-                    !manualVideoPaused && showVideo
+                    showVideo
                       ? locale === "ar"
                         ? "إيقاف معاينة الفيديو"
                         : "Pause video preview"
@@ -560,17 +562,17 @@ function DualPhoneCard({
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    setManualVideoPaused((prev) => !prev);
+                    setManualVideoState(showVideo ? "pause" : "play");
                   }}
                   className="pointer-events-auto absolute top-7 right-2 z-30 px-2 py-0.5 rounded-full bg-black/70 hover:bg-black/90 backdrop-blur-sm text-[9px] font-bold text-[#FDE68A] inline-flex items-center gap-1 cursor-pointer border border-[#BC9368]/50 shadow"
                 >
-                  {!manualVideoPaused && showVideo ? (
+                  {showVideo ? (
                     <Pause className="w-2.5 h-2.5" />
                   ) : (
                     <Play className="w-2.5 h-2.5" />
                   )}
                   <span>
-                    {!manualVideoPaused && showVideo
+                    {showVideo
                       ? locale === "ar"
                         ? "حي"
                         : "LIVE"
