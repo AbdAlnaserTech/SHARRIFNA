@@ -753,6 +753,9 @@ function TemplatesContent() {
   const [selectedCategory, setSelectedCategory] = useState<string>(() =>
     resolveFilterCategoryFromQuery(queryCat)
   );
+  const [selectedColorTone, setSelectedColorTone] = useState<string>("all");
+  const [selectedTier, setSelectedTier] = useState<"all" | "premium" | "standard">("all");
+  const [sortBy, setSortBy] = useState<"featured" | "name" | "opener">("featured");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [previewingTemplate, setPreviewingTemplate] = useState<CanonicalWeddingTheme | null>(null);
   const [previewTab, setPreviewTab] = useState<"card" | "video">("card");
@@ -813,6 +816,30 @@ function TemplatesContent() {
     ];
   }, [weddingThemesOrdered.length]);
 
+  const getThemeColorTone = (t: CanonicalWeddingTheme): string => {
+    const hex = (t.palette.primary || "").replace("#", "");
+    if (hex.length !== 6) return "gold-ivory";
+    const r = parseInt(hex.slice(0, 2), 16) / 255;
+    const g = parseInt(hex.slice(2, 4), 16) / 255;
+    const b = parseInt(hex.slice(4, 6), 16) / 255;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const d = max - min;
+    const l = (max + min) / 2;
+    if (d < 0.08) return l < 0.35 ? "dark-luxury" : "gold-ivory";
+    let h = 0;
+    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+    else if (max === g) h = ((b - r) / d + 2) * 60;
+    else h = ((r - g) / d + 4) * 60;
+    if (h >= 75 && h < 170) return "green-olive";
+    if (h >= 170 && h < 260) return "blue-sky";
+    if (h >= 260 || h < 22) return "rose-velvet";
+    return "gold-ivory";
+  };
+
+  const hasExtraFilters =
+    selectedColorTone !== "all" || selectedTier !== "all" || sortBy !== "featured";
+
   const filteredTemplates = useMemo(() => {
     const orderedAll = [
       ...couturePriorityThemes,
@@ -826,25 +853,59 @@ function TemplatesContent() {
         ? weddingThemesOrdered
         : orderedAll.filter((t) => t.galleryCategory === selectedCategory);
 
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return byCat;
+    const byColor =
+      selectedColorTone === "all"
+        ? byCat
+        : byCat.filter((t) => getThemeColorTone(t) === selectedColorTone);
 
-    return byCat.filter((t) =>
-      [
-        t.nameAr,
-        t.nameEn,
-        t.descAr,
-        t.descEn,
-        t.slug,
-        t.categoryLabelAr,
-        t.categoryLabelEn,
-        t.sampleCoupleAr,
-        t.sampleCoupleEn,
-      ]
-        .filter(Boolean)
-        .some((val) => String(val).toLowerCase().includes(q))
-    );
-  }, [selectedCategory, searchQuery, couturePriorityThemes, weddingThemesOrdered]);
+    const byTier =
+      selectedTier === "all"
+        ? byColor
+        : byColor.filter((t) => {
+            const isPrem = t.isPremium ?? t.recommendedPlanCode !== "B2C_BASIC";
+            return selectedTier === "premium" ? isPrem : !isPrem;
+          });
+
+    const q = searchQuery.trim().toLowerCase();
+    const matched = !q
+      ? byTier
+      : byTier.filter((t) =>
+          [
+            t.nameAr,
+            t.nameEn,
+            t.descAr,
+            t.descEn,
+            t.slug,
+            t.categoryLabelAr,
+            t.categoryLabelEn,
+            t.sampleCoupleAr,
+            t.sampleCoupleEn,
+          ]
+            .filter(Boolean)
+            .some((val) => String(val).toLowerCase().includes(q))
+        );
+
+    if (sortBy === "name") {
+      return [...matched].sort((a, b) =>
+        locale === "ar"
+          ? a.nameAr.localeCompare(b.nameAr, "ar")
+          : a.nameEn.localeCompare(b.nameEn, "en")
+      );
+    }
+    if (sortBy === "opener") {
+      return [...matched].sort((a, b) => a.openerVariant.localeCompare(b.openerVariant));
+    }
+    return matched;
+  }, [
+    selectedCategory,
+    selectedColorTone,
+    selectedTier,
+    sortBy,
+    searchQuery,
+    locale,
+    couturePriorityThemes,
+    weddingThemesOrdered,
+  ]);
 
   const handleUseTemplate = (theme: CanonicalWeddingTheme) => {
     try {
@@ -951,6 +1012,94 @@ function TemplatesContent() {
           })}
         </div>
 
+        {/* Secondary Smart Filters: Color Tone, Plan Tier & Sort */}
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#161413] border border-[#5A5759]/30 px-4 py-3"
+          data-testid="templates-smart-filters"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-bold text-[#ABA49D]">
+              {locale === "ar" ? "اللون:" : "Tone:"}
+            </span>
+            {[
+              { id: "all", ar: "الكل", en: "All", dot: "#BC9368" },
+              { id: "gold-ivory", ar: "ذهبي وعاجي", en: "Gold & Ivory", dot: "#DFC07A" },
+              { id: "rose-velvet", ar: "وردي ومخملي", en: "Rose & Velvet", dot: "#C86B79" },
+              { id: "green-olive", ar: "أخضر وزيتوني", en: "Emerald & Olive", dot: "#5B7A54" },
+              { id: "blue-sky", ar: "أزرق وسماوي", en: "Azure & Sky", dot: "#6B9CC9" },
+            ].map((tone) => {
+              const active = selectedColorTone === tone.id;
+              return (
+                <button
+                  key={tone.id}
+                  type="button"
+                  onClick={() => setSelectedColorTone(tone.id)}
+                  data-testid={`filter-tone-${tone.id}`}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold transition cursor-pointer border ${
+                    active
+                      ? "bg-[#BC9368]/20 border-[#BC9368] text-[#FDE68A]"
+                      : "bg-[#252322] border-[#5A5759]/35 text-[#D4D0CD] hover:border-[#BC9368]/60 hover:text-white"
+                  }`}
+                >
+                  {tone.id !== "all" && (
+                    <span
+                      className="w-2.5 h-2.5 rounded-full border border-white/25"
+                      style={{ backgroundColor: tone.dot }}
+                    />
+                  )}
+                  <span>{locale === "ar" ? tone.ar : tone.en}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={selectedTier}
+              onChange={(e) => setSelectedTier(e.target.value as "all" | "premium" | "standard")}
+              data-testid="filter-tier-select"
+              aria-label={locale === "ar" ? "تصفية حسب الباقة" : "Filter by tier"}
+              className="min-h-[36px] px-3 rounded-xl bg-[#252322] border border-[#5A5759]/45 focus:border-[#BC9368] text-[11px] font-semibold text-[#FFFFFF] focus:outline-none cursor-pointer"
+            >
+              <option value="all">{locale === "ar" ? "جميع الباقات" : "All Tiers"}</option>
+              <option value="premium">{locale === "ar" ? "مميز (برو)" : "Premium (Pro)"}</option>
+              <option value="standard">{locale === "ar" ? "أساسي (بيسك)" : "Standard (Basic)"}</option>
+            </select>
+
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as "featured" | "name" | "opener")}
+              data-testid="filter-sort-select"
+              aria-label={locale === "ar" ? "ترتيب القوالب" : "Sort templates"}
+              className="min-h-[36px] px-3 rounded-xl bg-[#252322] border border-[#5A5759]/45 focus:border-[#BC9368] text-[11px] font-semibold text-[#FFFFFF] focus:outline-none cursor-pointer"
+            >
+              <option value="featured">{locale === "ar" ? "الأبرز أولاً" : "Featured First"}</option>
+              <option value="name">{locale === "ar" ? "الاسم (أ - ي)" : "Name (A - Z)"}</option>
+              <option value="opener">{locale === "ar" ? "أسلوب الفتح" : "Opener Style"}</option>
+            </select>
+
+            <span className="text-[11px] font-bold text-[#D5B490] px-2">
+              {locale === "ar"
+                ? `${filteredTemplates.length} قالب`
+                : `${filteredTemplates.length} shown`}
+            </span>
+
+            {hasExtraFilters && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedColorTone("all");
+                  setSelectedTier("all");
+                  setSortBy("featured");
+                }}
+                className="text-[11px] font-bold text-[#BC9368] hover:text-[#FDE68A] underline cursor-pointer px-1"
+              >
+                {locale === "ar" ? "إعادة ضبط" : "Reset"}
+              </button>
+            )}
+          </div>
+        </div>
+
         {/* Dual-Phone Cards Grid or Empty State */}
         {filteredTemplates.length === 0 ? (
           <div className="rounded-3xl bg-[#252322] border border-[#5A5759]/40 p-10 text-center space-y-4 max-w-lg mx-auto">
@@ -963,6 +1112,9 @@ function TemplatesContent() {
               type="button"
               onClick={() => {
                 setSelectedCategory("all");
+                setSelectedColorTone("all");
+                setSelectedTier("all");
+                setSortBy("featured");
                 setSearchQuery("");
               }}
               className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#BC9368] to-[#977351] text-[#0C0A0A] text-xs font-bold hover:opacity-90 cursor-pointer"
