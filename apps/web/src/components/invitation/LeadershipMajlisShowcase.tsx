@@ -28,6 +28,9 @@ import {
   Compass,
   Landmark,
   ScrollText,
+  Play,
+  Film,
+  Square,
 } from "lucide-react";
 import { AddToCalendar } from "./AddToCalendar";
 import { VenueRouteMapCard } from "./VenueRouteMapCard";
@@ -50,6 +53,7 @@ export interface LeadershipMajlisShowcaseProps {
   dateStrEn?: string;
   accentColor?: string;
   customPhotoUrl?: string | null;
+  heroVideoUrl?: string | null;
   fontFamilyCss?: string;
   defaultPaperMode?: "ivory" | "dark";
   locale?: "ar" | "en";
@@ -269,6 +273,7 @@ export function LeadershipMajlisShowcase({
   dateStrEn = "November 14, 2027",
   accentColor = "#C9A24D",
   customPhotoUrl = null,
+  heroVideoUrl = "/videos/themes/reel_leadership_majlis.mp4",
   fontFamilyCss,
   defaultPaperMode = "dark",
   locale = "ar",
@@ -280,6 +285,8 @@ export function LeadershipMajlisShowcase({
   const [paperMode, setPaperMode] = useState<"ivory" | "dark">(defaultPaperMode);
   const [isOpened, setIsOpened] = useState(false);
   const [isOpening, setIsOpening] = useState(false);
+  const [isPlayingFilm, setIsPlayingFilm] = useState(false);
+  const [filmReplayKey, setFilmReplayKey] = useState(0);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const [mounted, setMounted] = useState(false);
   const [scrollOffset, setScrollOffset] = useState(0);
@@ -400,6 +407,14 @@ export function LeadershipMajlisShowcase({
     document.getElementById("majlis-rsvp-section")?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
+  const handleOpenFilm = () => {
+    setIsPlayingFilm(true);
+    setFilmReplayKey((k) => k + 1);
+    window.setTimeout(() => {
+      document.getElementById("majlis-film-section")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 60);
+  };
+
   const programItems = isAr
     ? [
         { time: "05:30 م", title: "الوصول والضيافة السعودية", desc: "استقبال كبار الضيوف بالقهوة الذهبية والعود عند البوابة النجدية" },
@@ -500,6 +515,7 @@ export function LeadershipMajlisShowcase({
               type="button"
               onClick={() => {
                 setIsOpened(false);
+                setIsPlayingFilm(false);
                 setScrollOffset(0);
               }}
               title={isAr ? "إعادة عرض البوابة" : "Replay gate"}
@@ -721,20 +737,138 @@ export function LeadershipMajlisShowcase({
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={scrollToRsvp}
-                    className="mt-2 px-6 py-2.5 rounded-full text-xs font-extrabold inline-flex items-center gap-1.5 shadow-lg transition hover:brightness-110 cursor-pointer"
-                    style={{
-                      background: `linear-gradient(135deg, #F3DFA0 0%, ${gold} 100%)`,
-                      color: "#06211A",
-                    }}
-                  >
-                    <span>{isAr ? "تأكيد الحضور الرسمي" : "Confirm Attendance"}</span>
-                    <ChevronDown className="w-3.5 h-3.5" />
-                  </button>
+                  <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={scrollToRsvp}
+                      className="px-5 py-2.5 rounded-full text-xs font-extrabold inline-flex items-center gap-1.5 shadow-lg transition hover:brightness-110 cursor-pointer"
+                      style={{
+                        background: `linear-gradient(135deg, #F3DFA0 0%, ${gold} 100%)`,
+                        color: "#06211A",
+                      }}
+                    >
+                      <span>{isAr ? "تأكيد الحضور الرسمي" : "Confirm Attendance"}</span>
+                      <ChevronDown className="w-3.5 h-3.5" />
+                    </button>
+                    {heroVideoUrl && (
+                      <button
+                        type="button"
+                        data-testid="majlis-hero-film-btn"
+                        onClick={handleOpenFilm}
+                        className="px-4 py-2.5 rounded-full text-xs font-bold inline-flex items-center gap-1.5 border transition hover:brightness-110 cursor-pointer"
+                        style={{
+                          borderColor: `${gold}80`,
+                          color: isIvory ? "#6E5213" : "#F3DFA0",
+                          backgroundColor: isIvory ? "#EAE0CE" : "rgba(201,162,77,0.12)",
+                        }}
+                      >
+                        <Play className="w-3.5 h-3.5 fill-current" />
+                        <span>{isAr ? "شاهد فيلم المجلس" : "Watch Film"}</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
               </RevealSection>
+
+              {/* --- CINEMATIC 16:9 WIDESCREEN FILM THEATER --- */}
+              {heroVideoUrl && (
+                <RevealSection delayMs={30}>
+                  <div
+                    id="majlis-film-section"
+                    data-testid="majlis-film-section"
+                    className={`relative rounded-2xl border p-3.5 space-y-2.5 overflow-hidden ${cardBg}`}
+                  >
+                    <NajdiCornerBrackets color={gold} />
+                    <div className="flex items-center justify-center gap-1.5 text-[11px] font-bold">
+                      <Film className="w-3.5 h-3.5" style={{ color: gold }} />
+                      <span className={goldText}>
+                        {isAr ? "فيلم مجلس الريادة · العرض السينمائي" : "Leadership Majlis · Cinematic Film"}
+                      </span>
+                    </div>
+
+                    <div
+                      className="relative w-full aspect-video rounded-xl overflow-hidden border bg-[#041510] shadow-[0_14px_34px_rgba(0,0,0,0.45)]"
+                      style={{ borderColor: `${gold}66` }}
+                    >
+                      {isPlayingFilm ? (
+                        <video
+                          key={filmReplayKey}
+                          data-testid="majlis-film-video"
+                          src={heroVideoUrl}
+                          autoPlay
+                          loop
+                          muted
+                          playsInline
+                          preload="metadata"
+                          aria-label={isAr ? "فيلم مجلس الريادة السينمائي" : "Leadership Majlis Cinematic Film"}
+                          className="w-full h-full object-cover object-center"
+                        />
+                      ) : (
+                        <button
+                          type="button"
+                          data-testid="majlis-film-poster-btn"
+                          onClick={() => {
+                            setIsPlayingFilm(true);
+                            setFilmReplayKey((k) => k + 1);
+                          }}
+                          className="group relative w-full h-full block cursor-pointer"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={MAJLIS_ASSETS.palaceArrival}
+                            alt={isAr ? "تشغيل فيلم مجلس الريادة" : "Play Leadership Majlis Film"}
+                            className="w-full h-full object-cover object-[50%_58%] transition-transform duration-700 group-hover:scale-105"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-[#041510]/85 via-[#06211A]/25 to-[#06211A]/35" />
+                          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-4">
+                            <span
+                              className="w-12 h-12 rounded-full flex items-center justify-center shadow-[0_10px_28px_rgba(201,162,77,0.45)] transition-transform duration-300 group-hover:scale-110"
+                              style={{
+                                background: `linear-gradient(135deg, #F3DFA0 0%, ${gold} 100%)`,
+                                color: "#06211A",
+                              }}
+                            >
+                              <Play className="w-5 h-5 fill-current ms-0.5" />
+                            </span>
+                            <span className="text-[11px] font-bold text-[#FBF7EE] drop-shadow">
+                              {isAr ? "تشغيل العرض السينمائي · 10 ثوانٍ" : "Play Cinematic Film · 10s"}
+                            </span>
+                          </div>
+                        </button>
+                      )}
+                    </div>
+
+                    {isPlayingFilm ? (
+                      <div className="flex flex-wrap items-center justify-center gap-2 pt-0.5">
+                        <button
+                          type="button"
+                          data-testid="majlis-film-stop-btn"
+                          onClick={() => setIsPlayingFilm(false)}
+                          className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold inline-flex items-center gap-1.5 border transition cursor-pointer ${insetBg}`}
+                          style={{ color: isIvory ? "#5C430E" : "#F3DFA0" }}
+                        >
+                          <Square className="w-3 h-3 fill-current" />
+                          <span>{isAr ? "إيقاف الفيلم والعودة للصورة" : "Stop Film & Show Poster"}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setFilmReplayKey((k) => k + 1)}
+                          className={`px-3 py-1.5 rounded-full text-[11px] font-bold inline-flex items-center gap-1 border transition cursor-pointer ${insetBg} ${mutedText}`}
+                        >
+                          <RotateCcw className="w-3 h-3" />
+                          <span>{isAr ? "إعادة" : "Replay"}</span>
+                        </button>
+                      </div>
+                    ) : (
+                      <p className={`text-center text-[10px] ${mutedText}`}>
+                        {isAr
+                          ? "جولة بصرية صامتة بالأبعاد السينمائية الكاملة (16:9) عبر القصر والضيافة السعودية"
+                          : "Silent full-frame (16:9) visual journey through the Najdi palace and hospitality"}
+                      </p>
+                    )}
+                  </div>
+                </RevealSection>
+              )}
 
               {/* --- OFFICIAL BLESSING & NAJDI ARCHITECTURAL PLAQUE --- */}
               <RevealSection delayMs={40}>

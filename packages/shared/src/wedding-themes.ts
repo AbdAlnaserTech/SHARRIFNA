@@ -918,7 +918,7 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     animationProfile: "ELEGANT",
     coverSvg: "/images/templates/leadership-majlis/palace-arrival.webp",
     artSvg: "/images/templates/leadership-majlis/majlis-hall.webp",
-    heroVideoUrl: null,
+    heroVideoUrl: "/videos/themes/reel_leadership_majlis.mp4",
     supportsCouplePhoto: true,
     recommendedPlanCode: "B2C_PRO",
     isLuxury: true,
