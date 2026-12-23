@@ -494,7 +494,7 @@ export function GraduationHonorsShowcase({
                       alt={isAr ? headlineAr : headlineEn}
                       className="w-full h-full object-cover object-top"
                     />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0907]/75 via-transparent to-transparent" />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0907]/90 via-[#0B0907]/25 to-transparent" />
                     <div
                       className="pointer-events-none absolute inset-2 rounded-t-[155px] rounded-b-[18px] border"
                       style={{ borderColor: `${gold}44` }}
@@ -764,13 +764,15 @@ export function GraduationHonorsShowcase({
 
               {/* --- VENUE & GOOGLE MAPS ROUTE --- */}
               <RevealBlock delayMs={160}>
-                <VenueRouteMapCard
-                  venueName={isAr ? venueAr : venueEn}
-                  cityName={isAr ? cityAr : cityEn}
-                  accentColor={gold}
-                  variant={isIvory ? "ivory" : "dark"}
-                  locale={locale}
-                />
+                <div className={isIvory ? "[&_h4]:!text-[#2B2118] [&_p]:!text-[#5E4E3E]" : ""}>
+                  <VenueRouteMapCard
+                    venueName={isAr ? venueAr : venueEn}
+                    cityName={isAr ? cityAr : cityEn}
+                    accentColor={gold}
+                    variant={isIvory ? "ivory" : "dark"}
+                    locale={locale}
+                  />
+                </div>
               </RevealBlock>
 
               {/* --- RSVP & DIGITAL PASS + SHARE --- */}
