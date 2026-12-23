@@ -586,9 +586,11 @@ export function ExecutiveSummitShowcase({
                     {isAr ? hostsAr : hostsEn}
                   </p>
 
-                  {/* Sculpted Architectural Frame (Calm Mode — Optional Click-to-Play Film) */}
+                  {/* Sculpted Architectural Frame (Calm Mode — Full 9:16 Cinema Film When Playing) */}
                   <div
-                    className="relative mx-auto w-full max-w-[330px] aspect-[3/4] rounded-[24px] overflow-hidden border-2 shadow-2xl mt-2 bg-[#0B0E14]"
+                    className={`relative mx-auto w-full rounded-[24px] overflow-hidden border-2 shadow-2xl mt-2 bg-[#0B0E14] transition-all duration-300 ${
+                      showFilm ? "max-w-[290px] aspect-[9/16]" : "max-w-[330px] aspect-[3/4]"
+                    }`}
                     style={{ borderColor: `${gold}88` }}
                   >
                     {showFilm ? (
@@ -611,41 +613,48 @@ export function ExecutiveSummitShowcase({
                         className="w-full h-full object-cover object-center"
                       />
                     )}
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080B12]/90 via-[#080B12]/20 to-transparent" />
+                    {!showFilm && (
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080B12]/90 via-[#080B12]/20 to-transparent" />
+                    )}
                     <div
                       className="pointer-events-none absolute inset-2.5 rounded-[18px] border"
                       style={{ borderColor: `${gold}44` }}
                     />
-                    <div className="absolute bottom-3 inset-x-4 flex flex-col items-center gap-2 text-center">
-                      {!showFilm && (
+                    {!showFilm && (
+                      <div className="absolute bottom-3 inset-x-4 flex flex-col items-center gap-2 text-center">
                         <div className="space-y-0.5">
                           <p className="text-[11px] font-bold text-[#F5DFB0]">{isAr ? dateStrAr : dateStrEn}</p>
                           <p className="text-[10px] text-[#F8FAFC]/90 truncate max-w-[260px]">
                             {isAr ? venueAr : venueEn}
                           </p>
                         </div>
-                      )}
+                        <button
+                          type="button"
+                          data-testid="summit-film-toggle-btn"
+                          onClick={() => setShowFilm(true)}
+                          className="px-3.5 py-1.5 rounded-full bg-[#0B0E14]/85 hover:bg-[#0B0E14] backdrop-blur-md border border-[#D4AF37]/60 text-[10.5px] font-bold text-[#F5DFB0] inline-flex items-center gap-1.5 shadow-lg transition cursor-pointer"
+                        >
+                          <Film className="w-3 h-3 text-[#D4AF37]" />
+                          <Play className="w-2.5 h-2.5 fill-current" />
+                          <span>{isAr ? "شاهد فيلم القمة" : "Watch Summit Film"}</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {showFilm && (
+                    <div className="flex justify-center">
                       <button
                         type="button"
                         data-testid="summit-film-toggle-btn"
-                        onClick={() => setShowFilm((prev) => !prev)}
-                        className="px-3.5 py-1.5 rounded-full bg-[#0B0E14]/85 hover:bg-[#0B0E14] backdrop-blur-md border border-[#D4AF37]/60 text-[10.5px] font-bold text-[#F5DFB0] inline-flex items-center gap-1.5 shadow-lg transition cursor-pointer"
+                        onClick={() => setShowFilm(false)}
+                        className="px-4 py-1.5 rounded-full bg-[#0B0E14] hover:bg-[#161D2B] border border-[#D4AF37]/60 text-[11px] font-bold text-[#F5DFB0] inline-flex items-center gap-1.5 shadow-md transition cursor-pointer"
                       >
-                        {showFilm ? (
-                          <>
-                            <Pause className="w-3 h-3 text-[#D4AF37]" />
-                            <span>{isAr ? "إيقاف الفيلم" : "Pause Film"}</span>
-                          </>
-                        ) : (
-                          <>
-                            <Film className="w-3 h-3 text-[#D4AF37]" />
-                            <Play className="w-2.5 h-2.5 fill-current" />
-                            <span>{isAr ? "شاهد فيلم القمة" : "Watch Summit Film"}</span>
-                          </>
-                        )}
+                        <Pause className="w-3 h-3 text-[#D4AF37]" />
+                        <span>{isAr ? "إيقاف الفيلم والعودة للصورة" : "Pause Film"}</span>
                       </button>
                     </div>
-                  </div>
+                  )}
 
                   <button
                     type="button"
