@@ -985,6 +985,13 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
     if (isCoutureTheme) {
       return GALLERY_WEDDING_THEMES.filter((t) => coutureSlugs.includes(t.slug));
     }
+    if (
+      ["leadership-majlis", "executive-summit", "graduation-honors"].includes(template.slug)
+    ) {
+      return GALLERY_WEDDING_THEMES.filter((t) =>
+        ["leadership-majlis", "executive-summit", "graduation-honors", "diriyah-najdi", "palace-gates"].includes(t.slug)
+      ).slice(0, 5);
+    }
     return animeStoryboard
       ? GALLERY_WEDDING_THEMES.filter((t) =>
           ["anime-sea-captain", "anime-soccer-striker", "anime-sky-hero", "anime-ninja-scroll", "anime-ocean-coral"].includes(t.slug)
@@ -993,7 +1000,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
           ["silk-ribbon", "diriyah-najdi", "pearl-zafaf", "saffron-mehfil", "palace-gates"].includes(t.slug)
         ).slice(0, 5);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [animeStoryboard, isCoutureTheme]);
+  }, [animeStoryboard, isCoutureTheme, template.slug]);
 
   // Interactive RSVP toast state
   const [rsvpToast, setRsvpToast] = useState<string | null>(null);
@@ -1046,7 +1053,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
   };
 
   return (
-    <div className="min-h-screen bg-[#0C0A0A] text-[#FFFFFF] flex flex-col selection:bg-[#BC9368]/30 font-sans" dir={direction}>
+    <div className="min-h-screen bg-[#0C0A0A] text-[#FFFFFF] flex flex-col selection:bg-[#BC9368]/30 font-sans overflow-x-clip" dir={direction}>
       <Navigation />
 
       {/* Breadcrumb Navigation & Top Summary Bar (non-sticky on mobile so controls never overlap) */}
@@ -1080,33 +1087,35 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
           {/* ======================================================== */}
           {/* COLUMN 1: INTERACTIVE MOBILE & TABLET SIMULATOR (7 COLS) */}
           {/* ======================================================== */}
-          <div className="lg:col-span-7 flex flex-col items-center space-y-5">
+          <div className="lg:col-span-7 flex flex-col items-center space-y-5 min-w-0 w-full max-w-full">
             {/* Viewport & Controls Bar */}
-            <div className="w-full flex flex-wrap items-center justify-between gap-2 bg-[#1B1B1B] border border-[#5A5759]/30 rounded-2xl p-2.5 shadow-lg">
-              <div className="flex items-center gap-1.5">
+            <div className="w-full min-w-0 flex flex-wrap items-center justify-between gap-2 bg-[#1B1B1B] border border-[#5A5759]/30 rounded-2xl p-2 sm:p-2.5 shadow-lg">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setViewportMode("mobile")}
-                  className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                  className={`min-h-[44px] sm:min-h-[36px] px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
                     viewportMode === "mobile"
                       ? "bg-[#BC9368] text-[#0C0A0A] shadow-md"
                       : "text-[#D4D0CD] hover:text-[#FFFFFF] bg-transparent"
                   }`}
                 >
                   <Smartphone className="w-3.5 h-3.5" />
-                  <span>{locale === "ar" ? "موبايل (390px)" : "Mobile"}</span>
+                  <span>{locale === "ar" ? "موبايل" : "Mobile"}</span>
+                  <span className="hidden sm:inline opacity-80">(390px)</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setViewportMode("tablet")}
-                  className={`min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                  className={`min-h-[44px] sm:min-h-[36px] px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
                     viewportMode === "tablet"
                       ? "bg-[#BC9368] text-[#0C0A0A] shadow-md"
                       : "text-[#D4D0CD] hover:text-[#FFFFFF] bg-transparent"
                   }`}
                 >
                   <Tablet className="w-3.5 h-3.5" />
-                  <span>{locale === "ar" ? "تابلت (768px)" : "Tablet"}</span>
+                  <span>{locale === "ar" ? "تابلت" : "Tablet"}</span>
+                  <span className="hidden sm:inline opacity-80">(768px)</span>
                 </button>
               </div>
 

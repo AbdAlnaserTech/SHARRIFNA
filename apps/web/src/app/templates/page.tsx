@@ -564,7 +564,7 @@ function DualPhoneCard({
                     e.stopPropagation();
                     setManualVideoState(showVideo ? "pause" : "play");
                   }}
-                  className="pointer-events-auto absolute top-7 right-2 z-30 px-2 py-0.5 rounded-full bg-black/70 hover:bg-black/90 backdrop-blur-sm text-[9px] font-bold text-[#FDE68A] inline-flex items-center gap-1 cursor-pointer border border-[#BC9368]/50 shadow"
+                  className="pointer-events-auto touch-manipulation absolute top-7 right-2 z-40 px-2.5 py-1 rounded-full bg-black/75 hover:bg-black/95 backdrop-blur-sm text-[9px] font-bold text-[#FDE68A] inline-flex items-center gap-1 cursor-pointer border border-[#BC9368]/60 shadow"
                 >
                   {showVideo ? (
                     <Pause className="w-2.5 h-2.5" />
@@ -896,6 +896,17 @@ function TemplatesContent() {
     }
     if (sortBy === "opener") {
       return [...matched].sort((a, b) => a.openerVariant.localeCompare(b.openerVariant));
+    }
+    if (sortBy === "featured" && selectedCategory === "conferences") {
+      const confPriority = ["leadership-majlis", "executive-summit"];
+      return [...matched].sort((a, b) => {
+        const ai = confPriority.indexOf(a.slug);
+        const bi = confPriority.indexOf(b.slug);
+        if (ai === -1 && bi === -1) return 0;
+        if (ai === -1) return 1;
+        if (bi === -1) return -1;
+        return ai - bi;
+      });
     }
     return matched;
   }, [

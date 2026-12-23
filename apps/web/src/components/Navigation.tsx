@@ -106,6 +106,7 @@ export const Navigation: React.FC = () => {
                 <Link
                   key={link.href}
                   href={link.href}
+                  aria-current={isActive ? "page" : undefined}
                   data-testid={link.isVip ? "nav-business-circle-link" : undefined}
                   className={`relative py-2 text-sm font-medium whitespace-nowrap shrink-0 transition-colors inline-flex items-center gap-1.5 ${
                     isActive

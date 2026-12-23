@@ -98,6 +98,21 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
+                <Link href="/templates/leadership-majlis" className="text-[#E4D3C4] font-semibold hover:text-[#BC9368] transition-colors">
+                  {locale === "ar" ? "مجلس الريادة (الهوية النجدية)" : "Leadership Majlis (Saudi Royal)"}
+                </Link>
+              </li>
+              <li>
+                <Link href="/templates/executive-summit" className="hover:text-[#BC9368] transition-colors">
+                  {locale === "ar" ? "قمة النخبة للمؤتمرات" : "Executive Summit"}
+                </Link>
+              </li>
+              <li>
+                <Link href="/templates/graduation-honors" className="hover:text-[#BC9368] transition-colors">
+                  {locale === "ar" ? "وشاح التخرج الفاخر" : "Graduation Honors"}
+                </Link>
+              </li>
+              <li>
                 <Link href="/events/new?category=THEATRE" className="hover:text-[#BC9368] transition-colors">
                   {locale === "ar" ? "المسرح والفنون الأدائية" : "Theatre & Performing Arts"}
                 </Link>
@@ -128,9 +143,9 @@ export const Footer: React.FC = () => {
         </div>
 
         {/* Bottom Bar */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-[#D4D0CD]/60 gap-4">
-          <p>© 2026 {locale === "ar" ? "إنفايليكس (INVAILIX). جميع الحقوق محفوظة." : "INVAILIX. All rights reserved."}</p>
-          <div className="flex items-center gap-6">
+        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-[#D4D0CD]/80 gap-4">
+          <p>© {new Date().getFullYear()} {locale === "ar" ? "إنفايليكس (INVAILIX). جميع الحقوق محفوظة." : "INVAILIX. All rights reserved."}</p>
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
             <Link href="/privacy" className="hover:text-[#BC9368] transition-colors">
               {locale === "ar" ? "سياسة الخصوصية (PDPL)" : "Privacy Policy"}
             </Link>

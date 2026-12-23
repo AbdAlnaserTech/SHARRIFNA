@@ -860,7 +860,7 @@ export function LeadershipMajlisShowcase({
                         </button>
                       </div>
                     ) : (
-                      <p className={`text-center text-[10px] ${mutedText}`}>
+                      <p className={`px-4 text-center text-[10px] leading-relaxed ${mutedText}`}>
                         {isAr
                           ? "جولة بصرية صامتة بالأبعاد السينمائية الكاملة (16:9) عبر القصر والضيافة السعودية"
                           : "Silent full-frame (16:9) visual journey through the Najdi palace and hospitality"}
