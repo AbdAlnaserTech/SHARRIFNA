@@ -41,8 +41,8 @@ function inferShowcaseOccasion(
   if (/(eid|عيد|أعياد)/.test(hay)) return "EID";
   if (/(kid|newborn|anime|طفل|أطفال|مولود|أنمي)/.test(hay)) return "KIDS";
   if (/(birth|ميلاد)/.test(hay)) return "BIRTHDAY";
-  if (/(saffron|celebration|gala|احتفال|بهجة|مناسبات)/.test(hay)) return "CELEBRATION";
-  if (/(engag|خطوب|ملك)/.test(hay)) return "ENGAGEMENT";
+  if (/(saffron|engag|خطوب|ملك)/.test(hay)) return "ENGAGEMENT";
+  if (/(celebration|gala|احتفال|بهجة|مناسبات)/.test(hay)) return "CELEBRATION";
   return "WEDDING";
 }
 
@@ -138,7 +138,6 @@ export function RoyalPhoneEnvelopeShowcase({
   accentColor = "#BC9368",
   artImageUrl,
   coverImageUrl,
-  heroVideoUrl,
   customPhotoUrl = null,
   fontFamilyCss,
   musicTrack = "ROMANTIC_HARP",
@@ -408,46 +407,6 @@ export function RoyalPhoneEnvelopeShowcase({
   };
 
   const fallbackOpenerMedia = resolveOpenerVariantMedia(openerVariant);
-  // Themes with bespoke newly generated artwork (or anime/newborn worlds) should display
-  // their exact matching artwork with Ken-Burns motion instead of legacy dinner-table MP4 loops.
-  const ARTWORK_MATCHED_VIDEO_SLUGS = new Set([
-    "silk-ribbon",
-    "bustan-floral",
-    "ward-rose",
-    "velvet-atelier",
-    "liwan-olive",
-    "palace-gates",
-    "lilac-lavender",
-    "emerald-ekran",
-    "diriyah-najdi",
-    "pearl-zafaf",
-    "saffron-mehfil",
-    "celebration-joy",
-    "graduation-honors",
-    "executive-summit",
-    "crimson-opera-curtains",
-    "blush-olive-silk",
-    "plum-silk-hydrangea",
-    "pearl-swan-sanctuary",
-    "blush-villa-gatefold",
-    "baroque-amber-atelier",
-    "anime-eid-lanterns",
-    "anime-kids-balloons",
-    "anime-sea-captain",
-    "anime-soccer-striker",
-    "anime-ocean-coral",
-    "anime-royal-princess",
-    "anime-sky-hero",
-    "anime-ninja-scroll",
-    "anime-sakura-party",
-    "newborn-prince-cradle",
-    "newborn-princess-blossom",
-    "newborn-celestial-moon",
-    "newborn-royal-blue-reception",
-    "newborn-blush-pram-reception",
-    "newborn-pastel-table-welcome",
-    "newborn-sage-cart-reception",
-  ]);
   const isNonWeddingCustomWorld =
     motifKey === "anime-eid" ||
     motifKey === "anime-kids" ||
@@ -456,14 +415,10 @@ export function RoyalPhoneEnvelopeShowcase({
     category === "NEWBORN" ||
     category === "BIRTHDAY" ||
     category === "EID";
-  const allowLegacyVideo = ARTWORK_MATCHED_VIDEO_SLUGS.has(slug);
-  const hasBespokeReelVideo = Boolean(heroVideoUrl && heroVideoUrl.includes("/reel_"));
   const activeHeroImage = artImageUrl || fallbackOpenerMedia.posterUrl;
-  const activeHeroVideo = hasBespokeReelVideo
-    ? heroVideoUrl
-    : allowLegacyVideo && !isNonWeddingCustomWorld
-    ? heroVideoUrl || fallbackOpenerMedia.videoUrl
-    : null;
+  // Keep opened invitation interior calm & distraction-free: display the crisp theme artwork
+  // instead of looping busy door/seal/text catalog preview reels inside the opened card.
+  const activeHeroVideo = null;
 
   return (
     <div className="w-full flex flex-col items-center space-y-4" data-testid="royal-phone-showcase">
@@ -1535,7 +1490,12 @@ export function RoyalPhoneEnvelopeShowcase({
                     }`}
                   >
                     {isAr ? dateStrAr : dateStrEn}
-                    {isAr && hijriDateAr ? ` · ${hijriDateAr}` : ""}
+                    {isAr &&
+                    hijriDateAr &&
+                    !dateStrAr.includes(hijriDateAr) &&
+                    !hijriDateAr.includes(dateStrAr)
+                      ? ` · ${hijriDateAr}`
+                      : ""}
                   </div>
 
                   <div>
@@ -1564,6 +1524,7 @@ export function RoyalPhoneEnvelopeShowcase({
                     <div className="mt-3">
                       <LivingCinemaHeroFrame
                         compact
+                        calmMode
                         videoUrl={activeHeroVideo}
                         posterUrl={activeHeroImage}
                         alt={isAr ? coupleAr : coupleEn}

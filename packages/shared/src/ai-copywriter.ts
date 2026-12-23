@@ -110,14 +110,17 @@ export function resolveOccasionBlessing(occasionType?: string): OccasionBlessing
   if (/(conf|corp|business|summit|forum|expo|gala_exec|مؤتمر|شرك|أعمال|اعمال|ملتقى|ندوة)/.test(norm)) {
     return OCCASION_BLESSING_TABLE.conference;
   }
-  if (/(eid|celebrat|general_gala|saffron|festive|عيد|أعياد|اعياد|احتفال|بهجة|عامة)/.test(norm)) {
+  if (/(eid|عيد|أعياد|اعياد)/.test(norm)) {
     return OCCASION_BLESSING_TABLE.eid;
+  }
+  if (/(saffron|engag|خطوب|ملك)/.test(norm)) {
+    return OCCASION_BLESSING_TABLE.engagement;
+  }
+  if (/(celebrat|general_gala|festive|احتفال|بهجة|عامة)/.test(norm)) {
+    return OCCASION_BLESSING_TABLE.birthday;
   }
   if (/(birth|kid|child|newborn|anime|ميلاد|طفل|اطفال|أطفال|اولاد|أولاد|مولود|مواليد|قدوم|بشارة|تمايم)/.test(norm)) {
     return OCCASION_BLESSING_TABLE.birthday;
-  }
-  if (/(engag|خطوب|ملك)/.test(norm)) {
-    return OCCASION_BLESSING_TABLE.engagement;
   }
   return OCCASION_BLESSING_TABLE.wedding;
 }

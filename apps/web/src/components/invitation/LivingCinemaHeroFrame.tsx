@@ -13,6 +13,8 @@ export interface LivingCinemaHeroFrameProps {
   sceneLabelEn?: string;
   locale?: "ar" | "en";
   compact?: boolean;
+  /** Calm luxury mode: static soft artwork with no blinking dots, shimmer sweep, or busy shapes. */
+  calmMode?: boolean;
 }
 
 const ARCH_GLINT_NODES = [
@@ -34,6 +36,7 @@ export function LivingCinemaHeroFrame({
   sceneLabelEn,
   locale = "ar",
   compact = false,
+  calmMode = false,
 }: LivingCinemaHeroFrameProps) {
   const isAr = locale === "ar";
   const isIvory = paperMode === "ivory";
@@ -92,9 +95,9 @@ export function LivingCinemaHeroFrame({
       <img
         src={posterUrl}
         alt={alt}
-        className={`absolute inset-0 w-full h-full object-cover invailix-hero-kenburns transition-opacity duration-700 ${
-          videoUrl && videoReady ? "opacity-0" : "opacity-100"
-        }`}
+        className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ${
+          calmMode ? "" : "invailix-hero-kenburns"
+        } ${videoUrl && videoReady ? "opacity-0" : "opacity-100"}`}
       />
 
       {/* Real Looping H.264 MP4 Film Layer */}
@@ -119,15 +122,17 @@ export function LivingCinemaHeroFrame({
         />
       )}
 
-      {/* Volumetric Diagonal Light Sweep & Luminous Crown Gradient */}
-      <div
-        className="pointer-events-none absolute inset-0 z-10 invailix-arch-shimmer"
-        style={{
-          background:
-            "linear-gradient(125deg, transparent 28%, rgba(255,246,225,0.16) 50%, transparent 72%)",
-        }}
-        aria-hidden="true"
-      />
+      {/* Volumetric Diagonal Light Sweep & Luminous Crown Gradient (hidden in calm mode) */}
+      {!calmMode && (
+        <div
+          className="pointer-events-none absolute inset-0 z-10 invailix-arch-shimmer"
+          style={{
+            background:
+              "linear-gradient(125deg, transparent 28%, rgba(255,246,225,0.16) 50%, transparent 72%)",
+          }}
+          aria-hidden="true"
+        />
+      )}
 
       {/* Soft Arch Vignette Blending (subtle so full-color film & calligraphy shine clearly) */}
       <div
@@ -139,23 +144,24 @@ export function LivingCinemaHeroFrame({
         aria-hidden="true"
       />
 
-      {/* Deterministic Twinkling Candlelight & Spark Nodes */}
-      {ARCH_GLINT_NODES.map((node) => (
-        <span
-          key={node.id}
-          aria-hidden="true"
-          className="invailix-arch-spark pointer-events-none absolute rounded-full z-20"
-          style={{
-            top: `${node.topPct}%`,
-            left: `${node.leftPct}%`,
-            width: `${node.size}px`,
-            height: `${node.size}px`,
-            backgroundColor: "#FDE68A",
-            boxShadow: `0 0 10px ${accentColor}`,
-            animationDelay: `${node.delayS}s`,
-          }}
-        />
-      ))}
+      {/* Deterministic Twinkling Candlelight & Spark Nodes (hidden in calm mode) */}
+      {!calmMode &&
+        ARCH_GLINT_NODES.map((node) => (
+          <span
+            key={node.id}
+            aria-hidden="true"
+            className="invailix-arch-spark pointer-events-none absolute rounded-full z-20"
+            style={{
+              top: `${node.topPct}%`,
+              left: `${node.leftPct}%`,
+              width: `${node.size}px`,
+              height: `${node.size}px`,
+              backgroundColor: "#FDE68A",
+              boxShadow: `0 0 10px ${accentColor}`,
+              animationDelay: `${node.delayS}s`,
+            }}
+          />
+        ))}
 
       {/* Subtle Bottom Film / Scene Pill */}
       <div className="absolute bottom-2.5 inset-x-4 z-30 flex items-center justify-between gap-2">
