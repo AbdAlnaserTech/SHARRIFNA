@@ -17,6 +17,7 @@ import {
 } from "@sharrifna/shared";
 import { RoyalPhoneEnvelopeShowcase, type CoutureMusicTrack } from "@/components/invitation/RoyalPhoneEnvelopeShowcase";
 import { GraduationHonorsShowcase } from "@/components/invitation/GraduationHonorsShowcase";
+import { ExecutiveSummitShowcase } from "@/components/invitation/ExecutiveSummitShowcase";
 import { AnimeStoryInvitation } from "@/components/invitation/AnimeStoryInvitation";
 import {
   CheckCircle2,
@@ -671,14 +672,14 @@ const TEMPLATE_CATALOG: Record<
     venueEn: "International Conference Center — Riyadh",
     cityAr: "الرياض، المملكة العربية السعودية",
     cityEn: "Riyadh, Saudi Arabia",
-    eventDate: "2026-10-18T09:00:00",
-    hijriDateAr: "الأحد، 18 أكتوبر 2026 م",
+    eventDate: "2027-10-18T09:00:00",
+    hijriDateAr: "الاثنين، 18 أكتوبر 2027 م",
     openerType: "ROYAL_ENVELOPE",
     themeColor: "#D4AF37",
     accentColor: "#F5DFB0",
     secondaryColor: "#141A24",
-    bgImage: "/images/homepage/card_conferences_v3.jpg",
-    coverPreviewImg: "/images/homepage/card_conferences_v3.jpg",
+    bgImage: "/images/templates/executive-summit/vip-networking.webp",
+    coverPreviewImg: "/images/templates/executive-summit/cover.webp",
     isFullySupported: true,
   },
   "anime-eid-lanterns": {
@@ -793,7 +794,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
       "diriyah-najdi": "2027-01-14T20:00:00",
       "pearl-zafaf": "2027-02-04T20:00:00",
       "saffron-mehfil": "2027-03-19T20:00:00",
-      "executive-summit": "2026-10-18T18:00:00",
+      "executive-summit": "2027-10-18T09:00:00",
       "graduation-honors": "2027-06-10T19:00:00",
     };
 
@@ -1269,6 +1270,54 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                       locale === "ar"
                         ? "تمت محاكاة تأكيد حضور حفل التخرج وإصدار تصريح الدخول!"
                         : "Graduation RSVP confirmation simulated!"
+                    );
+                  }}
+                />
+              ) : template.slug === "executive-summit" ? (
+                <ExecutiveSummitShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={template.hostsAr}
+                  hostsEn={template.hostsEn || template.hostsAr}
+                  poemAr={template.poemAr}
+                  poemEn={template.poemEn || template.poemAr}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={template.cityAr || "الرياض، المملكة العربية السعودية"}
+                  cityEn={template.cityEn || "Riyadh, Saudi Arabia"}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "18 أكتوبر 2027"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  defaultPaperMode="dark"
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة تسجيل VIP وإصدار الشارة الرقمية بنجاح!"
+                        : "VIP summit pass issued successfully!"
                     );
                   }}
                 />
