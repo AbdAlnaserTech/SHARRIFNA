@@ -16,6 +16,7 @@ import {
   SUPPORTED_TYPOGRAPHY_FONTS,
 } from "@sharrifna/shared";
 import { RoyalPhoneEnvelopeShowcase, type CoutureMusicTrack } from "@/components/invitation/RoyalPhoneEnvelopeShowcase";
+import { GraduationHonorsShowcase } from "@/components/invitation/GraduationHonorsShowcase";
 import { AnimeStoryInvitation } from "@/components/invitation/AnimeStoryInvitation";
 import {
   CheckCircle2,
@@ -494,21 +495,21 @@ const TEMPLATE_CATALOG: Record<
   "graduation-honors": {
     id: "tpl-graduation",
     slug: "graduation-honors",
-    titleAr: "تتويج الإنجاز والتميز — حفل تخرج ومرتبة شرف",
+    titleAr: "وشاح التخرج — حفل تخرج ومرتبة شرف",
     titleEn: "Graduation Honors & Academic Excellence",
     category: "GRADUATION",
     categoryTitleAr: "التخرج والتميز الأكاديمي",
     categoryTitleEn: "Academic Honors & Commencements",
-    badgeAr: "حفل تخرج رسمي",
-    badgeEn: "Academic Honor",
-    taglineAr: "قبعة تخرج ذهبية تتطاير مع شرائط الاحتفال وتذكرة دخول رسمية",
-    taglineEn: "Soaring academic caps and confetti with an official VIP commencement pass",
+    badgeAr: "تتويج التخرج",
+    badgeEn: "Honors Crest",
+    taglineAr: "تصميم سينمائي فاخر بالأسود المخملي والذهبي الشامبانيا والعاجي",
+    taglineEn: "Cinematic graduation edition in black velvet, champagne gold, and warm ivory",
     poemAr: "«حصاد السنين وفرحة الإنجاز تكتمل بوجودكم معنا في يوم التتويج»",
     poemEn: "Years of dedication crowned with honor, celebrated in your presence.",
     descAr:
-      "قالب مخصص لاحتفالات التخرج والتفوق الأكاديمي مع بطاقات تقدير، مسارات دخول للضيوف، ومسح فوري عند البوابات.",
+      "تجربة تخرج سينمائية فاخرة تجمع بين القبعة المخملية، أوشحة الشرف الذهبية، معرض صور تفاعلي، عد تنازلي حي، وتأكيد حضور فوري.",
     descEn:
-      "Prestigious academic commencement template with graduate honor roll, ceremony itinerary, and gate QR passes.",
+      "Prestigious academic honors experience featuring a velvet cap cover, interactive portrait gallery, live countdown, and instant RSVP pass.",
     groomNameAr: "المهندس فيصل بن عبد العزيز",
     brideNameAr: "خريجو دفعة 2026",
     groomNameEn: "Eng. Faisal bin Abdulaziz",
@@ -519,13 +520,13 @@ const TEMPLATE_CATALOG: Record<
     venueEn: "King Fahd Cultural Convention Center",
     cityAr: "الرياض، المملكة العربية السعودية",
     cityEn: "Riyadh, Saudi Arabia",
-    eventDate: "2027-06-04T18:00:00",
-    hijriDateAr: "الجمعة، 4 يونيو 2027 م",
+    eventDate: "2027-06-10T19:00:00",
+    hijriDateAr: "10 يونيو 2027",
     openerType: "ROYAL_ENVELOPE",
-    themeColor: "#D8AE7F",
-    accentColor: "#3B82F6",
-    secondaryColor: "#090A10",
-    suitePreviewImg: "/branding/wedding_templates/template_5_graduation_suite.png",
+    themeColor: "#C9A463",
+    accentColor: "#F4ECE0",
+    secondaryColor: "#15120F",
+    suitePreviewImg: "/images/templates/graduation-honors/cover.webp",
     isFullySupported: true,
   },
   "diriyah-najdi": {
@@ -1223,6 +1224,54 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                     locale={locale === "en" ? "en" : "ar"}
                   />
                 </div>
+              ) : template.slug === "graduation-honors" ? (
+                <GraduationHonorsShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={template.hostsAr}
+                  hostsEn={template.hostsEn || template.hostsAr}
+                  poemAr={template.poemAr}
+                  poemEn={template.poemEn || template.poemAr}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={template.cityAr || "الرياض، المملكة العربية السعودية"}
+                  cityEn={template.cityEn || "Riyadh, Saudi Arabia"}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "10 يونيو 2027"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  defaultPaperMode="dark"
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة تأكيد حضور حفل التخرج وإصدار تصريح الدخول!"
+                        : "Graduation RSVP confirmation simulated!"
+                    );
+                  }}
+                />
               ) : (
                 <RoyalPhoneEnvelopeShowcase
                   key={`${template.slug}-${customOpenerVariant}-${simulatorResetKey}`}
