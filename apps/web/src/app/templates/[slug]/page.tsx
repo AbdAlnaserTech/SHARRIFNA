@@ -18,6 +18,7 @@ import {
 import { RoyalPhoneEnvelopeShowcase, type CoutureMusicTrack } from "@/components/invitation/RoyalPhoneEnvelopeShowcase";
 import { GraduationHonorsShowcase } from "@/components/invitation/GraduationHonorsShowcase";
 import { ExecutiveSummitShowcase } from "@/components/invitation/ExecutiveSummitShowcase";
+import { LeadershipMajlisShowcase } from "@/components/invitation/LeadershipMajlisShowcase";
 import { AnimeStoryInvitation } from "@/components/invitation/AnimeStoryInvitation";
 import {
   CheckCircle2,
@@ -682,6 +683,44 @@ const TEMPLATE_CATALOG: Record<
     coverPreviewImg: "/images/templates/executive-summit/cover.webp",
     isFullySupported: true,
   },
+  "leadership-majlis": {
+    id: "tpl-leadership-majlis",
+    slug: "leadership-majlis",
+    titleAr: "مجلس الريادة — القمة التنفيذية السعودية",
+    titleEn: "Leadership Majlis — Royal Executive Council",
+    category: "CORPORATE",
+    categoryTitleAr: "المؤتمرات والأعمال • هوية نجدية معاصرة",
+    categoryTitleEn: "Conferences & Business • Najdi Royal",
+    badgeAr: "مجلس الريادة",
+    badgeEn: "Royal Majlis",
+    taglineAr: "بوابة نجدية زمردية مذهّبة تنفتح بتأثيرات Parallax على القاعة الرئيسية والضيافة السعودية وتصريح QR",
+    taglineEn: "Emerald-gold Najdi palace gate opening with parallax choreography to plenary halls, hospitality, and QR pass",
+    poemAr: "«تشريفكم يثري حوارات هذا المجلس المبارك، ويسعدنا الترحيب بكم في رحاب الريادة والضيافة الأصيلة»",
+    poemEn: "Your distinguished presence enriches our executive council in the spirit of authentic Saudi hospitality.",
+    descAr:
+      "قالب فاخر بهوية سعودية معاصرة للمؤتمرات والمجالس التنفيذية: زخارف نجدية هندسية، عد تنازلي، متحدثون، معرض صور متكامل، وتأكيد حضور VIP.",
+    descEn:
+      "Contemporary Saudi royal conference invitation featuring Najdi geometric craftsmanship, keynote leaders, parallax galleries, and instant VIP QR pass.",
+    groomNameAr: "مجلس الريادة",
+    brideNameAr: "الملتقى التنفيذي",
+    groomNameEn: "Leadership Majlis",
+    brideNameEn: "Executive Council",
+    hostsAr: "الأمانة العامة لمجلس الريادة والشركاء",
+    hostsEn: "Leadership Majlis Secretariat & Partners",
+    venueAr: "قصر مجلس الريادة للمؤتمرات",
+    venueEn: "Leadership Majlis Conference Palace",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2027-11-14T18:00:00",
+    hijriDateAr: "الأحد، 14 نوفمبر 2027 م",
+    openerType: "PALACE_DOORS",
+    themeColor: "#C9A24D",
+    accentColor: "#E8CE82",
+    secondaryColor: "#0B3B2E",
+    bgImage: "/images/templates/leadership-majlis/majlis-hall.webp",
+    coverPreviewImg: "/images/templates/leadership-majlis/palace-arrival.webp",
+    isFullySupported: true,
+  },
   "anime-eid-lanterns": {
     id: "tpl-anime-eid-lanterns",
     slug: "anime-eid-lanterns",
@@ -795,6 +834,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
       "pearl-zafaf": "2027-02-04T20:00:00",
       "saffron-mehfil": "2027-03-19T20:00:00",
       "executive-summit": "2027-10-18T09:00:00",
+      "leadership-majlis": "2027-11-14T18:00:00",
       "graduation-honors": "2027-06-10T19:00:00",
     };
 
@@ -1318,6 +1358,55 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                       locale === "ar"
                         ? "تمت محاكاة تسجيل VIP وإصدار الشارة الرقمية بنجاح!"
                         : "VIP summit pass issued successfully!"
+                    );
+                  }}
+                />
+              ) : template.slug === "leadership-majlis" ? (
+                <LeadershipMajlisShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={template.hostsAr}
+                  hostsEn={template.hostsEn || template.hostsAr}
+                  poemAr={template.poemAr}
+                  poemEn={template.poemEn || template.poemAr}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={template.cityAr || "الرياض، المملكة العربية السعودية"}
+                  cityEn={template.cityEn || "Riyadh, Saudi Arabia"}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "14 نوفمبر 2027"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  defaultPaperMode="dark"
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة تأكيد الحضور وإصدار بطاقة مجلس الريادة!"
+                        : "Leadership Majlis RSVP pass issued!"
                     );
                   }}
                 />
