@@ -23,6 +23,9 @@ import {
   Camera,
   Sparkles,
   Users,
+  Play,
+  Pause,
+  Film,
 } from "lucide-react";
 import { AddToCalendar } from "./AddToCalendar";
 import { VenueRouteMapCard } from "./VenueRouteMapCard";
@@ -67,6 +70,7 @@ const GRADUATION_HONORS_ASSETS = {
   capsToss: "/images/templates/graduation-honors/caps-toss.webp",
   graduateHer: "/images/templates/graduation-honors/graduate-her.webp",
   graduateHim: "/images/templates/graduation-honors/graduate-him.webp",
+  film: "/videos/themes/reel_graduation_honors.mp4",
 } as const;
 
 const GRADUATION_ALBUM: GraduationPhoto[] = [
@@ -191,6 +195,7 @@ export function GraduationHonorsShowcase({
   const [isOpened, setIsOpened] = useState(false);
   const [isOpening, setIsOpening] = useState(false);
   const [portraitMode, setPortraitMode] = useState<"her" | "him" | "both">("both");
+  const [showFilm, setShowFilm] = useState(false);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const [mounted, setMounted] = useState(false);
 
@@ -483,25 +488,62 @@ export function GraduationHonorsShowcase({
                     {isAr ? hostsAr : hostsEn}
                   </p>
 
-                  {/* Sculpted Arched Editorial Photo (Zero busy loops or blinking dots!) */}
+                  {/* Sculpted Arched Editorial Photo / Optional Real-Motion Film */}
                   <div
-                    className="relative mx-auto w-full max-w-[330px] aspect-[3/4] rounded-t-[165px] rounded-b-[24px] overflow-hidden border-2 shadow-2xl mt-2"
+                    className="relative mx-auto w-full max-w-[330px] aspect-[3/4] rounded-t-[165px] rounded-b-[24px] overflow-hidden border-2 shadow-2xl mt-2 bg-[#0B0907]"
                     style={{ borderColor: `${gold}99` }}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={heroImage}
-                      alt={isAr ? headlineAr : headlineEn}
-                      className="w-full h-full object-cover object-top"
-                    />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0907]/90 via-[#0B0907]/25 to-transparent" />
+                    {showFilm ? (
+                      <video
+                        src={GRADUATION_HONORS_ASSETS.film}
+                        poster={heroImage}
+                        autoPlay
+                        loop
+                        muted
+                        playsInline
+                        preload="metadata"
+                        data-testid="grad-hero-film-video"
+                        className="w-full h-full object-cover object-top"
+                      />
+                    ) : (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={heroImage}
+                        alt={isAr ? headlineAr : headlineEn}
+                        className="w-full h-full object-cover object-top"
+                      />
+                    )}
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0907]/90 via-[#0B0907]/20 to-transparent" />
                     <div
                       className="pointer-events-none absolute inset-2 rounded-t-[155px] rounded-b-[18px] border"
                       style={{ borderColor: `${gold}44` }}
                     />
-                    <div className="absolute bottom-3 inset-x-4 text-center space-y-0.5">
-                      <p className="text-[11px] font-bold text-[#F3E2BA]">{isAr ? dateStrAr : dateStrEn}</p>
-                      <p className="text-[10px] text-[#FBF7F0]/90 truncate">{isAr ? venueAr : venueEn}</p>
+                    <div className="absolute bottom-3 inset-x-4 flex flex-col items-center gap-2 text-center">
+                      {!showFilm && (
+                        <div className="space-y-0.5">
+                          <p className="text-[11px] font-bold text-[#F3E2BA]">{isAr ? dateStrAr : dateStrEn}</p>
+                          <p className="text-[10px] text-[#FBF7F0]/90 truncate max-w-[260px]">{isAr ? venueAr : venueEn}</p>
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        data-testid="grad-film-toggle-btn"
+                        onClick={() => setShowFilm((prev) => !prev)}
+                        className="px-3.5 py-1.5 rounded-full bg-[#0D0B09]/80 hover:bg-[#0D0B09] backdrop-blur-md border border-[#C9A463]/60 text-[10.5px] font-bold text-[#F3E2BA] inline-flex items-center gap-1.5 shadow-lg transition cursor-pointer"
+                      >
+                        {showFilm ? (
+                          <>
+                            <Pause className="w-3 h-3 text-[#C9A463]" />
+                            <span>{isAr ? "إيقاف الفيلم" : "Pause Film"}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Film className="w-3 h-3 text-[#C9A463]" />
+                            <Play className="w-2.5 h-2.5 fill-current" />
+                            <span>{isAr ? "شاهد فيلم التخرج" : "Watch Film"}</span>
+                          </>
+                        )}
+                      </button>
                     </div>
                   </div>
 
