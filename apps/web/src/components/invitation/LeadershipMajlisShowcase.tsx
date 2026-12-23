@@ -706,16 +706,16 @@ export function LeadershipMajlisShowcase({
                       style={{ transform: `translate3d(0, ${heroParallax}px, 0) scale(1.12)` }}
                       className="w-full h-full object-cover object-center will-change-transform motion-reduce:transform-none"
                     />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#041510]/92 via-[#06211A]/15 to-transparent" />
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[44%] bg-gradient-to-t from-[#041510] via-[#041510]/65 to-transparent" />
                     {/* Subtle Golden Interior Rim */}
                     <div
                       className="pointer-events-none absolute inset-2.5 rounded-t-[122px] rounded-b-[16px] border"
                       style={{ borderColor: `${gold}44` }}
                     />
-                    <div className="absolute bottom-3.5 inset-x-4 text-center space-y-1">
+                    <div className="absolute bottom-3.5 inset-x-4 text-center space-y-1.5">
                       <NajdiCrestRule color={gold} className="max-w-[140px]" />
-                      <p className="text-[11.5px] font-bold text-[#F6E5B2]">{isAr ? dateStrAr : dateStrEn}</p>
-                      <p className="text-[10px] text-[#FBF7EE]/90 truncate max-w-[270px] mx-auto">
+                      <p className="text-[11.5px] font-bold text-[#F6E5B2] drop-shadow">{isAr ? dateStrAr : dateStrEn}</p>
+                      <p className="text-[10px] text-[#FBF7EE] truncate max-w-[270px] mx-auto drop-shadow">
                         {isAr ? venueAr : venueEn}
                       </p>
                     </div>
@@ -840,13 +840,13 @@ export function LeadershipMajlisShowcase({
                   <button
                     type="button"
                     onClick={() => setLightboxIdx(4)}
-                    className="group relative w-full aspect-[4/3] rounded-xl overflow-hidden border border-[#C9A24D]/40 cursor-pointer bg-[#041510]"
+                    className="group relative w-full aspect-[4/5] rounded-xl overflow-hidden border border-[#C9A24D]/40 cursor-pointer bg-[#041510]"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={MAJLIS_ASSETS.vipLeaders}
                       alt={isAr ? "قيادات الأعمال في الصف الأول" : "Distinguished Saudi Business Leaders"}
-                      className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
+                      className="w-full h-full object-cover object-[50%_58%] transition-transform duration-700 group-hover:scale-105"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#041510]/85 via-transparent to-transparent" />
                     <div className="absolute bottom-2.5 inset-x-3 flex items-center justify-between text-[10px] text-[#F6E5B2] font-bold">
@@ -969,14 +969,14 @@ export function LeadershipMajlisShowcase({
                     type="button"
                     onClick={() => setLightboxIdx(5)}
                     data-testid="majlis-gallery-item-5"
-                    className="group relative w-full aspect-[4/3] rounded-xl overflow-hidden border border-[#C9A24D]/45 cursor-pointer bg-[#041510]"
+                    className="group relative w-full aspect-[4/5] rounded-xl overflow-hidden border border-[#C9A24D]/45 cursor-pointer bg-[#041510]"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={MAJLIS_ASSETS.executiveNetworking}
                       alt={isAr ? MAJLIS_GALLERY[5]!.captionAr : MAJLIS_GALLERY[5]!.captionEn}
                       loading="lazy"
-                      className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
+                      className="w-full h-full object-cover object-[50%_62%] transition-transform duration-700 group-hover:scale-105"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#041510]/85 via-transparent to-transparent" />
                     <div className="absolute top-2.5 right-2.5 w-6 h-6 rounded-full bg-black/60 border border-white/25 flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
