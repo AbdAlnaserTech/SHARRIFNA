@@ -388,6 +388,7 @@ function DualPhoneCard({
     "baroque-amber-atelier",
     "anime-eid-lanterns",
     "anime-kids-adventure",
+    "anime-sakura-festival",
     "anime-kids-balloons",
     "anime-sea-captain",
     "anime-soccer-striker",

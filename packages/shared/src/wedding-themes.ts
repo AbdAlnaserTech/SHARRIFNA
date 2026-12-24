@@ -1179,7 +1179,7 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     animationProfile: "ELEGANT",
     coverSvg: "/images/templates/anime-sakura-festival/sakura-entrance.webp",
     artSvg: "/images/templates/anime-sakura-festival/sakura-characters.webp",
-    heroVideoUrl: null,
+    heroVideoUrl: "/videos/themes/reel_anime_sakura_festival.mp4",
     supportsCouplePhoto: true,
     recommendedPlanCode: "B2C_PRO",
     isLuxury: true,

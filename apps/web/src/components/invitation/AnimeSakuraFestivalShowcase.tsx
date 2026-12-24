@@ -260,7 +260,7 @@ export function AnimeSakuraFestivalShowcase({
   timeStrEn = "05:00 PM",
   accentColor = "#F9A8C9",
   customPhotoUrl = null,
-  heroVideoUrl = null,
+  heroVideoUrl = "/videos/themes/reel_anime_sakura_festival.mp4",
   fontFamilyCss,
   defaultPaperMode = "sakura",
   locale = "ar",
