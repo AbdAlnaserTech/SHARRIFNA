@@ -1125,6 +1125,20 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
     [template, curatedTheme, locale]
   );
   const [customCouple, setCustomCouple] = useState<string>("");
+  const [customHosts, setCustomHosts] = useState<string>("");
+  const [customPoem, setCustomPoem] = useState<string>("");
+  const [customCity, setCustomCity] = useState<string>("");
+  const [customTime, setCustomTime] = useState<string>(() => {
+    const part = template.eventDate.split("T")[1];
+    return part ? part.slice(0, 5) : "20:00";
+  });
+  const [showContentEditor, setShowContentEditor] = useState<boolean>(false);
+  const [customSchedule, setCustomSchedule] = useState<Array<{ time: string; title: string; sub: string }>>([
+    { time: "05:00 م", title: "", sub: "" },
+    { time: "06:00 م", title: "", sub: "" },
+    { time: "07:00 م", title: "", sub: "" },
+    { time: "08:00 م", title: "", sub: "" },
+  ]);
   const [customDate, setCustomDate] = useState<string>(() => template.eventDate.split("T")[0] || "2027-05-29");
   const [customVenue, setCustomVenue] = useState<string>("");
   const [customAccentColor, setCustomAccentColor] = useState<string>(() => curatedTheme.palette.primary);
@@ -1140,6 +1154,17 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
   useEffect(() => {
     setCustomAnimeCharacterUrl(null);
     setCustomCouple("");
+    setCustomHosts("");
+    setCustomPoem("");
+    setCustomCity("");
+    const initialTime = template.eventDate.split("T")[1]?.slice(0, 5) || "20:00";
+    setCustomTime(initialTime);
+    setCustomSchedule([
+      { time: "05:00 م", title: "", sub: "" },
+      { time: "06:00 م", title: "", sub: "" },
+      { time: "07:00 م", title: "", sub: "" },
+      { time: "08:00 م", title: "", sub: "" },
+    ]);
     setCustomDate(template.eventDate.split("T")[0] || "2027-05-29");
     setCustomVenue("");
     setCustomAccentColor(curatedTheme.palette.primary);
@@ -1150,9 +1175,30 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
   }, [template.slug, template.eventDate, curatedTheme]);
 
   const effectiveCouple = customCouple.trim() || defaultCoupleText;
+  const effectiveHostsAr = customHosts.trim() || template.hostsAr;
+  const effectiveHostsEn = customHosts.trim() || template.hostsEn || template.hostsAr;
+  const effectivePoemAr = customPoem.trim() || template.poemAr;
+  const effectivePoemEn = customPoem.trim() || template.poemEn || template.poemAr;
+  const effectiveCityAr = customCity.trim() || template.cityAr || "الرياض، المملكة العربية السعودية";
+  const effectiveCityEn = customCity.trim() || template.cityEn || "Riyadh, Saudi Arabia";
   const effectiveVenueAr = customVenue.trim() || template.venueAr;
   const effectiveVenueEn = customVenue.trim() || template.venueEn || template.venueAr;
-  const effectiveEventDateIso = customDate ? `${customDate}T20:00:00` : template.eventDate;
+  const effectiveTimePart = customTime && /^\d{2}:\d{2}$/.test(customTime) ? customTime : "20:00";
+  const effectiveEventDateIso = customDate ? `${customDate}T${effectiveTimePart}:00` : template.eventDate;
+  const effectiveTimeStrAr = useMemo(() => {
+    const [hhRaw = "20", mm = "00"] = effectiveTimePart.split(":");
+    const hh = Number(hhRaw);
+    const period = hh >= 12 ? "مساءً" : "صباحاً";
+    const h12 = hh % 12 === 0 ? 12 : hh % 12;
+    return `${String(h12).padStart(2, "0")}:${mm} ${period}`;
+  }, [effectiveTimePart]);
+  const effectiveTimeStrEn = useMemo(() => {
+    const [hhRaw = "20", mm = "00"] = effectiveTimePart.split(":");
+    const hh = Number(hhRaw);
+    const period = hh >= 12 ? "PM" : "AM";
+    const h12 = hh % 12 === 0 ? 12 : hh % 12;
+    return `${String(h12).padStart(2, "0")}:${mm} ${period}`;
+  }, [effectiveTimePart]);
   const effectiveFontCss = useMemo(() => {
     const matched = SUPPORTED_TYPOGRAPHY_FONTS.find((f) => f.id === customFontId);
     return matched ? `"${matched.id}", sans-serif` : `"Amiri", serif`;
@@ -1216,12 +1262,17 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
           JSON.stringify({
             templateId: template.slug,
             title: effectiveCouple,
+            hosts: effectiveHostsAr,
+            poem: effectivePoemAr,
+            city: effectiveCityAr,
             venue: effectiveVenueAr,
             date: customDate,
+            time: effectiveTimePart,
             color: customAccentColor,
             font: customFontId,
             music: customMusicTrack,
             opener: customOpenerVariant,
+            schedule: customSchedule.filter((s) => s.title.trim() || s.sub.trim()),
           })
         );
       } catch {}
@@ -1233,6 +1284,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
       title: effectiveCouple,
       venue: locale === "ar" ? effectiveVenueAr : effectiveVenueEn,
       date: customDate,
+      time: effectiveTimePart,
       color: customAccentColor,
       font: customFontId,
       music: customMusicTrack,
@@ -1419,7 +1471,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                           timeZone: "UTC",
                         })
                   }
-                  hostsText={locale === "ar" ? template.hostsAr : template.hostsEn || template.hostsAr}
+                  hostsText={locale === "ar" ? effectiveHostsAr : effectiveHostsEn}
                   particleMood={
                     template.slug === "anime-kids-balloons"
                       ? "FLOATING_BALLOONS"
@@ -1459,14 +1511,14 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                   titleEn={template.titleEn}
                   headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
                   headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
-                  hostsAr={template.hostsAr}
-                  hostsEn={template.hostsEn || template.hostsAr}
-                  poemAr={template.poemAr}
-                  poemEn={template.poemEn || template.poemAr}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
                   venueAr={effectiveVenueAr}
                   venueEn={effectiveVenueEn}
-                  cityAr={template.cityAr || "الرياض، المملكة العربية السعودية"}
-                  cityEn={template.cityEn || "Riyadh, Saudi Arabia"}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
                   eventDate={effectiveEventDateIso}
                   dateStrAr={
                     customDate && customDate !== template.eventDate.split("T")[0]
@@ -1485,9 +1537,12 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                     year: "numeric",
                     timeZone: "UTC",
                   })}
+                  timeStrAr={effectiveTimeStrAr}
+                  timeStrEn={effectiveTimeStrEn}
                   accentColor={customAccentColor}
                   customPhotoUrl={customPhotoUrl}
                   heroVideoUrl={curatedTheme.heroVideoUrl}
+                  customSchedule={customSchedule}
                   fontFamilyCss={effectiveFontCss}
                   defaultPaperMode="sakura"
                   locale={locale === "en" ? "en" : "ar"}
@@ -1508,14 +1563,14 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                   titleEn={template.titleEn}
                   headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
                   headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
-                  hostsAr={template.hostsAr}
-                  hostsEn={template.hostsEn || template.hostsAr}
-                  poemAr={template.poemAr}
-                  poemEn={template.poemEn || template.poemAr}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
                   venueAr={effectiveVenueAr}
                   venueEn={effectiveVenueEn}
-                  cityAr={template.cityAr || "الرياض، المملكة العربية السعودية"}
-                  cityEn={template.cityEn || "Riyadh, Saudi Arabia"}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
                   eventDate={effectiveEventDateIso}
                   dateStrAr={
                     customDate && customDate !== template.eventDate.split("T")[0]
@@ -1558,7 +1613,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                     honoreeName={locale === "ar" ? curatedTheme.sampleGroomAr : curatedTheme.sampleGroomEn}
                     dateStr={locale === "ar" ? (template.hijriDateAr || curatedTheme.sampleDateStr) : template.eventDate.split("T")[0]}
                     venue={locale === "ar" ? template.venueAr : template.venueEn || template.venueAr}
-                    hostsText={locale === "ar" ? template.hostsAr : template.hostsEn || template.hostsAr}
+                    hostsText={locale === "ar" ? effectiveHostsAr : effectiveHostsEn}
                     customCharacterImageUrl={customAnimeCharacterUrl}
                     onCustomCharacterUpload={setCustomAnimeCharacterUrl}
                     onRsvpClick={() =>
@@ -1579,14 +1634,14 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                   titleEn={template.titleEn}
                   headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
                   headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
-                  hostsAr={template.hostsAr}
-                  hostsEn={template.hostsEn || template.hostsAr}
-                  poemAr={template.poemAr}
-                  poemEn={template.poemEn || template.poemAr}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
                   venueAr={effectiveVenueAr}
                   venueEn={effectiveVenueEn}
-                  cityAr={template.cityAr || "الرياض، المملكة العربية السعودية"}
-                  cityEn={template.cityEn || "Riyadh, Saudi Arabia"}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
                   eventDate={effectiveEventDateIso}
                   dateStrAr={
                     customDate && customDate !== template.eventDate.split("T")[0]
@@ -1627,14 +1682,14 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                   titleEn={template.titleEn}
                   headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
                   headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
-                  hostsAr={template.hostsAr}
-                  hostsEn={template.hostsEn || template.hostsAr}
-                  poemAr={template.poemAr}
-                  poemEn={template.poemEn || template.poemAr}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
                   venueAr={effectiveVenueAr}
                   venueEn={effectiveVenueEn}
-                  cityAr={template.cityAr || "الرياض، المملكة العربية السعودية"}
-                  cityEn={template.cityEn || "Riyadh, Saudi Arabia"}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
                   eventDate={effectiveEventDateIso}
                   dateStrAr={
                     customDate && customDate !== template.eventDate.split("T")[0]
@@ -1675,14 +1730,14 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                   titleEn={template.titleEn}
                   headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
                   headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
-                  hostsAr={template.hostsAr}
-                  hostsEn={template.hostsEn || template.hostsAr}
-                  poemAr={template.poemAr}
-                  poemEn={template.poemEn || template.poemAr}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
                   venueAr={effectiveVenueAr}
                   venueEn={effectiveVenueEn}
-                  cityAr={template.cityAr || "الرياض، المملكة العربية السعودية"}
-                  cityEn={template.cityEn || "Riyadh, Saudi Arabia"}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
                   eventDate={effectiveEventDateIso}
                   dateStrAr={
                     customDate && customDate !== template.eventDate.split("T")[0]
@@ -1724,14 +1779,14 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                   titleEn={template.titleEn}
                   headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
                   headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
-                  hostsAr={template.hostsAr}
-                  hostsEn={template.hostsEn || template.hostsAr}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
                   descAr={template.poemAr}
                   descEn={template.poemEn || template.poemAr}
                   venueAr={effectiveVenueAr}
                   venueEn={effectiveVenueEn}
-                  cityAr={template.cityAr || "الرياض، المملكة العربية السعودية"}
-                  cityEn={template.cityEn || "Riyadh, Saudi Arabia"}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
                   eventDate={effectiveEventDateIso}
                   dateStrAr={
                     customDate && customDate !== template.eventDate.split("T")[0]
@@ -1773,14 +1828,14 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                   titleEn={template.titleEn}
                   headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
                   headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
-                  hostsAr={template.hostsAr}
-                  hostsEn={template.hostsEn || template.hostsAr}
-                  poemAr={template.poemAr}
-                  poemEn={template.poemEn || template.poemAr}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
                   venueAr={effectiveVenueAr}
                   venueEn={effectiveVenueEn}
-                  cityAr={template.cityAr || "الرياض، المملكة العربية السعودية"}
-                  cityEn={template.cityEn || "Riyadh, Saudi Arabia"}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
                   eventDate={effectiveEventDateIso}
                   dateStrAr={
                     customDate && customDate !== template.eventDate.split("T")[0]
@@ -1822,14 +1877,14 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                   titleEn={template.titleEn}
                   headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
                   headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
-                  hostsAr={template.hostsAr}
-                  hostsEn={template.hostsEn || template.hostsAr}
-                  poemAr={template.poemAr}
-                  poemEn={template.poemEn || template.poemAr}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
                   venueAr={effectiveVenueAr}
                   venueEn={effectiveVenueEn}
-                  cityAr={template.cityAr || "الرياض، المملكة العربية السعودية"}
-                  cityEn={template.cityEn || "Riyadh, Saudi Arabia"}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
                   eventDate={effectiveEventDateIso}
                   dateStrAr={
                     customDate && customDate !== template.eventDate.split("T")[0]
@@ -1876,14 +1931,14 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                   coupleEn={customCouple.trim() || (template.category === "WEDDING"
                     ? `${template.groomNameEn || template.groomNameAr} & ${template.brideNameEn || template.brideNameAr}`
                     : curatedTheme.sampleCoupleEn || template.titleEn)}
-                  hostsAr={template.hostsAr}
-                  hostsEn={template.hostsEn || template.hostsAr}
-                  poemAr={template.poemAr}
-                  poemEn={template.poemEn || template.poemAr}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
                   venueAr={effectiveVenueAr}
                   venueEn={effectiveVenueEn}
-                  cityAr={template.cityAr || "المملكة العربية السعودية"}
-                  cityEn={template.cityEn || "Saudi Arabia"}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
                   eventDate={effectiveEventDateIso}
                   hijriDateAr={template.hijriDateAr}
                   dateStrAr={
@@ -2059,6 +2114,16 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                     type="button"
                     onClick={() => {
                       setCustomCouple("");
+                      setCustomHosts("");
+                      setCustomPoem("");
+                      setCustomCity("");
+                      setCustomTime(template.eventDate.split("T")[1]?.slice(0, 5) || "20:00");
+                      setCustomSchedule([
+                        { time: "05:00 م", title: "", sub: "" },
+                        { time: "06:00 م", title: "", sub: "" },
+                        { time: "07:00 م", title: "", sub: "" },
+                        { time: "08:00 م", title: "", sub: "" },
+                      ]);
                       setCustomDate(template.eventDate.split("T")[0] || "2027-05-29");
                       setCustomVenue("");
                       setCustomAccentColor(curatedTheme.palette.primary);
@@ -2114,6 +2179,126 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                       className="w-full min-h-[40px] px-3 rounded-xl bg-[#1D1B1A] border border-[#5A5759]/45 text-white placeholder:text-[#8E8780] focus:border-[#BC9368] focus:outline-none"
                     />
                   </label>
+
+                  <label className="space-y-1">
+                    <span className="text-[11px] text-[#D4D0CD]">
+                      {locale === "ar" ? "الوقت" : "Time"}
+                    </span>
+                    <input
+                      type="time"
+                      data-testid="personalizer-time-input"
+                      value={customTime}
+                      onChange={(e) => setCustomTime(e.target.value)}
+                      className="w-full min-h-[40px] px-3 rounded-xl bg-[#1D1B1A] border border-[#5A5759]/45 text-white focus:border-[#BC9368] focus:outline-none"
+                    />
+                  </label>
+
+                  <label className="space-y-1">
+                    <span className="text-[11px] text-[#D4D0CD]">
+                      {locale === "ar" ? "المدينة" : "City"}
+                    </span>
+                    <input
+                      type="text"
+                      data-testid="personalizer-city-input"
+                      value={customCity}
+                      onChange={(e) => setCustomCity(e.target.value)}
+                      placeholder={locale === "ar" ? template.cityAr || "الرياض" : template.cityEn || "Riyadh"}
+                      className="w-full min-h-[40px] px-3 rounded-xl bg-[#1D1B1A] border border-[#5A5759]/45 text-white placeholder:text-[#8E8780] focus:border-[#BC9368] focus:outline-none"
+                    />
+                  </label>
+
+                  <div className="sm:col-span-2 pt-1">
+                    <button
+                      type="button"
+                      data-testid="toggle-content-editor"
+                      onClick={() => setShowContentEditor((v) => !v)}
+                      className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#1D1B1A]/90 border border-[#BC9368]/35 text-[11px] font-bold text-[#E6C9A5] hover:border-[#BC9368]/70 transition-colors cursor-pointer"
+                    >
+                      <span>
+                        {locale === "ar"
+                          ? "تخصيص النصوص الداخلية (المضيفون، الشعر، البرنامج)"
+                          : "Edit Invitation Text (Hosts, Poem, Program)"}
+                      </span>
+                      <span>{showContentEditor ? "−" : "+"}</span>
+                    </button>
+
+                    {showContentEditor && (
+                      <div className="mt-2.5 space-y-2.5 p-3 rounded-xl bg-[#181615] border border-[#5A5759]/35">
+                        <label className="block space-y-1">
+                          <span className="text-[11px] text-[#D4D0CD]">
+                            {locale === "ar" ? "أسماء المضيفين / الجهة المنظمة" : "Hosts / Organizer"}
+                          </span>
+                          <input
+                            type="text"
+                            data-testid="personalizer-hosts-input"
+                            value={customHosts}
+                            onChange={(e) => setCustomHosts(e.target.value)}
+                            placeholder={locale === "ar" ? template.hostsAr : template.hostsEn || template.hostsAr}
+                            className="w-full min-h-[38px] px-3 rounded-xl bg-[#1D1B1A] border border-[#5A5759]/45 text-white placeholder:text-[#8E8780] focus:border-[#BC9368] focus:outline-none"
+                          />
+                        </label>
+
+                        <label className="block space-y-1">
+                          <span className="text-[11px] text-[#D4D0CD]">
+                            {locale === "ar" ? "نص الشعر / عبارة الدعوة" : "Poem / Invitation Message"}
+                          </span>
+                          <textarea
+                            rows={2}
+                            data-testid="personalizer-poem-input"
+                            value={customPoem}
+                            onChange={(e) => setCustomPoem(e.target.value)}
+                            placeholder={locale === "ar" ? template.poemAr : template.poemEn || template.poemAr}
+                            className="w-full px-3 py-2 rounded-xl bg-[#1D1B1A] border border-[#5A5759]/45 text-white placeholder:text-[#8E8780] focus:border-[#BC9368] focus:outline-none resize-none"
+                          />
+                        </label>
+
+                        {template.slug === "anime-sakura-festival" && (
+                          <div className="space-y-2 pt-1">
+                            <div className="text-[11px] font-bold text-[#D5B490]">
+                              {locale === "ar" ? "فقرات البرنامج (اختياري)" : "Program Items (Optional)"}
+                            </div>
+                            {customSchedule.map((item, idx) => (
+                              <div key={idx} className="grid grid-cols-12 gap-1.5">
+                                <input
+                                  type="text"
+                                  value={item.time}
+                                  onChange={(e) =>
+                                    setCustomSchedule((prev) =>
+                                      prev.map((row, i) => (i === idx ? { ...row, time: e.target.value } : row))
+                                    )
+                                  }
+                                  placeholder={locale === "ar" ? "الوقت" : "Time"}
+                                  className="col-span-3 min-h-[34px] px-2 rounded-lg bg-[#1D1B1A] border border-[#5A5759]/40 text-[11px] text-white placeholder:text-[#8E8780] focus:border-[#BC9368] focus:outline-none"
+                                />
+                                <input
+                                  type="text"
+                                  value={item.title}
+                                  onChange={(e) =>
+                                    setCustomSchedule((prev) =>
+                                      prev.map((row, i) => (i === idx ? { ...row, title: e.target.value } : row))
+                                    )
+                                  }
+                                  placeholder={locale === "ar" ? `عنوان الفقرة ${idx + 1}` : `Session ${idx + 1} title`}
+                                  className="col-span-4 min-h-[34px] px-2 rounded-lg bg-[#1D1B1A] border border-[#5A5759]/40 text-[11px] text-white placeholder:text-[#8E8780] focus:border-[#BC9368] focus:outline-none"
+                                />
+                                <input
+                                  type="text"
+                                  value={item.sub}
+                                  onChange={(e) =>
+                                    setCustomSchedule((prev) =>
+                                      prev.map((row, i) => (i === idx ? { ...row, sub: e.target.value } : row))
+                                    )
+                                  }
+                                  placeholder={locale === "ar" ? "وصف مختصر" : "Details"}
+                                  className="col-span-5 min-h-[34px] px-2 rounded-lg bg-[#1D1B1A] border border-[#5A5759]/40 text-[11px] text-white placeholder:text-[#8E8780] focus:border-[#BC9368] focus:outline-none"
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
 
                   <label className="space-y-1">
                     <span className="text-[11px] text-[#D4D0CD]">
