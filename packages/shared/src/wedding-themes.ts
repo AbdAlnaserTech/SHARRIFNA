@@ -720,7 +720,7 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     animationProfile: "ELEGANT",
     coverSvg: "/images/templates/royal-celebration-night/palace-entrance.webp",
     artSvg: "/images/templates/royal-celebration-night/grand-hall.webp",
-    heroVideoUrl: null,
+    heroVideoUrl: "/videos/themes/reel_royal_celebration_night.mp4",
     supportsCouplePhoto: true,
     recommendedPlanCode: "B2C_PRO",
     isLuxury: true,
