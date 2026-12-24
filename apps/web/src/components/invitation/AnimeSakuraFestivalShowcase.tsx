@@ -32,6 +32,12 @@ import {
 import { AddToCalendar } from "./AddToCalendar";
 import { VenueRouteMapCard } from "./VenueRouteMapCard";
 
+export interface CustomScheduleItem {
+  time: string;
+  title: string;
+  sub: string;
+}
+
 export interface AnimeSakuraFestivalShowcaseProps {
   titleAr: string;
   titleEn: string;
@@ -53,6 +59,7 @@ export interface AnimeSakuraFestivalShowcaseProps {
   accentColor?: string;
   customPhotoUrl?: string | null;
   heroVideoUrl?: string | null;
+  customSchedule?: CustomScheduleItem[];
   fontFamilyCss?: string;
   defaultPaperMode?: "sakura" | "moonlight";
   locale?: "ar" | "en";
@@ -261,6 +268,7 @@ export function AnimeSakuraFestivalShowcase({
   accentColor = "#F9A8C9",
   customPhotoUrl = null,
   heroVideoUrl = "/videos/themes/reel_anime_sakura_festival.mp4",
+  customSchedule,
   fontFamilyCss,
   defaultPaperMode = "sakura",
   locale = "ar",
@@ -476,7 +484,7 @@ export function AnimeSakuraFestivalShowcase({
   const activeStopData = festivalStops.find((s) => s.id === activeStop) ?? festivalStops[0]!;
   const activeLightboxPhoto = lightboxIdx !== null ? SAKURA_GALLERY[lightboxIdx] : undefined;
 
-  const scheduleRows = [
+  const defaultScheduleRows = [
     {
       timeAr: "05:00 م",
       timeEn: "05:00 PM",
@@ -510,6 +518,20 @@ export function AnimeSakuraFestivalShowcase({
       subEn: "Gentle melodies and group portrait beneath the moonlit sky",
     },
   ];
+
+  const scheduleRows =
+    customSchedule && customSchedule.some((s) => s.title.trim() || s.time.trim() || s.sub.trim())
+      ? customSchedule
+          .filter((s) => s.title.trim() || s.time.trim() || s.sub.trim())
+          .map((s) => ({
+            timeAr: s.time.trim() || "05:00 م",
+            timeEn: s.time.trim() || "05:00 PM",
+            titleAr: s.title.trim() || (isAr ? "فقرة الحفل" : "Event Session"),
+            titleEn: s.title.trim() || "Event Session",
+            subAr: s.sub.trim(),
+            subEn: s.sub.trim(),
+          }))
+      : defaultScheduleRows;
 
   const effectiveFont = fontFamilyCss || "inherit";
 
