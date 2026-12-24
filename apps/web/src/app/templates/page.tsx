@@ -375,6 +375,7 @@ function DualPhoneCard({
     "saffron-mehfil",
     "celebration-joy",
     "graduation-honors",
+    "royal-celebration-night",
     "executive-summit",
     "leadership-majlis",
     "future-horizon",
