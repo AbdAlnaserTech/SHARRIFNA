@@ -23,6 +23,7 @@ import { FutureHorizonShowcase } from "@/components/invitation/FutureHorizonShow
 import { RoyalCelebrationNightShowcase } from "@/components/invitation/RoyalCelebrationNightShowcase";
 import { JoyGardenShowcase } from "@/components/invitation/JoyGardenShowcase";
 import { AnimeKidsAdventureShowcase } from "@/components/invitation/AnimeKidsAdventureShowcase";
+import { AnimeSakuraFestivalShowcase } from "@/components/invitation/AnimeSakuraFestivalShowcase";
 import { AnimeStoryInvitation } from "@/components/invitation/AnimeStoryInvitation";
 import {
   CheckCircle2,
@@ -877,6 +878,44 @@ const TEMPLATE_CATALOG: Record<
     coverPreviewImg: "/images/templates/anime-kids-adventure/adventure-entrance.webp",
     isFullySupported: true,
   },
+  "anime-sakura-festival": {
+    id: "tpl-anime-sakura-festival",
+    slug: "anime-sakura-festival",
+    titleAr: "مهرجان الساكورا الأنمي — ليالي الفوانيس",
+    titleEn: "Anime Sakura Festival — Lantern Nights",
+    category: "CELEBRATION",
+    categoryTitleAr: "أنمي الأعياد والأطفال • مهرجان أصلي",
+    categoryTitleEn: "Anime Eid & Kids • Original Fantasy",
+    badgeAr: "مهرجان الساكورا",
+    badgeEn: "Sakura Festival",
+    taglineAr: "بوابة الساكورا تنفتح على عالم أنمي أصلي بـ 6 مشاهد، كعكة وردية، جسر الفوانيس، وإطلالة القرية تحت القمر",
+    taglineEn: "Sakura torii gate opening to 6 original anime scenes, three-tier cake, lantern bridge, and moonlight village vista",
+    poemAr: "«أهلاً بكم تحت أزهار الساكورا وفوانيس الربيع المضيئة في أمسية مليئة بالضحكات والكعكة الوردية والأمنيات الجميلة!»",
+    poemEn: "Welcome beneath blooming sakura and glowing spring lanterns for an evening filled with cake, laughter, and moonlight wishes!",
+    descAr:
+      "قالب مهرجان ساكورا أنمي أصلي بالوردي الساكورا والأزرق السماوي واللافندر والذهبي والنعناعي: 6 مشاهد فنية، عد تنازلي، محطات تفاعلية، معرض، خريطة، وبطاقة RSVP.",
+    descEn:
+      "Original anime sakura festival suite in sakura pink, sky blue, soft lavender, warm gold, mint green, and pearl white with 6 scenes, interactive stops, gallery, map, and RSVP pass.",
+    groomNameAr: "أصدقاء الساكورا",
+    brideNameAr: "قرية الفوانيس",
+    groomNameEn: "Sakura Friends",
+    brideNameEn: "Lantern Village",
+    hostsAr: "مضيفو مهرجان الساكورا",
+    hostsEn: "Sakura Festival Hosts",
+    venueAr: "حديقة الساكورا والفوانيس",
+    venueEn: "Sakura Lantern Garden",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2027-04-09T17:00:00",
+    hijriDateAr: "الجمعة، 9 أبريل 2027 م",
+    openerType: "FLORAL_ENVELOPE",
+    themeColor: "#F9A8C9",
+    accentColor: "#E6C073",
+    secondaryColor: "#C4B5FD",
+    bgImage: "/images/templates/anime-sakura-festival/sakura-characters.webp",
+    coverPreviewImg: "/images/templates/anime-sakura-festival/sakura-entrance.webp",
+    isFullySupported: true,
+  },
   "anime-eid-lanterns": {
     id: "tpl-anime-eid-lanterns",
     slug: "anime-eid-lanterns",
@@ -995,6 +1034,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
       "royal-celebration-night": "2027-09-24T20:00:00",
       "joy-garden": "2027-04-16T16:00:00",
       "anime-kids-adventure": "2027-05-21T16:30:00",
+      "anime-sakura-festival": "2027-04-09T17:00:00",
       "graduation-honors": "2027-06-10T19:00:00",
     };
 
@@ -1412,7 +1452,56 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                 simulatorMode === "video" ? "hidden" : "flex"
               }`}
             >
-              {template.slug === "anime-kids-adventure" ? (
+              {template.slug === "anime-sakura-festival" ? (
+                <AnimeSakuraFestivalShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={template.hostsAr}
+                  hostsEn={template.hostsEn || template.hostsAr}
+                  poemAr={template.poemAr}
+                  poemEn={template.poemEn || template.poemAr}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={template.cityAr || "الرياض، المملكة العربية السعودية"}
+                  cityEn={template.cityEn || "Riyadh, Saudi Arabia"}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "9 أبريل 2027"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  defaultPaperMode="sakura"
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة تأكيد الحضور وإصدار بطاقة مهرجان الساكورا!"
+                        : "Anime Sakura Festival pass issued!"
+                    );
+                  }}
+                />
+              ) : template.slug === "anime-kids-adventure" ? (
                 <AnimeKidsAdventureShowcase
                   key={`${template.slug}-${simulatorResetKey}`}
                   titleAr={template.titleAr}
