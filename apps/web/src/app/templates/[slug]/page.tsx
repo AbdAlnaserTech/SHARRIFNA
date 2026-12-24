@@ -1026,10 +1026,10 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
       return GALLERY_WEDDING_THEMES.filter((t) => coutureSlugs.includes(t.slug));
     }
     if (
-      ["leadership-majlis", "executive-summit", "graduation-honors"].includes(template.slug)
+      ["leadership-majlis", "executive-summit", "future-horizon", "graduation-honors"].includes(template.slug)
     ) {
       return GALLERY_WEDDING_THEMES.filter((t) =>
-        ["leadership-majlis", "executive-summit", "graduation-honors", "diriyah-najdi", "palace-gates"].includes(t.slug)
+        ["future-horizon", "leadership-majlis", "executive-summit", "graduation-honors", "diriyah-najdi"].includes(t.slug)
       ).slice(0, 5);
     }
     return animeStoryboard

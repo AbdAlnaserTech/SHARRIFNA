@@ -376,6 +376,7 @@ function DualPhoneCard({
     "celebration-joy",
     "graduation-honors",
     "executive-summit",
+    "leadership-majlis",
     "future-horizon",
     "crimson-opera-curtains",
     "blush-olive-silk",
