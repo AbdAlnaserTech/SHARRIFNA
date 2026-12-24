@@ -971,7 +971,7 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     animationProfile: "ELEGANT",
     coverSvg: "/images/templates/future-horizon/pavilion-arrival.webp",
     artSvg: "/images/templates/future-horizon/horizon-auditorium.webp",
-    heroVideoUrl: null,
+    heroVideoUrl: "/videos/themes/reel_future_horizon.mp4",
     supportsCouplePhoto: true,
     recommendedPlanCode: "B2C_PRO",
     isLuxury: true,

@@ -1494,6 +1494,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                   })}
                   accentColor={customAccentColor}
                   customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
                   fontFamilyCss={effectiveFontCss}
                   defaultPaperMode="dark"
                   locale={locale === "en" ? "en" : "ar"}

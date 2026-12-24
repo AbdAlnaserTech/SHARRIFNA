@@ -30,6 +30,8 @@ import {
   Zap,
   Compass,
   Radio,
+  Play,
+  Square,
 } from "lucide-react";
 import { AddToCalendar } from "./AddToCalendar";
 import { VenueRouteMapCard } from "./VenueRouteMapCard";
@@ -54,6 +56,7 @@ export interface FutureHorizonShowcaseProps {
   timeStrEn?: string;
   accentColor?: string;
   customPhotoUrl?: string | null;
+  heroVideoUrl?: string | null;
   fontFamilyCss?: string;
   defaultPaperMode?: "dark" | "silver";
   locale?: "ar" | "en";
@@ -270,6 +273,7 @@ export function FutureHorizonShowcase({
   timeStrEn = "09:00 AM — 08:30 PM",
   accentColor = "#2E8BFF",
   customPhotoUrl = null,
+  heroVideoUrl = "/videos/themes/reel_future_horizon.mp4",
   fontFamilyCss,
   defaultPaperMode = "dark",
   locale = "ar",
@@ -281,6 +285,8 @@ export function FutureHorizonShowcase({
   const [paperMode, setPaperMode] = useState<"dark" | "silver">(defaultPaperMode);
   const [isOpened, setIsOpened] = useState(false);
   const [isOpening, setIsOpening] = useState(false);
+  const [isPlayingFilm, setIsPlayingFilm] = useState(false);
+  const [filmReplayKey, setFilmReplayKey] = useState(0);
   const [activeTrack, setActiveTrack] = useState<HorizonTrackId>("all");
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const [mounted, setMounted] = useState(false);
@@ -527,6 +533,7 @@ export function FutureHorizonShowcase({
               type="button"
               onClick={() => {
                 setIsOpened(false);
+                setIsPlayingFilm(false);
                 setScrollOffset(0);
               }}
               title={isAr ? "إعادة عرض البوابة" : "Replay aperture"}
@@ -727,45 +734,109 @@ export function FutureHorizonShowcase({
                       {isAr ? hostsAr : hostsEn}
                     </p>
 
-                    {/* Chamfered Glass-Visor Auditorium Hero with Smooth Parallax */}
+                    {/* Chamfered Glass-Visor Auditorium Hero (calm 3:4 photo, full 9:16 when playing film) */}
                     <div
-                      className="relative mx-auto w-full max-w-[336px] aspect-[3/4] rounded-[26px] overflow-hidden border shadow-[0_20px_50px_rgba(4,9,24,0.65)] mt-2 bg-[#050814]"
+                      className={`relative mx-auto w-full rounded-[26px] overflow-hidden border shadow-[0_20px_50px_rgba(4,9,24,0.65)] mt-2 bg-[#050814] transition-all duration-300 ${
+                        isPlayingFilm && heroVideoUrl
+                          ? "max-w-[292px] aspect-[9/16]"
+                          : "max-w-[336px] aspect-[3/4]"
+                      }`}
                       style={{ borderColor: `${cyan}66` }}
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={HORIZON_ASSETS.horizonAuditorium}
-                        alt={isAr ? "القاعة الرئيسية لآفاق المستقبل" : "Future Horizon Main Auditorium"}
-                        style={{ transform: `translate3d(0, ${heroParallax}px, 0) scale(1.12)` }}
-                        className="w-full h-full object-cover object-center will-change-transform motion-reduce:transform-none"
-                      />
-                      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] bg-gradient-to-t from-[#050814] via-[#050814]/70 to-transparent" />
-                      <ApertureCorners cyan="#38E8FF" />
-                      <div className="absolute bottom-4 inset-x-4 text-center space-y-1">
-                        <HorizonWaveRule accent="#38E8FF" />
-                        <p className="text-[11.5px] font-bold text-[#7CEBFF] drop-shadow">
-                          {isAr ? dateStrAr : dateStrEn}
-                        </p>
-                        <p className="text-[10px] text-[#E2ECFB] font-medium">
-                          {isAr ? timeStrAr : timeStrEn}
-                        </p>
-                        <p className="text-[10px] text-[#CBD8EC] truncate max-w-[260px] mx-auto">
-                          {isAr ? venueAr : venueEn}
-                        </p>
-                      </div>
+                      {isPlayingFilm && heroVideoUrl ? (
+                        <video
+                          key={filmReplayKey}
+                          data-testid="horizon-hero-video"
+                          src={heroVideoUrl}
+                          autoPlay
+                          loop
+                          muted
+                          playsInline
+                          preload="metadata"
+                          aria-label={isAr ? "فيلم قمة آفاق المستقبل" : "Future Horizon Summit Film"}
+                          className="w-full h-full object-cover object-center"
+                        />
+                      ) : (
+                        <>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={HORIZON_ASSETS.horizonAuditorium}
+                            alt={isAr ? "القاعة الرئيسية لآفاق المستقبل" : "Future Horizon Main Auditorium"}
+                            style={{ transform: `translate3d(0, ${heroParallax}px, 0) scale(1.12)` }}
+                            className="w-full h-full object-cover object-center will-change-transform motion-reduce:transform-none"
+                          />
+                          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] bg-gradient-to-t from-[#050814] via-[#050814]/70 to-transparent" />
+                          <ApertureCorners cyan="#38E8FF" />
+                          <div className="absolute bottom-4 inset-x-4 text-center space-y-1">
+                            <HorizonWaveRule accent="#38E8FF" />
+                            <p className="text-[11.5px] font-bold text-[#7CEBFF] drop-shadow">
+                              {isAr ? dateStrAr : dateStrEn}
+                            </p>
+                            <p className="text-[10px] text-[#E2ECFB] font-medium">
+                              {isAr ? timeStrAr : timeStrEn}
+                            </p>
+                            <p className="text-[10px] text-[#CBD8EC] truncate max-w-[260px] mx-auto">
+                              {isAr ? venueAr : venueEn}
+                            </p>
+                          </div>
+                        </>
+                      )}
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={scrollToRsvp}
-                      className="mt-2 px-6 py-2.5 rounded-full text-xs font-extrabold inline-flex items-center gap-1.5 text-[#050814] shadow-[0_8px_28px_rgba(46,139,255,0.4)] transition hover:brightness-110 cursor-pointer"
-                      style={{
-                        background: `linear-gradient(135deg, #67E8F9 0%, ${primaryBlue} 55%, #8B5CF6 100%)`,
-                      }}
-                    >
-                      <span>{isAr ? "تأكيد الحضور وإصدار الشارة" : "Confirm RSVP & Pass"}</span>
-                      <ChevronDown className="w-3.5 h-3.5" />
-                    </button>
+                    {isPlayingFilm && heroVideoUrl && (
+                      <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                        <button
+                          type="button"
+                          data-testid="horizon-film-stop-btn"
+                          onClick={() => setIsPlayingFilm(false)}
+                          className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold inline-flex items-center gap-1.5 border transition cursor-pointer ${insetBg} ${cyanText}`}
+                        >
+                          <Square className="w-3 h-3 fill-current" />
+                          <span>{isAr ? "إيقاف الفيلم والعودة للصورة" : "Stop Film & Show Photo"}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setFilmReplayKey((k) => k + 1)}
+                          className={`px-3 py-1.5 rounded-full text-[11px] font-bold inline-flex items-center gap-1 border transition cursor-pointer ${insetBg} ${mutedText}`}
+                        >
+                          <RotateCcw className="w-3 h-3" />
+                          <span>{isAr ? "إعادة" : "Replay"}</span>
+                        </button>
+                      </div>
+                    )}
+
+                    <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
+                      <button
+                        type="button"
+                        onClick={scrollToRsvp}
+                        className="px-5 py-2.5 rounded-full text-xs font-extrabold inline-flex items-center gap-1.5 text-[#050814] shadow-[0_8px_28px_rgba(46,139,255,0.4)] transition hover:brightness-110 cursor-pointer"
+                        style={{
+                          background: `linear-gradient(135deg, #67E8F9 0%, ${primaryBlue} 55%, #8B5CF6 100%)`,
+                        }}
+                      >
+                        <span>{isAr ? "تأكيد الحضور وإصدار الشارة" : "Confirm RSVP & Pass"}</span>
+                        <ChevronDown className="w-3.5 h-3.5" />
+                      </button>
+                      {heroVideoUrl && !isPlayingFilm && (
+                        <button
+                          type="button"
+                          data-testid="horizon-hero-film-btn"
+                          onClick={() => {
+                            setIsPlayingFilm(true);
+                            setFilmReplayKey((k) => k + 1);
+                          }}
+                          className="px-4 py-2.5 rounded-full text-xs font-bold inline-flex items-center gap-1.5 border transition hover:brightness-110 cursor-pointer"
+                          style={{
+                            borderColor: `${cyan}66`,
+                            color: isSilver ? "#0369A1" : "#7CEBFF",
+                            backgroundColor: isSilver ? "rgba(46,139,255,0.1)" : "rgba(56,232,255,0.1)",
+                          }}
+                        >
+                          <Play className="w-3.5 h-3.5 fill-current" />
+                          <span>{isAr ? "شاهد فيلم القمة" : "Watch Summit Film"}</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </HorizonReveal>
 
