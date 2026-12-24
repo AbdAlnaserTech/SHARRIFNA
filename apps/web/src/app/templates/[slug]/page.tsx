@@ -21,6 +21,7 @@ import { ExecutiveSummitShowcase } from "@/components/invitation/ExecutiveSummit
 import { LeadershipMajlisShowcase } from "@/components/invitation/LeadershipMajlisShowcase";
 import { FutureHorizonShowcase } from "@/components/invitation/FutureHorizonShowcase";
 import { RoyalCelebrationNightShowcase } from "@/components/invitation/RoyalCelebrationNightShowcase";
+import { JoyGardenShowcase } from "@/components/invitation/JoyGardenShowcase";
 import { AnimeStoryInvitation } from "@/components/invitation/AnimeStoryInvitation";
 import {
   CheckCircle2,
@@ -799,6 +800,44 @@ const TEMPLATE_CATALOG: Record<
     coverPreviewImg: "/images/templates/royal-celebration-night/palace-entrance.webp",
     isFullySupported: true,
   },
+  "joy-garden": {
+    id: "tpl-joy-garden",
+    slug: "joy-garden",
+    titleAr: "حديقة البهجة — احتفال الربيع النهاري",
+    titleEn: "Joy Garden — Daylight Celebration",
+    category: "CELEBRATION",
+    categoryTitleAr: "الاحتفالات والتخرج • حديقة نهارية",
+    categoryTitleEn: "Galas & Graduation • Daylight Garden",
+    badgeAr: "حديقة البهجة",
+    badgeEn: "Joy Garden",
+    taglineAr: "بوابة ورود نهارية بألوان الوردي الناعم والخوخي والنعناعي تنفتح على فيلم الحديقة والبرنامج وتأكيد الحضور",
+    taglineEn: "Soft-pink and mint floral garden archway opening to a sunlit celebration film, cake timeline, and RSVP",
+    poemAr: "«بين أزهار الحديقة ونسيم النهار الجميل، نسعد بمشاركتكم فرحتنا في يومٍ تفيض لحظاته بالود والبهجة»",
+    poemEn: "Beneath sunlit floral arches and gentle garden breezes, we warmly invite you to share in our joyful celebration.",
+    descAr:
+      "قالب احتفالات نهاري فاخر بألوان الوردي الناعم والخوخي والنعناعي والعاجي: فيلم افتتاحي 9:16، عد تنازلي، برنامج اليوم، معرض صور، خريطة، وتأكيد حضور ببطاقة QR.",
+    descEn:
+      "Daylight garden invitation in soft pink, peach, mint green, warm ivory, and light champagne gold with 9:16 film, timeline, gallery, map, and QR pass.",
+    groomNameAr: "حديقة البهجة",
+    brideNameAr: "احتفال الربيع",
+    groomNameEn: "Joy Garden",
+    brideNameEn: "Daylight Gala",
+    hostsAr: "عائلة آل منصور الكرام",
+    hostsEn: "Al-Mansour Family",
+    venueAr: "حديقة الياسمين للاحتفالات",
+    venueEn: "Yasmin Garden Pavilion",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2027-04-16T16:00:00",
+    hijriDateAr: "الجمعة، 16 أبريل 2027 م",
+    openerType: "FLORAL_ENVELOPE",
+    themeColor: "#F2BCC9",
+    accentColor: "#C7A66B",
+    secondaryColor: "#A9CBB7",
+    bgImage: "/images/templates/joy-garden/garden-panorama.webp",
+    coverPreviewImg: "/images/templates/joy-garden/garden-entrance.webp",
+    isFullySupported: true,
+  },
   "anime-eid-lanterns": {
     id: "tpl-anime-eid-lanterns",
     slug: "anime-eid-lanterns",
@@ -915,6 +954,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
       "leadership-majlis": "2027-11-14T18:00:00",
       "future-horizon": "2027-12-08T09:00:00",
       "royal-celebration-night": "2027-09-24T20:00:00",
+      "joy-garden": "2027-04-16T16:00:00",
       "graduation-honors": "2027-06-10T19:00:00",
     };
 
@@ -1594,6 +1634,55 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                       locale === "ar"
                         ? "تمت محاكاة تأكيد الحضور وإصدار بطاقة ليلة الاحتفال الملكية!"
                         : "Royal Celebration Night RSVP pass issued!"
+                    );
+                  }}
+                />
+              ) : template.slug === "joy-garden" ? (
+                <JoyGardenShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={template.hostsAr}
+                  hostsEn={template.hostsEn || template.hostsAr}
+                  poemAr={template.poemAr}
+                  poemEn={template.poemEn || template.poemAr}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={template.cityAr || "الرياض، المملكة العربية السعودية"}
+                  cityEn={template.cityEn || "Riyadh, Saudi Arabia"}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "16 أبريل 2027"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  defaultPaperMode="ivory"
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة تأكيد الحضور وإصدار بطاقة حديقة البهجة!"
+                        : "Joy Garden RSVP pass issued!"
                     );
                   }}
                 />
