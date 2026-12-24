@@ -387,6 +387,7 @@ function DualPhoneCard({
     "blush-villa-gatefold",
     "baroque-amber-atelier",
     "anime-eid-lanterns",
+    "anime-kids-adventure",
     "anime-kids-balloons",
     "anime-sea-captain",
     "anime-soccer-striker",

@@ -22,6 +22,7 @@ import { LeadershipMajlisShowcase } from "@/components/invitation/LeadershipMajl
 import { FutureHorizonShowcase } from "@/components/invitation/FutureHorizonShowcase";
 import { RoyalCelebrationNightShowcase } from "@/components/invitation/RoyalCelebrationNightShowcase";
 import { JoyGardenShowcase } from "@/components/invitation/JoyGardenShowcase";
+import { AnimeKidsAdventureShowcase } from "@/components/invitation/AnimeKidsAdventureShowcase";
 import { AnimeStoryInvitation } from "@/components/invitation/AnimeStoryInvitation";
 import {
   CheckCircle2,
@@ -838,6 +839,44 @@ const TEMPLATE_CATALOG: Record<
     coverPreviewImg: "/images/templates/joy-garden/garden-entrance.webp",
     isFullySupported: true,
   },
+  "anime-kids-adventure": {
+    id: "tpl-anime-kids-adventure",
+    slug: "anime-kids-adventure",
+    titleAr: "مغامرة الأطفال الأنمي — رحلة قوس قزح",
+    titleEn: "Anime Kids Adventure — Rainbow Quest",
+    category: "CELEBRATION",
+    categoryTitleAr: "أنمي الأعياد والأطفال • مغامرة أصلية",
+    categoryTitleEn: "Anime Eid & Kids • Original Fantasy",
+    badgeAr: "مغامرة أنمي",
+    badgeEn: "Anime Quest",
+    taglineAr: "بوابة الغابة السحرية بشخصيات أنمي أصلية تنفتح على فيلم المغامرة، كعكة قوس قزح، وخريطة المحطات التفاعلية",
+    taglineEn: "Original anime fantasy arch opening to a 9:16 adventure video, rainbow cake, and interactive quest map",
+    poemAr: "«أهلاً بأبطالنا الصغار في رحلة مليئة بالضحكات والبالونات وكعكة قوس قزح والمفاجآت السعيدة!»",
+    poemEn: "Welcome young explorers to a magical day filled with balloons, rainbow cake, quests, and joyful surprises!",
+    descAr:
+      "قالب أنمي أطفال أصلي بالأزرق السماوي والأصفر المشرق والمرجاني والوردي واللافندر: فيلم 9:16، عد تنازلي، خريطة محطات تفاعلية، معرض، خريطة مكان، وبطاقة RSVP.",
+    descEn:
+      "Original anime fantasy party suite in sky blue, bright yellow, coral orange, pink, and lavender with 9:16 video, interactive quest map, gallery, and QR badge.",
+    groomNameAr: "أبطال المغامرة",
+    brideNameAr: "قلعة الأحلام",
+    groomNameEn: "Adventure Crew",
+    brideNameEn: "Dream Castle",
+    hostsAr: "عائلة أبطال المغامرة",
+    hostsEn: "Adventure Party Hosts",
+    venueAr: "حديقة المغامرات السحرية",
+    venueEn: "Magic Adventure Garden",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2027-05-21T16:30:00",
+    hijriDateAr: "الجمعة، 21 مايو 2027 م",
+    openerType: "FLORAL_ENVELOPE",
+    themeColor: "#38BDF8",
+    accentColor: "#FACC15",
+    secondaryColor: "#A78BFA",
+    bgImage: "/images/templates/anime-kids-adventure/party-celebration.webp",
+    coverPreviewImg: "/images/templates/anime-kids-adventure/adventure-entrance.webp",
+    isFullySupported: true,
+  },
   "anime-eid-lanterns": {
     id: "tpl-anime-eid-lanterns",
     slug: "anime-eid-lanterns",
@@ -955,6 +994,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
       "future-horizon": "2027-12-08T09:00:00",
       "royal-celebration-night": "2027-09-24T20:00:00",
       "joy-garden": "2027-04-16T16:00:00",
+      "anime-kids-adventure": "2027-05-21T16:30:00",
       "graduation-honors": "2027-06-10T19:00:00",
     };
 
@@ -1372,7 +1412,56 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                 simulatorMode === "video" ? "hidden" : "flex"
               }`}
             >
-              {animeStoryboard ? (
+              {template.slug === "anime-kids-adventure" ? (
+                <AnimeKidsAdventureShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={template.hostsAr}
+                  hostsEn={template.hostsEn || template.hostsAr}
+                  poemAr={template.poemAr}
+                  poemEn={template.poemEn || template.poemAr}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={template.cityAr || "الرياض، المملكة العربية السعودية"}
+                  cityEn={template.cityEn || "Riyadh, Saudi Arabia"}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "21 مايو 2027"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  defaultPaperMode="sky"
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة تأكيد الحضور وإصدار بطاقة مغامرة الأطفال!"
+                        : "Anime Kids Adventure explorer badge issued!"
+                    );
+                  }}
+                />
+              ) : animeStoryboard ? (
                 <div className={viewportMode === "tablet" ? "w-full max-w-3xl" : "w-full max-w-[440px]"}>
                   <AnimeStoryInvitation
                     key={`${template.slug}-${simulatorResetKey}`}
