@@ -20,6 +20,7 @@ import { GraduationHonorsShowcase } from "@/components/invitation/GraduationHono
 import { ExecutiveSummitShowcase } from "@/components/invitation/ExecutiveSummitShowcase";
 import { LeadershipMajlisShowcase } from "@/components/invitation/LeadershipMajlisShowcase";
 import { FutureHorizonShowcase } from "@/components/invitation/FutureHorizonShowcase";
+import { RoyalCelebrationNightShowcase } from "@/components/invitation/RoyalCelebrationNightShowcase";
 import { AnimeStoryInvitation } from "@/components/invitation/AnimeStoryInvitation";
 import {
   CheckCircle2,
@@ -760,6 +761,44 @@ const TEMPLATE_CATALOG: Record<
     coverPreviewImg: "/images/templates/future-horizon/pavilion-arrival.webp",
     isFullySupported: true,
   },
+  "royal-celebration-night": {
+    id: "tpl-royal-celebration-night",
+    slug: "royal-celebration-night",
+    titleAr: "ليلة الاحتفال الملكية — سهرة الكريستال والذهب",
+    titleEn: "Royal Celebration Night — Crystal & Gold Gala",
+    category: "CELEBRATION",
+    categoryTitleAr: "الاحتفالات والتخرج • سهرة ملكية",
+    categoryTitleEn: "Galas & Graduation • Royal Night",
+    badgeAr: "سهرة ملكية",
+    badgeEn: "Royal Gala",
+    taglineAr: "بوابة ملكية بالسجاد القرمزي والبنفسجي تنفتح على قاعة الثريات الكريستالية وكعكة الشامبانيا المذهّبة وتأكيد الحضور",
+    taglineEn: "Royal velvet palace entrance opening to crystal chandeliers, champagne-gold cake, gallery, and VIP pass",
+    poemAr: "«تزدان ليلتنا بحضوركم الكريم، وتكتمل بهجة الاحتفال تحت أضواء الثريات الكريستالية في أمسية لا تُنسى»",
+    poemEn: "Our royal evening glows brightest in your presence beneath crystal chandeliers and timeless elegance.",
+    descAr:
+      "قالب احتفالات ملكية فاخر بالذهب الشامبانيا والأسود المطفي والعاجي والبنفسجي الملكي: عد تنازلي، برنامج الأمسية، موسيقى هادئة، معرض صور، خريطة، وتأكيد حضور ببطاقة QR.",
+    descEn:
+      "Opulent celebration template in champagne gold, matte black, warm ivory, royal purple, and crystal highlights with timeline, ambient audio, gallery, map, and QR pass.",
+    groomNameAr: "ليلة الاحتفال الملكية",
+    brideNameAr: "أمسية التتويج",
+    groomNameEn: "Royal Celebration Night",
+    brideNameEn: "Grand Gala",
+    hostsAr: "لجنة الاحتفال الملكية",
+    hostsEn: "Royal Gala Hosting Committee",
+    venueAr: "قاعة الكريستال الملكية",
+    venueEn: "Royal Crystal Grand Ballroom",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2027-09-24T20:00:00",
+    hijriDateAr: "الجمعة، 24 سبتمبر 2027 م",
+    openerType: "ROYAL_ENVELOPE",
+    themeColor: "#DFC082",
+    accentColor: "#9F67FF",
+    secondaryColor: "#14101A",
+    bgImage: "/images/templates/royal-celebration-night/grand-hall.webp",
+    coverPreviewImg: "/images/templates/royal-celebration-night/palace-entrance.webp",
+    isFullySupported: true,
+  },
   "anime-eid-lanterns": {
     id: "tpl-anime-eid-lanterns",
     slug: "anime-eid-lanterns",
@@ -875,6 +914,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
       "executive-summit": "2027-10-18T09:00:00",
       "leadership-majlis": "2027-11-14T18:00:00",
       "future-horizon": "2027-12-08T09:00:00",
+      "royal-celebration-night": "2027-09-24T20:00:00",
       "graduation-honors": "2027-06-10T19:00:00",
     };
 
@@ -1505,6 +1545,55 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                       locale === "ar"
                         ? "تمت محاكاة تأكيد الحضور وإصدار شارة آفاق المستقبل!"
                         : "Future Horizon RSVP pass issued!"
+                    );
+                  }}
+                />
+              ) : template.slug === "royal-celebration-night" ? (
+                <RoyalCelebrationNightShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={template.hostsAr}
+                  hostsEn={template.hostsEn || template.hostsAr}
+                  poemAr={template.poemAr}
+                  poemEn={template.poemEn || template.poemAr}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={template.cityAr || "الرياض، المملكة العربية السعودية"}
+                  cityEn={template.cityEn || "Riyadh, Saudi Arabia"}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "24 سبتمبر 2027"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  defaultPaperMode="dark"
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة تأكيد الحضور وإصدار بطاقة ليلة الاحتفال الملكية!"
+                        : "Royal Celebration Night RSVP pass issued!"
                     );
                   }}
                 />
