@@ -19,6 +19,7 @@ import { RoyalPhoneEnvelopeShowcase, type CoutureMusicTrack } from "@/components
 import { GraduationHonorsShowcase } from "@/components/invitation/GraduationHonorsShowcase";
 import { ExecutiveSummitShowcase } from "@/components/invitation/ExecutiveSummitShowcase";
 import { LeadershipMajlisShowcase } from "@/components/invitation/LeadershipMajlisShowcase";
+import { FutureHorizonShowcase } from "@/components/invitation/FutureHorizonShowcase";
 import { AnimeStoryInvitation } from "@/components/invitation/AnimeStoryInvitation";
 import {
   CheckCircle2,
@@ -721,6 +722,44 @@ const TEMPLATE_CATALOG: Record<
     coverPreviewImg: "/images/templates/leadership-majlis/palace-arrival.webp",
     isFullySupported: true,
   },
+  "future-horizon": {
+    id: "tpl-future-horizon",
+    slug: "future-horizon",
+    titleAr: "آفاق المستقبل — قمة الابتكار والتقنية",
+    titleEn: "Future Horizon — Global Innovation Summit",
+    category: "CORPORATE",
+    categoryTitleAr: "المؤتمرات والأعمال • هوية مستقبلية",
+    categoryTitleEn: "Conferences & Business • Futuristic",
+    badgeAr: "آفاق المستقبل",
+    badgeEn: "Future Tech",
+    taglineAr: "بوابة أفق ضوئية بالأزرق الكهربائي والبنفسجي تنفتح على قاعة بانورامية للذكاء الاصطناعي والتنقل المستقبلي",
+    taglineEn: "Electric-blue and violet optical aperture opening to AI, robotics, and autonomous mobility showcases",
+    poemAr: "نجمع روّاد الذكاء الاصطناعي والتنقل المستقبلي وصنّاع القرار لرسم ملامح العقود القادمة من الابتكار والشراكات الدولية.",
+    poemEn: "Uniting AI pioneers, mobility architects, and global investors to shape the next decades of innovation and strategic alliances.",
+    descAr:
+      "قالب مؤتمرات وتقنية مستقبلي فاخر باللون الكحلي الليلي والأزرق الكهربائي والبنفسجي والفضي: جدول جلسات بفلتر مسارات، متحدثون، معرض تفاعلي، خريطة، وتأكيد حضور بشارة QR.",
+    descEn:
+      "Futuristic conference suite in midnight navy, electric blue, cyan, violet, and metallic silver with track-filtered agenda, keynote roster, interactive gallery, map, and holographic QR pass.",
+    groomNameAr: "آفاق المستقبل",
+    brideNameAr: "قمة الابتكار العالمي",
+    groomNameEn: "Future Horizon",
+    brideNameEn: "Global Innovation Summit",
+    hostsAr: "الاتحاد الدولي لتقنيات المستقبل والشركاء",
+    hostsEn: "Global Future Technologies Alliance & Partners",
+    venueAr: "مركز آفاق المستقبل للمؤتمرات والابتكار",
+    venueEn: "Future Horizon Innovation Pavilion",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2027-12-08T09:00:00",
+    hijriDateAr: "الأربعاء، 8 ديسمبر 2027 م",
+    openerType: "ROYAL_ENVELOPE",
+    themeColor: "#2E8BFF",
+    accentColor: "#38E8FF",
+    secondaryColor: "#0B1226",
+    bgImage: "/images/templates/future-horizon/horizon-auditorium.webp",
+    coverPreviewImg: "/images/templates/future-horizon/pavilion-arrival.webp",
+    isFullySupported: true,
+  },
   "anime-eid-lanterns": {
     id: "tpl-anime-eid-lanterns",
     slug: "anime-eid-lanterns",
@@ -835,6 +874,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
       "saffron-mehfil": "2027-03-19T20:00:00",
       "executive-summit": "2027-10-18T09:00:00",
       "leadership-majlis": "2027-11-14T18:00:00",
+      "future-horizon": "2027-12-08T09:00:00",
       "graduation-honors": "2027-06-10T19:00:00",
     };
 
@@ -986,10 +1026,10 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
       return GALLERY_WEDDING_THEMES.filter((t) => coutureSlugs.includes(t.slug));
     }
     if (
-      ["leadership-majlis", "executive-summit", "graduation-honors"].includes(template.slug)
+      ["leadership-majlis", "executive-summit", "future-horizon", "graduation-honors"].includes(template.slug)
     ) {
       return GALLERY_WEDDING_THEMES.filter((t) =>
-        ["leadership-majlis", "executive-summit", "graduation-honors", "diriyah-najdi", "palace-gates"].includes(t.slug)
+        ["future-horizon", "leadership-majlis", "executive-summit", "graduation-honors", "diriyah-najdi"].includes(t.slug)
       ).slice(0, 5);
     }
     return animeStoryboard
@@ -1416,6 +1456,55 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                       locale === "ar"
                         ? "تمت محاكاة تأكيد الحضور وإصدار بطاقة مجلس الريادة!"
                         : "Leadership Majlis RSVP pass issued!"
+                    );
+                  }}
+                />
+              ) : template.slug === "future-horizon" ? (
+                <FutureHorizonShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={template.hostsAr}
+                  hostsEn={template.hostsEn || template.hostsAr}
+                  descAr={template.poemAr}
+                  descEn={template.poemEn || template.poemAr}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={template.cityAr || "الرياض، المملكة العربية السعودية"}
+                  cityEn={template.cityEn || "Riyadh, Saudi Arabia"}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "8 ديسمبر 2027"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  defaultPaperMode="dark"
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة تأكيد الحضور وإصدار شارة آفاق المستقبل!"
+                        : "Future Horizon RSVP pass issued!"
                     );
                   }}
                 />
