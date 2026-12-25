@@ -24,6 +24,7 @@ import { RoyalCelebrationNightShowcase } from "@/components/invitation/RoyalCele
 import { JoyGardenShowcase } from "@/components/invitation/JoyGardenShowcase";
 import { AnimeKidsAdventureShowcase } from "@/components/invitation/AnimeKidsAdventureShowcase";
 import { AnimeSakuraFestivalShowcase } from "@/components/invitation/AnimeSakuraFestivalShowcase";
+import { RoyalRosePalaceShowcase } from "@/components/invitation/RoyalRosePalaceShowcase";
 import { AnimeStoryInvitation } from "@/components/invitation/AnimeStoryInvitation";
 import {
   CheckCircle2,
@@ -878,6 +879,44 @@ const TEMPLATE_CATALOG: Record<
     coverPreviewImg: "/images/templates/anime-kids-adventure/adventure-entrance.webp",
     isFullySupported: true,
   },
+  "royal-rose-palace": {
+    id: "tpl-royal-rose-palace",
+    slug: "royal-rose-palace",
+    titleAr: "قصر الورد الملكي — زفاف فاخر",
+    titleEn: "Royal Rose Palace — Wedding Suite",
+    category: "WEDDING",
+    categoryTitleAr: "زفاف ملكي كلاسيكي • قصر الورد",
+    categoryTitleEn: "Royal Classic Wedding • Palace",
+    badgeAr: "قصر ملكي",
+    badgeEn: "Royal Palace",
+    taglineAr: "سلالم القصر الملكي تنفتح على فيلم زفاف 9:16، بورتريه العروسين، أبواب القصر الذهبية، ومأدبة المساء",
+    taglineEn: "Grand palace staircase opening to a 9:16 wedding film, couple portrait, gilded doors, and twilight banquet",
+    poemAr: "«وبارك الله لهما وبارك عليهما وجمع بينهما في خير… نتشرف بدعوتكم لحضور حفل زفافنا في ليلة يملؤها الورد والسكينة.»",
+    poemEn: "Two hearts, one timeless palace evening. We joyfully invite you to celebrate our wedding beneath olive arches and white roses.",
+    descAr:
+      "قالب زفاف ملكي بالعاجي والوردي البلاش والذهبي الشامبانيا والأخضر الزيتوني مع 6 مشاهد حصرية، فيلم 9:16، عد تنازلي، خريطة، معرض، وRSVP.",
+    descEn:
+      "Royal palace wedding suite in ivory white, blush pink, champagne gold, soft olive green, and warm beige with 6 scenes, 9:16 video, map, and RSVP pass.",
+    groomNameAr: "فيصل",
+    brideNameAr: "لمى",
+    groomNameEn: "Faisal",
+    brideNameEn: "Lama",
+    hostsAr: "عائلة آل فهد وعائلة آل منصور الكرام",
+    hostsEn: "The Fahad & Mansour Families",
+    venueAr: "قصر الورد الملكي للاحتفالات",
+    venueEn: "Royal Rose Palace",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2027-06-18T19:30:00",
+    hijriDateAr: "الجمعة، 18 يونيو 2027 م",
+    openerType: "PALACE_DOORS",
+    themeColor: "#C5A059",
+    accentColor: "#EBC3C9",
+    secondaryColor: "#8B9A7E",
+    bgImage: "/images/templates/royal-rose-palace/palace-couple.webp",
+    coverPreviewImg: "/images/templates/royal-rose-palace/palace-stairs.webp",
+    isFullySupported: true,
+  },
   "anime-sakura-festival": {
     id: "tpl-anime-sakura-festival",
     slug: "anime-sakura-festival",
@@ -1035,6 +1074,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
       "joy-garden": "2027-04-16T16:00:00",
       "anime-kids-adventure": "2027-05-21T16:30:00",
       "anime-sakura-festival": "2027-04-09T17:00:00",
+      "royal-rose-palace": "2027-06-18T19:30:00",
       "graduation-honors": "2027-06-10T19:00:00",
     };
 
@@ -1504,7 +1544,57 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                 simulatorMode === "video" ? "hidden" : "flex"
               }`}
             >
-              {template.slug === "anime-sakura-festival" ? (
+              {template.slug === "royal-rose-palace" ? (
+                <RoyalRosePalaceShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "18 يونيو 2027"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  timeStrAr={effectiveTimeStrAr}
+                  timeStrEn={effectiveTimeStrEn}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة تأكيد الحضور وإصدار بطاقة قصر الورد الملكي!"
+                        : "Royal Rose Palace pass issued!"
+                    );
+                  }}
+                />
+              ) : template.slug === "anime-sakura-festival" ? (
                 <AnimeSakuraFestivalShowcase
                   key={`${template.slug}-${simulatorResetKey}`}
                   titleAr={template.titleAr}

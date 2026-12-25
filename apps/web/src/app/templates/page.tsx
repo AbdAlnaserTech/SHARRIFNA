@@ -373,6 +373,7 @@ function DualPhoneCard({
     "diriyah-najdi",
     "pearl-zafaf",
     "saffron-mehfil",
+    "royal-rose-palace",
     "celebration-joy",
     "graduation-honors",
     "royal-celebration-night",
