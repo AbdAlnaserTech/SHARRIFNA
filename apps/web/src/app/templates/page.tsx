@@ -398,6 +398,7 @@ function DualPhoneCard({
     "anime-ninja-scroll",
     "anime-sakura-party",
     "newborn-prince-cradle",
+    "rose-pearl-princess",
     "newborn-princess-blossom",
     "newborn-celestial-moon",
     "newborn-royal-blue-reception",
