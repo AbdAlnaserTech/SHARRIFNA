@@ -399,6 +399,7 @@ function DualPhoneCard({
     "anime-sakura-party",
     "newborn-prince-cradle",
     "royal-baby-oasis",
+    "rose-pearl-princess",
     "newborn-princess-blossom",
     "newborn-celestial-moon",
     "newborn-royal-blue-reception",
