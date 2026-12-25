@@ -24,6 +24,7 @@ import { RoyalCelebrationNightShowcase } from "@/components/invitation/RoyalCele
 import { JoyGardenShowcase } from "@/components/invitation/JoyGardenShowcase";
 import { AnimeKidsAdventureShowcase } from "@/components/invitation/AnimeKidsAdventureShowcase";
 import { AnimeSakuraFestivalShowcase } from "@/components/invitation/AnimeSakuraFestivalShowcase";
+import { RoyalBabyOasisShowcase } from "@/components/invitation/RoyalBabyOasisShowcase";
 import { AnimeStoryInvitation } from "@/components/invitation/AnimeStoryInvitation";
 import {
   CheckCircle2,
@@ -878,6 +879,44 @@ const TEMPLATE_CATALOG: Record<
     coverPreviewImg: "/images/templates/anime-kids-adventure/adventure-entrance.webp",
     isFullySupported: true,
   },
+  "royal-baby-oasis": {
+    id: "tpl-royal-baby-oasis",
+    slug: "royal-baby-oasis",
+    titleAr: "واحة المولود الملكية — بشارة مولود",
+    titleEn: "Royal Baby Oasis — Newborn Arrival",
+    category: "NEWBORN",
+    categoryTitleAr: "قدوم مولود • استقبال ملكي",
+    categoryTitleEn: "Newborn Arrival • Royal Oasis",
+    badgeAr: "واحة المولود",
+    badgeEn: "Baby Oasis",
+    taglineAr: "مهد التاج الذهبي ينفتح على فيلم استقبال 9:16، معرض الصور الملكية، وتخصيص كامل لمولود ذكر أو أنثى",
+    taglineEn: "Golden crown canopy opening to a 9:16 reception film, royal gallery, and boy/girl/neutral presets",
+    poemAr: "«بورك لكم في الموهوب وشكرتم الواهب، نسعد بدعوتكم لمشاركتنا فرحة قدوم مولودنا الغالي في واحة من السكينة والجمال.»",
+    poemEn: "Welcome our precious little blessing! Join us in celebrating this joyful arrival in an oasis of ivory, sky blue, and champagne gold.",
+    descAr:
+      "قالب قدوم مولود فاخر بالعاجي الدافئ والذهبي الشامبانيا والأزرق السماوي وأخضر الساج والأبيض اللؤلؤي، يدعم مولود ذكر/أنثى/محايد مع فيديو 9:16، عد تنازلي، خريطة، وRSVP.",
+    descEn:
+      "Luxury newborn arrival suite in warm ivory, champagne gold, sky blue, sage green, and pearl white with gender presets, 9:16 video, countdown, map, and RSVP pass.",
+    groomNameAr: "مولودنا الغالي",
+    brideNameAr: "واحة المولود الملكية",
+    groomNameEn: "Little Prince",
+    brideNameEn: "Royal Baby Oasis",
+    hostsAr: "عائلة آل خالد الكرام",
+    hostsEn: "The Khalid Family",
+    venueAr: "قاعة واحة القصر للاستقبال",
+    venueEn: "Royal Oasis Reception Hall",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2027-05-14T16:00:00",
+    hijriDateAr: "الجمعة، 14 مايو 2027 م",
+    openerType: "SILK_RIBBON",
+    themeColor: "#C9A461",
+    accentColor: "#8EB8D8",
+    secondaryColor: "#98B09A",
+    bgImage: "/images/templates/royal-baby-oasis/oasis-nursery.webp",
+    coverPreviewImg: "/images/templates/royal-baby-oasis/oasis-canopy.webp",
+    isFullySupported: true,
+  },
   "anime-sakura-festival": {
     id: "tpl-anime-sakura-festival",
     slug: "anime-sakura-festival",
@@ -1035,6 +1074,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
       "joy-garden": "2027-04-16T16:00:00",
       "anime-kids-adventure": "2027-05-21T16:30:00",
       "anime-sakura-festival": "2027-04-09T17:00:00",
+      "royal-baby-oasis": "2027-05-14T16:00:00",
       "graduation-honors": "2027-06-10T19:00:00",
     };
 
@@ -1504,7 +1544,57 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                 simulatorMode === "video" ? "hidden" : "flex"
               }`}
             >
-              {template.slug === "anime-sakura-festival" ? (
+              {template.slug === "royal-baby-oasis" ? (
+                <RoyalBabyOasisShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "14 مايو 2027"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  timeStrAr={effectiveTimeStrAr}
+                  timeStrEn={effectiveTimeStrEn}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة تأكيد الحضور وإصدار بطاقة واحة المولود الملكية!"
+                        : "Royal Baby Oasis pass issued!"
+                    );
+                  }}
+                />
+              ) : template.slug === "anime-sakura-festival" ? (
                 <AnimeSakuraFestivalShowcase
                   key={`${template.slug}-${simulatorResetKey}`}
                   titleAr={template.titleAr}
