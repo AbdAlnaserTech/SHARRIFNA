@@ -455,48 +455,10 @@ export function CelestialBluePrinceShowcase({
       ) : (
         /* STAGE 2: FULL RECEPTION SUITE */
         <div className="space-y-0">
-          {/* 1. HERO — Royal Cradle + HD 9:16 Video Opener */}
-          <section className="relative min-h-[590px] flex flex-col justify-end overflow-hidden">
-            {isPlayingFilm && hasVideo ? (
-              <video
-                key={filmReplayKey}
-                src={heroVideoUrl || undefined}
-                poster={PRINCE_ASSETS.crib}
-                autoPlay
-                playsInline
-                controls
-                onEnded={() => setIsPlayingFilm(false)}
-                className="absolute inset-0 w-full h-full object-cover bg-black z-20"
-              />
-            ) : (
-              <img
-                src={customPhotoUrl || PRINCE_ASSETS.crib}
-                alt={isAr ? "مهد الأمير تحت الهلال الذهبي" : "Royal Golden Crescent Cradle"}
-                style={{
-                  transform: reducedMotion ? undefined : `translateY(${Math.min(26, scrollOffset * 0.14)}px) scale(1.04)`,
-                }}
-                className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-150 will-change-transform"
-              />
-            )}
-            <div className="absolute inset-0 pointer-events-none bg-gradient-to-t from-[#FAF6EF] via-[#FAF6EF]/35 to-[#102341]/20" />
-
-            {hasVideo && (
-              <button
-                type="button"
-                onClick={handleToggleFilm}
-                className="absolute top-14 inset-x-0 mx-auto w-fit z-30 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold bg-[#102341]/80 text-[#FFFDF9] border border-[#C8A563]/55 backdrop-blur-md hover:bg-[#102341] transition-colors"
-              >
-                {isPlayingFilm ? <Square className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                <span>
-                  {isPlayingFilm
-                    ? isAr ? "تخطي الفيديو" : "Skip Video"
-                    : isAr ? "تشغيل فيلم الاستقبال" : "Play Reception Film"}
-                </span>
-              </button>
-            )}
-
-            <div className="relative z-10 p-6 sm:p-7 text-center space-y-3">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#7FAED4]/55 bg-[#EEF4FA]/95 text-[11px] font-bold text-[#102341] backdrop-blur-sm">
+          {/* 1. HERO — Arched Royal Dome Frame + HD 9:16 Video Opener */}
+          <section className="px-5 pt-14 pb-4 text-center space-y-4">
+            <div className="space-y-2.5">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#7FAED4]/55 bg-[#EEF4FA] text-[11px] font-bold text-[#102341]">
                 <Crown className="w-3 h-3 text-[#C8A563]" />
                 <span>{isAr ? titleAr : titleEn}</span>
               </div>
@@ -506,8 +468,7 @@ export function CelestialBluePrinceShowcase({
               <p className="text-xs sm:text-sm font-medium max-w-[340px] mx-auto leading-relaxed text-[#334866]">
                 {isAr ? poemAr : poemEn}
               </p>
-
-              <div className="flex items-center justify-center gap-2 pt-1">
+              <div className="flex items-center justify-center gap-2 pt-0.5">
                 {PRINCE_SWATCHES.map((sw) => (
                   <span
                     key={sw.hex}
@@ -517,10 +478,50 @@ export function CelestialBluePrinceShowcase({
                   />
                 ))}
               </div>
+            </div>
 
-              <div className="pt-1 flex justify-center">
-                <ChevronDown className="w-5 h-5 text-[#4E698B] animate-bounce motion-reduce:animate-none" />
+            <div className="relative mx-auto w-full max-w-[340px] p-1.5 rounded-t-[999px] rounded-b-[2rem] border border-[#C8A563]/45 bg-[#FFFDF9] shadow-lg shadow-[#102341]/12">
+              <div className="relative w-full aspect-[4/5] overflow-hidden rounded-t-[999px] rounded-b-[1.65rem] bg-[#102341]">
+                {isPlayingFilm && hasVideo ? (
+                  <video
+                    key={filmReplayKey}
+                    src={heroVideoUrl || undefined}
+                    poster={PRINCE_ASSETS.crib}
+                    autoPlay
+                    playsInline
+                    controls
+                    onEnded={() => setIsPlayingFilm(false)}
+                    className="absolute inset-0 w-full h-full object-cover bg-black z-20"
+                  />
+                ) : (
+                  <img
+                    src={customPhotoUrl || PRINCE_ASSETS.crib}
+                    alt={isAr ? "مهد الأمير تحت الهلال الذهبي" : "Royal Golden Crescent Cradle"}
+                    style={{
+                      transform: reducedMotion ? undefined : `translateY(${Math.min(18, scrollOffset * 0.1)}px) scale(1.04)`,
+                    }}
+                    className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-150 will-change-transform"
+                  />
+                )}
+                {hasVideo && (
+                  <button
+                    type="button"
+                    onClick={handleToggleFilm}
+                    className="absolute bottom-3 inset-x-0 mx-auto w-fit z-30 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold bg-[#102341]/80 text-[#FFFDF9] border border-[#C8A563]/55 backdrop-blur-md hover:bg-[#102341] transition-colors shadow-md"
+                  >
+                    {isPlayingFilm ? <Square className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                    <span>
+                      {isPlayingFilm
+                        ? isAr ? "تخطي الفيديو" : "Skip Video"
+                        : isAr ? "تشغيل فيلم الاستقبال" : "Play Reception Film"}
+                    </span>
+                  </button>
+                )}
               </div>
+            </div>
+
+            <div className="pt-0.5 flex justify-center">
+              <ChevronDown className="w-5 h-5 text-[#4E698B] animate-bounce motion-reduce:animate-none" />
             </div>
           </section>
 

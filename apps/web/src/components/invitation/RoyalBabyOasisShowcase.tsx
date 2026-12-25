@@ -504,50 +504,12 @@ export function RoyalBabyOasisShowcase({
       ) : (
         /* STAGE 2: FULL INVITATION SUITE */
         <div className="space-y-0">
-          {/* 1. HERO — Nursery + HD 9:16 Video Opener */}
-          <section className="relative min-h-[590px] flex flex-col justify-end overflow-hidden">
-            {isPlayingFilm && hasVideo ? (
-              <video
-                key={filmReplayKey}
-                src={heroVideoUrl || undefined}
-                poster={OASIS_ASSETS.nursery}
-                autoPlay
-                playsInline
-                controls
-                onEnded={() => setIsPlayingFilm(false)}
-                className="absolute inset-0 w-full h-full object-cover bg-black z-20"
-              />
-            ) : (
-              <img
-                src={customPhotoUrl || OASIS_ASSETS.nursery}
-                alt={isAr ? "واحة الغيوم والهلال المضيء" : "Cloud & Crescent Nursery"}
-                style={{
-                  transform: reducedMotion ? undefined : `translateY(${Math.min(26, scrollOffset * 0.14)}px) scale(1.04)`,
-                }}
-                className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-150 will-change-transform"
-              />
-            )}
-            <div className="absolute inset-0 pointer-events-none bg-gradient-to-t from-[#FBF7F0] via-[#FBF7F0]/35 to-[#352C24]/15" />
-
-            {hasVideo && (
-              <button
-                type="button"
-                onClick={handleToggleFilm}
-                className="absolute top-14 inset-x-0 mx-auto w-fit z-30 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold bg-[#2F251D]/65 text-white border border-white/30 backdrop-blur-md hover:bg-[#2F251D]/85 transition-colors"
-              >
-                {isPlayingFilm ? <Square className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                <span>
-                  {isPlayingFilm
-                    ? isAr ? "تخطي الفيديو" : "Skip Video"
-                    : isAr ? "تشغيل فيلم الافتتاح" : "Play Opening Film"}
-                </span>
-              </button>
-            )}
-
-            <div className="relative z-10 p-6 sm:p-7 text-center space-y-3">
+          {/* 1. HERO — Arched Royal Oasis Frame + HD 9:16 Video Opener */}
+          <section className="px-5 pt-14 pb-4 text-center space-y-4">
+            <div className="space-y-2.5">
               <div
                 style={{ backgroundColor: toneMeta.softBg, borderColor: toneMeta.border }}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-bold text-[#4E3E2A] backdrop-blur-sm"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-bold text-[#4E3E2A]"
               >
                 <Heart className="w-3 h-3" style={{ color: toneMeta.accent }} />
                 <span>{isAr ? titleAr : titleEn}</span>
@@ -558,9 +520,7 @@ export function RoyalBabyOasisShowcase({
               <p className="text-xs sm:text-sm font-medium max-w-[340px] mx-auto leading-relaxed text-[#5F5041]">
                 {isAr ? poemAr : poemEn}
               </p>
-
-              {/* Inline tone switcher inside the opened invitation */}
-              <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
+              <div className="flex flex-wrap items-center justify-center gap-1.5 pt-0.5">
                 {(["boy", "girl", "neutral"] as BabyThemeTone[]).map((key) => {
                   const active = tone === key;
                   return (
@@ -570,7 +530,7 @@ export function RoyalBabyOasisShowcase({
                       onClick={() => setTone(key)}
                       style={active ? { backgroundColor: TONE_PRESETS[key].accent, borderColor: TONE_PRESETS[key].accent } : undefined}
                       className={`rounded-full px-2.5 py-1 text-[10px] font-bold border transition-all ${
-                        active ? "text-white" : "bg-[#FFFDF9]/85 border-[#C9A461]/35 text-[#5D4C3A]"
+                        active ? "text-white" : "bg-[#FFFDF9] border-[#C9A461]/35 text-[#5D4C3A]"
                       }`}
                     >
                       {isAr ? TONE_PRESETS[key].labelAr : TONE_PRESETS[key].labelEn}
@@ -578,10 +538,50 @@ export function RoyalBabyOasisShowcase({
                   );
                 })}
               </div>
+            </div>
 
-              <div className="pt-1 flex justify-center">
-                <ChevronDown className="w-5 h-5 text-[#8A755E] animate-bounce motion-reduce:animate-none" />
+            <div className="relative mx-auto w-full max-w-[340px] p-1.5 rounded-t-[999px] rounded-b-[2rem] border border-[#C9A461]/45 bg-[#FFFDF9] shadow-lg shadow-[#C9A461]/15">
+              <div className="relative w-full aspect-[4/5] overflow-hidden rounded-t-[999px] rounded-b-[1.65rem] bg-[#2F251D]">
+                {isPlayingFilm && hasVideo ? (
+                  <video
+                    key={filmReplayKey}
+                    src={heroVideoUrl || undefined}
+                    poster={OASIS_ASSETS.nursery}
+                    autoPlay
+                    playsInline
+                    controls
+                    onEnded={() => setIsPlayingFilm(false)}
+                    className="absolute inset-0 w-full h-full object-cover bg-black z-20"
+                  />
+                ) : (
+                  <img
+                    src={customPhotoUrl || OASIS_ASSETS.nursery}
+                    alt={isAr ? "واحة الغيوم والهلال المضيء" : "Cloud & Crescent Nursery"}
+                    style={{
+                      transform: reducedMotion ? undefined : `translateY(${Math.min(18, scrollOffset * 0.1)}px) scale(1.04)`,
+                    }}
+                    className="absolute inset-0 w-full h-full object-cover object-center transition-transform duration-150 will-change-transform"
+                  />
+                )}
+                {hasVideo && (
+                  <button
+                    type="button"
+                    onClick={handleToggleFilm}
+                    className="absolute bottom-3 inset-x-0 mx-auto w-fit z-30 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold bg-[#2F251D]/75 text-white border border-white/30 backdrop-blur-md hover:bg-[#2F251D] transition-colors shadow-md"
+                  >
+                    {isPlayingFilm ? <Square className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                    <span>
+                      {isPlayingFilm
+                        ? isAr ? "تخطي الفيديو" : "Skip Video"
+                        : isAr ? "تشغيل فيلم الافتتاح" : "Play Opening Film"}
+                    </span>
+                  </button>
+                )}
               </div>
+            </div>
+
+            <div className="pt-0.5 flex justify-center">
+              <ChevronDown className="w-5 h-5 text-[#8A755E] animate-bounce motion-reduce:animate-none" />
             </div>
           </section>
 

@@ -449,48 +449,10 @@ export function RoyalRosePalaceShowcase({
       ) : (
         /* STAGE 2: FULL WEDDING SUITE */
         <div className="space-y-0">
-          {/* 1. HERO — Couple Portrait + HD 9:16 Video Opener */}
-          <section className="relative min-h-[590px] flex flex-col justify-end overflow-hidden">
-            {isPlayingFilm && hasVideo ? (
-              <video
-                key={filmReplayKey}
-                src={heroVideoUrl || undefined}
-                poster={PALACE_ASSETS.couple}
-                autoPlay
-                playsInline
-                controls
-                onEnded={() => setIsPlayingFilm(false)}
-                className="absolute inset-0 w-full h-full object-cover bg-black z-20"
-              />
-            ) : (
-              <img
-                src={customPhotoUrl || PALACE_ASSETS.couple}
-                alt={isAr ? "العروسان على شرفة القصر" : "Balcony Royal Portrait"}
-                style={{
-                  transform: reducedMotion ? undefined : `translateY(${Math.min(26, scrollOffset * 0.14)}px) scale(1.04)`,
-                }}
-                className="absolute inset-0 w-full h-full object-cover object-top transition-transform duration-150 will-change-transform"
-              />
-            )}
-            <div className="absolute inset-0 pointer-events-none bg-gradient-to-t from-[#FCF9F4] via-[#FCF9F4]/35 to-[#3B3027]/15" />
-
-            {hasVideo && (
-              <button
-                type="button"
-                onClick={handleToggleFilm}
-                className="absolute top-14 inset-x-0 mx-auto w-fit z-30 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold bg-[#2E241C]/65 text-white border border-white/30 backdrop-blur-md hover:bg-[#2E241C]/85 transition-colors"
-              >
-                {isPlayingFilm ? <Square className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                <span>
-                  {isPlayingFilm
-                    ? isAr ? "تخطي الفيديو" : "Skip Video"
-                    : isAr ? "تشغيل فيلم الزفاف" : "Play Wedding Film"}
-                </span>
-              </button>
-            )}
-
-            <div className="relative z-10 p-6 sm:p-7 text-center space-y-3">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#C5A059]/45 bg-[#EFE6DA]/90 text-[11px] font-bold text-[#5C4621] backdrop-blur-sm">
+          {/* 1. HERO — Arched Royal Palace Frame + HD 9:16 Video Opener */}
+          <section className="px-5 pt-14 pb-4 text-center space-y-4">
+            <div className="space-y-2.5">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#C5A059]/45 bg-[#EFE6DA] text-[11px] font-bold text-[#5C4621]">
                 <Heart className="w-3 h-3 text-[#C5A059]" />
                 <span>{isAr ? titleAr : titleEn}</span>
               </div>
@@ -500,8 +462,7 @@ export function RoyalRosePalaceShowcase({
               <p className="text-xs sm:text-sm font-medium max-w-[340px] mx-auto leading-relaxed text-[#5E4E40]">
                 {isAr ? poemAr : poemEn}
               </p>
-
-              <div className="flex items-center justify-center gap-2 pt-1">
+              <div className="flex items-center justify-center gap-2 pt-0.5">
                 {PALACE_SWATCHES.map((sw) => (
                   <span
                     key={sw.hex}
@@ -511,10 +472,50 @@ export function RoyalRosePalaceShowcase({
                   />
                 ))}
               </div>
+            </div>
 
-              <div className="pt-1 flex justify-center">
-                <ChevronDown className="w-5 h-5 text-[#8E7A61] animate-bounce motion-reduce:animate-none" />
+            <div className="relative mx-auto w-full max-w-[340px] p-1.5 rounded-t-[999px] rounded-b-[2rem] border border-[#C5A059]/45 bg-[#FFFDF9] shadow-lg shadow-[#C5A059]/15">
+              <div className="relative w-full aspect-[4/5] overflow-hidden rounded-t-[999px] rounded-b-[1.65rem] bg-[#2E241C]">
+                {isPlayingFilm && hasVideo ? (
+                  <video
+                    key={filmReplayKey}
+                    src={heroVideoUrl || undefined}
+                    poster={PALACE_ASSETS.couple}
+                    autoPlay
+                    playsInline
+                    controls
+                    onEnded={() => setIsPlayingFilm(false)}
+                    className="absolute inset-0 w-full h-full object-cover bg-black z-20"
+                  />
+                ) : (
+                  <img
+                    src={customPhotoUrl || PALACE_ASSETS.couple}
+                    alt={isAr ? "العروسان على شرفة القصر" : "Balcony Royal Portrait"}
+                    style={{
+                      transform: reducedMotion ? undefined : `translateY(${Math.min(18, scrollOffset * 0.1)}px) scale(1.04)`,
+                    }}
+                    className="absolute inset-0 w-full h-full object-cover object-top transition-transform duration-150 will-change-transform"
+                  />
+                )}
+                {hasVideo && (
+                  <button
+                    type="button"
+                    onClick={handleToggleFilm}
+                    className="absolute bottom-3 inset-x-0 mx-auto w-fit z-30 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold bg-[#2E241C]/75 text-white border border-white/30 backdrop-blur-md hover:bg-[#2E241C] transition-colors shadow-md"
+                  >
+                    {isPlayingFilm ? <Square className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                    <span>
+                      {isPlayingFilm
+                        ? isAr ? "تخطي الفيديو" : "Skip Video"
+                        : isAr ? "تشغيل فيلم الزفاف" : "Play Wedding Film"}
+                    </span>
+                  </button>
+                )}
               </div>
+            </div>
+
+            <div className="pt-0.5 flex justify-center">
+              <ChevronDown className="w-5 h-5 text-[#8E7A61] animate-bounce motion-reduce:animate-none" />
             </div>
           </section>
 
