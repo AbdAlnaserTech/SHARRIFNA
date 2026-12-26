@@ -28,6 +28,7 @@ import { RoyalBabyOasisShowcase } from "@/components/invitation/RoyalBabyOasisSh
 import { RosePearlPrincessShowcase } from "@/components/invitation/RosePearlPrincessShowcase";
 import { RoyalRosePalaceShowcase } from "@/components/invitation/RoyalRosePalaceShowcase";
 import { CelestialBluePrinceShowcase } from "@/components/invitation/CelestialBluePrinceShowcase";
+import { PearlPalaceWeddingShowcase } from "@/components/invitation/PearlPalaceWeddingShowcase";
 import { AnimeStoryInvitation } from "@/components/invitation/AnimeStoryInvitation";
 import {
   CheckCircle2,
@@ -882,6 +883,44 @@ const TEMPLATE_CATALOG: Record<
     coverPreviewImg: "/images/templates/anime-kids-adventure/adventure-entrance.webp",
     isFullySupported: true,
   },
+  "pearl-palace-wedding": {
+    id: "tpl-pearl-palace-wedding",
+    slug: "pearl-palace-wedding",
+    titleAr: "ليلة اللؤلؤ الملكية — زفاف زمردي",
+    titleEn: "Pearl Palace Wedding — Emerald Suite",
+    category: "WEDDING",
+    categoryTitleAr: "زفاف ملكي كلاسيكي • ليلة اللؤلؤ",
+    categoryTitleEn: "Royal Classic Wedding • Pearl Palace",
+    badgeAr: "ليلة اللؤلؤ",
+    badgeEn: "Pearl Palace",
+    taglineAr: "قصر اللؤلؤ والزمرد ينفتح على إطار القوس الملكي وفيلم زفاف 9:16 وتفاصيل الخواتم وقاعة الثريات",
+    taglineEn: "Emerald pearl palace opening to a royal arched dome 9:16 wedding film, ring details, and grand ballroom",
+    poemAr: "«في ليلة تضيؤها الثريات ويملؤها عبير الورد الأبيض واللؤلؤ، نتشرف بدعوتكم لمشاركتنا فرحة العمر.»",
+    poemEn: "Beneath emerald velvet drapes and glowing chandeliers, we warmly invite you to celebrate our timeless wedding evening.",
+    descAr:
+      "قالب زفاف ملكي بالعاجي اللؤلؤي والذهبي الشامبانيا والأخضر الزمردي العميق مع 5 مشاهد حصرية، قوس ملكي للفيديو 9:16، عد تنازلي، خريطة، وRSVP.",
+    descEn:
+      "Opulent palace wedding suite in pearl ivory, champagne gold, deep emerald green, white roses, and warm beige with royal arch video, map, and RSVP pass.",
+    groomNameAr: "راشد",
+    brideNameAr: "نورة",
+    groomNameEn: "Rashed",
+    brideNameEn: "Noura",
+    hostsAr: "عائلة آل فهد وعائلة آل منصور الكرام",
+    hostsEn: "The Fahad & Mansour Families",
+    venueAr: "قصر اللؤلؤ الملكي للاحتفالات",
+    venueEn: "Pearl Palace Ballroom",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2027-06-25T20:00:00",
+    hijriDateAr: "الجمعة، 25 يونيو 2027 م",
+    openerType: "PALACE_DOORS",
+    themeColor: "#0F3D31",
+    accentColor: "#C6A25E",
+    secondaryColor: "#EFE6D8",
+    bgImage: "/images/templates/pearl-palace-wedding/pearl-couple.webp",
+    coverPreviewImg: "/images/templates/pearl-palace-wedding/pearl-exterior.webp",
+    isFullySupported: true,
+  },
   "celestial-blue-prince": {
     id: "tpl-celestial-blue-prince",
     slug: "celestial-blue-prince",
@@ -1195,6 +1234,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
       "rose-pearl-princess": "2027-05-28T16:30:00",
       "royal-rose-palace": "2027-06-18T19:30:00",
       "celestial-blue-prince": "2027-06-11T16:00:00",
+      "pearl-palace-wedding": "2027-06-25T20:00:00",
       "graduation-honors": "2027-06-10T19:00:00",
     };
 
@@ -1664,7 +1704,57 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                 simulatorMode === "video" ? "hidden" : "flex"
               }`}
             >
-              {template.slug === "celestial-blue-prince" ? (
+              {template.slug === "pearl-palace-wedding" ? (
+                <PearlPalaceWeddingShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "25 يونيو 2027"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  timeStrAr={effectiveTimeStrAr}
+                  timeStrEn={effectiveTimeStrEn}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة تأكيد الحضور وإصدار بطاقة ليلة اللؤلؤ الملكية!"
+                        : "Pearl Palace Wedding pass issued!"
+                    );
+                  }}
+                />
+              ) : template.slug === "celestial-blue-prince" ? (
                 <CelestialBluePrinceShowcase
                   key={`${template.slug}-${simulatorResetKey}`}
                   titleAr={template.titleAr}
