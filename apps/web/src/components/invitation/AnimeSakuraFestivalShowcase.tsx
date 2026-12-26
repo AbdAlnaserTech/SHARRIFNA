@@ -660,56 +660,10 @@ export function AnimeSakuraFestivalShowcase({
            STAGE 2: FULL INVITATION SUITE
         ================================================================ */
         <div className="space-y-0">
-          {/* 1. HERO SECTION — Jumping Characters + Optional Video Slot */}
-          <section className="relative min-h-[600px] flex flex-col justify-end overflow-hidden">
-            {isPlayingFilm && hasVideo ? (
-              <video
-                key={filmReplayKey}
-                ref={videoRef}
-                src={heroVideoUrl || undefined}
-                poster={SAKURA_ASSETS.characters}
-                autoPlay
-                playsInline
-                controls
-                onEnded={() => setIsPlayingFilm(false)}
-                className="absolute inset-0 w-full h-full object-cover bg-black z-20"
-              />
-            ) : (
-              <img
-                src={customPhotoUrl || SAKURA_ASSETS.characters}
-                alt={isAr ? "شخصيات مهرجان الساكورا" : "Anime Sakura Festival Characters"}
-                style={{
-                  transform: reducedMotion ? undefined : `translateY(${Math.min(28, scrollOffset * 0.14)}px) scale(1.04)`,
-                }}
-                className="absolute inset-0 w-full h-full object-cover object-top transition-transform duration-150 will-change-transform"
-              />
-            )}
-
-            <div
-              className={`absolute inset-0 pointer-events-none ${
-                isMoon
-                  ? "bg-gradient-to-t from-[#1A162D] via-[#1A162D]/35 to-[#1A162D]/20"
-                  : "bg-gradient-to-t from-[#FFF9FC] via-[#FFF9FC]/25 to-[#35263D]/15"
-              }`}
-            />
-
-            {hasVideo && (
-              <button
-                type="button"
-                onClick={handleToggleFilm}
-                className="absolute top-14 inset-x-0 mx-auto w-fit z-30 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold bg-black/55 text-white border border-white/30 backdrop-blur-md hover:bg-black/75 transition-colors"
-              >
-                {isPlayingFilm ? <Square className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                <span>
-                  {isPlayingFilm
-                    ? isAr ? "تخطي الفيديو" : "Skip Video"
-                    : isAr ? "تشغيل فيديو الافتتاح" : "Play Opening Film"}
-                </span>
-              </button>
-            )}
-
-            <div className="relative z-10 p-6 sm:p-7 text-center space-y-3">
-              <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-bold backdrop-blur-sm ${badgeSurface}`}>
+          {/* 1. HERO SECTION — Arched Sakura Frame + Optional Video Slot */}
+          <section className="px-5 pt-14 pb-4 text-center space-y-4">
+            <div className="space-y-2.5">
+              <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-bold ${badgeSurface}`}>
                 <Sparkles className="w-3 h-3" />
                 <span>{isAr ? titleAr : titleEn}</span>
               </div>
@@ -719,9 +673,7 @@ export function AnimeSakuraFestivalShowcase({
               <p className={`text-xs sm:text-sm font-medium max-w-[340px] mx-auto leading-relaxed ${mutedText}`}>
                 {isAr ? poemAr : poemEn}
               </p>
-
-              {/* Palette swatches */}
-              <div className="flex items-center justify-center gap-2 pt-1">
+              <div className="flex items-center justify-center gap-2 pt-0.5">
                 {SAKURA_SWATCHES.map((sw) => (
                   <span
                     key={sw.hex}
@@ -731,10 +683,51 @@ export function AnimeSakuraFestivalShowcase({
                   />
                 ))}
               </div>
+            </div>
 
-              <div className="pt-2 flex justify-center">
-                <ChevronDown className={`w-5 h-5 animate-bounce motion-reduce:animate-none ${mutedText}`} />
+            <div className="relative mx-auto w-full max-w-[340px] p-1.5 rounded-t-[999px] rounded-b-[2rem] border border-[#F9A8C9]/55 bg-white/85 shadow-lg shadow-[#F9A8C9]/20">
+              <div className="relative w-full aspect-[4/5] overflow-hidden rounded-t-[999px] rounded-b-[1.65rem] bg-[#1A162D]">
+                {isPlayingFilm && hasVideo ? (
+                  <video
+                    key={filmReplayKey}
+                    ref={videoRef}
+                    src={heroVideoUrl || undefined}
+                    poster={SAKURA_ASSETS.characters}
+                    autoPlay
+                    playsInline
+                    controls
+                    onEnded={() => setIsPlayingFilm(false)}
+                    className="absolute inset-0 w-full h-full object-cover bg-black z-20"
+                  />
+                ) : (
+                  <img
+                    src={customPhotoUrl || SAKURA_ASSETS.characters}
+                    alt={isAr ? "شخصيات مهرجان الساكورا" : "Anime Sakura Festival Characters"}
+                    style={{
+                      transform: reducedMotion ? undefined : `translateY(${Math.min(18, scrollOffset * 0.1)}px) scale(1.04)`,
+                    }}
+                    className="absolute inset-0 w-full h-full object-cover object-top transition-transform duration-150 will-change-transform"
+                  />
+                )}
+                {hasVideo && (
+                  <button
+                    type="button"
+                    onClick={handleToggleFilm}
+                    className="absolute bottom-3 inset-x-0 mx-auto w-fit z-30 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold bg-black/65 text-white border border-white/30 backdrop-blur-md hover:bg-black/85 transition-colors shadow-md"
+                  >
+                    {isPlayingFilm ? <Square className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                    <span>
+                      {isPlayingFilm
+                        ? isAr ? "تخطي الفيديو" : "Skip Video"
+                        : isAr ? "تشغيل فيديو الافتتاح" : "Play Opening Film"}
+                    </span>
+                  </button>
+                )}
               </div>
+            </div>
+
+            <div className="pt-0.5 flex justify-center">
+              <ChevronDown className={`w-5 h-5 animate-bounce motion-reduce:animate-none ${mutedText}`} />
             </div>
           </section>
 

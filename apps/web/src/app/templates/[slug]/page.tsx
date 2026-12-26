@@ -27,6 +27,7 @@ import { AnimeSakuraFestivalShowcase } from "@/components/invitation/AnimeSakura
 import { RoyalBabyOasisShowcase } from "@/components/invitation/RoyalBabyOasisShowcase";
 import { RosePearlPrincessShowcase } from "@/components/invitation/RosePearlPrincessShowcase";
 import { RoyalRosePalaceShowcase } from "@/components/invitation/RoyalRosePalaceShowcase";
+import { CelestialBluePrinceShowcase } from "@/components/invitation/CelestialBluePrinceShowcase";
 import { AnimeStoryInvitation } from "@/components/invitation/AnimeStoryInvitation";
 import {
   CheckCircle2,
@@ -881,6 +882,44 @@ const TEMPLATE_CATALOG: Record<
     coverPreviewImg: "/images/templates/anime-kids-adventure/adventure-entrance.webp",
     isFullySupported: true,
   },
+  "celestial-blue-prince": {
+    id: "tpl-celestial-blue-prince",
+    slug: "celestial-blue-prince",
+    titleAr: "أمير القمر الأزرق — بشارة مولود",
+    titleEn: "Celestial Blue Prince — Baby Boy",
+    category: "NEWBORN",
+    categoryTitleAr: "قدوم مولود • أمير القمر الأزرق",
+    categoryTitleEn: "Newborn Arrival • Celestial Prince",
+    badgeAr: "القمر الأزرق",
+    badgeEn: "Celestial Prince",
+    taglineAr: "بوابة القمر الأزرق تنفتح على فيلم استقبال 9:16، المهد الملكي، كعكة الهلال، وتفاصيل الأمير الصغير",
+    taglineEn: "Celestial arch opening to a 9:16 reception film, golden crescent cradle, four-tier cake, and royal details",
+    poemAr: "«بورك لكم في الموهوب وشكرتم الواهب، أشرقت سمانا بقدوم أميرنا الصغير ويسعدنا تشريفكم لمشاركتنا فرحتنا.»",
+    poemEn: "Beneath a sky of golden stars and crescent light, we joyfully invite you to welcome our little prince.",
+    descAr:
+      "قالب قدوم مولود ذكر فاخر بالكحلي العميق والأزرق السماوي والعاجي الناعم والذهبي الشامبانيا مع 6 مشاهد حصرية، فيلم 9:16، عد تنازلي، خريطة، وRSVP.",
+    descEn:
+      "Royal baby boy arrival suite in deep navy blue, sky blue, soft ivory, champagne gold, and pearl white with 6 scenes, 9:16 video, map, and RSVP pass.",
+    groomNameAr: "أميرنا الصغير",
+    brideNameAr: "أمير القمر الأزرق",
+    groomNameEn: "Little Prince",
+    brideNameEn: "Celestial Blue Prince",
+    hostsAr: "عائلة آل خالد الكرام",
+    hostsEn: "The Khalid Family",
+    venueAr: "قاعة القمر الأزرق الملكية",
+    venueEn: "Celestial Blue Ballroom",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2027-06-11T16:00:00",
+    hijriDateAr: "الجمعة، 11 يونيو 2027 م",
+    openerType: "SILK_RIBBON",
+    themeColor: "#102341",
+    accentColor: "#C8A563",
+    secondaryColor: "#7FAED4",
+    bgImage: "/images/templates/celestial-blue-prince/prince-crib.webp",
+    coverPreviewImg: "/images/templates/celestial-blue-prince/prince-entrance.webp",
+    isFullySupported: true,
+  },
   "royal-baby-oasis": {
     id: "tpl-royal-baby-oasis",
     slug: "royal-baby-oasis",
@@ -1155,6 +1194,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
       "royal-baby-oasis": "2027-05-14T16:00:00",
       "rose-pearl-princess": "2027-05-28T16:30:00",
       "royal-rose-palace": "2027-06-18T19:30:00",
+      "celestial-blue-prince": "2027-06-11T16:00:00",
       "graduation-honors": "2027-06-10T19:00:00",
     };
 
@@ -1624,7 +1664,57 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                 simulatorMode === "video" ? "hidden" : "flex"
               }`}
             >
-              {template.slug === "royal-rose-palace" ? (
+              {template.slug === "celestial-blue-prince" ? (
+                <CelestialBluePrinceShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "11 يونيو 2027"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  timeStrAr={effectiveTimeStrAr}
+                  timeStrEn={effectiveTimeStrEn}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة تأكيد الحضور وإصدار بطاقة أمير القمر الأزرق!"
+                        : "Celestial Blue Prince pass issued!"
+                    );
+                  }}
+                />
+              ) : template.slug === "royal-rose-palace" ? (
                 <RoyalRosePalaceShowcase
                   key={`${template.slug}-${simulatorResetKey}`}
                   titleAr={template.titleAr}

@@ -400,6 +400,7 @@ function DualPhoneCard({
     "anime-sakura-party",
     "newborn-prince-cradle",
     "royal-baby-oasis",
+    "celestial-blue-prince",
     "rose-pearl-princess",
     "newborn-princess-blossom",
     "newborn-celestial-moon",
