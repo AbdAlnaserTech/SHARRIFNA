@@ -33,6 +33,7 @@ import { SpringGardenWeddingShowcase } from "@/components/invitation/SpringGarde
 import { SpringGardenStoryShowcase } from "@/components/invitation/SpringGardenStoryShowcase";
 import { SilkRibbonAtelierShowcase } from "@/components/invitation/SilkRibbonAtelierShowcase";
 import { BustanFloralStoryShowcase } from "@/components/invitation/BustanFloralStoryShowcase";
+import { WardRoseEditorialShowcase } from "@/components/invitation/WardRoseEditorialShowcase";
 import { AnimeStoryInvitation } from "@/components/invitation/AnimeStoryInvitation";
 import {
   CheckCircle2,
@@ -172,38 +173,38 @@ const TEMPLATE_CATALOG: Record<
     id: "tpl-ward",
     slug: "ward-rose",
     titleAr: "ورد",
-    titleEn: "Ward & Rose Garden",
+    titleEn: "Ward Rose Editorial",
     category: "WEDDING",
-    categoryTitleAr: "تصاميم إسلامية • تلال وورود",
-    categoryTitleEn: "Islamic Heritage • Rose Hills",
-    badgeAr: "رومانسي فاخر",
-    badgeEn: "Rose Sunset",
-    taglineAr: "ظرف وردي بودري ناعم مع خيط ذهبي وختم زهرة ذهبية دقيقة",
-    taglineEn: "Dusty rose envelope fastened with fine golden cord and blossom seal",
+    categoryTitleAr: "معرض فني • مجلة ورد",
+    categoryTitleEn: "Art Gallery • Ward Rose Editorial",
+    badgeAr: "إصدار المجلة",
+    badgeEn: "Editorial",
+    taglineAr: "غلاف مجلة أزياء داخل معرض فني للورد، صفحات تحريرية غير متماثلة، مخطط معماري وختام تحت هالة الورد",
+    taglineEn: "Fashion-magazine wedding editorial inside a rose art gallery with asymmetric spreads, blueprint map, and rooftop halo finale",
     poemAr: "«بارك الله لهما وجمع بينهما في خير، مرحباً بكم في ليلة الورد والمسرات»",
     poemEn: "May blessings grace this union, welcome to a night of fragrant blossoms.",
     descAr:
-      "طابع دافئ وهادئ يجمع بين ألوان الغروب الذهبية وبساتين الورد الطبيعية، مع نافورة رخامية كلاسيكية وأبيات شعرية مذهبة.",
+      "تصميم تحريري معاصر مستوحى من مجلات الأزياء ومعارض الفن المتوسطية: غلاف للعروس، صفحة مستقلة للعريس، عد تنازلي تحريري كبير، مخطط معماري وبطاقة RSVP قابلة للفتح.",
     descEn:
-      "Warm sunset aesthetic blending oriental arches with romantic Tuscan garden terraces, marble fountain, and golden calligraphy.",
-    groomNameAr: "عمر بن خالد",
-    brideNameAr: "ليلى بنت منصور",
-    groomNameEn: "Omar bin Khalid",
-    brideNameEn: "Layla bint Mansour",
-    hostsAr: "أسرتا العروسين الكريمتان",
-    hostsEn: "The Bride & Groom Families",
-    venueAr: "قصر فيلا ماري للمناسبات الخاصة",
-    venueEn: "Villa Mare Grand Estate",
-    cityAr: "الرياض، المملكة العربية السعودية",
-    cityEn: "Riyadh, Saudi Arabia",
-    eventDate: "2027-05-16T19:30:00",
-    hijriDateAr: "الأحد، 10 ذو الحجة 1448 هـ",
+      "Modern Mediterranean art-gallery editorial invitation featuring a magazine cover, groom monograph, oversized countdown card, architectural plan, and fold-open RSVP card.",
+    groomNameAr: "فيصل",
+    brideNameAr: "نورة",
+    groomNameEn: "Faisal",
+    brideNameEn: "Noura",
+    hostsAr: "أسرة السديري وآل منصور",
+    hostsEn: "Al-Sudairi & Al-Mansour Families",
+    venueAr: "قاعة روز تيراس",
+    venueEn: "Rose Terrace Hall",
+    cityAr: "الخبر، المملكة العربية السعودية",
+    cityEn: "Khobar, Saudi Arabia",
+    eventDate: "2027-05-15T19:30:00",
+    hijriDateAr: "السبت، 15 مايو 2027 م",
     openerType: "ROYAL_ENVELOPE",
-    themeColor: "#BE185D",
-    accentColor: "#FBCFE8",
-    secondaryColor: "#181926",
-    bgImage: "/branding/wedding_templates/theme_art_ward.svg",
-    coverPreviewImg: "/branding/wedding_templates/theme_cover_ward.svg",
+    themeColor: "#5A1826",
+    accentColor: "#B86F5B",
+    secondaryColor: "#FAF5F0",
+    bgImage: "/images/templates/ward-rose/ward-rooftop-halo.webp",
+    coverPreviewImg: "/images/templates/ward-rose/ward-bride-cover.webp",
     isFullySupported: true,
   },
   "velvet-atelier": {
@@ -1883,6 +1884,56 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                       locale === "ar"
                         ? "تمت محاكاة ختم رسالة الحضور لدعوة بستان!"
                         : "Bustan Floral Story letter sealed!"
+                    );
+                  }}
+                />
+              ) : template.slug === "ward-rose" ? (
+                <WardRoseEditorialShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "15 مايو 2027"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  timeStrAr={effectiveTimeStrAr}
+                  timeStrEn={effectiveTimeStrEn}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة تأكيد الحضور لعدد مجلة ورد الفني!"
+                        : "Ward Rose Editorial RSVP confirmed!"
                     );
                   }}
                 />
