@@ -38,6 +38,7 @@ import { VelvetAtelierNoirShowcase } from "@/components/invitation/VelvetAtelier
 import { LiwanOliveHeritageShowcase } from "@/components/invitation/LiwanOliveHeritageShowcase";
 import { MihrabPalaceCeremonyShowcase } from "@/components/invitation/MihrabPalaceCeremonyShowcase";
 import { LilacDreamPavilionShowcase } from "@/components/invitation/LilacDreamPavilionShowcase";
+import { EmeraldEkranShowcase } from "@/components/invitation/EmeraldEkranShowcase";
 import { AnimeStoryInvitation } from "@/components/invitation/AnimeStoryInvitation";
 import {
   CheckCircle2,
@@ -328,38 +329,39 @@ const TEMPLATE_CATALOG: Record<
   "emerald-ekran": {
     id: "tpl-ekran",
     slug: "emerald-ekran",
-    titleAr: "إكران",
-    titleEn: "Emerald Ekran Garden",
+    titleAr: "إكران الزمرد",
+    titleEn: "Emerald Ekran",
     category: "WEDDING",
-    categoryTitleAr: "عوالم مرسومة • مخمل زمردي",
-    categoryTitleEn: "Painted Worlds • Emerald Garden",
-    badgeAr: "سهرة الحديقة",
-    badgeEn: "Emerald Gazebo",
-    taglineAr: "علبة مخملية زمردية مع قفل أفقي مذهب وزهرة جاردينيا بيضاء",
-    taglineEn: "Deep emerald velvet box with horizontal gold clasp and white gardenia",
+    categoryTitleAr: "دار مجوهرات • صندوق الزمرد",
+    categoryTitleEn: "High Jewelry • Emerald Vault",
+    badgeAr: "دار الزمرد",
+    badgeEn: "High Jewelry",
+    taglineAr: "صندوق مجوهرات زمردي يفتح على صالون زجاجي داكن مع قرص حجر زمرد وبطاقة VIP",
+    taglineEn: "Emerald velvet keepsake box opening to a mirrored jewelry salon with emerald-cut countdown, dark glass map, and VIP box RSVP",
     poemAr: "«في ليلة تزهو بوجودكم ويزينها حضوركم الغالي، يسعدنا لقاؤكم»",
     poemEn: "In a night made radiant by your presence, we rejoice in your company.",
     descAr:
-      "صندوق المجوهرات المخملي بلون الزمرد الملكي ينفتح ليكشف عن عروسين تحت قبة حديقة مزدانة بالأزهار والإضاءات الليلية المبهرة.",
+      "دعوة زفاف بأسلوب دار المجوهرات الراقية: صندوق زمردي يفتح مع فيلم 10 ثوانٍ، لوحة مجوهرات ذهبية، خزائن عرض زجاجية، قرص عد تنازلي بشكل حجر الزمرد وبطاقة VIP داخل علبة.",
     descEn:
-      "Royal emerald jewel case opening to reveal a glowing garden pergola with the bride and groom under fairy lights.",
-    groomNameAr: "عمر بن خالد",
-    brideNameAr: "ليلى بنت منصور",
-    groomNameEn: "Omar bin Khalid",
-    brideNameEn: "Layla bint Mansour",
-    hostsAr: "عائلة آل فهد وعائلة آل منصور",
-    hostsEn: "The Al-Fahad & Al-Mansour Families",
-    venueAr: "قصر الثريا للمناسبات الكبرى",
-    venueEn: "Al-Thuraya Grand Royal Palace",
-    cityAr: "جدة، المملكة العربية السعودية",
-    cityEn: "Jeddah, Saudi Arabia",
-    eventDate: "2027-03-19T20:30:00",
-    hijriDateAr: "الجمعة، 19 مارس 2027 م",
+      "High-jewelry house wedding suite with an opening emerald velvet case, 10s vault film, gold nameplate, glass vitrines, emerald-cut countdown, and VIP keepsake RSVP.",
+    groomNameAr: "طارق",
+    brideNameAr: "ياسمين",
+    groomNameEn: "Tariq",
+    brideNameEn: "Yasmine",
+    hostsAr: "عائلة الزمرد وعائلة النعيم",
+    hostsEn: "Al-Zumorrod & Al-Naeem Families",
+    venueAr: "رويال بافيليون",
+    venueEn: "Royal Emerald Pavilion",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2026-12-18T20:00:00",
+    hijriDateAr: "الجمعة، 18 ديسمبر 2026 م",
     openerType: "ROYAL_ENVELOPE",
-    themeColor: "#065F46",
-    accentColor: "#D8AE7F",
-    secondaryColor: "#022C22",
-    bgImage: "/branding/wedding_templates/theme_art_ekran.svg",
+    themeColor: "#0D523E",
+    accentColor: "#C8A252",
+    secondaryColor: "#070B09",
+    bgImage: "/images/templates/emerald-ekran/ekran-salon-finale.webp",
+    coverPreviewImg: "/images/templates/emerald-ekran/ekran-box-open.webp",
     isFullySupported: true,
   },
   "signature-elegance": {
@@ -2139,6 +2141,56 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                       locale === "ar"
                         ? "تمت محاكاة إصدار البطاقة الزجاجية لجناح ليلك!"
                         : "Lilac Dream Pavilion glass pass issued!"
+                    );
+                  }}
+                />
+              ) : template.slug === "emerald-ekran" ? (
+                <EmeraldEkranShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "18 ديسمبر 2026"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  timeStrAr={effectiveTimeStrAr}
+                  timeStrEn={effectiveTimeStrEn}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة حفظ بطاقة VIP داخل علبة إكران الزمرد!"
+                        : "Emerald Ekran VIP keepsake pass issued!"
                     );
                   }}
                 />
