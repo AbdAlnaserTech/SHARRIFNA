@@ -31,6 +31,10 @@ import { CelestialBluePrinceShowcase } from "@/components/invitation/CelestialBl
 import { PearlPalaceWeddingShowcase } from "@/components/invitation/PearlPalaceWeddingShowcase";
 import { SpringGardenWeddingShowcase } from "@/components/invitation/SpringGardenWeddingShowcase";
 import { SpringGardenStoryShowcase } from "@/components/invitation/SpringGardenStoryShowcase";
+import { SilkRibbonAtelierShowcase } from "@/components/invitation/SilkRibbonAtelierShowcase";
+import { BustanFloralStoryShowcase } from "@/components/invitation/BustanFloralStoryShowcase";
+import { WardRoseEditorialShowcase } from "@/components/invitation/WardRoseEditorialShowcase";
+import { VelvetAtelierNoirShowcase } from "@/components/invitation/VelvetAtelierNoirShowcase";
 import { AnimeStoryInvitation } from "@/components/invitation/AnimeStoryInvitation";
 import {
   CheckCircle2,
@@ -94,20 +98,20 @@ const TEMPLATE_CATALOG: Record<
     id: "tpl-silk",
     slug: "silk-ribbon",
     titleAr: "شريط الحرير",
-    titleEn: "Royal Silk Ribbon",
+    titleEn: "Silk Ribbon Atelier",
     category: "WEDDING",
-    categoryTitleAr: "مختومة بالحب • شريط حريري عاجي",
-    categoryTitleEn: "Sealed with Love • Royal Silk Ribbon",
-    badgeAr: "الأكثر طلباً للأعراس",
-    badgeEn: "Signature Luxury",
-    taglineAr: "ظرف أبيض فاخر مع شريط حريري عاجي وختم شمعي عاجي ينحل بلمسة ناعمة",
-    taglineEn: "Ivory card enveloped with a satin silk ribbon bow and wax seal opening smoothly",
+    categoryTitleAr: "أتيلييه أزياء • شريط الحرير واللؤلؤ",
+    categoryTitleEn: "Couture Atelier • Silk Ribbon & Pearl",
+    badgeAr: "إصدار الأتيلييه",
+    badgeEn: "Atelier Edition",
+    taglineAr: "شريط حريري ينفتح بلؤلؤة وسط إضاءة ذهبية ليكشف عن فصول قصة العروسين وبطاقة دخول الأتيلييه",
+    taglineEn: "A champagne silk ribbon unties from a pearl clasp to reveal atelier chapters, lookbook drapes, and a couture pass",
     poemAr: "«شَرِّفونا بحضوركم يكتمل سرورنا، وفي ليلة البهجة نلتقي بكم»",
     poemEn: "Honored by your distinguished presence as our joy becomes complete.",
     descAr:
-      "تصميم ملكي فائق النعومة: شريط حريري عاجي يحيط بظرف منقوش بنعومة، ينحل بلمسة تفاعلية متزامنة مع نغمات صوتية وجسيمات ذهبية، كاشفاً عن بهو القصر والثريات الكريستالية وتفاصيل الزفاف.",
+      "تجربة أتيلييه أزياء فاخرة: افتتاحية شريط حريري يتحرك وينفتح، فيلم سينمائي، إطار حريري للعروسين، عد تنازلي داخل شريط مطوي، إطارات قماشية متحركة، خريطة داكنة بخطوط ذهبية وبطاقة دخول RSVP.",
     descEn:
-      "Supreme royal elegance: ivory card wrapped with a satin silk ribbon and custom wax seal, opening with audio chimes and gold stardust to reveal crystal chandeliers and wedding details.",
+      "Couture fashion atelier experience with parting silk ribbons, cinema opener, draped couple frame, folded ribbon countdown, lookbook plates, dark golden map, and atelier pass RSVP.",
     groomNameAr: "عمر بن خالد",
     brideNameAr: "ليلى بنت منصور",
     groomNameEn: "Omar bin Khalid",
@@ -121,125 +125,125 @@ const TEMPLATE_CATALOG: Record<
     eventDate: "2027-05-29T19:30:00",
     hijriDateAr: "السبت، 29 مايو 2027 م",
     openerType: "SILK_RIBBON",
-    themeColor: "#D8AE7F",
-    accentColor: "#F4E8DB",
-    secondaryColor: "#111827",
-    bgImage: "/branding/wedding_templates/theme_art_silk_ribbon.svg",
-    coverPreviewImg: "/branding/wedding_templates/theme_cover_silk.svg",
+    themeColor: "#C8A878",
+    accentColor: "#DFC498",
+    secondaryColor: "#141210",
+    bgImage: "/images/templates/silk-ribbon/atelier-chandelier-couple.webp",
+    coverPreviewImg: "/images/templates/silk-ribbon/atelier-silk-corridor.webp",
     isFullySupported: true,
   },
   "bustan-floral": {
     id: "tpl-bustan",
     slug: "bustan-floral",
     titleAr: "بستان",
-    titleEn: "Bustan Botanical Arch",
+    titleEn: "Bustan Floral Story",
     category: "WEDDING",
-    categoryTitleAr: "مختومة بالحب • نقش الورود",
-    categoryTitleEn: "Sealed with Love • Botanical Florals",
-    badgeAr: "طبيعة وزهور",
-    badgeEn: "Botanical Florals",
-    taglineAr: "غلاف عاجي مزخرف بنقوش الأزهار البارزة مع ختم شمعي قرمزي بوردة جورية",
-    taglineEn: "Textured ivory envelope with embossed roses and a crimson rose wax seal",
+    categoryTitleAr: "مختومة بالحب • بوابة البستان والختم",
+    categoryTitleEn: "Sealed with Love • Estate Garden Story",
+    badgeAr: "رحلة البستان",
+    badgeEn: "Estate Story",
+    taglineAr: "بوابة حديدية مختومة بالشمع القرمزي تنفتح على قوس حجري ونافورة وعشاء بالشموع",
+    taglineEn: "Crimson wax-sealed iron gate opening to a stone arch, fountain, olive pergola, and candlelit dinner",
     poemAr: "«فرحتنا تكتمل بلقياكم، شرفونا بحضوركم في بستان الفرح والبهجة»",
     poemEn: "Our celebration blossoms in your presence in our botanical garden.",
     descAr:
-      "تصميم بستاني شاعري مستوحى من حدائق القصور الأوروبية: ورود جورية محفورة على الورق الفاخر مع ختم شمعي قرمزي عميق، تفتح على ممشى حجري بين أقواس الورد الأبيض والزهري.",
+      "رحلة زفاف نباتية حجرية: بوابة حديدية تفتح بالختم الشمعي الأحمر، فيلم سينمائي 10 ثوانٍ، أسماء العروسين داخل القوس الحجري، لوحة حديقة للعد التنازلي، خريطة مسار حجري ورسالة RSVP مختومة.",
     descEn:
-      "Romantic botanical invitation featuring embossed roses, a crimson wax crest, and an illustrated garden archway with white and pink roses.",
-    groomNameAr: "عمر بن خالد",
-    brideNameAr: "ليلى بنت منصور",
-    groomNameEn: "Omar bin Khalid",
-    brideNameEn: "Layla bint Mansour",
-    hostsAr: "عائلة آل خالد وعائلة آل منصور الكرام",
-    hostsEn: "The Al-Khalid & Al-Mansour Families",
-    venueAr: "منتجع وفيلات بستان الياسمين",
-    venueEn: "Bustan Al-Yasmin Resort & Villas",
+      "Botanical stone estate journey with a wax-sealed iron gate, 10s cinema film, stone arch centerpiece, garden plaque countdown, stepping-stone trail map, and sealed parchment RSVP.",
+    groomNameAr: "خالد",
+    brideNameAr: "سارة",
+    groomNameEn: "Khalid",
+    brideNameEn: "Sara",
+    hostsAr: "عائلة البستان وعائلة الراشد",
+    hostsEn: "Al-Bustan & Al-Rashed Families",
+    venueAr: "حدائق بستان القصر",
+    venueEn: "Bustan Palace Gardens",
     cityAr: "جدة، المملكة العربية السعودية",
     cityEn: "Jeddah, Saudi Arabia",
     eventDate: "2027-05-08T20:00:00",
-    hijriDateAr: "السبت، 2 ذو الحجة 1448 هـ",
+    hijriDateAr: "السبت، 8 مايو 2027 م",
     openerType: "ROYAL_ENVELOPE",
-    themeColor: "#065F46",
-    accentColor: "#851E2E",
-    secondaryColor: "#0B0B0F",
-    bgImage: "/branding/wedding_templates/theme_art_bustan.svg",
-    coverPreviewImg: "/branding/wedding_templates/theme_cover_bustan.svg",
+    themeColor: "#1F3021",
+    accentColor: "#8B1E2B",
+    secondaryColor: "#E6DCCB",
+    bgImage: "/images/templates/bustan-floral/bustan-olive-couple.webp",
+    coverPreviewImg: "/images/templates/bustan-floral/bustan-gate-wax.webp",
     isFullySupported: true,
   },
   "ward-rose": {
     id: "tpl-ward",
     slug: "ward-rose",
     titleAr: "ورد",
-    titleEn: "Ward & Rose Garden",
+    titleEn: "Ward Rose Editorial",
     category: "WEDDING",
-    categoryTitleAr: "تصاميم إسلامية • تلال وورود",
-    categoryTitleEn: "Islamic Heritage • Rose Hills",
-    badgeAr: "رومانسي فاخر",
-    badgeEn: "Rose Sunset",
-    taglineAr: "ظرف وردي بودري ناعم مع خيط ذهبي وختم زهرة ذهبية دقيقة",
-    taglineEn: "Dusty rose envelope fastened with fine golden cord and blossom seal",
+    categoryTitleAr: "معرض فني • مجلة ورد",
+    categoryTitleEn: "Art Gallery • Ward Rose Editorial",
+    badgeAr: "إصدار المجلة",
+    badgeEn: "Editorial",
+    taglineAr: "غلاف مجلة أزياء داخل معرض فني للورد، صفحات تحريرية غير متماثلة، مخطط معماري وختام تحت هالة الورد",
+    taglineEn: "Fashion-magazine wedding editorial inside a rose art gallery with asymmetric spreads, blueprint map, and rooftop halo finale",
     poemAr: "«بارك الله لهما وجمع بينهما في خير، مرحباً بكم في ليلة الورد والمسرات»",
     poemEn: "May blessings grace this union, welcome to a night of fragrant blossoms.",
     descAr:
-      "طابع دافئ وهادئ يجمع بين ألوان الغروب الذهبية وبساتين الورد الطبيعية، مع نافورة رخامية كلاسيكية وأبيات شعرية مذهبة.",
+      "تصميم تحريري معاصر مستوحى من مجلات الأزياء ومعارض الفن المتوسطية: غلاف للعروس، صفحة مستقلة للعريس، عد تنازلي تحريري كبير، مخطط معماري وبطاقة RSVP قابلة للفتح.",
     descEn:
-      "Warm sunset aesthetic blending oriental arches with romantic Tuscan garden terraces, marble fountain, and golden calligraphy.",
-    groomNameAr: "عمر بن خالد",
-    brideNameAr: "ليلى بنت منصور",
-    groomNameEn: "Omar bin Khalid",
-    brideNameEn: "Layla bint Mansour",
-    hostsAr: "أسرتا العروسين الكريمتان",
-    hostsEn: "The Bride & Groom Families",
-    venueAr: "قصر فيلا ماري للمناسبات الخاصة",
-    venueEn: "Villa Mare Grand Estate",
-    cityAr: "الرياض، المملكة العربية السعودية",
-    cityEn: "Riyadh, Saudi Arabia",
-    eventDate: "2027-05-16T19:30:00",
-    hijriDateAr: "الأحد، 10 ذو الحجة 1448 هـ",
+      "Modern Mediterranean art-gallery editorial invitation featuring a magazine cover, groom monograph, oversized countdown card, architectural plan, and fold-open RSVP card.",
+    groomNameAr: "فيصل",
+    brideNameAr: "نورة",
+    groomNameEn: "Faisal",
+    brideNameEn: "Noura",
+    hostsAr: "أسرة السديري وآل منصور",
+    hostsEn: "Al-Sudairi & Al-Mansour Families",
+    venueAr: "قاعة روز تيراس",
+    venueEn: "Rose Terrace Hall",
+    cityAr: "الخبر، المملكة العربية السعودية",
+    cityEn: "Khobar, Saudi Arabia",
+    eventDate: "2027-05-15T19:30:00",
+    hijriDateAr: "السبت، 15 مايو 2027 م",
     openerType: "ROYAL_ENVELOPE",
-    themeColor: "#BE185D",
-    accentColor: "#FBCFE8",
-    secondaryColor: "#181926",
-    bgImage: "/branding/wedding_templates/theme_art_ward.svg",
-    coverPreviewImg: "/branding/wedding_templates/theme_cover_ward.svg",
+    themeColor: "#5A1826",
+    accentColor: "#B86F5B",
+    secondaryColor: "#FAF5F0",
+    bgImage: "/images/templates/ward-rose/ward-rooftop-halo.webp",
+    coverPreviewImg: "/images/templates/ward-rose/ward-bride-cover.webp",
     isFullySupported: true,
   },
   "velvet-atelier": {
     id: "tpl-velvet",
     slug: "velvet-atelier",
-    titleAr: "مخمل أتليه",
-    titleEn: "Velvet Atelier & Polaroid",
+    titleAr: "مخمل أتيلييه",
+    titleEn: "Velvet Atelier Noir",
     category: "WEDDING",
-    categoryTitleAr: "عوالم مرسومة • جيب المخمل",
-    categoryTitleEn: "Painted Worlds • Velvet Pocket",
-    badgeAr: "صورة بولارويد",
-    badgeEn: "Velvet Polaroid",
-    taglineAr: "جيب مخملي عنابي ملكي مع بطاقة بولارويد لصورة العروسين ومشبك مذهب",
-    taglineEn: "Burgundy velvet pocket with couple polaroid photo tuck and gold clasp",
+    categoryTitleAr: "دار أزياء ليلية • صالون المخمل",
+    categoryTitleEn: "Noir Couture House • Velvet Salon",
+    badgeAr: "دار المخمل",
+    badgeEn: "Noir Couture",
+    taglineAr: "ستائر مخملية عنابية تفتح على صالون مظلم بالمرايا والذهب والشموع وفصول مسرحية فاخرة",
+    taglineEn: "Burgundy velvet curtains parting into a gilded nocturnal salon with theatrical acts, playbill countdown, and VIP salon ticket",
     poemAr: "«حكايتنا بدأت وحضوركم يزين فصولها، شرفونا في ليلة لا تُنسى»",
     poemEn: "Our story begins, honored by your presence on an unforgettable night.",
     descAr:
-      "فخامة المخمل العنابي الملكي مع إمكانية وضع صورة شخصية للعروسين في جيب بولارويد أنيق ينزلق عند الفتح، مع قبة مضيئة بالشموع.",
+      "تجربة دار أزياء ليلية فاخرة: ستائر مخملية تفتح مع فيلم سينمائي، فصول مسرحية بإطارات ذهبية ثقيلة، بطاقة عد تنازلي مسرحية، خريطة داكنة بخط ذهبي مضيء وتذكرة دخول RSVP.",
     descEn:
-      "Opulent burgundy velvet pocket featuring a sliding polaroid card for couple photos, opening to an enchanted fairy-lit gazebo.",
-    groomNameAr: "عمر بن خالد",
-    brideNameAr: "ليلى بنت منصور",
-    groomNameEn: "Omar bin Khalid",
-    brideNameEn: "Layla bint Mansour",
-    hostsAr: "عائلة آل فهد وعائلة آل منصور",
-    hostsEn: "The Al-Fahad & Al-Mansour Families",
-    venueAr: "قاعة نيشان للاحتفالات الخاصة",
-    venueEn: "Nishan Luxury Banquet Hall",
-    cityAr: "الخبر، المملكة العربية السعودية",
-    cityEn: "Al Khobar, Saudi Arabia",
-    eventDate: "2027-06-18T20:00:00",
-    hijriDateAr: "الجمعة، 18 يونيو 2027 م",
+      "Nocturnal couture salon invitation featuring parting velvet curtains, 10s cinema prologue, heavy gold frames, theatrical playbill countdown, glowing gold route map, and VIP ticket RSVP.",
+    groomNameAr: "سلطان",
+    brideNameAr: "مها",
+    groomNameEn: "Sultan",
+    brideNameEn: "Maha",
+    hostsAr: "عائلة آل الشيخ وعائلة العتيبي",
+    hostsEn: "Al-Sheikh & Al-Otaibi Families",
+    venueAr: "أوبرا فور سيزونز",
+    venueEn: "Four Seasons Opera",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2027-05-22T20:00:00",
+    hijriDateAr: "السبت، 22 مايو 2027 م",
     openerType: "ROYAL_ENVELOPE",
-    themeColor: "#851E2E",
-    accentColor: "#D8AE7F",
-    secondaryColor: "#171825",
-    bgImage: "/branding/wedding_templates/theme_art_velvet.svg",
-    coverPreviewImg: "/branding/wedding_templates/theme_cover_velvet.svg",
+    themeColor: "#3E0B16",
+    accentColor: "#C9A45C",
+    secondaryColor: "#0B0709",
+    bgImage: "/images/templates/velvet-atelier/velvet-couple-hall.webp",
+    coverPreviewImg: "/images/templates/velvet-atelier/velvet-salon-curtains.webp",
     isFullySupported: true,
   },
   "liwan-olive": {
@@ -1784,7 +1788,207 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                 simulatorMode === "video" ? "hidden" : "flex"
               }`}
             >
-              {template.slug === "spring-garden-story" ? (
+              {template.slug === "silk-ribbon" ? (
+                <SilkRibbonAtelierShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "29 مايو 2027"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  timeStrAr={effectiveTimeStrAr}
+                  timeStrEn={effectiveTimeStrEn}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة تأكيد الحضور وإصدار بطاقة أتيلييه شريط الحرير!"
+                        : "Silk Ribbon Atelier pass issued!"
+                    );
+                  }}
+                />
+              ) : template.slug === "bustan-floral" ? (
+                <BustanFloralStoryShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "8 مايو 2027"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  timeStrAr={effectiveTimeStrAr}
+                  timeStrEn={effectiveTimeStrEn}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة ختم رسالة الحضور لدعوة بستان!"
+                        : "Bustan Floral Story letter sealed!"
+                    );
+                  }}
+                />
+              ) : template.slug === "ward-rose" ? (
+                <WardRoseEditorialShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "15 مايو 2027"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  timeStrAr={effectiveTimeStrAr}
+                  timeStrEn={effectiveTimeStrEn}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة تأكيد الحضور لعدد مجلة ورد الفني!"
+                        : "Ward Rose Editorial RSVP confirmed!"
+                    );
+                  }}
+                />
+              ) : template.slug === "velvet-atelier" ? (
+                <VelvetAtelierNoirShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "22 مايو 2027"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  timeStrAr={effectiveTimeStrAr}
+                  timeStrEn={effectiveTimeStrEn}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة إصدار تذكرة صالون مخمل أتيلييه!"
+                        : "Velvet Atelier Noir VIP ticket issued!"
+                    );
+                  }}
+                />
+              ) : template.slug === "spring-garden-story" ? (
                 <SpringGardenStoryShowcase
                   key={`${template.slug}-${simulatorResetKey}`}
                   titleAr={template.titleAr}
