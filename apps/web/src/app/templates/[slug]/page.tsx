@@ -37,6 +37,7 @@ import { WardRoseEditorialShowcase } from "@/components/invitation/WardRoseEdito
 import { VelvetAtelierNoirShowcase } from "@/components/invitation/VelvetAtelierNoirShowcase";
 import { LiwanOliveHeritageShowcase } from "@/components/invitation/LiwanOliveHeritageShowcase";
 import { MihrabPalaceCeremonyShowcase } from "@/components/invitation/MihrabPalaceCeremonyShowcase";
+import { LilacDreamPavilionShowcase } from "@/components/invitation/LilacDreamPavilionShowcase";
 import { AnimeStoryInvitation } from "@/components/invitation/AnimeStoryInvitation";
 import {
   CheckCircle2,
@@ -290,37 +291,38 @@ const TEMPLATE_CATALOG: Record<
     id: "tpl-lilac",
     slug: "lilac-lavender",
     titleAr: "ليلك",
-    titleEn: "Lilac Lavender Fields",
+    titleEn: "Lilac Dream Pavilion",
     category: "WEDDING",
-    categoryTitleAr: "عوالم مرسومة • حقول الخزامى",
-    categoryTitleEn: "Painted Worlds • Lavender Fields",
-    badgeAr: "طابع بروفنسال",
-    badgeEn: "Lavender Provence",
-    taglineAr: "نوافذ ريفية بروفنسالية بلون اللافندر مع باقة زهور مربوطة تنفتح للخارج",
-    taglineEn: "Rustic French lilac shutters tied with fresh lavender sprigs opening outward",
-    poemAr: "«عطر الفرح يفوح بحضوركم، ونسائم اللافندر ترحب بكم في ليلتنا الغالية»",
+    categoryTitleAr: "جناح حالم • ضباب البنفسجي والزجاج",
+    categoryTitleEn: "Dream Pavilion • Lilac Mist & Glass",
+    badgeAr: "جناح ليلك",
+    badgeEn: "Lilac Pavilion",
+    taglineAr: "جناح زجاجي عائم وسط الضباب البنفسجي بحلقات ضوئية وبطاقة زجاجية مضيئة",
+    taglineEn: "Floating glass pavilion in lilac mist with luminous violet rings, glowing light-trail map, and frosted glass RSVP",
+    poemAr: "«عطر الفرح يفوح بحضوركم، ونسائم الخزامى ترحب بكم في ليلتنا الغالية»",
     poemEn: "Fragrant lavender breezes welcome you to our unforgettable night of joy.",
     descAr:
-      "شرفات خشبية ريفية تنفتح سينمائياً كاشفة عن ممشى حجري بين حقول اللافندر البنفسجية وفيلا بروفنسالية رومانسية تحت سماء وردية.",
+      "تجربة زفاف حالمة داخل جناح زجاجي عائم: فيلم 10 ثوانٍ، طبقة زجاجية شفافة للأسماء، حلقات ضوئية بنفسجية للعد التنازلي، مسار ضوء وبطاقة RSVP زجاجية مضيئة.",
     descEn:
-      "Wooden French shutters that swing open to reveal a picturesque lavender walkway and stone villa beneath a pastel sunset sky.",
-    groomNameAr: "عمر بن خالد",
-    brideNameAr: "ليلى بنت منصور",
-    groomNameEn: "Omar bin Khalid",
-    brideNameEn: "Layla bint Mansour",
-    hostsAr: "عائلة آل خالد وعائلة آل منصور الكرام",
-    hostsEn: "The Al-Khalid & Al-Mansour Families",
-    venueAr: "قاعة الخزامى للاحتفالات",
-    venueEn: "Lavender Royal Hall",
-    cityAr: "الرياض، المملكة العربية السعودية",
-    cityEn: "Riyadh, Saudi Arabia",
-    eventDate: "2027-05-28T20:00:00",
-    hijriDateAr: "الجمعة، 22 ذو الحجة 1448 هـ",
+      "Dreamlike floating glass pavilion wedding featuring a 10s film, frosted glass centerpiece, glowing violet countdown rings, light-trail map, and luminous glass RSVP.",
+    groomNameAr: "سعد",
+    brideNameAr: "ريم",
+    groomNameEn: "Saad",
+    brideNameEn: "Reem",
+    hostsAr: "عائلة التركي وعائلة السليمان",
+    hostsEn: "Al-Turki & Al-Sulaiman Families",
+    venueAr: "فيلات البحيرة",
+    venueEn: "Lakeview Pavilion",
+    cityAr: "أبو ظبي، الإمارات",
+    cityEn: "Abu Dhabi, UAE",
+    eventDate: "2027-05-11T19:30:00",
+    hijriDateAr: "الثلاثاء، 11 مايو 2027 م",
     openerType: "PALACE_DOORS",
-    themeColor: "#7E22CE",
-    accentColor: "#D8B4FE",
-    secondaryColor: "#1E1B4B",
-    bgImage: "/branding/wedding_templates/theme_art_lilac.svg",
+    themeColor: "#B49CE0",
+    accentColor: "#DDD0F5",
+    secondaryColor: "#101226",
+    bgImage: "/images/templates/lilac-lavender/lilac-couple-rings-chandelier.webp",
+    coverPreviewImg: "/images/templates/lilac-lavender/lilac-pavilion-night.webp",
     isFullySupported: true,
   },
   "emerald-ekran": {
@@ -2087,6 +2089,56 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                       locale === "ar"
                         ? "تمت محاكاة إصدار تذكرة الحضور الملكية لمحراب القصر!"
                         : "Mihrab Palace Ceremony royal ticket issued!"
+                    );
+                  }}
+                />
+              ) : template.slug === "lilac-lavender" ? (
+                <LilacDreamPavilionShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "11 مايو 2027"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  timeStrAr={effectiveTimeStrAr}
+                  timeStrEn={effectiveTimeStrEn}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة إصدار البطاقة الزجاجية لجناح ليلك!"
+                        : "Lilac Dream Pavilion glass pass issued!"
                     );
                   }}
                 />
