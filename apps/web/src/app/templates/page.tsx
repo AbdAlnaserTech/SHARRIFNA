@@ -375,6 +375,7 @@ function DualPhoneCard({
     "saffron-mehfil",
     "royal-rose-palace",
     "pearl-palace-wedding",
+    "spring-garden-wedding",
     "celebration-joy",
     "graduation-honors",
     "royal-celebration-night",
