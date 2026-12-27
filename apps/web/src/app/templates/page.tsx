@@ -376,6 +376,7 @@ function DualPhoneCard({
     "royal-rose-palace",
     "pearl-palace-wedding",
     "spring-garden-wedding",
+    "spring-garden-story",
     "celebration-joy",
     "graduation-honors",
     "royal-celebration-night",

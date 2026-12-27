@@ -30,6 +30,7 @@ import { RoyalRosePalaceShowcase } from "@/components/invitation/RoyalRosePalace
 import { CelestialBluePrinceShowcase } from "@/components/invitation/CelestialBluePrinceShowcase";
 import { PearlPalaceWeddingShowcase } from "@/components/invitation/PearlPalaceWeddingShowcase";
 import { SpringGardenWeddingShowcase } from "@/components/invitation/SpringGardenWeddingShowcase";
+import { SpringGardenStoryShowcase } from "@/components/invitation/SpringGardenStoryShowcase";
 import { AnimeStoryInvitation } from "@/components/invitation/AnimeStoryInvitation";
 import {
   CheckCircle2,
@@ -960,6 +961,44 @@ const TEMPLATE_CATALOG: Record<
     coverPreviewImg: "/images/templates/spring-garden-wedding/spring-banquet.webp",
     isFullySupported: true,
   },
+  "spring-garden-story": {
+    id: "tpl-spring-garden-story",
+    slug: "spring-garden-story",
+    titleAr: "حدائق الربيع التفاعلية — رحلة زفاف",
+    titleEn: "Spring Garden Story — Interactive Wedding",
+    category: "WEDDING",
+    categoryTitleAr: "زفاف حديقة تفاعلي • رحلة نباتية",
+    categoryTitleEn: "Interactive Garden Wedding • Story",
+    badgeAr: "رحلة تفاعلية",
+    badgeEn: "Garden Story",
+    taglineAr: "بوابة البيت الزجاجي تفتح على رحلة من 8 فصول: محطات نباتية غير متشابهة، انعكاس الماء، تكبير الخواتم، وخريطة مرسومة",
+    taglineEn: "Conservatory gate opening to an 8-chapter botanical journey with varied frames, water reflection, macro ring zoom & clipboard RSVP",
+    poemAr: "«هنا تبدأ حكايتنا بين أشجار الزيتون وورود الربيع، ندعوكم لمشاركتنا هذه الرحلة الجميلة حتى غروب الفرح.»",
+    poemEn: "Walk with us from the sunlit conservatory gate through olive arches and rose walls to our sunset celebration.",
+    descAr:
+      "قالب زفاف تفاعلي فريد بالزيتوني والوردي المغبر والعاجي والخوخي والذهبي المعتق: 7 مشاهد فريدة، فيديو بوابة، خريطة مرسومة وRSVP على لوحة خشبية.",
+    descEn:
+      "Unique interactive garden wedding journey with 7 curated scenes, conservatory gate video, macro ring zoom, hand-drawn trail map & wooden clipboard RSVP.",
+    groomNameAr: "زياد",
+    brideNameAr: "مريم",
+    groomNameEn: "Ziad",
+    brideNameEn: "Mariam",
+    hostsAr: "عائلة آل فهد وعائلة آل منصور الكرام",
+    hostsEn: "The Fahad & Mansour Families",
+    venueAr: "حديقة البيت الزجاجي للاحتفالات",
+    venueEn: "Glass Conservatory Gardens",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2027-05-07T17:30:00",
+    hijriDateAr: "الجمعة، 7 مايو 2027 م",
+    openerType: "FLORAL_ENVELOPE",
+    themeColor: "#6D7F61",
+    accentColor: "#B89A62",
+    secondaryColor: "#D8A9A8",
+    bgImage: "/images/templates/spring-garden-story/story-meadow.webp",
+    coverPreviewImg: "/images/templates/spring-garden-story/story-greenhouse.webp",
+    isFullySupported: true,
+  },
   "celestial-blue-prince": {
     id: "tpl-celestial-blue-prince",
     slug: "celestial-blue-prince",
@@ -1275,6 +1314,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
       "celestial-blue-prince": "2027-06-11T16:00:00",
       "pearl-palace-wedding": "2027-06-25T20:00:00",
       "spring-garden-wedding": "2027-04-30T17:00:00",
+      "spring-garden-story": "2027-05-07T17:30:00",
       "graduation-honors": "2027-06-10T19:00:00",
     };
 
@@ -1744,7 +1784,57 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                 simulatorMode === "video" ? "hidden" : "flex"
               }`}
             >
-              {template.slug === "spring-garden-wedding" ? (
+              {template.slug === "spring-garden-story" ? (
+                <SpringGardenStoryShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "7 مايو 2027"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  timeStrAr={effectiveTimeStrAr}
+                  timeStrEn={effectiveTimeStrEn}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة تأكيد الحضور وتثبيت بطاقة حدائق الربيع التفاعلية!"
+                        : "Spring Garden Story pass pinned!"
+                    );
+                  }}
+                />
+              ) : template.slug === "spring-garden-wedding" ? (
                 <SpringGardenWeddingShowcase
                   key={`${template.slug}-${simulatorResetKey}`}
                   titleAr={template.titleAr}
