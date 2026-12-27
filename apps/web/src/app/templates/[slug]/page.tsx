@@ -35,6 +35,7 @@ import { SilkRibbonAtelierShowcase } from "@/components/invitation/SilkRibbonAte
 import { BustanFloralStoryShowcase } from "@/components/invitation/BustanFloralStoryShowcase";
 import { WardRoseEditorialShowcase } from "@/components/invitation/WardRoseEditorialShowcase";
 import { VelvetAtelierNoirShowcase } from "@/components/invitation/VelvetAtelierNoirShowcase";
+import { LiwanOliveHeritageShowcase } from "@/components/invitation/LiwanOliveHeritageShowcase";
 import { AnimeStoryInvitation } from "@/components/invitation/AnimeStoryInvitation";
 import {
   CheckCircle2,
@@ -249,39 +250,39 @@ const TEMPLATE_CATALOG: Record<
   "liwan-olive": {
     id: "tpl-liwan",
     slug: "liwan-olive",
-    titleAr: "ليوان",
-    titleEn: "Liwan Tuscan Olive",
+    titleAr: "ليوان الزيتون",
+    titleEn: "Liwan Olive Heritage",
     category: "WEDDING",
-    categoryTitleAr: "مختومة بالحب • طابع زيتوني ريفي",
-    categoryTitleEn: "Sealed with Love • Tuscan Olive",
-    badgeAr: "زيتوني هادئ",
-    badgeEn: "Tuscan Olive",
-    taglineAr: "ظرف أخضر حكيم منقوش بنقش الفاونيا مع ختم شمعي عنابي عميق",
-    taglineEn: "Sage green peony embossed envelope with deep wine wax seal",
+    categoryTitleAr: "قرية حجرية معاصرة • تراسات الزيتون",
+    categoryTitleEn: "Stone Village • Olive Heritage",
+    badgeAr: "قرية الحجر",
+    badgeEn: "Olive Heritage",
+    taglineAr: "افتتاحية جوية فوق قرية حجرية وتراسات زيتون، قرص فخاري للعد التنازلي وبطاقة ضيف بختم نحاسي",
+    taglineEn: "Aerial stone-village overflight over olive terraces with terracotta sundial countdown, contour trail map, and copper-sealed guest card",
     poemAr: "«بقلوب تغمرها البهجة والسرور نتشرف بدعوتكم لمشاركتنا فرحة الزفاف»",
     poemEn: "With joyful hearts we invite you to share the blessing of our wedding.",
     descAr:
-      "هدوء الطبيعة وجمال الريف الإيطالي والتوسكاني: درجات الأخضر الزيتوني والباستيل مع فيلا حجرية وباحات محاطة بأشجار السرو والزيتون.",
+      "دعوة زفاف متوسطية معاصرة بين الحجر الجيري والفخار والتيراكوتا والزيتون: فيلم جوي 10 ثوانٍ، قرص عد تنازلي فخاري، خريطة كنتورية للتراسات وختم نحاسي.",
     descEn:
-      "Tranquil Tuscan villa aesthetic: sage green textured paper, deep wine wax seal, and stone villa courtyards with cypress trees.",
-    groomNameAr: "عمر بن خالد",
-    brideNameAr: "ليلى بنت منصور",
-    groomNameEn: "Omar bin Khalid",
-    brideNameEn: "Layla bint Mansour",
-    hostsAr: "أسرتا العروسين الكريمتان",
-    hostsEn: "The Bride & Groom Families",
-    venueAr: "قصر الليوان للمناسبات الخاصة",
-    venueEn: "Al-Liwan Royal Estate",
+      "Contemporary Mediterranean stone-village wedding suite featuring an aerial olive terrace film, terracotta sundial countdown, contour map, and copper-sealed cream RSVP card.",
+    groomNameAr: "طلال",
+    brideNameAr: "دانا",
+    groomNameEn: "Talal",
+    brideNameEn: "Dana",
+    hostsAr: "عائلة الليوان وعائلة الشعلان",
+    hostsEn: "Al-Liwan & Al-Shaalan Families",
+    venueAr: "منتجع الدرعية التراثي",
+    venueEn: "Diriyah Heritage Resort",
     cityAr: "الرياض، المملكة العربية السعودية",
     cityEn: "Riyadh, Saudi Arabia",
-    eventDate: "2027-04-16T19:30:00",
-    hijriDateAr: "الجمعة، 16 أبريل 2027 م",
+    eventDate: "2027-06-12T18:30:00",
+    hijriDateAr: "السبت، 12 يونيو 2027 م",
     openerType: "ROYAL_ENVELOPE",
-    themeColor: "#166534",
-    accentColor: "#991B1B",
-    secondaryColor: "#0F172A",
-    bgImage: "/branding/wedding_templates/theme_art_liwan.svg",
-    coverPreviewImg: "/branding/wedding_templates/theme_cover_liwan.svg",
+    themeColor: "#A64B2A",
+    accentColor: "#9C6B43",
+    secondaryColor: "#FAF4EB",
+    bgImage: "/images/templates/liwan-olive/liwan-terrace-ceremony.webp",
+    coverPreviewImg: "/images/templates/liwan-olive/liwan-village-sunset.webp",
     isFullySupported: true,
   },
   "lilac-lavender": {
@@ -1985,6 +1986,56 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                       locale === "ar"
                         ? "تمت محاكاة إصدار تذكرة صالون مخمل أتيلييه!"
                         : "Velvet Atelier Noir VIP ticket issued!"
+                    );
+                  }}
+                />
+              ) : template.slug === "liwan-olive" ? (
+                <LiwanOliveHeritageShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "12 يونيو 2027"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  timeStrAr={effectiveTimeStrAr}
+                  timeStrEn={effectiveTimeStrEn}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة اعتماد بطاقة الضيف لليوان الزيتون!"
+                        : "Liwan Olive Heritage guest card sealed!"
                     );
                   }}
                 />
