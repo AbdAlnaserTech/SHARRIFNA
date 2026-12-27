@@ -32,6 +32,7 @@ import { PearlPalaceWeddingShowcase } from "@/components/invitation/PearlPalaceW
 import { SpringGardenWeddingShowcase } from "@/components/invitation/SpringGardenWeddingShowcase";
 import { SpringGardenStoryShowcase } from "@/components/invitation/SpringGardenStoryShowcase";
 import { SilkRibbonAtelierShowcase } from "@/components/invitation/SilkRibbonAtelierShowcase";
+import { BustanFloralStoryShowcase } from "@/components/invitation/BustanFloralStoryShowcase";
 import { AnimeStoryInvitation } from "@/components/invitation/AnimeStoryInvitation";
 import {
   CheckCircle2,
@@ -133,38 +134,38 @@ const TEMPLATE_CATALOG: Record<
     id: "tpl-bustan",
     slug: "bustan-floral",
     titleAr: "بستان",
-    titleEn: "Bustan Botanical Arch",
+    titleEn: "Bustan Floral Story",
     category: "WEDDING",
-    categoryTitleAr: "مختومة بالحب • نقش الورود",
-    categoryTitleEn: "Sealed with Love • Botanical Florals",
-    badgeAr: "طبيعة وزهور",
-    badgeEn: "Botanical Florals",
-    taglineAr: "غلاف عاجي مزخرف بنقوش الأزهار البارزة مع ختم شمعي قرمزي بوردة جورية",
-    taglineEn: "Textured ivory envelope with embossed roses and a crimson rose wax seal",
+    categoryTitleAr: "مختومة بالحب • بوابة البستان والختم",
+    categoryTitleEn: "Sealed with Love • Estate Garden Story",
+    badgeAr: "رحلة البستان",
+    badgeEn: "Estate Story",
+    taglineAr: "بوابة حديدية مختومة بالشمع القرمزي تنفتح على قوس حجري ونافورة وعشاء بالشموع",
+    taglineEn: "Crimson wax-sealed iron gate opening to a stone arch, fountain, olive pergola, and candlelit dinner",
     poemAr: "«فرحتنا تكتمل بلقياكم، شرفونا بحضوركم في بستان الفرح والبهجة»",
     poemEn: "Our celebration blossoms in your presence in our botanical garden.",
     descAr:
-      "تصميم بستاني شاعري مستوحى من حدائق القصور الأوروبية: ورود جورية محفورة على الورق الفاخر مع ختم شمعي قرمزي عميق، تفتح على ممشى حجري بين أقواس الورد الأبيض والزهري.",
+      "رحلة زفاف نباتية حجرية: بوابة حديدية تفتح بالختم الشمعي الأحمر، فيلم سينمائي 10 ثوانٍ، أسماء العروسين داخل القوس الحجري، لوحة حديقة للعد التنازلي، خريطة مسار حجري ورسالة RSVP مختومة.",
     descEn:
-      "Romantic botanical invitation featuring embossed roses, a crimson wax crest, and an illustrated garden archway with white and pink roses.",
-    groomNameAr: "عمر بن خالد",
-    brideNameAr: "ليلى بنت منصور",
-    groomNameEn: "Omar bin Khalid",
-    brideNameEn: "Layla bint Mansour",
-    hostsAr: "عائلة آل خالد وعائلة آل منصور الكرام",
-    hostsEn: "The Al-Khalid & Al-Mansour Families",
-    venueAr: "منتجع وفيلات بستان الياسمين",
-    venueEn: "Bustan Al-Yasmin Resort & Villas",
+      "Botanical stone estate journey with a wax-sealed iron gate, 10s cinema film, stone arch centerpiece, garden plaque countdown, stepping-stone trail map, and sealed parchment RSVP.",
+    groomNameAr: "خالد",
+    brideNameAr: "سارة",
+    groomNameEn: "Khalid",
+    brideNameEn: "Sara",
+    hostsAr: "عائلة البستان وعائلة الراشد",
+    hostsEn: "Al-Bustan & Al-Rashed Families",
+    venueAr: "حدائق بستان القصر",
+    venueEn: "Bustan Palace Gardens",
     cityAr: "جدة، المملكة العربية السعودية",
     cityEn: "Jeddah, Saudi Arabia",
     eventDate: "2027-05-08T20:00:00",
-    hijriDateAr: "السبت، 2 ذو الحجة 1448 هـ",
+    hijriDateAr: "السبت، 8 مايو 2027 م",
     openerType: "ROYAL_ENVELOPE",
-    themeColor: "#065F46",
-    accentColor: "#851E2E",
-    secondaryColor: "#0B0B0F",
-    bgImage: "/branding/wedding_templates/theme_art_bustan.svg",
-    coverPreviewImg: "/branding/wedding_templates/theme_cover_bustan.svg",
+    themeColor: "#1F3021",
+    accentColor: "#8B1E2B",
+    secondaryColor: "#E6DCCB",
+    bgImage: "/images/templates/bustan-floral/bustan-olive-couple.webp",
+    coverPreviewImg: "/images/templates/bustan-floral/bustan-gate-wax.webp",
     isFullySupported: true,
   },
   "ward-rose": {
@@ -1832,6 +1833,56 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                       locale === "ar"
                         ? "تمت محاكاة تأكيد الحضور وإصدار بطاقة أتيلييه شريط الحرير!"
                         : "Silk Ribbon Atelier pass issued!"
+                    );
+                  }}
+                />
+              ) : template.slug === "bustan-floral" ? (
+                <BustanFloralStoryShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "8 مايو 2027"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  timeStrAr={effectiveTimeStrAr}
+                  timeStrEn={effectiveTimeStrEn}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة ختم رسالة الحضور لدعوة بستان!"
+                        : "Bustan Floral Story letter sealed!"
                     );
                   }}
                 />
