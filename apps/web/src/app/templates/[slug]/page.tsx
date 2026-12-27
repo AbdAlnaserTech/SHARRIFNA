@@ -36,6 +36,7 @@ import { BustanFloralStoryShowcase } from "@/components/invitation/BustanFloralS
 import { WardRoseEditorialShowcase } from "@/components/invitation/WardRoseEditorialShowcase";
 import { VelvetAtelierNoirShowcase } from "@/components/invitation/VelvetAtelierNoirShowcase";
 import { LiwanOliveHeritageShowcase } from "@/components/invitation/LiwanOliveHeritageShowcase";
+import { MihrabPalaceCeremonyShowcase } from "@/components/invitation/MihrabPalaceCeremonyShowcase";
 import { AnimeStoryInvitation } from "@/components/invitation/AnimeStoryInvitation";
 import {
   CheckCircle2,
@@ -401,40 +402,40 @@ const TEMPLATE_CATALOG: Record<
   "palace-gates": {
     id: "tpl-2",
     slug: "palace-gates",
-    titleAr: "محراب القصر الملكي — بوابات أندلسية",
-    titleEn: "Mihrab Palace Royal Wedding Gates",
+    titleAr: "محراب القصر",
+    titleEn: "Mihrab Palace Ceremony",
     category: "WEDDING",
-    categoryTitleAr: "قصور وتراث إسلامي",
-    categoryTitleEn: "Islamic Palaces & Heritage Gates",
-    badgeAr: "طابع تراثي مهيب",
-    badgeEn: "Palatial Heritage",
-    taglineAr: "بوابات قصر ذهبية مطروقة تنفتح بحركة سينمائية ثلاثية الأبعاد",
-    taglineEn: "Gilded ornamental palace gates swinging open with cinematic 3D motion",
+    categoryTitleAr: "قصر شرقي ملكي • قاعة المحراب",
+    categoryTitleEn: "Royal Palace • Mihrab Ceremony",
+    badgeAr: "محراب القصر",
+    badgeEn: "Mihrab Palace",
+    taglineAr: "أبواب مذهّبة تفتح على قاعة محراب رخامية بالمشربيات والقرص الذهبي وتذكرة الحضور الملكية",
+    taglineEn: "Gilded palace doors opening to an emerald marble mihrab hall with mashrabiya frames, golden medallion countdown, and royal ticket RSVP",
     poemAr: "«بارك الله لهما وبارك عليهما وجمع بينهما في خير ومسرة»",
     poemEn: "May Allah bless their sacred union with everlasting joy and prosperity.",
     descAr:
-      "تحفة بصرية تستحضر مهابة القصور العربية: بوابات قصر ذهبية ذات نقوش إسلامية وزخارف هندسية بديعة تنفتح لتكشف عن بهو القصر ونافورة المياه الرخامية، مع خطوط عربية فاخرة وجدول منظم لمراسم الزفة والاحتفال.",
+      "دعوة زفاف ملكية شرقية: أبواب مذهّبة تفتح مع فيلم سينمائي 10 ثوانٍ، أسماء داخل إطار محراب هندسي، إطارات مشربيات، قرص عد تنازلي ذهبي، مخطط قصر وتذكرة حضور ملكية.",
     descEn:
-      "A palatial masterpiece: massive handcrafted golden gates with arabesque carvings swinging open to reveal the wedding courtyard fountain and grand ballroom itinerary.",
-    groomNameAr: "سلطان بن عبد الرحمن",
-    brideNameAr: "ريم بنت عبد الله",
-    groomNameEn: "Sultan bin Abdulrahman",
-    brideNameEn: "Reem bint Abdullah",
-    hostsAr: "أسرتا العروسين الكريمتان",
-    hostsEn: "The Bride & Groom Families",
-    venueAr: "قصر الثريا للمناسبات الكبرى",
-    venueEn: "Al-Thuraya Grand Royal Palace",
-    cityAr: "جدة، المملكة العربية السعودية",
-    cityEn: "Jeddah, Saudi Arabia",
-    eventDate: "2027-07-09T20:00:00",
-    hijriDateAr: "الجمعة، 9 يوليو 2027 م",
+      "Oriental royal palace experience with swinging gilded doors, 10s cinema film, mihrab arch centerpiece, mashrabiya frames, golden countdown medallion, palace floorplan, and royal ticket RSVP.",
+    groomNameAr: "محمد",
+    brideNameAr: "سارة",
+    groomNameEn: "Mohammed",
+    brideNameEn: "Sara",
+    hostsAr: "عائلة آل خليفة وعائلة الفوزان",
+    hostsEn: "Al-Khalifa & Al-Fozan Families",
+    venueAr: "قاعة القصر الذهبي",
+    venueEn: "Golden Palace Hall",
+    cityAr: "الدوحة، قطر",
+    cityEn: "Doha, Qatar",
+    eventDate: "2026-11-20T20:00:00",
+    hijriDateAr: "الجمعة، 20 نوفمبر 2026 م",
     openerType: "PALACE_DOORS",
-    themeColor: "#E5C396",
-    accentColor: "#C28D4E",
-    secondaryColor: "#181926",
+    themeColor: "#D4AF37",
+    accentColor: "#F0D57C",
+    secondaryColor: "#0B1526",
     suitePreviewImg: "/branding/wedding_templates/template_2_gate_suite.png",
-    bgImage: "/branding/wedding_templates/theme_art_mihrab.svg",
-    coverPreviewImg: "/branding/wedding_templates/theme_cover_doors.svg",
+    bgImage: "/images/templates/palace-gates/mihrab-grand-finale.webp",
+    coverPreviewImg: "/images/templates/palace-gates/mihrab-doors-closed.webp",
     isFullySupported: true,
   },
   "classic-luxe": {
@@ -2036,6 +2037,56 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                       locale === "ar"
                         ? "تمت محاكاة اعتماد بطاقة الضيف لليوان الزيتون!"
                         : "Liwan Olive Heritage guest card sealed!"
+                    );
+                  }}
+                />
+              ) : template.slug === "palace-gates" ? (
+                <MihrabPalaceCeremonyShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "20 نوفمبر 2026"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  timeStrAr={effectiveTimeStrAr}
+                  timeStrEn={effectiveTimeStrEn}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة إصدار تذكرة الحضور الملكية لمحراب القصر!"
+                        : "Mihrab Palace Ceremony royal ticket issued!"
                     );
                   }}
                 />
