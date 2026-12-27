@@ -39,6 +39,7 @@ import { LiwanOliveHeritageShowcase } from "@/components/invitation/LiwanOliveHe
 import { MihrabPalaceCeremonyShowcase } from "@/components/invitation/MihrabPalaceCeremonyShowcase";
 import { LilacDreamPavilionShowcase } from "@/components/invitation/LilacDreamPavilionShowcase";
 import { EmeraldEkranShowcase } from "@/components/invitation/EmeraldEkranShowcase";
+import { DiriyahNajdiHeritageShowcase } from "@/components/invitation/DiriyahNajdiHeritageShowcase";
 import { AnimeStoryInvitation } from "@/components/invitation/AnimeStoryInvitation";
 import {
   CheckCircle2,
@@ -556,21 +557,21 @@ const TEMPLATE_CATALOG: Record<
   "diriyah-najdi": {
     id: "tpl-diriyah-najdi",
     slug: "diriyah-najdi",
-    titleAr: "ليالي الدرعية — التراث النجدي الملكي",
-    titleEn: "Diriyah Najdi Gold Heritage",
+    titleAr: "ليالي الدرعية — التراث النجدي",
+    titleEn: "Diriyah Najdi Heritage",
     category: "WEDDING",
     categoryTitleAr: "تصاميم إسلامية • التراث النجدي",
-    categoryTitleEn: "Islamic Heritage • Najdi Gold Arch",
+    categoryTitleEn: "Islamic Heritage • Diriyah Najdi",
     badgeAr: "تراث الدرعية",
     badgeEn: "Najdi Heritage",
-    taglineAr: "بوابة نجدية محفورة بنقش السدو والمثلثات الطينية المذهّبة تنفتح نحو الفناء التراثي",
-    taglineEn: "Carved Najdi geometric archway with desert gold filigree parting into a royal courtyard",
+    taglineAr: "بوابة طينية نجدية تفتح على جولة جوية فوق الدرعية ومجلس القهوة والفناء المضاء بالفوانيس",
+    taglineEn: "Authentic mud-brick Diriyah gate opening to an aerial overflight, Najdi coffee majlis, palm courtyard & sealed guest card",
     poemAr: "«على أصالة نجد وكرم الضيافة نلتقي بكم، لتكتمل ليلة العمر فرحاً وسروراً»",
     poemEn: "Rooted in Najdi grace and timeless hospitality, we welcome you to our joyous evening.",
     descAr:
-      "تصميم مستوحى من بوابات الدرعية التاريخية ومهابة قصور زفّة السعودية: نقوش هندسية نجدية مذهّبة تنفتح من المنتصف لتكشف تفاصيل الدعوة والعد التنازلي وخريطة الوصول.",
+      "دعوة زفاف سعودية أصيلة مستوحاة من ليالي الدرعية: بوابة طينية، فيلم جوي 10 ثوانٍ، نقش نجدي دائري للعد التنازلي، دلة وبخور، مخطط الحي التراثي وبطاقة ضيف مختومة.",
     descEn:
-      "Inspired by historic Diriyah architecture and Gulf Zafaf palaces: sculpted Najdi geometric doors parting cleanly to reveal venue route, calendar, and instant QR pass.",
+      "Authentic Saudi Diriyah Najdi wedding invitation featuring a mud-brick gate, 10s aerial film, circular Najdi countdown motif, dallah & bakhoor details, alley map, and sealed heritage RSVP.",
     groomNameAr: "بدر بن فهد",
     brideNameAr: "سارة بنت منصور",
     groomNameEn: "Badr bin Fahad",
@@ -579,16 +580,16 @@ const TEMPLATE_CATALOG: Record<
     hostsEn: "The Al-Fahad & Al-Mansour Families",
     venueAr: "قصر البجيري التراثي — الدرعية",
     venueEn: "Al-Bujairi Heritage Pavilion — Diriyah",
-    cityAr: "الرياض، المملكة العربية السعودية",
-    cityEn: "Riyadh, Saudi Arabia",
+    cityAr: "الدرعية، الرياض",
+    cityEn: "Diriyah, Riyadh",
     eventDate: "2027-01-14T19:30:00",
     hijriDateAr: "الخميس، 14 يناير 2027 م",
     openerType: "PALACE_DOORS",
-    themeColor: "#D4AF37",
-    accentColor: "#F5DFB0",
-    secondaryColor: "#2D1E12",
-    bgImage: "/branding/wedding_templates/theme_art_mihrab.svg",
-    coverPreviewImg: "/branding/wedding_templates/theme_cover_doors.svg",
+    themeColor: "#6E472C",
+    accentColor: "#C8A04A",
+    secondaryColor: "#2A1C12",
+    bgImage: "/images/templates/diriyah-najdi/diriyah-aerial-sunset.webp",
+    coverPreviewImg: "/images/templates/diriyah-najdi/diriyah-mud-gate.webp",
     isFullySupported: true,
   },
   "pearl-zafaf": {
@@ -2191,6 +2192,56 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                       locale === "ar"
                         ? "تمت محاكاة حفظ بطاقة VIP داخل علبة إكران الزمرد!"
                         : "Emerald Ekran VIP keepsake pass issued!"
+                    );
+                  }}
+                />
+              ) : template.slug === "diriyah-najdi" ? (
+                <DiriyahNajdiHeritageShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "14 يناير 2027"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  timeStrAr={effectiveTimeStrAr}
+                  timeStrEn={effectiveTimeStrEn}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة حفظ بطاقة الضيف في ليالي الدرعية!"
+                        : "Diriyah Najdi Heritage card sealed!"
                     );
                   }}
                 />
