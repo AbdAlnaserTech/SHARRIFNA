@@ -40,6 +40,7 @@ import { MihrabPalaceCeremonyShowcase } from "@/components/invitation/MihrabPala
 import { LilacDreamPavilionShowcase } from "@/components/invitation/LilacDreamPavilionShowcase";
 import { EmeraldEkranShowcase } from "@/components/invitation/EmeraldEkranShowcase";
 import { DiriyahNajdiHeritageShowcase } from "@/components/invitation/DiriyahNajdiHeritageShowcase";
+import { PearlZafafNoirShowcase } from "@/components/invitation/PearlZafafNoirShowcase";
 import { AnimeStoryInvitation } from "@/components/invitation/AnimeStoryInvitation";
 import {
   CheckCircle2,
@@ -596,20 +597,20 @@ const TEMPLATE_CATALOG: Record<
     id: "tpl-pearl-zafaf",
     slug: "pearl-zafaf",
     titleAr: "لؤلؤة الزفة — الفخامة اللؤلؤية الداكنة",
-    titleEn: "Pearl Zafaf Noir & Dream Foil",
+    titleEn: "Pearl Zafaf Noir",
     category: "WEDDING",
-    categoryTitleAr: "مختومة بالحب • بريق اللؤلؤ",
-    categoryTitleEn: "Sealed with Love • Dream Foil Noir",
+    categoryTitleAr: "مختومة بالحب • بريق اللؤلؤ والألعاب النارية",
+    categoryTitleEn: "Sealed with Love • Pearl & Fireworks Noir",
     badgeAr: "بريق اللؤلؤ",
-    badgeEn: "Dream Foil",
-    taglineAr: "مظروف ليلي فخم بختم لؤلؤي مذهب وهالة أشعة ضوئية حالمة",
-    taglineEn: "Obsidian evening envelope sealed with champagne pearl foil and radiant dream rays",
+    badgeEn: "Pearl Noir",
+    taglineAr: "أمسية ليلية تبدأ بوميض الألعاب النارية وإطار لؤلؤي دائري وتذكرة حضور مختومة",
+    taglineEn: "Midnight fireworks opening, circular pearl couple frame, and sealed gala pass",
     poemAr: "«بين سحر اللؤلؤ وبريق الليل ننسج فرحة العمر، وبحضوركم تضيء القلوب»",
     poemEn: "Woven in pearl light and midnight radiance, our celebration shines brightest with you.",
     descAr:
-      "تصميم يجمع بين فخامة الأسود المخملي وبريق اللؤلؤ الشامباني المستوحى من ريلز Dream Visuals، مع حركة فتح انسيابية وأبيات ترحيبية بخط أميري الأصيل.",
+      "دعوة زفاف ليلية فاخرة تبدأ بوميض الألعاب النارية، مع إطار لؤلؤي دائري للعروسين، وفصول ليلية متتابعة داخل إطارات لؤلؤية متحركة، وساعة لؤلؤية مضيئة، وخريطة كحلية بخطوط ذهبية، وتذكرة حضور RSVP مختومة.",
     descEn:
-      "An opulent midnight obsidian and champagne-pearl suite inspired by Dream Visuals luminous reels, paired with Amiri calligraphy and instant RSVP.",
+      "A luxury midnight fireworks wedding suite with a circular pearl frame, floating pearl-rimmed nocturnal chapters, luminous pearl chronograph dial, navy-and-gold route map, and a sealed gala RSVP pass.",
     groomNameAr: "تركي بن خالد",
     brideNameAr: "لمى بنت منصور",
     groomNameEn: "Turki bin Khalid",
@@ -623,11 +624,11 @@ const TEMPLATE_CATALOG: Record<
     eventDate: "2027-02-04T20:00:00",
     hijriDateAr: "الخميس، 4 فبراير 2027 م",
     openerType: "ROYAL_ENVELOPE",
-    themeColor: "#E5C794",
-    accentColor: "#FDF4E3",
-    secondaryColor: "#1D1B22",
-    bgImage: "/branding/wedding_templates/theme_art_silk_ribbon.svg",
-    coverPreviewImg: "/branding/wedding_templates/theme_cover_silk.svg",
+    themeColor: "#E6C992",
+    accentColor: "#F6F3EC",
+    secondaryColor: "#0B1226",
+    bgImage: "/images/templates/pearl-zafaf/zafaf-fireworks-finale.webp",
+    coverPreviewImg: "/images/templates/pearl-zafaf/zafaf-fireworks-facade.webp",
     isFullySupported: true,
   },
   "saffron-mehfil": {
@@ -2242,6 +2243,56 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                       locale === "ar"
                         ? "تمت محاكاة حفظ بطاقة الضيف في ليالي الدرعية!"
                         : "Diriyah Najdi Heritage card sealed!"
+                    );
+                  }}
+                />
+              ) : template.slug === "pearl-zafaf" ? (
+                <PearlZafafNoirShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "4 فبراير 2027"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  timeStrAr={effectiveTimeStrAr}
+                  timeStrEn={effectiveTimeStrEn}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة ختم تذكرة الحضور في لؤلؤة الزفة!"
+                        : "Pearl Zafaf Noir pass sealed!"
                     );
                   }}
                 />
