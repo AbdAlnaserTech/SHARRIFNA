@@ -31,6 +31,7 @@ import { CelestialBluePrinceShowcase } from "@/components/invitation/CelestialBl
 import { PearlPalaceWeddingShowcase } from "@/components/invitation/PearlPalaceWeddingShowcase";
 import { SpringGardenWeddingShowcase } from "@/components/invitation/SpringGardenWeddingShowcase";
 import { SpringGardenStoryShowcase } from "@/components/invitation/SpringGardenStoryShowcase";
+import { SilkRibbonAtelierShowcase } from "@/components/invitation/SilkRibbonAtelierShowcase";
 import { AnimeStoryInvitation } from "@/components/invitation/AnimeStoryInvitation";
 import {
   CheckCircle2,
@@ -94,20 +95,20 @@ const TEMPLATE_CATALOG: Record<
     id: "tpl-silk",
     slug: "silk-ribbon",
     titleAr: "شريط الحرير",
-    titleEn: "Royal Silk Ribbon",
+    titleEn: "Silk Ribbon Atelier",
     category: "WEDDING",
-    categoryTitleAr: "مختومة بالحب • شريط حريري عاجي",
-    categoryTitleEn: "Sealed with Love • Royal Silk Ribbon",
-    badgeAr: "الأكثر طلباً للأعراس",
-    badgeEn: "Signature Luxury",
-    taglineAr: "ظرف أبيض فاخر مع شريط حريري عاجي وختم شمعي عاجي ينحل بلمسة ناعمة",
-    taglineEn: "Ivory card enveloped with a satin silk ribbon bow and wax seal opening smoothly",
+    categoryTitleAr: "أتيلييه أزياء • شريط الحرير واللؤلؤ",
+    categoryTitleEn: "Couture Atelier • Silk Ribbon & Pearl",
+    badgeAr: "إصدار الأتيلييه",
+    badgeEn: "Atelier Edition",
+    taglineAr: "شريط حريري ينفتح بلؤلؤة وسط إضاءة ذهبية ليكشف عن فصول قصة العروسين وبطاقة دخول الأتيلييه",
+    taglineEn: "A champagne silk ribbon unties from a pearl clasp to reveal atelier chapters, lookbook drapes, and a couture pass",
     poemAr: "«شَرِّفونا بحضوركم يكتمل سرورنا، وفي ليلة البهجة نلتقي بكم»",
     poemEn: "Honored by your distinguished presence as our joy becomes complete.",
     descAr:
-      "تصميم ملكي فائق النعومة: شريط حريري عاجي يحيط بظرف منقوش بنعومة، ينحل بلمسة تفاعلية متزامنة مع نغمات صوتية وجسيمات ذهبية، كاشفاً عن بهو القصر والثريات الكريستالية وتفاصيل الزفاف.",
+      "تجربة أتيلييه أزياء فاخرة: افتتاحية شريط حريري يتحرك وينفتح، فيلم سينمائي، إطار حريري للعروسين، عد تنازلي داخل شريط مطوي، إطارات قماشية متحركة، خريطة داكنة بخطوط ذهبية وبطاقة دخول RSVP.",
     descEn:
-      "Supreme royal elegance: ivory card wrapped with a satin silk ribbon and custom wax seal, opening with audio chimes and gold stardust to reveal crystal chandeliers and wedding details.",
+      "Couture fashion atelier experience with parting silk ribbons, cinema opener, draped couple frame, folded ribbon countdown, lookbook plates, dark golden map, and atelier pass RSVP.",
     groomNameAr: "عمر بن خالد",
     brideNameAr: "ليلى بنت منصور",
     groomNameEn: "Omar bin Khalid",
@@ -121,11 +122,11 @@ const TEMPLATE_CATALOG: Record<
     eventDate: "2027-05-29T19:30:00",
     hijriDateAr: "السبت، 29 مايو 2027 م",
     openerType: "SILK_RIBBON",
-    themeColor: "#D8AE7F",
-    accentColor: "#F4E8DB",
-    secondaryColor: "#111827",
-    bgImage: "/branding/wedding_templates/theme_art_silk_ribbon.svg",
-    coverPreviewImg: "/branding/wedding_templates/theme_cover_silk.svg",
+    themeColor: "#C8A878",
+    accentColor: "#DFC498",
+    secondaryColor: "#141210",
+    bgImage: "/images/templates/silk-ribbon/atelier-chandelier-couple.webp",
+    coverPreviewImg: "/images/templates/silk-ribbon/atelier-silk-corridor.webp",
     isFullySupported: true,
   },
   "bustan-floral": {
@@ -1784,7 +1785,57 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                 simulatorMode === "video" ? "hidden" : "flex"
               }`}
             >
-              {template.slug === "spring-garden-story" ? (
+              {template.slug === "silk-ribbon" ? (
+                <SilkRibbonAtelierShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "29 مايو 2027"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  timeStrAr={effectiveTimeStrAr}
+                  timeStrEn={effectiveTimeStrEn}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة تأكيد الحضور وإصدار بطاقة أتيلييه شريط الحرير!"
+                        : "Silk Ribbon Atelier pass issued!"
+                    );
+                  }}
+                />
+              ) : template.slug === "spring-garden-story" ? (
                 <SpringGardenStoryShowcase
                   key={`${template.slug}-${simulatorResetKey}`}
                   titleAr={template.titleAr}
