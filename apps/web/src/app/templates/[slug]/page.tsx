@@ -54,6 +54,7 @@ import { MidnightBlackTieShowcase } from "@/components/invitation/MidnightBlackT
 import { RooftopAfterDarkShowcase } from "@/components/invitation/RooftopAfterDarkShowcase";
 import { PastelSpaceMissionShowcase } from "@/components/invitation/PastelSpaceMissionShowcase";
 import { SafariStorybookShowcase } from "@/components/invitation/SafariStorybookShowcase";
+import { WinterOperaGalaShowcase } from "@/components/invitation/WinterOperaGalaShowcase";
 import { AnimeStoryInvitation } from "@/components/invitation/AnimeStoryInvitation";
 import {
   CheckCircle2,
@@ -1100,6 +1101,44 @@ const TEMPLATE_CATALOG: Record<
     coverPreviewImg: "/images/templates/safari-storybook/ssb-book-cover.webp",
     isFullySupported: true,
   },
+  "winter-opera-gala": {
+    id: "tpl-winter-opera-gala",
+    slug: "winter-opera-gala",
+    titleAr: "ليلة الأوبرا الملكية الشتوية",
+    titleEn: "Winter Opera Gala",
+    category: "CELEBRATION",
+    categoryTitleAr: "حفلات ملكية • أوبرا شتوية",
+    categoryTitleEn: "Royal Galas • Winter Opera",
+    badgeAr: "إصدار ملكي",
+    badgeEn: "Royal Opera",
+    taglineAr: "تجربة قصر أوبرا شتوي بستائر مخملية قرمزية وإضاءة ذهبية",
+    taglineEn: "A cinematic winter royal opera palace invitation with crimson velvet curtains",
+    poemAr: "«تحت تساقط الثلج وتوهّج الثريات الملكية، نتشرّف بدعوتكم إلى أمسية لا تُنسى»",
+    poemEn: "Beneath gently falling snow and crystal chandeliers, we invite you to a timeless winter opera evening.",
+    descAr:
+      "دعوة سينمائية فاخرة: مقدمة فيديو مع أدوات التحكم الكاملة، ستائر مخملية قرمزية تفتح وتغلق تفاعلياً، أربع فصول مسرحية، تخصيص ديناميكي كامل مع حفظ تلقائي (localStorage)، رفع/استبدال/قص الصور والفيديو، ساعة أوبرا ذهبية، خريطة وتذكرة دخول مسرح RSVP.",
+    descEn:
+      "Cinematic royal winter opera invitation with multi-clip video intro controls, interactive crimson velvet curtains, four theatrical chapters, persistent personalization and media uploads, antique-gold opera clock countdown, theatrical program, real map navigation, and theatre admission ticket RSVP.",
+    groomNameAr: "[اسم ضيف الشرف]",
+    brideNameAr: "[المناسبة]",
+    groomNameEn: "[Guest of Honor]",
+    brideNameEn: "[Occasion]",
+    hostsAr: "بدعوة كريمة من المضيفين",
+    hostsEn: "Hosted with honor",
+    venueAr: "قصر الأوبرا الملكي",
+    venueEn: "Royal Opera Palace",
+    cityAr: "فيينا / الرياض",
+    cityEn: "Riyadh",
+    eventDate: "2028-01-22T20:00:00",
+    hijriDateAr: "السبت، 22 يناير 2028 م",
+    openerType: "SILK_CURTAINS",
+    themeColor: "#C9A45C",
+    accentColor: "#5C0D1B",
+    secondaryColor: "#0A0D16",
+    bgImage: "/images/templates/winter-opera-gala/wog-grand-banquet.webp",
+    coverPreviewImg: "/images/templates/winter-opera-gala/wog-palace-snow.webp",
+    isFullySupported: true,
+  },
   "saffron-mehfil": {
     id: "tpl-saffron-mehfil",
     slug: "saffron-mehfil",
@@ -1786,6 +1825,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
       "rooftop-after-dark": "2027-12-31T21:30:00",
       "pastel-space-mission": "2028-01-08T16:00:00",
       "safari-storybook": "2028-01-15T16:00:00",
+      "winter-opera-gala": "2028-01-22T20:00:00",
       "diriyah-najdi": "2027-01-14T20:00:00",
       "pearl-zafaf": "2027-02-04T20:00:00",
       "saffron-mehfil": "2027-03-19T20:00:00",
@@ -3464,6 +3504,56 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                       locale === "ar"
                         ? "تمت محاكاة تأكيد بطاقة المستكشف!"
                         : "Safari Storybook explorer card confirmed!"
+                    );
+                  }}
+                />
+              ) : template.slug === "winter-opera-gala" ? (
+                <WinterOperaGalaShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "السبت · 22 يناير 2028 م"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  timeStrAr={effectiveTimeStrAr}
+                  timeStrEn={effectiveTimeStrEn}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة إصدار تذكرة الأوبرا الملكية!"
+                        : "Winter Opera Gala ticket confirmed!"
                     );
                   }}
                 />

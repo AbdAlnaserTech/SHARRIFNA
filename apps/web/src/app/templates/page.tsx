@@ -47,6 +47,7 @@ type FilterCategory =
   | "newborn";
 
 const COUTURE_VIDEO_SUITE_SLUGS = [
+  "winter-opera-gala",
   "safari-storybook",
   "pastel-space-mission",
   "rooftop-after-dark",
@@ -391,6 +392,7 @@ function DualPhoneCard({
     "executive-summit",
     "leadership-majlis",
     "future-horizon",
+    "winter-opera-gala",
     "safari-storybook",
     "pastel-space-mission",
     "rooftop-after-dark",
