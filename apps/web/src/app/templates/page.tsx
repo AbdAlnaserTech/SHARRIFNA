@@ -47,6 +47,12 @@ type FilterCategory =
   | "newborn";
 
 const COUTURE_VIDEO_SUITE_SLUGS = [
+  "safari-storybook",
+  "pastel-space-mission",
+  "rooftop-after-dark",
+  "midnight-black-tie",
+  "starlit-fashion-birthday",
+  "chateaucore-princess",
   "saudi-pearl-palace-wedding",
   "najdi-heritage-wedding",
   "venue-story-wedding",
@@ -385,6 +391,12 @@ function DualPhoneCard({
     "executive-summit",
     "leadership-majlis",
     "future-horizon",
+    "safari-storybook",
+    "pastel-space-mission",
+    "rooftop-after-dark",
+    "midnight-black-tie",
+    "starlit-fashion-birthday",
+    "chateaucore-princess",
     "saudi-pearl-palace-wedding",
     "najdi-heritage-wedding",
     "venue-story-wedding",
