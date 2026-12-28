@@ -48,6 +48,12 @@ import { NeonCityWeddingShowcase } from "@/components/invitation/NeonCityWedding
 import { VenueStoryWeddingShowcase } from "@/components/invitation/VenueStoryWeddingShowcase";
 import { NajdiHeritageWeddingShowcase } from "@/components/invitation/NajdiHeritageWeddingShowcase";
 import { SaudiPearlPalaceWeddingShowcase } from "@/components/invitation/SaudiPearlPalaceWeddingShowcase";
+import { ChateaucorePrincessShowcase } from "@/components/invitation/ChateaucorePrincessShowcase";
+import { StarlitFashionBirthdayShowcase } from "@/components/invitation/StarlitFashionBirthdayShowcase";
+import { MidnightBlackTieShowcase } from "@/components/invitation/MidnightBlackTieShowcase";
+import { RooftopAfterDarkShowcase } from "@/components/invitation/RooftopAfterDarkShowcase";
+import { PastelSpaceMissionShowcase } from "@/components/invitation/PastelSpaceMissionShowcase";
+import { SafariStorybookShowcase } from "@/components/invitation/SafariStorybookShowcase";
 import { AnimeStoryInvitation } from "@/components/invitation/AnimeStoryInvitation";
 import {
   CheckCircle2,
@@ -866,6 +872,234 @@ const TEMPLATE_CATALOG: Record<
     coverPreviewImg: "/images/templates/saudi-pearl-palace-wedding/spp-ballroom-hall.webp",
     isFullySupported: true,
   },
+  "chateaucore-princess": {
+    id: "tpl-chateaucore-princess",
+    slug: "chateaucore-princess",
+    titleAr: "أميرة القصر الفرنسي",
+    titleEn: "Chateaucore Princess",
+    category: "CELEBRATION",
+    categoryTitleAr: "أعياد الميلاد • قصر خيالي",
+    categoryTitleEn: "Birthdays • Fairytale Château",
+    badgeAr: "عيد ميلاد أميري",
+    badgeEn: "Birthday",
+    taglineAr: "دعوة ميلاد ملكية للفتيات داخل قصر فرنسي وردي وعاجي",
+    taglineEn: "A fairytale château birthday celebration in dusty rose, ivory & antique gold",
+    poemAr: "«بأجواء القصور الحالمة وبسمة أميرة اليوم، ندعوكم لمشاركتنا فرحة عيد الميلاد السعيد»",
+    poemEn: "Step through the château doors for an enchanting afternoon of cake, ribbons, and birthday magic.",
+    descAr:
+      "تجربة عيد ميلاد تفاعلية للفتيات داخل قصر فرنسي فاخر، تضم افتتاحية الأبواب والفيديو السينمائي، وأربع فصول متميزة (القصر، أميرة اليوم، الاحتفال، كعكة الميلاد)، وساعة ملكية ذهبية للعد التنازلي، وخريطة وصول وبطاقة RSVP.",
+    descEn:
+      "An interactive fairytale château birthday experience featuring parting doors video opener, four distinct chapters, antique-gold royal clock countdown, palace program, functional map route card, and RSVP card.",
+    groomNameAr: "أميرة اليوم",
+    brideNameAr: "عيد ميلاد سعيد",
+    groomNameEn: "Birthday Girl",
+    brideNameEn: "Happy Birthday",
+    hostsAr: "بعناية ومحبة العائلة الكريمة",
+    hostsEn: "Hosted with love by family",
+    venueAr: "قاعة القصر الحالم",
+    venueEn: "Château Garden Salon",
+    cityAr: "الرياض",
+    cityEn: "Riyadh",
+    eventDate: "2027-12-18T16:00:00",
+    hijriDateAr: "السبت، 18 ديسمبر 2027 م",
+    openerType: "PALACE_DOORS",
+    themeColor: "#C89AA2",
+    accentColor: "#C29B59",
+    secondaryColor: "#3A262B",
+    bgImage: "/images/templates/chateaucore-princess/chateau-ballroom-finale.webp",
+    coverPreviewImg: "/images/templates/chateaucore-princess/chateau-exterior-hero.webp",
+    isFullySupported: true,
+  },
+  "starlit-fashion-birthday": {
+    id: "tpl-starlit-fashion-birthday",
+    slug: "starlit-fashion-birthday",
+    titleAr: "ليلة النجوم للأزياء",
+    titleEn: "Starlit Fashion Birthday",
+    category: "CELEBRATION",
+    categoryTitleAr: "أعياد الميلاد • سطح المدينة للأزياء",
+    categoryTitleEn: "Birthdays • Rooftop Fashion Editorial",
+    badgeAr: "عيد ميلاد فاخر",
+    badgeEn: "Fashion Birthday",
+    taglineAr: "دعوة عيد ميلاد نسائية فاخرة بطابع مجلة أزياء على سطح المدينة",
+    taglineEn: "A sophisticated rooftop fashion-editorial birthday celebration under the stars",
+    poemAr: "«تحت أضواء المدينة وسماء النجوم، ندعوكم لمشاركتنا أمسية احتفاء لا تُنسى»",
+    poemEn: "Under the starry skyline and silver reflections, join us for an unforgettable rooftop birthday soirée.",
+    descAr:
+      "تجربة عيد ميلاد نسائية راقية بطابع مجلة أزياء على سطح المدينة، تشمل افتتاحية فيديو وزر توهّج فضي، وحقولاً ديناميكية قابلة للتعديل (الاسم، العمر، التاريخ، الوقت، المكان، الرسالة)، وساعة رقمية للعد التنازلي وتذكرة VIP للرد وخريطة تفاعلية ومعرض صور.",
+    descEn:
+      "A sophisticated adult woman's rooftop fashion-editorial birthday invitation featuring a video opener with silver-glow reveal, dynamic editable fields, digital fashion clock countdown, VIP guest pass RSVP, functional map link, and curated gallery.",
+    groomNameAr: "[اسم صاحبة الميلاد]",
+    brideNameAr: "[العمر]",
+    groomNameEn: "[Birthday Name]",
+    brideNameEn: "[Age]",
+    hostsAr: "بدعوة خاصة من الأهل والأصدقاء",
+    hostsEn: "Hosted with love by family & friends",
+    venueAr: "[المكان]",
+    venueEn: "[Venue]",
+    cityAr: "دبي",
+    cityEn: "Dubai",
+    eventDate: "2027-12-26T20:00:00",
+    hijriDateAr: "الأحد، 26 ديسمبر 2027 م",
+    openerType: "SILK_CURTAINS",
+    themeColor: "#C5B3DF",
+    accentColor: "#C8D1DF",
+    secondaryColor: "#0B1020",
+    bgImage: "/images/templates/starlit-fashion-birthday/starlit-rooftop-finale.webp",
+    coverPreviewImg: "/images/templates/starlit-fashion-birthday/starlit-rooftop-hero.webp",
+    isFullySupported: true,
+  },
+  "midnight-black-tie": {
+    id: "tpl-midnight-black-tie",
+    slug: "midnight-black-tie",
+    titleAr: "أمسية البلاك تاي الفاخرة",
+    titleEn: "Midnight Black Tie",
+    category: "CELEBRATION",
+    categoryTitleAr: "أعياد الميلاد • نادي خاص بلاك تاي",
+    categoryTitleEn: "Birthdays • Black-Tie Private Club",
+    badgeAr: "بلاك تاي خاص",
+    badgeEn: "Black Tie",
+    taglineAr: "دعوة عيد ميلاد رجالية فاخرة داخل نادي خاص بألوان الأسود والذهب المعتّق",
+    taglineEn: "A luxury adult men's black-tie private-club birthday invitation in matte black and antique gold",
+    poemAr: "«ليلة استثنائية تجمع النخبة في أجواء كلاسيكية راقية، نحتفي فيها بعام جديد من التميّز»",
+    poemEn: "An intimate black-tie evening in our private lounge celebrating a defining new chapter.",
+    descAr:
+      "تجربة عيد ميلاد رجالية فاخرة بهوية النادي الخاص: افتتاحية فيديو وبوابة نحاسية، حقول قابلة للتعديل (الاسم، العمر، التاريخ، الوقت، المكان، قواعد اللبس، الرسالة)، رحلة من ثلاثة فصول داخل اللاونج، عد تنازلي بتصميم ساعة كرونوغراف ذهبية، برنامج أمسية، خريطة وصول وبطاقة VIP للرد.",
+    descEn:
+      "Luxury private-club black-tie birthday experience featuring a cinematic entrance video, editable dynamic fields, three-chapter lounge story, antique-gold chronograph countdown, program card, functional route map, editorial gallery, and VIP black-and-gold access pass RSVP.",
+    groomNameAr: "[اسم صاحب الميلاد]",
+    brideNameAr: "[العمر]",
+    groomNameEn: "[Birthday Name]",
+    brideNameEn: "[Age]",
+    hostsAr: "بدعوة خاصة من الأهل والأصدقاء",
+    hostsEn: "By private invitation",
+    venueAr: "[المكان]",
+    venueEn: "[Venue]",
+    cityAr: "الرياض",
+    cityEn: "Riyadh",
+    eventDate: "2027-12-30T21:00:00",
+    hijriDateAr: "الخميس، 30 ديسمبر 2027 م",
+    openerType: "PALACE_DOORS",
+    themeColor: "#C5A25D",
+    accentColor: "#DFC285",
+    secondaryColor: "#0B0B0D",
+    bgImage: "/images/templates/midnight-black-tie/mbt-toast-finale.webp",
+    coverPreviewImg: "/images/templates/midnight-black-tie/mbt-entrance-doors.webp",
+    isFullySupported: true,
+  },
+  "rooftop-after-dark": {
+    id: "tpl-rooftop-after-dark",
+    slug: "rooftop-after-dark",
+    titleAr: "روفتوب بعد الغروب",
+    titleEn: "Rooftop After Dark",
+    category: "CELEBRATION",
+    categoryTitleAr: "أعياد الميلاد • سطح مدينة عصري",
+    categoryTitleEn: "Birthdays • Urban Rooftop",
+    badgeAr: "سطح المدينة",
+    badgeEn: "Rooftop",
+    taglineAr: "دعوة عيد ميلاد حضرية على سطح المدينة بالأزرق الكهربائي والبرتقالي المحروق",
+    taglineEn: "A modern urban rooftop birthday invitation with electric blue and burnt orange city lighting",
+    poemAr: "«فوق أضواء المدينة وسماء الليل المفتوحة، نلتقي للاحتفاء بعام جديد على السطح»",
+    poemEn: "Above the wet city streets and glowing skyline, join us on the rooftop after dark.",
+    descAr:
+      "تجربة عيد ميلاد حضرية على سطح مدينة حديث: افتتاحية فيديو المدينة وانتقال مصعد زجاجي (G ← PH)، وحقول ديناميكية قابلة للتعديل، ورحلة من الشارع إلى السطح، وشاشة LED للعد التنازلي، وبطاقة فعالية حديثة، وخريطة وصول وبطاقة دخول رقمية.",
+    descEn:
+      "Urban rooftop birthday experience featuring a city video opener, animated glass-elevator transition, dynamic editable variables, street-to-skyline story, futuristic LED countdown display, event card, real route map, varied urban gallery, and digital rooftop access pass RSVP.",
+    groomNameAr: "[اسم صاحب الميلاد]",
+    brideNameAr: "[العمر]",
+    groomNameEn: "[Birthday Name]",
+    brideNameEn: "[Age]",
+    hostsAr: "بدعوة خاصة من الأهل والأصدقاء",
+    hostsEn: "Hosted with friends",
+    venueAr: "[المكان]",
+    venueEn: "[Venue]",
+    cityAr: "دبي",
+    cityEn: "Dubai",
+    eventDate: "2027-12-31T21:30:00",
+    hijriDateAr: "الجمعة، 31 ديسمبر 2027 م",
+    openerType: "SILK_CURTAINS",
+    themeColor: "#1E90FF",
+    accentColor: "#E86A2C",
+    secondaryColor: "#0B0D11",
+    bgImage: "/images/templates/rooftop-after-dark/rad-party-finale.webp",
+    coverPreviewImg: "/images/templates/rooftop-after-dark/rad-street-tower.webp",
+    isFullySupported: true,
+  },
+  "pastel-space-mission": {
+    id: "tpl-pastel-space-mission",
+    slug: "pastel-space-mission",
+    titleAr: "مهمة الفضاء الباستيل",
+    titleEn: "Pastel Space Mission",
+    category: "CELEBRATION",
+    categoryTitleAr: "أعياد ميلاد الأطفال • مغامرة الفضاء",
+    categoryTitleEn: "Kids Birthdays • Pastel Space",
+    badgeAr: "مغامرة فضاء",
+    badgeEn: "Kids Space",
+    taglineAr: "دعوة عيد ميلاد أطفال لطيفة في مغامرة فضائية بألوان الباستيل",
+    taglineEn: "A friendly pastel space adventure birthday invitation for kids",
+    poemAr: "«انضموا إلى كابتن الرحلة في مغامرة لطيفة نحو الكواكب الملونة وقاعدة القمر»",
+    poemEn: "Join our little captain for a friendly pastel voyage across planets and twinkling stars.",
+    descAr:
+      "تجربة عيد ميلاد أطفال تفاعلية: فيديو إطلاق الصاروخ، زر ابدأ المهمة مع عد تنازلي للإطلاق، متغيرات قابلة للتعديل، أربع فصول للقصة (انطلاق المهمة، تعرّف على الكابتن، استكشاف الكواكب، الاحتفال)، لوحة تحكم للعد التنازلي، خريطة قاعدة القمر وبطاقة رائد الفضاء لتأكيد الحضور.",
+    descEn:
+      "Interactive kids space adventure birthday experience featuring a rocket video opener, launch countdown button, editable variables, four story chapters, mission-control countdown, moon-base route map, gallery, and astronaut mission pass RSVP.",
+    groomNameAr: "[اسم الطفل]",
+    brideNameAr: "[العمر]",
+    groomNameEn: "[Child Name]",
+    brideNameEn: "[Age]",
+    hostsAr: "بدعوة محبة من العائلة",
+    hostsEn: "Hosted with love by family",
+    venueAr: "[المكان]",
+    venueEn: "[Venue]",
+    cityAr: "الرياض",
+    cityEn: "Riyadh",
+    eventDate: "2028-01-08T16:00:00",
+    hijriDateAr: "السبت، 8 يناير 2028 م",
+    openerType: "ROYAL_ENVELOPE",
+    themeColor: "#8A74C9",
+    accentColor: "#67A7D6",
+    secondaryColor: "#EAF4FC",
+    bgImage: "/images/templates/pastel-space-mission/psm-celebration-party.webp",
+    coverPreviewImg: "/images/templates/pastel-space-mission/psm-rocket-launch.webp",
+    isFullySupported: true,
+  },
+  "safari-storybook": {
+    id: "tpl-safari-storybook",
+    slug: "safari-storybook",
+    titleAr: "حكاية السفاري",
+    titleEn: "Safari Storybook",
+    category: "CELEBRATION",
+    categoryTitleAr: "أعياد ميلاد الأطفال • كتاب قصص السفاري",
+    categoryTitleEn: "Kids Birthdays • Safari Storybook",
+    badgeAr: "كتاب قصص",
+    badgeEn: "Storybook",
+    taglineAr: "دعوة عيد ميلاد أطفال على شكل كتاب قصص سفاري دافئ",
+    taglineEn: "A magical safari storybook adventure birthday invitation for kids",
+    poemAr: "«افتحوا صفحات كتاب السفاري لتشاركونا أجمل مغامرة عيد ميلاد مع الأصدقاء»",
+    poemEn: "Open the pages of our safari storybook to join a joyful birthday adventure.",
+    descAr:
+      "تجربة عيد ميلاد أطفال تفاعلية: فيديو كتاب القصص، زر فتح الكتاب بحركة تقليب الصفحات، متغيرات قابلة للتعديل، أربعة فصول للحكاية (بداية القصة، مسار السفاري، لقاء الحيوانات، مخيم عيد الميلاد)، عد تنازلي بشكل بوصلة، صفحة تفاصيل المخيم، خريطة الوصول وبطاقة المستكشف لتأكيد الحضور.",
+    descEn:
+      "Interactive safari storybook birthday experience featuring a storybook video opener, page-turn reveal, editable variables, four illustrated chapters, safari compass countdown, storybook event page, route map, gallery, explorer RSVP card, and gentle book-closing finale.",
+    groomNameAr: "[اسم الطفل]",
+    brideNameAr: "[العمر]",
+    groomNameEn: "[Child Name]",
+    brideNameEn: "[Age]",
+    hostsAr: "بدعوة محبة من العائلة",
+    hostsEn: "Hosted with love by family",
+    venueAr: "[المكان]",
+    venueEn: "[Venue]",
+    cityAr: "الرياض",
+    cityEn: "Riyadh",
+    eventDate: "2028-01-15T16:00:00",
+    hijriDateAr: "السبت، 15 يناير 2028 م",
+    openerType: "ROYAL_ENVELOPE",
+    themeColor: "#6F8668",
+    accentColor: "#C67048",
+    secondaryColor: "#FAF5EB",
+    bgImage: "/images/templates/safari-storybook/ssb-camp-finale.webp",
+    coverPreviewImg: "/images/templates/safari-storybook/ssb-book-cover.webp",
+    isFullySupported: true,
+  },
   "saffron-mehfil": {
     id: "tpl-saffron-mehfil",
     slug: "saffron-mehfil",
@@ -1546,6 +1780,12 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
       "venue-story-wedding": "2027-10-29T16:30:00",
       "najdi-heritage-wedding": "2027-11-11T19:00:00",
       "saudi-pearl-palace-wedding": "2027-11-26T20:30:00",
+      "chateaucore-princess": "2027-12-18T16:00:00",
+      "starlit-fashion-birthday": "2027-12-26T20:00:00",
+      "midnight-black-tie": "2027-12-30T21:00:00",
+      "rooftop-after-dark": "2027-12-31T21:30:00",
+      "pastel-space-mission": "2028-01-08T16:00:00",
+      "safari-storybook": "2028-01-15T16:00:00",
       "diriyah-najdi": "2027-01-14T20:00:00",
       "pearl-zafaf": "2027-02-04T20:00:00",
       "saffron-mehfil": "2027-03-19T20:00:00",
@@ -1678,6 +1918,16 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
     "SILK_RIBBON" | "FLORAL_ENVELOPE" | "PALACE_DOORS" | "VELVET_POCKET" | "ROYAL_ENVELOPE" | "SILK_CURTAINS"
   >(() => curatedTheme.openerVariant);
   const [customPhotoUrl, setCustomPhotoUrl] = useState<string | null>(null);
+  const [photoUploadError, setPhotoUploadError] = useState<string | null>(null);
+  const [customAge, setCustomAge] = useState<string>("");
+  const isBirthdayTemplate = [
+    "chateaucore-princess",
+    "starlit-fashion-birthday",
+    "midnight-black-tie",
+    "rooftop-after-dark",
+    "pastel-space-mission",
+    "safari-storybook",
+  ].includes(template.slug);
 
   useEffect(() => {
     setCustomAnimeCharacterUrl(null);
@@ -1700,6 +1950,8 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
     setCustomMusicTrack(curatedTheme.defaultMusicTrack || "ROMANTIC_HARP");
     setCustomOpenerVariant(curatedTheme.openerVariant);
     setCustomPhotoUrl(null);
+    setPhotoUploadError(null);
+    setCustomAge("");
   }, [template.slug, template.eventDate, curatedTheme]);
 
   const effectiveCouple = customCouple.trim() || defaultCoupleText;
@@ -1735,7 +1987,33 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setPhotoUploadError(null);
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+    if (!allowedTypes.includes(file.type)) {
+      setPhotoUploadError(
+        locale === "ar"
+          ? "صيغة غير مدعومة. يرجى اختيار صورة JPG أو PNG أو WebP."
+          : "Unsupported format. Please select a JPG, PNG, or WebP image."
+      );
+      return;
+    }
+    const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+    if (file.size > MAX_PHOTO_BYTES) {
+      setPhotoUploadError(
+        locale === "ar"
+          ? "حجم الصورة يتجاوز الحد الأقصى (5 ميجابايت)."
+          : "Image size exceeds the 5 MB limit."
+      );
+      return;
+    }
     const reader = new FileReader();
+    reader.onerror = () => {
+      setPhotoUploadError(
+        locale === "ar"
+          ? "تعذر قراءة الملف. يرجى المحاولة مرة أخرى."
+          : "Could not read the selected image. Please try again."
+      );
+    };
     reader.onload = () => {
       if (typeof reader.result === "string") setCustomPhotoUrl(reader.result);
     };
@@ -2874,6 +3152,318 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                       locale === "ar"
                         ? "تمت محاكاة تأكيد حضور قصر اللؤلؤ الملكي!"
                         : "Saudi Pearl Palace RSVP confirmed!"
+                    );
+                  }}
+                />
+              ) : template.slug === "chateaucore-princess" ? (
+                <ChateaucorePrincessShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  ageLabelAr={customAge.trim() || undefined}
+                  ageLabelEn={customAge.trim() || undefined}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "السبت · 18 ديسمبر 2027 م"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  timeStrAr={effectiveTimeStrAr}
+                  timeStrEn={effectiveTimeStrEn}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة استلام بطاقة الرد الملكية!"
+                        : "Chateaucore birthday RSVP received!"
+                    );
+                  }}
+                />
+              ) : template.slug === "starlit-fashion-birthday" ? (
+                <StarlitFashionBirthdayShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  ageLabelAr={customAge.trim() || undefined}
+                  ageLabelEn={customAge.trim() || undefined}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "الأحد · 26 ديسمبر 2027 م"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  timeStrAr={effectiveTimeStrAr}
+                  timeStrEn={effectiveTimeStrEn}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة إصدار تذكرة VIP لليلة النجوم!"
+                        : "Starlit VIP guest pass confirmed!"
+                    );
+                  }}
+                />
+              ) : template.slug === "midnight-black-tie" ? (
+                <MidnightBlackTieShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  ageLabelAr={customAge.trim() || undefined}
+                  ageLabelEn={customAge.trim() || undefined}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "الخميس · 30 ديسمبر 2027 م"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  timeStrAr={effectiveTimeStrAr}
+                  timeStrEn={effectiveTimeStrEn}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة إصدار بطاقة VIP لنادي ميدنايت!"
+                        : "Midnight Black Tie VIP pass confirmed!"
+                    );
+                  }}
+                />
+              ) : template.slug === "rooftop-after-dark" ? (
+                <RooftopAfterDarkShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  ageLabelAr={customAge.trim() || undefined}
+                  ageLabelEn={customAge.trim() || undefined}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "الجمعة · 31 ديسمبر 2027 م"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  timeStrAr={effectiveTimeStrAr}
+                  timeStrEn={effectiveTimeStrEn}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة تفعيل بطاقة الدخول للسطح!"
+                        : "Rooftop After Dark pass activated!"
+                    );
+                  }}
+                />
+              ) : template.slug === "pastel-space-mission" ? (
+                <PastelSpaceMissionShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  ageLabelAr={customAge.trim() || undefined}
+                  ageLabelEn={customAge.trim() || undefined}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "السبت · 8 يناير 2028 م"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  timeStrAr={effectiveTimeStrAr}
+                  timeStrEn={effectiveTimeStrEn}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة إصدار بطاقة رائد الفضاء!"
+                        : "Pastel Space Mission pass confirmed!"
+                    );
+                  }}
+                />
+              ) : template.slug === "safari-storybook" ? (
+                <SafariStorybookShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  ageLabelAr={customAge.trim() || undefined}
+                  ageLabelEn={customAge.trim() || undefined}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "السبت · 15 يناير 2028 م"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  timeStrAr={effectiveTimeStrAr}
+                  timeStrEn={effectiveTimeStrEn}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة تأكيد بطاقة المستكشف!"
+                        : "Safari Storybook explorer card confirmed!"
                     );
                   }}
                 />
@@ -4122,27 +4712,57 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                   </div>
 
                   <div className="space-y-1 sm:col-span-2">
+                    {isBirthdayTemplate && (
+                      <label className="block space-y-1 mb-2.5">
+                        <span className="text-[11px] text-[#D4D0CD]">
+                          {locale === "ar" ? "العمر (مثال: 7 سنوات / 30)" : "Age (e.g. 7 Years / 30)"}
+                        </span>
+                        <input
+                          type="text"
+                          data-testid="personalizer-age-input"
+                          value={customAge}
+                          onChange={(e) => setCustomAge(e.target.value)}
+                          placeholder={locale === "ar" ? "أدخل العمر هنا" : "Enter age here"}
+                          className="w-full min-h-[40px] px-3 rounded-xl bg-[#1D1B1A] border border-[#5A5759]/45 text-white placeholder:text-[#8E8780] focus:border-[#BC9368] focus:outline-none"
+                        />
+                      </label>
+                    )}
                     <span className="text-[11px] text-[#D4D0CD] block">
-                      {locale === "ar" ? "صورة اختيارية داخل البطاقة" : "Optional Portrait Photo"}
+                      {locale === "ar" ? "صورة اختيارية داخل البطاقة (بحد أقصى 5 ميجابايت)" : "Optional Portrait Photo (max 5 MB)"}
                     </span>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-3 flex-wrap">
                       <input
                         type="file"
-                        accept="image/*"
+                        accept="image/jpeg,image/png,image/webp,image/gif"
                         data-testid="personalizer-photo-input"
                         onChange={handlePhotoUpload}
                         className="text-[11px] text-[#D4D0CD] file:me-2 file:px-3 file:py-1.5 file:rounded-lg file:border-0 file:bg-[#BC9368] file:text-[#0C0A0A] file:font-bold file:cursor-pointer"
                       />
                       {customPhotoUrl && (
-                        <button
-                          type="button"
-                          onClick={() => setCustomPhotoUrl(null)}
-                          className="text-[11px] text-rose-400 hover:text-rose-300 cursor-pointer"
-                        >
-                          {locale === "ar" ? "إزالة" : "Remove"}
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <img
+                            src={customPhotoUrl}
+                            alt={locale === "ar" ? "معاينة الصورة المرفوعة" : "Uploaded photo preview"}
+                            className="w-10 h-10 rounded-lg object-cover border border-[#BC9368]/60"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCustomPhotoUrl(null);
+                              setPhotoUploadError(null);
+                            }}
+                            className="text-[11px] text-rose-400 hover:text-rose-300 cursor-pointer"
+                          >
+                            {locale === "ar" ? "إزالة" : "Remove"}
+                          </button>
+                        </div>
                       )}
                     </div>
+                    {photoUploadError && (
+                      <p role="alert" className="text-[11px] text-rose-400 mt-1">
+                        {photoUploadError}
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>
