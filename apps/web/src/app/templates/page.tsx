@@ -47,13 +47,14 @@ type FilterCategory =
   | "newborn";
 
 const COUTURE_VIDEO_SUITE_SLUGS = [
+  "saudi-pearl-palace-wedding",
+  "najdi-heritage-wedding",
+  "venue-story-wedding",
+  "neon-city-wedding",
+  "luxury-unboxing-wedding",
   "crimson-opera-curtains",
-  "blush-villa-gatefold",
-  "baroque-amber-atelier",
   "pearl-zafaf",
-  "blush-olive-silk",
-  "plum-silk-hydrangea",
-  "pearl-swan-sanctuary",
+  "moonlit-coast-wedding",
 ] as const;
 
 const COUTURE_VIDEO_SUITE_SET = new Set<string>(COUTURE_VIDEO_SUITE_SLUGS);
@@ -384,12 +385,13 @@ function DualPhoneCard({
     "executive-summit",
     "leadership-majlis",
     "future-horizon",
+    "saudi-pearl-palace-wedding",
+    "najdi-heritage-wedding",
+    "venue-story-wedding",
+    "neon-city-wedding",
+    "luxury-unboxing-wedding",
     "crimson-opera-curtains",
-    "blush-olive-silk",
-    "plum-silk-hydrangea",
-    "pearl-swan-sanctuary",
-    "blush-villa-gatefold",
-    "baroque-amber-atelier",
+    "moonlit-coast-wedding",
     "anime-eid-lanterns",
     "anime-kids-adventure",
     "anime-sakura-festival",

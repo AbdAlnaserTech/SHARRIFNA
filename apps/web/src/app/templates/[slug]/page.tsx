@@ -41,6 +41,13 @@ import { LilacDreamPavilionShowcase } from "@/components/invitation/LilacDreamPa
 import { EmeraldEkranShowcase } from "@/components/invitation/EmeraldEkranShowcase";
 import { DiriyahNajdiHeritageShowcase } from "@/components/invitation/DiriyahNajdiHeritageShowcase";
 import { PearlZafafNoirShowcase } from "@/components/invitation/PearlZafafNoirShowcase";
+import { CrimsonOperaCurtainsShowcase } from "@/components/invitation/CrimsonOperaCurtainsShowcase";
+import { MoonlitCoastWeddingShowcase } from "@/components/invitation/MoonlitCoastWeddingShowcase";
+import { LuxuryUnboxingWeddingShowcase } from "@/components/invitation/LuxuryUnboxingWeddingShowcase";
+import { NeonCityWeddingShowcase } from "@/components/invitation/NeonCityWeddingShowcase";
+import { VenueStoryWeddingShowcase } from "@/components/invitation/VenueStoryWeddingShowcase";
+import { NajdiHeritageWeddingShowcase } from "@/components/invitation/NajdiHeritageWeddingShowcase";
+import { SaudiPearlPalaceWeddingShowcase } from "@/components/invitation/SaudiPearlPalaceWeddingShowcase";
 import { AnimeStoryInvitation } from "@/components/invitation/AnimeStoryInvitation";
 import {
   CheckCircle2,
@@ -629,6 +636,234 @@ const TEMPLATE_CATALOG: Record<
     secondaryColor: "#0B1226",
     bgImage: "/images/templates/pearl-zafaf/zafaf-fireworks-finale.webp",
     coverPreviewImg: "/images/templates/pearl-zafaf/zafaf-fireworks-facade.webp",
+    isFullySupported: true,
+  },
+  "moonlit-coast-wedding": {
+    id: "tpl-moonlit-coast-wedding",
+    slug: "moonlit-coast-wedding",
+    titleAr: "الساحل المقمر — زفاف البحر الليلي",
+    titleEn: "Moonlit Coast Wedding",
+    category: "WEDDING",
+    categoryTitleAr: "ساحلي فاخر • ضوء القمر والموج",
+    categoryTitleEn: "Coastal Luxury • Moonlit Tide",
+    badgeAr: "ساحلي مقمر",
+    badgeEn: "Moonlit Coast",
+    taglineAr: "أمسية شاطئية تحت ضوء القمر وبوصلة فضية وبطاقة بريد ساحلية",
+    taglineEn: "Midnight shoreline editorial with silver compass countdown and RSVP postcard",
+    poemAr: "«على همس الموج وضوء القمر، نكتب فصلنا الأجمل ونزداد بهجة بتشريفكم»",
+    poemEn: "Beneath the silver moon and gentle tide, our forever begins with you beside us.",
+    descAr:
+      "دعوة زفاف ساحلية فاخرة تبدأ بفيديو البحر المقمر مع حركة موج ناعمة، ورحلة مصورة على طول الشاطئ، وبوصلة فضية للعد التنازلي، وخريطة طريق للشاطئ الخاص، وبطاقة بريد ساحلية لتأكيد الحضور.",
+    descEn:
+      "A luxury midnight-ocean wedding invitation featuring a wave-reveal video opener, shoreline journey chapters, silver nautical compass countdown, private coastal chart, and postcard RSVP.",
+    groomNameAr: "كريم",
+    brideNameAr: "ليان",
+    groomNameEn: "Karim",
+    brideNameEn: "Lian",
+    hostsAr: "عائلة العريس وعائلة العروس الكريمتين",
+    hostsEn: "The Families of Karim & Lian",
+    venueAr: "شاطئ القمر الخاص",
+    venueEn: "Moonlit Private Shore",
+    cityAr: "جدة، ساحل البحر الأحمر",
+    cityEn: "Jeddah, Red Sea Coast",
+    eventDate: "2027-07-15T19:30:00",
+    hijriDateAr: "الخميس، 15 يوليو 2027 م",
+    openerType: "ROYAL_ENVELOPE",
+    themeColor: "#7FB3C8",
+    accentColor: "#DFCBB2",
+    secondaryColor: "#081426",
+    bgImage: "/images/templates/moonlit-coast-wedding/coast-couple-finale.webp",
+    coverPreviewImg: "/images/templates/moonlit-coast-wedding/coast-ceremony-beach.webp",
+    isFullySupported: true,
+  },
+  "luxury-unboxing-wedding": {
+    id: "tpl-luxury-unboxing-wedding",
+    slug: "luxury-unboxing-wedding",
+    titleAr: "صندوق الدعوة الملكي",
+    titleEn: "Luxury Unboxing Wedding",
+    category: "WEDDING",
+    categoryTitleAr: "مختومة بالحب • صندوق فاخر",
+    categoryTitleEn: "Sealed with Love • Luxury Unboxing",
+    badgeAr: "صندوق فاخر",
+    badgeEn: "Unboxing",
+    taglineAr: "افتح الشريط الحريري واكسر الختم الشمعي لكشف تفاصيل الزفاف",
+    taglineEn: "Untie the satin ribbon and break the wax seal to unveil every keepsake card",
+    poemAr: "«لكل حكاية جميلة صندوق يحفظ سرّها، وفي هذه الليلة نفتح معكم أجمل فصول العمر»",
+    poemEn: "Every timeless story begins with a keepsake box — tonight we open our forever with you.",
+    descAr:
+      "تجربة زفاف تفاعلية تحاكي فتح صندوق دعوة فاخر من الكتان والرخام، مع شريط ساتان شامباني، وبطاقات قصة داخل الصندوق، وساعة جيب ذهبية للعد التنازلي، وبطاقة موقع مختومة تفتح عند النقر.",
+    descEn:
+      "An interactive luxury invitation-box wedding experience with satin ribbon reveal, keepsake cards nestled inside the box, pocket-watch countdown, unsealable location card, and detachable reply card.",
+    groomNameAr: "زياد",
+    brideNameAr: "ندى",
+    groomNameEn: "Ziyad",
+    brideNameEn: "Nada",
+    hostsAr: "عائلة العريس وعائلة العروس الكريمتين",
+    hostsEn: "The Families of Ziyad & Nada",
+    venueAr: "قاعة الرخام الملكية",
+    venueEn: "Royal Marble Pavilion",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2027-09-09T20:00:00",
+    hijriDateAr: "الخميس، 9 سبتمبر 2027 م",
+    openerType: "ROYAL_ENVELOPE",
+    themeColor: "#C5A265",
+    accentColor: "#DDD0BE",
+    secondaryColor: "#181512",
+    bgImage: "/images/templates/luxury-unboxing-wedding/unbox-suite-flatlay.webp",
+    coverPreviewImg: "/images/templates/luxury-unboxing-wedding/unbox-box-closed.webp",
+    isFullySupported: true,
+  },
+  "neon-city-wedding": {
+    id: "tpl-neon-city-wedding",
+    slug: "neon-city-wedding",
+    titleAr: "مدينة النيون — زفاف الأفق الليلي",
+    titleEn: "Neon City Wedding",
+    category: "WEDDING",
+    categoryTitleAr: "مستقبلي • أفق المدينة النيون",
+    categoryTitleEn: "Futuristic • Neon Skyline",
+    badgeAr: "مدينة النيون",
+    badgeEn: "Neon City",
+    taglineAr: "أمسية مستقبلية بألوان الأزرق الكهربائي والماجنتا فوق سطح المدينة",
+    taglineEn: "Electric blue and neon magenta rooftop experience above the city skyline",
+    poemAr: "«تحت أضواء المدينة ووهج الليل، تبدأ حكايتنا الجديدة فوق السحاب»",
+    poemEn: "Above the electric skyline and midnight reflections, our forever goes live.",
+    descAr:
+      "دعوة زفاف مستقبلية فاخرة بألوان الأزرق الكهربائي والماجنتا والكروم الفضي، تضم افتتاحية فيديو للأفق الليلي، ومشاهد سينمائية أفقية، وشاشة عد تنازلي رقمية، وخريطة مسار نيون، وبطاقة دخول رقمية مضيئة.",
+    descEn:
+      "A futuristic city-night wedding campaign featuring glowing neon intro, horizontal scene selector, LED countdown board, city route map, and digital access pass RSVP.",
+    groomNameAr: "راكان",
+    brideNameAr: "مي",
+    groomNameEn: "Rakan",
+    brideNameEn: "Mai",
+    hostsAr: "عائلة العريس وعائلة العروس الكريمتين",
+    hostsEn: "The Families of Rakan & Mai",
+    venueAr: "تراس البرج الزجاجي",
+    venueEn: "Glass Tower Rooftop",
+    cityAr: "الرياض، مركز الملك عبدالله المالي",
+    cityEn: "Riyadh, KAFD Skyline",
+    eventDate: "2027-10-16T21:00:00",
+    hijriDateAr: "السبت، 16 أكتوبر 2027 م",
+    openerType: "ROYAL_ENVELOPE",
+    themeColor: "#00D4FF",
+    accentColor: "#FF2E93",
+    secondaryColor: "#07090F",
+    bgImage: "/images/templates/neon-city-wedding/neon-rooftop-couple.webp",
+    coverPreviewImg: "/images/templates/neon-city-wedding/neon-arch-skyline.webp",
+    isFullySupported: true,
+  },
+  "venue-story-wedding": {
+    id: "tpl-venue-story-wedding",
+    slug: "venue-story-wedding",
+    titleAr: "حكاية المكان — البيت الزجاجي",
+    titleEn: "Venue Story Wedding",
+    category: "WEDDING",
+    categoryTitleAr: "معماري • البيت الزجاجي النباتي",
+    categoryTitleEn: "Architectural • Glass Conservatory",
+    badgeAr: "البيت الزجاجي",
+    badgeEn: "Venue Story",
+    taglineAr: "دعوة يروي فيها البيت الزجاجي الحكاية بأربع فصول طبيعية",
+    taglineEn: "A glasshouse conservatory tells the story across four natural-light chapters",
+    poemAr: "«تحت سقف الزجاج وضوء الطبيعة، يجمعنا هذا المكان لنبدأ فصلنا الأجمل معاً»",
+    poemEn: "Beneath glass rafters and natural daylight, this conservatory holds the opening chapter of our forever.",
+    descAr:
+      "تجربة زفاف معمارية داخل دفيئة زجاجية محاطة بالأشجار، تضم أربع فصول بتخطيطات مختلفة (الوصول، الحفل، الاحتفال، المساء)، ولوحة عد تنازلي نحاسية، وخريطة مسار مرسومة، وبطاقة حجز مقعد.",
+    descEn:
+      "An architectural glass greenhouse wedding experience with four distinct venue chapters, botanical brass countdown plaque, illustrated route map, and reservation card RSVP.",
+    groomNameAr: "طلال",
+    brideNameAr: "دانة",
+    groomNameEn: "Talal",
+    brideNameEn: "Dana",
+    hostsAr: "عائلة العريس وعائلة العروس الكريمتين",
+    hostsEn: "The Families of Talal & Dana",
+    venueAr: "البيت الزجاجي النباتي",
+    venueEn: "Glasshouse Conservatory",
+    cityAr: "وادي حنيفة، الرياض",
+    cityEn: "Wadi Hanifah, Riyadh",
+    eventDate: "2027-10-29T16:30:00",
+    hijriDateAr: "الجمعة، 29 أكتوبر 2027 م",
+    openerType: "ROYAL_ENVELOPE",
+    themeColor: "#6F8068",
+    accentColor: "#B49456",
+    secondaryColor: "#2C3629",
+    bgImage: "/images/templates/venue-story-wedding/venue-couple-exterior.webp",
+    coverPreviewImg: "/images/templates/venue-story-wedding/venue-exterior-hero.webp",
+    isFullySupported: true,
+  },
+  "najdi-heritage-wedding": {
+    id: "tpl-najdi-heritage-wedding",
+    slug: "najdi-heritage-wedding",
+    titleAr: "التراث النجدي الفاخر",
+    titleEn: "Najdi Heritage Wedding",
+    category: "WEDDING",
+    categoryTitleAr: "تراث سعودي • العمارة النجدية",
+    categoryTitleEn: "Saudi Heritage • Najdi Palace",
+    badgeAr: "تراث نجدي",
+    badgeEn: "Najdi Heritage",
+    taglineAr: "افتح الباب النجدي لرحلة فاخرة بين الطين والسدو والفوانيس",
+    taglineEn: "Open the carved Najdi doorway into mud-brick arches, Sadu & lanterns",
+    poemAr: "«بين أصالة نجد وكرم الضيافة، تكتمل فرحتنا بحضوركم وتشريفكم في قصرنا العامر»",
+    poemEn: "Within timeless Najdi mud-brick walls and warm lantern glow, we welcome you to celebrate our union.",
+    descAr:
+      "دعوة زفاف سعودية فاخرة مستوحاة من العمارة النجدية، تضم افتتاحية القصر مع زر الباب النجدي، وأربع فصول متميزة، وساعة نحاسية للعد التنازلي، ولوحة قصر طينية، وخريطة طريق وبطاقة RSVP بحدود السدو.",
+    descEn:
+      "A luxury Saudi Najdi heritage wedding invitation featuring a doorway video opener, four unique chapters, antique brass clock countdown, clay palace plaque, and Sadu-bordered RSVP card.",
+    groomNameAr: "عبدالله",
+    brideNameAr: "نورة",
+    groomNameEn: "Abdullah",
+    brideNameEn: "Noura",
+    hostsAr: "عائلة العريس وعائلة العروس الكريمتين",
+    hostsEn: "The Families of Abdullah & Noura",
+    venueAr: "قصر نجد التراثي",
+    venueEn: "Najdi Heritage Palace",
+    cityAr: "الدرعية، الرياض",
+    cityEn: "Diriyah, Riyadh",
+    eventDate: "2027-11-11T19:00:00",
+    hijriDateAr: "الخميس، 11 نوفمبر 2027 م",
+    openerType: "PALACE_DOORS",
+    themeColor: "#C59B43",
+    accentColor: "#9E724C",
+    secondaryColor: "#4A2C1B",
+    bgImage: "/images/templates/najdi-heritage-wedding/najdi-courtyard-finale.webp",
+    coverPreviewImg: "/images/templates/najdi-heritage-wedding/najdi-palace-exterior.webp",
+    isFullySupported: true,
+  },
+  "saudi-pearl-palace-wedding": {
+    id: "tpl-saudi-pearl-palace-wedding",
+    slug: "saudi-pearl-palace-wedding",
+    titleAr: "قصر اللؤلؤ السعودي",
+    titleEn: "Saudi Pearl Palace Wedding",
+    category: "WEDDING",
+    categoryTitleAr: "ملكي • قصر اللؤلؤ والزمرد",
+    categoryTitleEn: "Royal • Pearl & Emerald Palace",
+    badgeAr: "قصر اللؤلؤ",
+    badgeEn: "Pearl Palace",
+    taglineAr: "أناقة اللؤلؤ الأبيض والزمردي الداكن وذهب الشامبانيا داخل قصر ملكي",
+    taglineEn: "Mother-of-pearl white, deep emerald, and champagne gold palace invitation",
+    poemAr: "«ببريق اللؤلؤ وهيبة القصر الملكي، تكتمل فرحتنا بحضوركم وتشريفكم ليلة العمر»",
+    poemEn: "Adorned in mother-of-pearl light and emerald grandeur, our royal celebration begins with you.",
+    descAr:
+      "دعوة زفاف سعودية ملكية بهوية اللؤلؤ والكريستال والزمردي الداكن، تبدأ بفيديو القاعة الملكية، وأربع فصول متميزة، وساعة لؤلؤية ذهبية للعد التنازلي، وبرنامج قصر رسمي، وبطاقة RSVP بعرق اللؤلؤ.",
+    descEn:
+      "A grand pearl-palace wedding experience with pearl video opener, four distinct chapters, pearl-and-gold clock countdown, formal palace program, and mother-of-pearl RSVP card.",
+    groomNameAr: "فيصل",
+    brideNameAr: "جوهرة",
+    groomNameEn: "Faisal",
+    brideNameEn: "Jawhara",
+    hostsAr: "عائلة العريس وعائلة العروس الكريمتين",
+    hostsEn: "The Families of Faisal & Jawhara",
+    venueAr: "قاعة قصر اللؤلؤ الملكية",
+    venueEn: "Pearl Palace Grand Ballroom",
+    cityAr: "الرياض، المملكة العربية السعودية",
+    cityEn: "Riyadh, Saudi Arabia",
+    eventDate: "2027-11-26T20:30:00",
+    hijriDateAr: "الجمعة، 26 نوفمبر 2027 م",
+    openerType: "ROYAL_ENVELOPE",
+    themeColor: "#C8AE74",
+    accentColor: "#0F3D31",
+    secondaryColor: "#E4D9C7",
+    bgImage: "/images/templates/saudi-pearl-palace-wedding/spp-ballroom-finale.webp",
+    coverPreviewImg: "/images/templates/saudi-pearl-palace-wedding/spp-ballroom-hall.webp",
     isFullySupported: true,
   },
   "saffron-mehfil": {
@@ -1305,11 +1540,12 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
 
     const THEME_DEFAULT_EVENT_DATES: Record<string, string> = {
       "crimson-opera-curtains": "2027-05-21T20:00:00",
-      "blush-olive-silk": "2027-05-29T20:00:00",
-      "plum-silk-hydrangea": "2027-06-03T20:00:00",
-      "pearl-swan-sanctuary": "2027-06-11T20:00:00",
-      "blush-villa-gatefold": "2027-06-19T20:00:00",
-      "baroque-amber-atelier": "2027-06-24T20:00:00",
+      "moonlit-coast-wedding": "2027-07-15T19:30:00",
+      "luxury-unboxing-wedding": "2027-09-09T20:00:00",
+      "neon-city-wedding": "2027-10-16T21:00:00",
+      "venue-story-wedding": "2027-10-29T16:30:00",
+      "najdi-heritage-wedding": "2027-11-11T19:00:00",
+      "saudi-pearl-palace-wedding": "2027-11-26T20:30:00",
       "diriyah-najdi": "2027-01-14T20:00:00",
       "pearl-zafaf": "2027-02-04T20:00:00",
       "saffron-mehfil": "2027-03-19T20:00:00",
@@ -1508,11 +1744,6 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
 
   const coutureSlugs = [
     "crimson-opera-curtains",
-    "blush-olive-silk",
-    "plum-silk-hydrangea",
-    "pearl-swan-sanctuary",
-    "blush-villa-gatefold",
-    "baroque-amber-atelier",
   ];
   const isCoutureTheme = coutureSlugs.includes(template.slug);
 
@@ -2293,6 +2524,356 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                       locale === "ar"
                         ? "تمت محاكاة ختم تذكرة الحضور في لؤلؤة الزفة!"
                         : "Pearl Zafaf Noir pass sealed!"
+                    );
+                  }}
+                />
+              ) : template.slug === "crimson-opera-curtains" ? (
+                <CrimsonOperaCurtainsShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "الجمعة · 21 مايو 2027 م"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  timeStrAr={effectiveTimeStrAr}
+                  timeStrEn={effectiveTimeStrEn}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة إصدار تذكرة الأوبرا بنجاح!"
+                        : "Opera admission ticket issued!"
+                    );
+                  }}
+                />
+              ) : template.slug === "moonlit-coast-wedding" ? (
+                <MoonlitCoastWeddingShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "الخميس · 15 يوليو 2027 م"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  timeStrAr={effectiveTimeStrAr}
+                  timeStrEn={effectiveTimeStrEn}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة إرسال بطاقة البريد الساحلية!"
+                        : "Coastal RSVP postcard stamped!"
+                    );
+                  }}
+                />
+              ) : template.slug === "luxury-unboxing-wedding" ? (
+                <LuxuryUnboxingWeddingShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "الخميس · 9 سبتمبر 2027 م"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  timeStrAr={effectiveTimeStrAr}
+                  timeStrEn={effectiveTimeStrEn}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة إرسال بطاقة الرد الفاخرة!"
+                        : "Luxury reply card sealed!"
+                    );
+                  }}
+                />
+              ) : template.slug === "neon-city-wedding" ? (
+                <NeonCityWeddingShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "السبت · 16 أكتوبر 2027 م"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  timeStrAr={effectiveTimeStrAr}
+                  timeStrEn={effectiveTimeStrEn}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة تفعيل بطاقة الدخول الرقمية!"
+                        : "Neon City access pass activated!"
+                    );
+                  }}
+                />
+              ) : template.slug === "venue-story-wedding" ? (
+                <VenueStoryWeddingShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "الجمعة · 29 أكتوبر 2027 م"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  timeStrAr={effectiveTimeStrAr}
+                  timeStrEn={effectiveTimeStrEn}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة تأكيد حجز مقعد البيت الزجاجي!"
+                        : "Venue reservation confirmed!"
+                    );
+                  }}
+                />
+              ) : template.slug === "najdi-heritage-wedding" ? (
+                <NajdiHeritageWeddingShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "الخميس · 11 نوفمبر 2027 م"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  timeStrAr={effectiveTimeStrAr}
+                  timeStrEn={effectiveTimeStrEn}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة تأكيد حضور قصر التراث النجدي!"
+                        : "Najdi Heritage RSVP confirmed!"
+                    );
+                  }}
+                />
+              ) : template.slug === "saudi-pearl-palace-wedding" ? (
+                <SaudiPearlPalaceWeddingShowcase
+                  key={`${template.slug}-${simulatorResetKey}`}
+                  titleAr={template.titleAr}
+                  titleEn={template.titleEn}
+                  headlineAr={customCouple.trim() || curatedTheme.sampleCoupleAr || template.titleAr}
+                  headlineEn={customCouple.trim() || curatedTheme.sampleCoupleEn || template.titleEn}
+                  hostsAr={effectiveHostsAr}
+                  hostsEn={effectiveHostsEn}
+                  poemAr={effectivePoemAr}
+                  poemEn={effectivePoemEn}
+                  venueAr={effectiveVenueAr}
+                  venueEn={effectiveVenueEn}
+                  cityAr={effectiveCityAr}
+                  cityEn={effectiveCityEn}
+                  eventDate={effectiveEventDateIso}
+                  dateStrAr={
+                    customDate && customDate !== template.eventDate.split("T")[0]
+                      ? new Date(effectiveEventDateIso).toLocaleDateString("ar-SA", {
+                          weekday: "long",
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "UTC",
+                        })
+                      : curatedTheme.sampleDateStr || "الجمعة · 26 نوفمبر 2027 م"
+                  }
+                  dateStrEn={new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  })}
+                  timeStrAr={effectiveTimeStrAr}
+                  timeStrEn={effectiveTimeStrEn}
+                  accentColor={customAccentColor}
+                  customPhotoUrl={customPhotoUrl}
+                  heroVideoUrl={curatedTheme.heroVideoUrl}
+                  fontFamilyCss={effectiveFontCss}
+                  locale={locale === "en" ? "en" : "ar"}
+                  viewportMode={viewportMode}
+                  onToggleLocale={(nextLoc) => setLocale(nextLoc)}
+                  onRsvpConfirm={() => {
+                    setRsvpToast(
+                      locale === "ar"
+                        ? "تمت محاكاة تأكيد حضور قصر اللؤلؤ الملكي!"
+                        : "Saudi Pearl Palace RSVP confirmed!"
                     );
                   }}
                 />

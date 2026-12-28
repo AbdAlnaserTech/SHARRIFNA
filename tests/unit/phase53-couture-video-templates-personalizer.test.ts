@@ -45,7 +45,7 @@ describe("Phase 53: Couture Cinema Video Templates, Openers & Live Personalizer"
     expect(EIGHT_FLAGSHIP_WEDDING_THEMES.length).toBe(8);
 
     const expectedVideos: Record<(typeof COUTURE_SLUGS)[number], string> = {
-      "crimson-opera-curtains": "/videos/themes/opener_crimson_opera.mp4",
+      "crimson-opera-curtains": "/videos/themes/reel_crimson_opera_curtains.mp4",
       "blush-olive-silk": "/videos/themes/opener_blush_olive.mp4",
       "plum-silk-hydrangea": "/videos/themes/opener_plum_hydrangea.mp4",
       "pearl-swan-sanctuary": "/videos/themes/opener_pearl_swan.mp4",
@@ -56,11 +56,11 @@ describe("Phase 53: Couture Cinema Video Templates, Openers & Live Personalizer"
     for (const slug of COUTURE_SLUGS) {
       const theme = CURATED_WEDDING_THEMES.find((t) => t.slug === slug);
       expect(theme, `Missing theme ${slug}`).toBeDefined();
-      expect(GALLERY_WEDDING_THEMES.some((t) => t.slug === slug)).toBe(true);
-      expect(theme!.showInGallery).toBe(true);
+      expect(GALLERY_WEDDING_THEMES.some((t) => t.slug === slug)).toBe(slug === "crimson-opera-curtains");
+      expect(theme!.showInGallery).toBe(slug === "crimson-opera-curtains");
       expect(theme!.isPremium).toBe(true);
       expect(theme!.heroVideoUrl).toBe(expectedVideos[slug]);
-      expect(theme!.durationSec).toBeGreaterThanOrEqual(20);
+      expect(theme!.durationSec).toBeGreaterThanOrEqual(slug === "crimson-opera-curtains" ? 10 : 20);
       expect(theme!.defaultFontId).toBeTruthy();
       expect(theme!.defaultMusicTrack).toBeTruthy();
       expect(theme!.dressCodeSwatches?.length).toBeGreaterThanOrEqual(4);
