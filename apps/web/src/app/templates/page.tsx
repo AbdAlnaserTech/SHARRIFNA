@@ -32,6 +32,9 @@ import {
   Search,
   Play,
   Pause,
+  Volume2,
+  VolumeX,
+  RotateCcw,
 } from "lucide-react";
 
 type FilterCategory =
@@ -429,6 +432,7 @@ function DualPhoneCard({
     "newborn-sage-cart-reception",
   ]);
   const cardRef = useRef<HTMLDivElement | null>(null);
+  const videoElRef = useRef<HTMLVideoElement | null>(null);
   const [isInView, setIsInView] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [manualVideoState, setManualVideoState] = useState<null | "play" | "pause">(null);
@@ -454,11 +458,21 @@ function DualPhoneCard({
           setIsInView(entry.isIntersecting);
         }
       },
-      { rootMargin: "300px 0px", threshold: 0.08 }
+      { rootMargin: "120px 0px", threshold: 0.12 }
     );
     obs.observe(node);
     return () => obs.disconnect();
   }, [hasMatchingVideo]);
+
+  useEffect(() => {
+    const el = videoElRef.current;
+    if (!el) return;
+    if (showVideo) {
+      el.play().catch(() => {});
+    } else {
+      el.pause();
+    }
+  }, [showVideo, resolvedVideoSrc]);
 
   return (
     <div
@@ -533,6 +547,7 @@ function DualPhoneCard({
 
               {showVideo ? (
                 <video
+                  ref={videoElRef}
                   src={resolvedVideoSrc}
                   poster={resolveThemeMediaUrl(item.artSvg) || item.artSvg || undefined}
                   preload="none"
@@ -792,11 +807,17 @@ function TemplatesContent() {
   const [previewTab, setPreviewTab] = useState<"card" | "video">("card");
   const [customModalAnimeImg, setCustomModalAnimeImg] = useState<string | null>(null);
   const [modalOpenerVariant, setModalOpenerVariant] = useState<string | null>(null);
+  const [modalIntroDone, setModalIntroDone] = useState(false);
+  const [modalVideoMuted, setModalVideoMuted] = useState(true);
+  const [showCustomReelStudio, setShowCustomReelStudio] = useState(false);
 
   const openQuickPreview = (item: CanonicalWeddingTheme, initialTab: "card" | "video" = "card") => {
     setPreviewTab(initialTab);
     setCustomModalAnimeImg(null);
     setModalOpenerVariant(null);
+    setModalIntroDone(false);
+    setModalVideoMuted(true);
+    setShowCustomReelStudio(false);
     setPreviewingTemplate(item);
   };
 
@@ -1271,137 +1292,236 @@ function TemplatesContent() {
 
             <div className="p-4 max-h-[70vh] overflow-y-auto bg-[#0C0A0A]">
               {previewTab === "card" ? (
-                previewAnimeStoryboard ? (
-                  <div className="w-full max-w-3xl mx-auto">
-                    <AnimeStoryInvitation
-                      key={previewingTemplate.slug}
-                      storyboard={previewAnimeStoryboard}
-                      honoreeName={locale === "ar" ? previewingTemplate.sampleGroomAr : previewingTemplate.sampleGroomEn}
-                      dateStr={previewingTemplate.sampleDateStr}
-                      venue={locale === "ar" ? previewingTemplate.sampleVenueAr : previewingTemplate.sampleVenueEn}
-                      hostsText={locale === "ar" ? previewingTemplate.sampleHostsAr : previewingTemplate.sampleHostsEn}
-                      customCharacterImageUrl={customModalAnimeImg}
-                      onCustomCharacterUpload={setCustomModalAnimeImg}
-                      onGenerateVideoClick={() => setPreviewTab("video")}
-                      locale={locale === "en" ? "en" : "ar"}
-                    />
+                previewingTemplate.heroVideoUrl && !modalIntroDone ? (
+                  <div className="flex flex-col items-center space-y-3">
+                    <div className="relative w-full max-w-[330px] aspect-[9/16] rounded-3xl overflow-hidden border-2 border-[#BC9368]/60 bg-[#090808] shadow-2xl">
+                      <video
+                        key={previewingTemplate.slug}
+                        src={resolveThemeMediaUrl(previewingTemplate.heroVideoUrl) || previewingTemplate.heroVideoUrl}
+                        poster={
+                          resolveThemeMediaUrl(previewingTemplate.coverSvg || previewingTemplate.artSvg) ||
+                          previewingTemplate.coverSvg ||
+                          previewingTemplate.artSvg ||
+                          undefined
+                        }
+                        autoPlay
+                        playsInline
+                        muted={modalVideoMuted}
+                        onEnded={() => setModalIntroDone(true)}
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/35" />
+                      <div className="absolute top-3 inset-x-3 flex items-center justify-between gap-2 z-10">
+                        <span className="px-2.5 py-1 rounded-full bg-black/70 border border-[#BC9368]/50 text-[10px] font-bold text-[#F5DFB0]">
+                          {locale === "ar" ? "الفيديو الاستفتاحي" : "Opening Video"}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setModalVideoMuted((m) => !m)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/75 border border-white/25 text-[10px] font-bold text-white cursor-pointer"
+                        >
+                          {modalVideoMuted ? <VolumeX className="w-3 h-3 text-[#F5DFB0]" /> : <Volume2 className="w-3 h-3 text-[#F5DFB0]" />}
+                          <span>{modalVideoMuted ? (locale === "ar" ? "تشغيل الصوت" : "Unmute") : (locale === "ar" ? "كتم" : "Mute")}</span>
+                        </button>
+                      </div>
+                      <div className="absolute bottom-4 inset-x-4 flex flex-col items-center gap-2 z-10">
+                        <button
+                          type="button"
+                          onClick={() => setModalIntroDone(true)}
+                          className="w-full py-2.5 px-4 rounded-xl bg-[#BC9368] hover:bg-[#D5B490] text-[#0C0A0A] text-xs font-extrabold shadow-lg cursor-pointer transition"
+                        >
+                          {locale === "ar" ? "دخول بطاقة الدعوة التفاعلية ←" : "Enter Interactive Invitation →"}
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                ) : COUTURE_VIDEO_SUITE_SET.has(previewingTemplate.slug) ? (
-                  <RoyalPhoneEnvelopeShowcase
-                    key={previewingTemplate.slug}
-                    slug={previewingTemplate.slug}
-                    titleAr={previewingTemplate.nameAr}
-                    titleEn={previewingTemplate.nameEn}
-                    coupleAr={previewingTemplate.sampleCoupleAr}
-                    coupleEn={previewingTemplate.sampleCoupleEn}
-                    hostsAr={previewingTemplate.sampleHostsAr}
-                    hostsEn={previewingTemplate.sampleHostsEn}
-                    poemAr={previewingTemplate.poemAr || previewingTemplate.descAr}
-                    poemEn={previewingTemplate.poemEn || previewingTemplate.descEn}
-                    venueAr={previewingTemplate.sampleVenueAr}
-                    venueEn={previewingTemplate.sampleVenueEn}
-                    eventDate="2027-05-29T20:00:00"
-                    dateStrAr={previewingTemplate.sampleDateStr}
-                    openerVariant={previewingTemplate.openerVariant}
-                    motifKey={previewingTemplate.motifKey}
-                    category={previewingTemplate.category}
-                    accentColor={previewingTemplate.palette.primary}
-                    secondaryColor={previewingTemplate.palette.secondary}
-                    artImageUrl={previewingTemplate.artSvg}
-                    coverImageUrl={previewingTemplate.coverSvg}
-                    heroVideoUrl={previewingTemplate.heroVideoUrl}
-                    musicTrack={previewingTemplate.defaultMusicTrack || "ROMANTIC_HARP"}
-                    dressCodeSwatches={previewingTemplate.dressCodeSwatches}
-                    defaultPaperMode={previewingTemplate.palette.isLightBackground ? "ivory" : "dark"}
-                    locale={locale === "en" ? "en" : "ar"}
-                  />
                 ) : (
-                  <InvitationOpeningExperience
-                    variant={previewingTemplate.openerVariant || "ROYAL_ENVELOPE"}
-                    particleMood={
-                      previewingTemplate.slug === "anime-kids-balloons"
-                        ? "FLOATING_BALLOONS"
-                        : previewingTemplate.slug === "anime-eid-lanterns"
-                        ? "FIREWORKS_SPARKS"
-                        : previewingTemplate.category === "CONFERENCE"
-                        ? "GOLD_CONFETTI"
-                        : resolveOccasionWorld(previewingTemplate.category).particleMood
-                    }
-                    showScratchDateReveal={true}
-                    allowVariantSwitch={true}
-                    onVariantChange={(v) => setModalOpenerVariant(v)}
-                    recipientName={locale === "ar" ? "ضيفنا الكريم" : "Honored Guest"}
-                    hostsText={locale === "ar" ? previewingTemplate.sampleHostsAr : previewingTemplate.sampleHostsEn}
-                    coupleNames={locale === "ar" ? previewingTemplate.sampleCoupleAr : previewingTemplate.sampleCoupleEn}
-                    coverImageUrl={previewingTemplate.coverSvg}
-                    eventDate="2026-11-20T20:00:00Z"
-                  >
-                    <InvitationRenderer
-                      event={{
-                        id: `preview-${previewingTemplate.slug}`,
-                        name: locale === "ar" ? previewingTemplate.sampleCoupleAr : previewingTemplate.sampleCoupleEn,
-                        slug: previewingTemplate.slug,
-                        eventType: previewingTemplate.category,
-                        accessModel: "INVITE_ONLY",
-                        startDateTime: "2026-11-20T20:00:00Z",
-                        venueName: locale === "ar" ? previewingTemplate.sampleVenueAr : previewingTemplate.sampleVenueEn,
-                        venueAddress: locale === "ar" ? "الرياض، المملكة العربية السعودية" : "Riyadh, Saudi Arabia",
-                      }}
-                      brand={{
-                        primaryColor: previewingTemplate.palette.primary,
-                        secondaryColor: previewingTemplate.palette.secondary,
-                        accentColor: previewingTemplate.palette.accent,
-                        backgroundColor: previewingTemplate.palette.background,
-                        textColor: previewingTemplate.palette.text,
-                      }}
-                      invitation={{
-                        template: previewingTemplate,
-                        layoutConfig: {
-                          openerVariant: previewingTemplate.openerVariant,
-                          weddingDetails: {
-                            groomName: locale === "ar" ? previewingTemplate.sampleGroomAr : previewingTemplate.sampleGroomEn,
-                            brideName: locale === "ar" ? previewingTemplate.sampleBrideAr : previewingTemplate.sampleBrideEn,
-                            hostsText: locale === "ar" ? previewingTemplate.sampleHostsAr : previewingTemplate.sampleHostsEn,
-                          },
-                        },
-                      }}
-                      activeOpenerVariant={modalOpenerVariant}
-                      hideCountdownScratch={true}
-                      guest={{
-                        id: "preview-guest",
-                        name: locale === "ar" ? "الأستاذ عبدالله بن فهد" : "Abdullah Al-Fahad",
-                        rsvpStatus: "PENDING",
-                      }}
-                      viewport="mobile"
-                      previewMode={true}
-                    />
-                  </InvitationOpeningExperience>
+                  <div className="space-y-3">
+                    {previewingTemplate.heroVideoUrl && (
+                      <div className="flex justify-center">
+                        <button
+                          type="button"
+                          onClick={() => setModalIntroDone(false)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#1B1B1B] border border-[#BC9368]/45 text-[11px] font-bold text-[#F5DFB0] hover:border-[#BC9368] cursor-pointer"
+                        >
+                          <RotateCcw className="w-3 h-3 text-[#BC9368]" />
+                          <span>{locale === "ar" ? "إعادة تشغيل الفيديو الاستفتاحي" : "Replay Opening Video"}</span>
+                        </button>
+                      </div>
+                    )}
+                    {previewAnimeStoryboard ? (
+                      <div className="w-full max-w-3xl mx-auto">
+                        <AnimeStoryInvitation
+                          key={previewingTemplate.slug}
+                          storyboard={previewAnimeStoryboard}
+                          honoreeName={locale === "ar" ? previewingTemplate.sampleGroomAr : previewingTemplate.sampleGroomEn}
+                          dateStr={previewingTemplate.sampleDateStr}
+                          venue={locale === "ar" ? previewingTemplate.sampleVenueAr : previewingTemplate.sampleVenueEn}
+                          hostsText={locale === "ar" ? previewingTemplate.sampleHostsAr : previewingTemplate.sampleHostsEn}
+                          customCharacterImageUrl={customModalAnimeImg}
+                          onCustomCharacterUpload={setCustomModalAnimeImg}
+                          onGenerateVideoClick={() => setPreviewTab("video")}
+                          locale={locale === "en" ? "en" : "ar"}
+                        />
+                      </div>
+                    ) : COUTURE_VIDEO_SUITE_SET.has(previewingTemplate.slug) ? (
+                      <RoyalPhoneEnvelopeShowcase
+                        key={previewingTemplate.slug}
+                        slug={previewingTemplate.slug}
+                        titleAr={previewingTemplate.nameAr}
+                        titleEn={previewingTemplate.nameEn}
+                        coupleAr={previewingTemplate.sampleCoupleAr}
+                        coupleEn={previewingTemplate.sampleCoupleEn}
+                        hostsAr={previewingTemplate.sampleHostsAr}
+                        hostsEn={previewingTemplate.sampleHostsEn}
+                        poemAr={previewingTemplate.poemAr || previewingTemplate.descAr}
+                        poemEn={previewingTemplate.poemEn || previewingTemplate.descEn}
+                        venueAr={previewingTemplate.sampleVenueAr}
+                        venueEn={previewingTemplate.sampleVenueEn}
+                        eventDate="2027-05-29T20:00:00"
+                        dateStrAr={previewingTemplate.sampleDateStr}
+                        openerVariant={previewingTemplate.openerVariant}
+                        motifKey={previewingTemplate.motifKey}
+                        category={previewingTemplate.category}
+                        accentColor={previewingTemplate.palette.primary}
+                        secondaryColor={previewingTemplate.palette.secondary}
+                        artImageUrl={previewingTemplate.artSvg}
+                        coverImageUrl={previewingTemplate.coverSvg}
+                        heroVideoUrl={previewingTemplate.heroVideoUrl}
+                        musicTrack={previewingTemplate.defaultMusicTrack || "ROMANTIC_HARP"}
+                        dressCodeSwatches={previewingTemplate.dressCodeSwatches}
+                        defaultPaperMode={previewingTemplate.palette.isLightBackground ? "ivory" : "dark"}
+                        locale={locale === "en" ? "en" : "ar"}
+                      />
+                    ) : (
+                      <InvitationOpeningExperience
+                        variant={previewingTemplate.openerVariant || "ROYAL_ENVELOPE"}
+                        particleMood={
+                          previewingTemplate.slug === "anime-kids-balloons"
+                            ? "FLOATING_BALLOONS"
+                            : previewingTemplate.slug === "anime-eid-lanterns"
+                            ? "FIREWORKS_SPARKS"
+                            : previewingTemplate.category === "CONFERENCE"
+                            ? "GOLD_CONFETTI"
+                            : resolveOccasionWorld(previewingTemplate.category).particleMood
+                        }
+                        showScratchDateReveal={true}
+                        allowVariantSwitch={true}
+                        onVariantChange={(v) => setModalOpenerVariant(v)}
+                        recipientName={locale === "ar" ? "ضيفنا الكريم" : "Honored Guest"}
+                        hostsText={locale === "ar" ? previewingTemplate.sampleHostsAr : previewingTemplate.sampleHostsEn}
+                        coupleNames={locale === "ar" ? previewingTemplate.sampleCoupleAr : previewingTemplate.sampleCoupleEn}
+                        coverImageUrl={previewingTemplate.coverSvg}
+                        eventDate="2026-11-20T20:00:00Z"
+                      >
+                        <InvitationRenderer
+                          event={{
+                            id: `preview-${previewingTemplate.slug}`,
+                            name: locale === "ar" ? previewingTemplate.sampleCoupleAr : previewingTemplate.sampleCoupleEn,
+                            slug: previewingTemplate.slug,
+                            eventType: previewingTemplate.category,
+                            accessModel: "INVITE_ONLY",
+                            startDateTime: "2026-11-20T20:00:00Z",
+                            venueName: locale === "ar" ? previewingTemplate.sampleVenueAr : previewingTemplate.sampleVenueEn,
+                            venueAddress: locale === "ar" ? "الرياض، المملكة العربية السعودية" : "Riyadh, Saudi Arabia",
+                          }}
+                          brand={{
+                            primaryColor: previewingTemplate.palette.primary,
+                            secondaryColor: previewingTemplate.palette.secondary,
+                            accentColor: previewingTemplate.palette.accent,
+                            backgroundColor: previewingTemplate.palette.background,
+                            textColor: previewingTemplate.palette.text,
+                          }}
+                          invitation={{
+                            template: previewingTemplate,
+                            layoutConfig: {
+                              openerVariant: previewingTemplate.openerVariant,
+                              weddingDetails: {
+                                groomName: locale === "ar" ? previewingTemplate.sampleGroomAr : previewingTemplate.sampleGroomEn,
+                                brideName: locale === "ar" ? previewingTemplate.sampleBrideAr : previewingTemplate.sampleBrideEn,
+                                hostsText: locale === "ar" ? previewingTemplate.sampleHostsAr : previewingTemplate.sampleHostsEn,
+                              },
+                            },
+                          }}
+                          activeOpenerVariant={modalOpenerVariant}
+                          hideCountdownScratch={true}
+                          guest={{
+                            id: "preview-guest",
+                            name: locale === "ar" ? "الأستاذ عبدالله بن فهد" : "Abdullah Al-Fahad",
+                            rsvpStatus: "PENDING",
+                          }}
+                          viewport="mobile"
+                          previewMode={true}
+                        />
+                      </InvitationOpeningExperience>
+                    )}
+                  </div>
                 )
               ) : (
-                <VideoReelGenerator
-                  title={locale === "ar" ? previewingTemplate.sampleCoupleAr : previewingTemplate.sampleCoupleEn}
-                  subtitle={locale === "ar" ? previewingTemplate.nameAr : previewingTemplate.nameEn}
-                  verse={locale === "ar" ? (previewingTemplate.poemAr || previewingTemplate.descAr) : (previewingTemplate.poemEn || previewingTemplate.descEn)}
-                  venue={locale === "ar" ? previewingTemplate.sampleVenueAr : previewingTemplate.sampleVenueEn}
-                  dateStr={previewingTemplate.sampleDateStr}
-                  hostsText={locale === "ar" ? previewingTemplate.sampleHostsAr : previewingTemplate.sampleHostsEn}
-                  particleMood={
-                    previewingTemplate.slug === "anime-kids-balloons"
-                      ? "FLOATING_BALLOONS"
-                      : previewingTemplate.slug === "anime-eid-lanterns"
-                      ? "FIREWORKS_SPARKS"
-                      : previewingTemplate.category === "CONFERENCE"
-                      ? "GOLD_CONFETTI"
-                      : resolveOccasionWorld(previewingTemplate.category).particleMood
-                  }
-                  defaultCinemaTheme={resolveThemeReelPreset(previewingTemplate).cinemaTheme}
-                  defaultSoundtrack={resolveThemeReelPreset(previewingTemplate).soundtrack}
-                  accentColor={previewingTemplate.palette.primary}
-                  secondaryColor={previewingTemplate.palette.secondary}
-                  backgroundColor={previewingTemplate.palette.background}
-                  coverImageUrl={customModalAnimeImg || previewingTemplate.coverSvg || previewingTemplate.artSvg}
-                  locale={locale === "en" ? "en" : "ar"}
-                />
+                <div className="space-y-4">
+                  {previewingTemplate.heroVideoUrl && (
+                    <div className="flex flex-col items-center space-y-3">
+                      <div className="relative w-full max-w-[330px] aspect-[9/16] rounded-3xl overflow-hidden border-2 border-[#BC9368]/60 bg-[#090808] shadow-2xl">
+                        <video
+                          key={`reel-${previewingTemplate.slug}`}
+                          src={resolveThemeMediaUrl(previewingTemplate.heroVideoUrl) || previewingTemplate.heroVideoUrl}
+                          poster={
+                            resolveThemeMediaUrl(previewingTemplate.coverSvg || previewingTemplate.artSvg) ||
+                            previewingTemplate.coverSvg ||
+                            previewingTemplate.artSvg ||
+                            undefined
+                          }
+                          autoPlay
+                          loop
+                          controls
+                          playsInline
+                          muted={modalVideoMuted}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowCustomReelStudio((v) => !v)}
+                        className="px-3.5 py-1.5 rounded-xl bg-[#1B1B1B] border border-[#5A5759]/50 hover:border-[#BC9368] text-[11px] font-bold text-[#D5B490] cursor-pointer"
+                      >
+                        {showCustomReelStudio
+                          ? locale === "ar"
+                            ? "إخفاء استوديو ريلز الأسماء المخصصة"
+                            : "Hide Custom Storyboard Studio"
+                          : locale === "ar"
+                          ? "توليد فيديو إضافي بالأسماء والموسيقى"
+                          : "Generate Custom Name Storyboard Reel"}
+                      </button>
+                    </div>
+                  )}
+
+                  {(!previewingTemplate.heroVideoUrl || showCustomReelStudio) && (
+                    <VideoReelGenerator
+                      title={locale === "ar" ? previewingTemplate.sampleCoupleAr : previewingTemplate.sampleCoupleEn}
+                      subtitle={locale === "ar" ? previewingTemplate.nameAr : previewingTemplate.nameEn}
+                      verse={locale === "ar" ? (previewingTemplate.poemAr || previewingTemplate.descAr) : (previewingTemplate.poemEn || previewingTemplate.descEn)}
+                      venue={locale === "ar" ? previewingTemplate.sampleVenueAr : previewingTemplate.sampleVenueEn}
+                      dateStr={previewingTemplate.sampleDateStr}
+                      hostsText={locale === "ar" ? previewingTemplate.sampleHostsAr : previewingTemplate.sampleHostsEn}
+                      particleMood={
+                        previewingTemplate.slug === "anime-kids-balloons"
+                          ? "FLOATING_BALLOONS"
+                          : previewingTemplate.slug === "anime-eid-lanterns"
+                          ? "FIREWORKS_SPARKS"
+                          : previewingTemplate.category === "CONFERENCE"
+                          ? "GOLD_CONFETTI"
+                          : resolveOccasionWorld(previewingTemplate.category).particleMood
+                      }
+                      defaultCinemaTheme={resolveThemeReelPreset(previewingTemplate).cinemaTheme}
+                      defaultSoundtrack={resolveThemeReelPreset(previewingTemplate).soundtrack}
+                      accentColor={previewingTemplate.palette.primary}
+                      secondaryColor={previewingTemplate.palette.secondary}
+                      backgroundColor={previewingTemplate.palette.background}
+                      coverImageUrl={customModalAnimeImg || previewingTemplate.coverSvg || previewingTemplate.artSvg}
+                      locale={locale === "en" ? "en" : "ar"}
+                    />
+                  )}
+                </div>
               )}
             </div>
 

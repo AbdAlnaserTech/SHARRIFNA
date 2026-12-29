@@ -216,6 +216,7 @@ export function WinterOperaGalaShowcase({
 
   // Curtains state
   const [curtainsOpen, setCurtainsOpen] = useState(false);
+  const [showIntroFilm, setShowIntroFilm] = useState(false);
   const [curtainsAnimating, setCurtainsAnimating] = useState(false);
   const [finaleClosed, setFinaleClosed] = useState(false);
 
@@ -350,6 +351,7 @@ export function WinterOperaGalaShowcase({
     setVideoFailed(false);
     setIntroPlaying(true);
     setCurtainsOpen(false);
+    setShowIntroFilm(true);
     setFinaleClosed(false);
     window.setTimeout(() => {
       if (videoRef.current) {
@@ -364,9 +366,20 @@ export function WinterOperaGalaShowcase({
     setCurtainsAnimating(true);
     setFinaleClosed(false);
     window.setTimeout(() => {
-      setCurtainsOpen(true);
       setCurtainsAnimating(false);
+      if (!videoFailed) {
+        setClipIndex(0);
+        setShowIntroFilm(true);
+      } else {
+        setCurtainsOpen(true);
+      }
     }, 780);
+  };
+
+  const handleSkipStraightToInvitation = () => {
+    setShowIntroFilm(false);
+    setCurtainsAnimating(false);
+    setCurtainsOpen(true);
   };
 
   const handleToggleImageUpload = (
@@ -993,7 +1006,7 @@ export function WinterOperaGalaShowcase({
 
             <button
               type="button"
-              onClick={handleOpenCurtains}
+              onClick={handleSkipStraightToInvitation}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0A0D16]/75 backdrop-blur-md border border-[#C9A45C]/40 text-[11px] text-[#E5C989] hover:border-[#C9A45C] cursor-pointer"
             >
               <span>{isAr ? "تخطي" : "Skip"}</span>
@@ -1038,6 +1051,50 @@ export function WinterOperaGalaShowcase({
             >
               <Sparkles className="w-4 h-4" />
               <span>{isAr ? "افتح الدعوة" : "Open the Invitation"}</span>
+            </button>
+          </div>
+        </section>
+      ) : showIntroFilm && !videoFailed ? (
+        <section className="relative w-full min-h-[700px] flex flex-col items-center justify-end overflow-hidden bg-[#0A0D16]">
+          <video
+            key={`wog-stage-${activeClips[clipIndex]}-${clipIndex}`}
+            src={activeClips[clipIndex]}
+            poster={resolvedCover}
+            autoPlay
+            playsInline
+            muted={introMuted}
+            onEnded={() => {
+              if (clipIndex + 1 < activeClips.length) {
+                setClipIndex((i) => i + 1);
+              } else {
+                setShowIntroFilm(false);
+                setCurtainsOpen(true);
+              }
+            }}
+            onError={() => {
+              setShowIntroFilm(false);
+              setCurtainsOpen(true);
+            }}
+            className={`absolute inset-0 w-full h-full object-cover ${cropObjectPosition(settings.coverCrop)}`}
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0A0D16]/85 via-transparent to-[#0A0D16]/25" />
+          <div className="relative z-20 w-full flex items-center justify-between px-5 pb-6">
+            <button
+              type="button"
+              onClick={() => setIntroMuted((m) => !m)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#0A0D16]/80 border border-[#C9A45C]/45 text-xs text-[#F6EFE4] backdrop-blur-md cursor-pointer"
+            >
+              {introMuted ? <VolumeX className="w-3.5 h-3.5 text-[#E5C989]" /> : <Volume2 className="w-3.5 h-3.5 text-[#E5C989]" />}
+              <span>{introMuted ? (isAr ? "تشغيل الصوت" : "Unmute") : (isAr ? "كتم" : "Mute")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleSkipStraightToInvitation}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold text-[#0A0D16] cursor-pointer"
+              style={{ background: `linear-gradient(135deg, #E5C989, ${gold})` }}
+            >
+              <SkipForward className="w-3.5 h-3.5" />
+              <span>{isAr ? "دخول قاعة الأوبرا" : "Enter Opera Gala"}</span>
             </button>
           </div>
         </section>

@@ -1907,6 +1907,7 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
   );
   const [simulatorMode, setSimulatorMode] = useState<"device" | "video">("device");
   const [simulatorResetKey, setSimulatorResetKey] = useState(0);
+  const [showCustomReelInVideoTab, setShowCustomReelInVideoTab] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -2283,12 +2284,12 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#5A5759]/25">
                   <div>
                     <h3 className="text-sm font-bold text-[#FFFFFF]">
-                      {locale === "ar" ? "استوديو توليد فيديو القالب بالذكاء الرسومي" : "Animated Template Video Studio"}
+                      {locale === "ar" ? "الفيديو الاستفتاحي السينمائي للقالب" : "Official Template Opening Cinema Video"}
                     </h3>
                     <p className="text-[11px] text-[#D4D0CD]">
                       {locale === "ar"
-                        ? "شاهد بطاقة الدعوة وهي تتحول لفيديو قصصي متحرك بدقة عالية وقابل للتنزيل مباشرة"
-                        : "Preview and download this invitation template as an animated storyboard video reel"}
+                        ? "شاهد الفيديو السينمائي الخاص بالقالب بدقة عالية، أو ولّد ريلز إضافياً بالأسماء"
+                        : "Watch the template's official opening cinema video or generate a custom name reel"}
                     </p>
                   </div>
                   <button
@@ -2299,43 +2300,76 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                     {locale === "ar" ? "العودة للمحاكي التفاعلي" : "Back to Simulator"}
                   </button>
                 </div>
-                <VideoReelGenerator
-                  title={effectiveCouple}
-                  subtitle={locale === "ar" ? template.titleAr : template.titleEn}
-                  verse={locale === "ar" ? template.poemAr : template.poemEn || template.poemAr}
-                  venue={locale === "ar" ? effectiveVenueAr : effectiveVenueEn}
-                  dateStr={
-                    locale === "ar"
-                      ? customDate || template.hijriDateAr
-                      : new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
-                          dateStyle: "long",
-                          timeZone: "UTC",
-                        })
-                  }
-                  hostsText={locale === "ar" ? effectiveHostsAr : effectiveHostsEn}
-                  particleMood={
-                    template.slug === "anime-kids-balloons"
-                      ? "FLOATING_BALLOONS"
-                      : template.slug === "anime-eid-lanterns"
-                      ? "FIREWORKS_SPARKS"
-                      : template.slug === "executive-summit"
-                      ? "GOLD_CONFETTI"
-                      : templateWorld.particleMood
-                  }
-                  defaultCinemaTheme={reelPreset.cinemaTheme}
-                  defaultSoundtrack={reelPreset.soundtrack}
-                  accentColor={customAccentColor}
-                  secondaryColor={template.accentColor || "#F4E8DB"}
-                  backgroundColor={template.secondaryColor || "#0B0B0F"}
-                  coverImageUrl={
-                    customPhotoUrl ||
-                    customAnimeCharacterUrl ||
-                    template.coverPreviewImg ||
-                    template.bgImage ||
-                    null
-                  }
-                  locale={locale === "en" ? "en" : "ar"}
-                />
+
+                {curatedTheme.heroVideoUrl && (
+                  <div className="flex flex-col items-center space-y-3">
+                    <div className="relative w-full max-w-[340px] aspect-[9/16] rounded-3xl overflow-hidden border-2 border-[#BC9368]/60 bg-[#090808] shadow-2xl">
+                      <video
+                        key={`detail-opener-${template.slug}`}
+                        src={curatedTheme.heroVideoUrl}
+                        poster={template.coverPreviewImg || template.bgImage || undefined}
+                        autoPlay
+                        loop
+                        controls
+                        playsInline
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowCustomReelInVideoTab((v) => !v)}
+                      className="px-3.5 py-1.5 rounded-xl bg-[#12100F] border border-[#5A5759]/45 hover:border-[#BC9368] text-[11px] font-bold text-[#D5B490] cursor-pointer"
+                    >
+                      {showCustomReelInVideoTab
+                        ? locale === "ar"
+                          ? "إخفاء استوديو توليد ريلز الأسماء"
+                          : "Hide Custom Storyboard Studio"
+                        : locale === "ar"
+                        ? "فتح استوديو توليد فيديو إضافي بالأسماء"
+                        : "Open Custom Name Storyboard Generator"}
+                    </button>
+                  </div>
+                )}
+
+                {(!curatedTheme.heroVideoUrl || showCustomReelInVideoTab) && (
+                  <VideoReelGenerator
+                    title={effectiveCouple}
+                    subtitle={locale === "ar" ? template.titleAr : template.titleEn}
+                    verse={locale === "ar" ? template.poemAr : template.poemEn || template.poemAr}
+                    venue={locale === "ar" ? effectiveVenueAr : effectiveVenueEn}
+                    dateStr={
+                      locale === "ar"
+                        ? customDate || template.hijriDateAr
+                        : new Date(effectiveEventDateIso).toLocaleDateString("en-US", {
+                            dateStyle: "long",
+                            timeZone: "UTC",
+                          })
+                    }
+                    hostsText={locale === "ar" ? effectiveHostsAr : effectiveHostsEn}
+                    particleMood={
+                      template.slug === "anime-kids-balloons"
+                        ? "FLOATING_BALLOONS"
+                        : template.slug === "anime-eid-lanterns"
+                        ? "FIREWORKS_SPARKS"
+                        : template.slug === "executive-summit"
+                        ? "GOLD_CONFETTI"
+                        : templateWorld.particleMood
+                    }
+                    defaultCinemaTheme={reelPreset.cinemaTheme}
+                    defaultSoundtrack={reelPreset.soundtrack}
+                    accentColor={customAccentColor}
+                    secondaryColor={template.accentColor || "#F4E8DB"}
+                    backgroundColor={template.secondaryColor || "#0B0B0F"}
+                    coverImageUrl={
+                      customPhotoUrl ||
+                      customAnimeCharacterUrl ||
+                      template.coverPreviewImg ||
+                      template.bgImage ||
+                      null
+                    }
+                    locale={locale === "en" ? "en" : "ar"}
+                  />
+                )}
               </div>
             )}
 

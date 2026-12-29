@@ -141,6 +141,8 @@ export function MidnightBlackTieShowcase({
   const isTablet = viewportMode === "tablet";
 
   const [entered, setEntered] = useState(false);
+  const [showIntroFilm, setShowIntroFilm] = useState(false);
+  const [introFilmMuted, setIntroFilmMuted] = useState(true);
   const [doorsOpening, setDoorsOpening] = useState(false);
   const [videoPlaying, setVideoPlaying] = useState(true);
   const [soundOn, setSoundOn] = useState(false);
@@ -225,13 +227,18 @@ export function MidnightBlackTieShowcase({
   const handleEnterClub = () => {
     setDoorsOpening(true);
     window.setTimeout(() => {
-      setEntered(true);
       setDoorsOpening(false);
+      if (heroVideoUrl) {
+        setShowIntroFilm(true);
+      } else {
+        setEntered(true);
+      }
     }, 680);
   };
 
   const handleReplayEntrance = () => {
     setEntered(false);
+    setShowIntroFilm(Boolean(heroVideoUrl));
     setDoorsOpening(false);
     setVideoPlaying(true);
     window.setTimeout(() => {
@@ -561,6 +568,45 @@ export function MidnightBlackTieShowcase({
             >
               <ShieldCheck className="w-4 h-4" />
               <span>{isAr ? "دخول الاحتفال" : "Enter the Celebration"}</span>
+            </button>
+          </div>
+        </section>
+      ) : showIntroFilm && heroVideoUrl ? (
+        <section className="relative w-full min-h-[700px] flex flex-col items-center justify-end overflow-hidden bg-[#0B0B0D]">
+          <video
+            key="mbt-intro-film"
+            src={heroVideoUrl}
+            poster={MBT_ASSETS.entranceDoors}
+            autoPlay
+            playsInline
+            muted={introFilmMuted}
+            onEnded={() => {
+              setShowIntroFilm(false);
+              setEntered(true);
+            }}
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0B0D]/85 via-transparent to-[#0B0B0D]/25" />
+          <div className="relative z-20 w-full flex items-center justify-between px-5 pb-6">
+            <button
+              type="button"
+              onClick={() => setIntroFilmMuted((m) => !m)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#0B0B0D]/80 border border-[#C5A25D]/45 text-xs text-[#F4F2ED] backdrop-blur-md cursor-pointer"
+            >
+              {introFilmMuted ? <VolumeX className="w-3.5 h-3.5 text-[#DFC285]" /> : <Volume2 className="w-3.5 h-3.5 text-[#DFC285]" />}
+              <span>{introFilmMuted ? (isAr ? "تشغيل الصوت" : "Unmute") : (isAr ? "كتم" : "Mute")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowIntroFilm(false);
+                setEntered(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold text-[#0B0B0D] cursor-pointer"
+              style={{ background: `linear-gradient(135deg, #DFC285, ${resolvedGold})` }}
+            >
+              <Square className="w-3 h-3 fill-current" />
+              <span>{isAr ? "دخول الدعوة" : "Skip Intro"}</span>
             </button>
           </div>
         </section>

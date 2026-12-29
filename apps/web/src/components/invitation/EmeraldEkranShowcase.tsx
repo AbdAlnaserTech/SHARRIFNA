@@ -417,11 +417,23 @@ export function EmeraldEkranShowcase({
           ============================================================ */}
       {!caseOpen ? (
         <div className="relative flex min-h-[700px] flex-col items-center justify-center overflow-hidden bg-[#061812] px-6 py-12 text-center">
-          <img
-            src={EKRAN_ASSETS.boxOpen}
-            alt={isAr ? titleAr : titleEn}
-            className="absolute inset-0 h-full w-full object-cover"
-          />
+          {heroVideoUrl ? (
+            <video
+              src={heroVideoUrl}
+              poster={EKRAN_ASSETS.boxOpen}
+              autoPlay
+              loop
+              muted
+              playsInline
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          ) : (
+            <img
+              src={EKRAN_ASSETS.boxOpen}
+              alt={isAr ? titleAr : titleEn}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          )}
           <div className="absolute inset-0 bg-gradient-to-b from-[#070B09]/72 via-[#063B2C]/22 to-[#070B09]/92" />
 
           {/* Top & bottom lid shutters */}
@@ -482,6 +494,7 @@ export function EmeraldEkranShowcase({
                   ref={videoRef}
                   src={heroVideoUrl}
                   poster={EKRAN_ASSETS.boxOpen}
+                  autoPlay
                   muted={videoMuted}
                   playsInline
                   loop

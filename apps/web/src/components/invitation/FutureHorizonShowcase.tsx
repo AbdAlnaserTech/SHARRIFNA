@@ -285,7 +285,7 @@ export function FutureHorizonShowcase({
   const [paperMode, setPaperMode] = useState<"dark" | "silver">(defaultPaperMode);
   const [isOpened, setIsOpened] = useState(false);
   const [isOpening, setIsOpening] = useState(false);
-  const [isPlayingFilm, setIsPlayingFilm] = useState(false);
+  const [isPlayingFilm, setIsPlayingFilm] = useState(true);
   const [filmReplayKey, setFilmReplayKey] = useState(0);
   const [activeTrack, setActiveTrack] = useState<HorizonTrackId>("all");
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);

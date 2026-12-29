@@ -129,6 +129,8 @@ export function RooftopAfterDarkShowcase({
   const isTablet = viewportMode === "tablet";
 
   const [onRooftop, setOnRooftop] = useState(false);
+  const [showIntroFilm, setShowIntroFilm] = useState(false);
+  const [introFilmMuted, setIntroFilmMuted] = useState(true);
   const [ascending, setAscending] = useState(false);
   const [floorIdx, setFloorIdx] = useState(0);
   const [videoPlaying, setVideoPlaying] = useState(true);
@@ -219,14 +221,19 @@ export function RooftopAfterDarkShowcase({
         setFloorIdx(step);
       } else {
         window.clearInterval(interval);
-        setOnRooftop(true);
         setAscending(false);
+        if (heroVideoUrl) {
+          setShowIntroFilm(true);
+        } else {
+          setOnRooftop(true);
+        }
       }
     }, 150);
   };
 
   const handleReplayElevator = () => {
     setOnRooftop(false);
+    setShowIntroFilm(Boolean(heroVideoUrl));
     setAscending(false);
     setFloorIdx(0);
     setVideoPlaying(true);
@@ -557,6 +564,45 @@ export function RooftopAfterDarkShowcase({
             >
               <ArrowUp className="w-4 h-4 transition-transform group-hover:-translate-y-0.5" />
               <span>{isAr ? "اصعد إلى السطح" : "Go to the Rooftop"}</span>
+            </button>
+          </div>
+        </section>
+      ) : showIntroFilm && heroVideoUrl ? (
+        <section className="relative w-full min-h-[700px] flex flex-col items-center justify-end overflow-hidden bg-[#0B0D11]">
+          <video
+            key="rad-intro-film"
+            src={heroVideoUrl}
+            poster={RAD_ASSETS.streetTower}
+            autoPlay
+            playsInline
+            muted={introFilmMuted}
+            onEnded={() => {
+              setShowIntroFilm(false);
+              setOnRooftop(true);
+            }}
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0D11]/85 via-transparent to-[#0B0D11]/25" />
+          <div className="relative z-20 w-full flex items-center justify-between px-5 pb-6">
+            <button
+              type="button"
+              onClick={() => setIntroFilmMuted((m) => !m)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-[#0B0D11]/80 border border-[#C5CDD8]/35 text-xs font-mono text-[#F5F3EE] backdrop-blur-md cursor-pointer"
+            >
+              {introFilmMuted ? <VolumeX className="w-3.5 h-3.5 text-[#38BDF8]" /> : <Volume2 className="w-3.5 h-3.5 text-[#38BDF8]" />}
+              <span>{introFilmMuted ? (isAr ? "تشغيل الصوت" : "UNMUTE") : (isAr ? "كتم" : "MUTE")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowIntroFilm(false);
+                setOnRooftop(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded text-xs font-mono font-bold text-[#0B0D11] cursor-pointer"
+              style={{ background: `linear-gradient(135deg, ${blueAccent}, ${orangeAccent})` }}
+            >
+              <Square className="w-3 h-3 fill-current" />
+              <span>{isAr ? "دخول السطح" : "SKIP INTRO"}</span>
             </button>
           </div>
         </section>
