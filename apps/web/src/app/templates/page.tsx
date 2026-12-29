@@ -13,11 +13,15 @@ import { AnimeStoryInvitation } from "@/components/invitation/AnimeStoryInvitati
 import { RoyalPhoneEnvelopeShowcase } from "@/components/invitation/RoyalPhoneEnvelopeShowcase";
 import {
   GALLERY_WEDDING_THEMES,
+  TEMPLATE_OCCASION_SECTIONS,
+  resolveTemplateOccasionSection,
+  getTemplateOccasionSectionSpec,
   resolveOccasionWorld,
   resolveThemeReelPreset,
   resolveAnimeStoryboard,
   resolveThemeMediaUrl,
   type CanonicalWeddingTheme,
+  type TemplateOccasionSectionId,
 } from "@sharrifna/shared";
 import {
   Sparkles,
@@ -37,17 +41,34 @@ import {
   RotateCcw,
 } from "lucide-react";
 
-type FilterCategory =
+type StyleFilterCategory =
   | "all"
-  | "weddings"
   | "wax-sealed"
   | "illustrated"
   | "islamic"
   | "blossom"
-  | "occasions"
-  | "conferences"
-  | "anime-kids"
-  | "newborn";
+  | "occasions";
+
+type FilterCategory =
+  | "all"
+  | TemplateOccasionSectionId
+  | "wax-sealed"
+  | "illustrated"
+  | "islamic"
+  | "blossom"
+  | "occasions";
+
+const OCCASION_SECTION_ID_SET = new Set<string>(
+  TEMPLATE_OCCASION_SECTIONS.map((sec) => sec.id)
+);
+
+const STYLE_FILTER_ID_SET = new Set<string>([
+  "wax-sealed",
+  "illustrated",
+  "islamic",
+  "blossom",
+  "occasions",
+]);
 
 const COUTURE_VIDEO_SUITE_SLUGS = [
   "winter-opera-gala",
@@ -372,6 +393,7 @@ function DualPhoneCard({
   const isBasicPlan = item.recommendedPlanCode === "B2C_BASIC";
   const openerChip = getOpenerChipLabel(item, locale === "ar");
   const inspirationTag = locale === "ar" ? item.inspirationTagAr : item.inspirationTagEn;
+  const sectionSpec = getTemplateOccasionSectionSpec(resolveTemplateOccasionSection(item));
   const ARTWORK_MATCHED_VIDEO_SLUGS = new Set([
     "silk-ribbon",
     "bustan-floral",
@@ -647,8 +669,24 @@ function DualPhoneCard({
                 {locale === "ar" ? item.nameAr : item.nameEn}
               </h3>
             </Link>
-            <p className="text-xs font-semibold text-[#BC9368] mt-0.5">
-              {locale === "ar" ? item.categoryLabelAr : item.categoryLabelEn}
+            <p className="text-xs font-semibold mt-0.5 flex items-center gap-1.5 flex-wrap">
+              <span
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border"
+                style={{
+                  color: sectionSpec.accentHex,
+                  borderColor: `${sectionSpec.accentHex}55`,
+                  backgroundColor: `${sectionSpec.accentHex}14`,
+                }}
+              >
+                <span
+                  className="w-1.5 h-1.5 rounded-full shrink-0"
+                  style={{ backgroundColor: sectionSpec.accentHex }}
+                />
+                <span>{locale === "ar" ? sectionSpec.cardBadgeAr : sectionSpec.cardBadgeEn}</span>
+              </span>
+              <span className="text-[10.5px] text-[#ABA49D] font-medium">
+                {locale === "ar" ? item.categoryLabelAr : item.categoryLabelEn}
+              </span>
             </p>
           </div>
           {item.badgeAr && (
@@ -747,14 +785,95 @@ function DualPhoneCard({
   );
 }
 
-function resolveFilterCategoryFromQuery(queryCat?: string | null): string {
+function resolveFilterCategoryFromQuery(queryCat?: string | null): FilterCategory {
   if (!queryCat) return "all";
   const normalized = queryCat.trim().toLowerCase();
   if (normalized === "all") {
     return "all";
   }
-  if (normalized === "wedding" || normalized === "weddings" || normalized.includes("زفاف") || normalized.includes("أعراس")) {
+  if (
+    normalized === "birthday" ||
+    normalized === "birthdays" ||
+    normalized.includes("ميلاد")
+  ) {
+    return "birthdays";
+  }
+  if (
+    normalized.includes("newborn") ||
+    normalized.includes("baby") ||
+    normalized.includes("molud") ||
+    normalized.includes("مولود") ||
+    normalized.includes("مواليد") ||
+    normalized.includes("بشارة")
+  ) {
+    return "newborn";
+  }
+  if (
+    normalized === "jaha" ||
+    normalized === "engagement" ||
+    normalized === "engagements" ||
+    normalized === "nikah" ||
+    normalized === "milkah" ||
+    normalized.includes("جاهة") ||
+    normalized.includes("خطب") ||
+    normalized.includes("خطوب") ||
+    normalized.includes("ملك") ||
+    normalized.includes("عقد")
+  ) {
+    return "engagements";
+  }
+  if (
+    normalized === "joy" ||
+    normalized === "joy-celebrations" ||
+    normalized === "celebration" ||
+    normalized === "celebrations" ||
+    normalized === "gala" ||
+    normalized === "galas" ||
+    normalized.includes("فرح") ||
+    normalized.includes("أفراح") ||
+    normalized.includes("افراح") ||
+    normalized.includes("احتفال")
+  ) {
+    return "joy-celebrations";
+  }
+  if (
+    normalized === "wedding" ||
+    normalized === "weddings" ||
+    normalized.includes("زفاف") ||
+    normalized.includes("أعراس") ||
+    normalized.includes("اعراس") ||
+    normalized.includes("عرس")
+  ) {
     return "weddings";
+  }
+  if (
+    normalized.includes("grad") ||
+    normalized.includes("تخرج") ||
+    normalized.includes("خريج")
+  ) {
+    return "graduations";
+  }
+  if (
+    normalized.includes("conf") ||
+    normalized.includes("corp") ||
+    normalized.includes("summit") ||
+    normalized.includes("مؤتمر") ||
+    normalized.includes("شرك") ||
+    normalized.includes("أعمال")
+  ) {
+    return "conferences";
+  }
+  if (
+    normalized.includes("anime") ||
+    normalized.includes("eid") ||
+    normalized.includes("kid") ||
+    normalized.includes("أنمي") ||
+    normalized.includes("انمي") ||
+    normalized.includes("عيد") ||
+    normalized.includes("أطفال") ||
+    normalized.includes("اطفال")
+  ) {
+    return "anime-kids";
   }
   if (normalized.includes("paint") || normalized.includes("illustrat") || normalized.includes("عالم")) {
     return "illustrated";
@@ -768,25 +887,10 @@ function resolveFilterCategoryFromQuery(queryCat?: string | null): string {
   if (normalized.includes("flower") || normalized.includes("blossom") || normalized.includes("زهر")) {
     return "blossom";
   }
-  if (normalized.includes("conf") || normalized.includes("corp") || normalized.includes("summit") || normalized.includes("مؤتمر") || normalized.includes("شرك")) {
-    return "conferences";
-  }
-  if (
-    normalized.includes("newborn") ||
-    normalized.includes("baby") ||
-    normalized.includes("molud") ||
-    normalized.includes("مولود") ||
-    normalized.includes("بشارة")
-  ) {
-    return "newborn";
-  }
-  if (normalized.includes("anime") || normalized.includes("eid") || normalized.includes("kid") || normalized.includes("أنمي") || normalized.includes("عيد") || normalized.includes("أطفال")) {
-    return "anime-kids";
-  }
-  if (normalized.includes("occasion") || normalized.includes("gala") || normalized.includes("grad") || normalized.includes("celebrat")) {
+  if (normalized.includes("occasion")) {
     return "occasions";
   }
-  return normalized;
+  return "all";
 }
 
 function TemplatesContent() {
@@ -799,6 +903,7 @@ function TemplatesContent() {
   const [selectedCategory, setSelectedCategory] = useState<string>(() =>
     resolveFilterCategoryFromQuery(queryCat)
   );
+  const [selectedStyleFilter, setSelectedStyleFilter] = useState<StyleFilterCategory>("all");
   const [selectedColorTone, setSelectedColorTone] = useState<string>("all");
   const [selectedTier, setSelectedTier] = useState<"all" | "premium" | "standard">("all");
   const [sortBy, setSortBy] = useState<"featured" | "name" | "opener">("featured");
@@ -847,26 +952,53 @@ function TemplatesContent() {
     ];
   }, [couturePriorityThemes]);
 
-  const categories = useMemo(() => {
-    const countOf = (cat: FilterCategory) => {
-      if (cat === "all") return GALLERY_WEDDING_THEMES.length;
-      if (cat === "weddings") return weddingThemesOrdered.length;
-      return GALLERY_WEDDING_THEMES.filter((t) => t.galleryCategory === cat).length;
-    };
+  const sectionsMeta = useMemo(() => {
+    const countMap = new Map<TemplateOccasionSectionId, number>();
+    for (const sec of TEMPLATE_OCCASION_SECTIONS) {
+      countMap.set(sec.id, 0);
+    }
+    for (const t of GALLERY_WEDDING_THEMES) {
+      const sid = resolveTemplateOccasionSection(t);
+      countMap.set(sid, (countMap.get(sid) ?? 0) + 1);
+    }
+    return TEMPLATE_OCCASION_SECTIONS.map((sec) => ({
+      ...sec,
+      count: countMap.get(sec.id) ?? 0,
+    }));
+  }, []);
 
+  const categories = useMemo(() => {
     return [
-      { id: "all" as const, labelAr: `الكل (${countOf("all")})`, labelEn: `All (${countOf("all")})` },
-      { id: "weddings" as const, labelAr: `حفلات الزفاف (${countOf("weddings")})`, labelEn: `Weddings (${countOf("weddings")})` },
-      { id: "wax-sealed" as const, labelAr: `مختومة بالحب (${countOf("wax-sealed")})`, labelEn: `Sealed with Love (${countOf("wax-sealed")})` },
-      { id: "illustrated" as const, labelAr: `عوالم مرسومة (${countOf("illustrated")})`, labelEn: `Illustrated Worlds (${countOf("illustrated")})` },
-      { id: "islamic" as const, labelAr: `تصاميم إسلامية (${countOf("islamic")})`, labelEn: `Islamic Heritage (${countOf("islamic")})` },
-      { id: "blossom" as const, labelAr: `مجموعة الأزهار (${countOf("blossom")})`, labelEn: `Botanical Collection (${countOf("blossom")})` },
-      { id: "occasions" as const, labelAr: `الاحتفالات والتخرج (${countOf("occasions")})`, labelEn: `Occasions & Honors (${countOf("occasions")})` },
-      { id: "conferences" as const, labelAr: `المؤتمرات والقمم (${countOf("conferences")})`, labelEn: `Conferences & Summits (${countOf("conferences")})` },
-      { id: "anime-kids" as const, labelAr: `أنمي الأعياد والأطفال (${countOf("anime-kids")})`, labelEn: `Anime Eid & Kids (${countOf("anime-kids")})` },
-      { id: "newborn" as const, labelAr: `قدوم مولود (${countOf("newborn")})`, labelEn: `Newborn Arrival (${countOf("newborn")})` },
+      {
+        id: "all" as const,
+        labelAr: `الكل (${GALLERY_WEDDING_THEMES.length})`,
+        labelEn: `All (${GALLERY_WEDDING_THEMES.length})`,
+        accentHex: "#BC9368",
+      },
+      ...sectionsMeta.map((sec) => ({
+        id: sec.id,
+        labelAr: `${sec.tabLabelAr} (${sec.count})`,
+        labelEn: `${sec.tabLabelEn} (${sec.count})`,
+        accentHex: sec.accentHex,
+      })),
     ];
-  }, [weddingThemesOrdered.length]);
+  }, [sectionsMeta]);
+
+  const styleFilterOptions: ReadonlyArray<{
+    id: StyleFilterCategory;
+    labelAr: string;
+    labelEn: string;
+  }> = useMemo(
+    () => [
+      { id: "all", labelAr: "جميع الأساليب", labelEn: "All Styles" },
+      { id: "wax-sealed", labelAr: "مختومة بالحب", labelEn: "Sealed with Love" },
+      { id: "illustrated", labelAr: "عوالم مرسومة", labelEn: "Illustrated Worlds" },
+      { id: "islamic", labelAr: "تصاميم إسلامية", labelEn: "Islamic Heritage" },
+      { id: "blossom", labelAr: "مجموعة الأزهار", labelEn: "Botanical Collection" },
+      { id: "occasions", labelAr: "مناسبات واحتفالات", labelEn: "Occasions & Honors" },
+    ],
+    []
+  );
 
   const getThemeColorTone = (t: CanonicalWeddingTheme): string => {
     const hex = (t.palette.primary || "").replace("#", "");
@@ -890,7 +1022,10 @@ function TemplatesContent() {
   };
 
   const hasExtraFilters =
-    selectedColorTone !== "all" || selectedTier !== "all" || sortBy !== "featured";
+    selectedStyleFilter !== "all" ||
+    selectedColorTone !== "all" ||
+    selectedTier !== "all" ||
+    sortBy !== "featured";
 
   const filteredTemplates = useMemo(() => {
     const orderedAll = [
@@ -901,14 +1036,21 @@ function TemplatesContent() {
     const byCat =
       selectedCategory === "all"
         ? orderedAll
-        : selectedCategory === "weddings"
-        ? weddingThemesOrdered
-        : orderedAll.filter((t) => t.galleryCategory === selectedCategory);
+        : OCCASION_SECTION_ID_SET.has(selectedCategory)
+        ? orderedAll.filter((t) => resolveTemplateOccasionSection(t) === selectedCategory)
+        : STYLE_FILTER_ID_SET.has(selectedCategory)
+        ? orderedAll.filter((t) => t.galleryCategory === selectedCategory)
+        : weddingThemesOrdered;
+
+    const byStyle =
+      selectedStyleFilter === "all"
+        ? byCat
+        : byCat.filter((t) => t.galleryCategory === selectedStyleFilter);
 
     const byColor =
       selectedColorTone === "all"
-        ? byCat
-        : byCat.filter((t) => getThemeColorTone(t) === selectedColorTone);
+        ? byStyle
+        : byStyle.filter((t) => getThemeColorTone(t) === selectedColorTone);
 
     const byTier =
       selectedTier === "all"
@@ -921,8 +1063,9 @@ function TemplatesContent() {
     const q = searchQuery.trim().toLowerCase();
     const matched = !q
       ? byTier
-      : byTier.filter((t) =>
-          [
+      : byTier.filter((t) => {
+          const sec = getTemplateOccasionSectionSpec(resolveTemplateOccasionSection(t));
+          return [
             t.nameAr,
             t.nameEn,
             t.descAr,
@@ -932,10 +1075,14 @@ function TemplatesContent() {
             t.categoryLabelEn,
             t.sampleCoupleAr,
             t.sampleCoupleEn,
+            sec.titleAr,
+            sec.titleEn,
+            sec.tabLabelAr,
+            sec.tabLabelEn,
           ]
             .filter(Boolean)
-            .some((val) => String(val).toLowerCase().includes(q))
-        );
+            .some((val) => String(val).toLowerCase().includes(q));
+        });
 
     if (sortBy === "name") {
       return [...matched].sort((a, b) =>
@@ -948,7 +1095,7 @@ function TemplatesContent() {
       return [...matched].sort((a, b) => a.openerVariant.localeCompare(b.openerVariant));
     }
     if (sortBy === "featured" && selectedCategory === "conferences") {
-      const confPriority = ["leadership-majlis", "executive-summit"];
+      const confPriority = ["leadership-majlis", "future-horizon", "executive-summit"];
       return [...matched].sort((a, b) => {
         const ai = confPriority.indexOf(a.slug);
         const bi = confPriority.indexOf(b.slug);
@@ -961,6 +1108,7 @@ function TemplatesContent() {
     return matched;
   }, [
     selectedCategory,
+    selectedStyleFilter,
     selectedColorTone,
     selectedTier,
     sortBy,
@@ -969,6 +1117,52 @@ function TemplatesContent() {
     couturePriorityThemes,
     weddingThemesOrdered,
   ]);
+
+  const groupedSections = useMemo(() => {
+    const sortItemsForSection = (
+      items: CanonicalWeddingTheme[],
+      prioritySlugs: readonly string[]
+    ) => {
+      if (sortBy !== "featured") return items;
+      const rank = new Map<string, number>();
+      prioritySlugs.forEach((s, idx) => rank.set(s, idx));
+      return [...items].sort((a, b) => {
+        const ra = rank.get(a.slug) ?? 999;
+        const rb = rank.get(b.slug) ?? 999;
+        return ra - rb;
+      });
+    };
+
+    return TEMPLATE_OCCASION_SECTIONS.map((sec) => {
+      const items = filteredTemplates.filter(
+        (t) => resolveTemplateOccasionSection(t) === sec.id
+      );
+      return {
+        ...sec,
+        items: sortItemsForSection(items, sec.prioritySlugs),
+      };
+    }).filter((sec) => sec.items.length > 0);
+  }, [filteredTemplates, sortBy]);
+
+  const activeSectionSpec = useMemo(() => {
+    if (!OCCASION_SECTION_ID_SET.has(selectedCategory)) return null;
+    return getTemplateOccasionSectionSpec(selectedCategory as TemplateOccasionSectionId);
+  }, [selectedCategory]);
+
+  const selectCategoryAndScrollTop = (catId: string) => {
+    setSelectedCategory(catId);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  const scrollToSection = (sectionId: TemplateOccasionSectionId) => {
+    if (typeof document === "undefined") return;
+    const el = document.getElementById(`section-${sectionId}`);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
 
   const handleUseTemplate = (theme: CanonicalWeddingTheme) => {
     try {
@@ -1055,25 +1249,67 @@ function TemplatesContent() {
           </div>
         </div>
 
-        {/* Category Filter Tabs */}
-        <div className="flex items-center justify-center flex-wrap gap-2 pt-2">
+        {/* Category Filter Tabs (Separated by Occasion) */}
+        <div
+          className="flex items-center justify-center flex-wrap gap-2 pt-2"
+          data-testid="templates-occasion-tabs"
+        >
           {categories.map((cat) => {
             const isActive = selectedCategory === cat.id;
             return (
               <button
                 key={cat.id}
+                type="button"
+                data-testid={`occasion-tab-${cat.id}`}
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`min-h-[44px] sm:min-h-[40px] px-4 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer ${
+                className={`min-h-[44px] sm:min-h-[40px] px-4 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer inline-flex items-center gap-2 ${
                   isActive
-                    ? "bg-[#BC9368] text-[#0C0A0A] shadow-md shadow-[#BC9368]/20 border border-[#BC9368]"
+                    ? "bg-[#BC9368] text-[#0C0A0A] shadow-md shadow-[#BC9368]/20 border border-[#BC9368] font-bold"
                     : "bg-[#252322] text-[#D4D0CD] border border-[#5A5759]/40 hover:border-[#BC9368] hover:text-[#FFFFFF]"
                 }`}
               >
-                {locale === "ar" ? cat.labelAr : cat.labelEn}
+                {cat.id !== "all" && (
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{
+                      backgroundColor: isActive ? "#0C0A0A" : cat.accentHex,
+                    }}
+                  />
+                )}
+                <span>{locale === "ar" ? cat.labelAr : cat.labelEn}</span>
               </button>
             );
           })}
         </div>
+
+        {/* Quick Section Jump Bar (Visible in "All" grouped view) */}
+        {selectedCategory === "all" && groupedSections.length > 1 && (
+          <div
+            className="rounded-2xl bg-[#161413] border border-[#BC9368]/25 px-3 sm:px-4 py-3 flex items-center gap-2 overflow-x-auto"
+            data-testid="templates-section-jump-bar"
+          >
+            <span className="text-[11px] font-bold text-[#D5B490] shrink-0 whitespace-nowrap">
+              {locale === "ar" ? "انتقال سريع للأقسام:" : "Jump to section:"}
+            </span>
+            {groupedSections.map((sec) => (
+              <button
+                key={sec.id}
+                type="button"
+                onClick={() => scrollToSection(sec.id)}
+                className="shrink-0 whitespace-nowrap min-h-[34px] px-3 py-1 rounded-xl bg-[#221F1D] hover:bg-[#2C2724] border border-[#5A5759]/40 hover:border-[#BC9368] text-[11px] font-semibold text-[#F4EFEA] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <span
+                  className="font-mono text-[10px] font-bold"
+                  style={{ color: sec.accentHex }}
+                >
+                  {sec.orderNumber}
+                </span>
+                <span>{locale === "ar" ? sec.tabLabelAr : sec.tabLabelEn}</span>
+                <span className="text-[10px] text-[#ABA49D]">({sec.items.length})</span>
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Secondary Smart Filters: Color Tone, Plan Tier & Sort */}
         <div
@@ -1118,6 +1354,20 @@ function TemplatesContent() {
 
           <div className="flex flex-wrap items-center gap-2">
             <select
+              value={selectedStyleFilter}
+              onChange={(e) => setSelectedStyleFilter(e.target.value as StyleFilterCategory)}
+              data-testid="filter-style-select"
+              aria-label={locale === "ar" ? "تصفية حسب أسلوب التصميم" : "Filter by design style"}
+              className="min-h-[36px] px-3 rounded-xl bg-[#252322] border border-[#5A5759]/45 focus:border-[#BC9368] text-[11px] font-semibold text-[#FFFFFF] focus:outline-none cursor-pointer"
+            >
+              {styleFilterOptions.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {locale === "ar" ? opt.labelAr : opt.labelEn}
+                </option>
+              ))}
+            </select>
+
+            <select
               value={selectedTier}
               onChange={(e) => setSelectedTier(e.target.value as "all" | "premium" | "standard")}
               data-testid="filter-tier-select"
@@ -1151,6 +1401,7 @@ function TemplatesContent() {
               <button
                 type="button"
                 onClick={() => {
+                  setSelectedStyleFilter("all");
                   setSelectedColorTone("all");
                   setSelectedTier("all");
                   setSortBy("featured");
@@ -1163,7 +1414,7 @@ function TemplatesContent() {
           </div>
         </div>
 
-        {/* Dual-Phone Cards Grid or Empty State */}
+        {/* Separated Occasion Sections or Filtered Grid / Empty State */}
         {filteredTemplates.length === 0 ? (
           <div className="rounded-3xl bg-[#252322] border border-[#5A5759]/40 p-10 text-center space-y-4 max-w-lg mx-auto">
             <p className="text-sm font-bold text-[#FFFFFF]">
@@ -1175,6 +1426,7 @@ function TemplatesContent() {
               type="button"
               onClick={() => {
                 setSelectedCategory("all");
+                setSelectedStyleFilter("all");
                 setSelectedColorTone("all");
                 setSelectedTier("all");
                 setSortBy("featured");
@@ -1185,17 +1437,136 @@ function TemplatesContent() {
               {locale === "ar" ? "استعراض كافة النماذج" : "Browse All Templates"}
             </button>
           </div>
+        ) : activeSectionSpec ? (
+          <section
+            id={`section-${activeSectionSpec.id}`}
+            data-testid={`templates-section-${activeSectionSpec.id}`}
+            className="space-y-6 pt-2 scroll-mt-28"
+          >
+            <div
+              className="rounded-3xl bg-[#161413] border p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl"
+              style={{ borderColor: `${activeSectionSpec.accentHex}44` }}
+            >
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <span
+                    className="px-2.5 py-0.5 rounded-lg text-xs font-mono font-black border"
+                    style={{
+                      color: activeSectionSpec.accentHex,
+                      borderColor: `${activeSectionSpec.accentHex}66`,
+                      backgroundColor: `${activeSectionSpec.accentHex}1A`,
+                    }}
+                  >
+                    {activeSectionSpec.orderNumber}
+                  </span>
+                  <h2 className="text-xl sm:text-2xl font-extrabold text-[#FFFFFF]">
+                    {locale === "ar" ? activeSectionSpec.titleAr : activeSectionSpec.titleEn}
+                  </h2>
+                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#252322] border border-[#5A5759]/40 text-[#D5B490]">
+                    {locale === "ar"
+                      ? `${filteredTemplates.length} قالب`
+                      : `${filteredTemplates.length} templates`}
+                  </span>
+                </div>
+                <p className="text-xs sm:text-sm text-[#D4D0CD] max-w-2xl leading-relaxed">
+                  {locale === "ar" ? activeSectionSpec.subtitleAr : activeSectionSpec.subtitleEn}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => selectCategoryAndScrollTop("all")}
+                className="min-h-[42px] px-4 py-2 rounded-xl bg-[#252322] hover:bg-[#2F2B29] border border-[#5A5759]/50 hover:border-[#BC9368] text-xs font-bold text-[#F4EFEA] transition-colors shrink-0 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                {isRtl ? <ArrowRight className="w-3.5 h-3.5 text-[#BC9368]" /> : <ArrowLeft className="w-3.5 h-3.5 text-[#BC9368]" />}
+                <span>{locale === "ar" ? "عرض كل الأقسام" : "View All Sections"}</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
+              {filteredTemplates.map((item, idx) => (
+                <DualPhoneCard
+                  key={item.slug}
+                  item={item}
+                  locale={locale}
+                  isRtl={isRtl}
+                  eager={idx < 8}
+                  onQuickPreview={openQuickPreview}
+                />
+              ))}
+            </div>
+          </section>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6 pt-4">
-            {filteredTemplates.map((item, idx) => (
-              <DualPhoneCard
-                key={item.slug}
-                item={item}
-                locale={locale}
-                isRtl={isRtl}
-                eager={idx < 12}
-                onQuickPreview={openQuickPreview}
-              />
+          <div className="space-y-14 pt-2" data-testid="templates-grouped-sections">
+            {groupedSections.map((sec, secIdx) => (
+              <section
+                key={sec.id}
+                id={`section-${sec.id}`}
+                data-testid={`templates-section-${sec.id}`}
+                className="space-y-5 scroll-mt-28"
+              >
+                <div
+                  className="rounded-3xl bg-gradient-to-l from-[#1C1917] to-[#141211] border p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg"
+                  style={{ borderColor: `${sec.accentHex}40` }}
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                      <span
+                        className="px-2.5 py-0.5 rounded-lg text-xs font-mono font-black border"
+                        style={{
+                          color: sec.accentHex,
+                          borderColor: `${sec.accentHex}66`,
+                          backgroundColor: `${sec.accentHex}1A`,
+                        }}
+                      >
+                        {sec.orderNumber}
+                      </span>
+                      <h2 className="text-lg sm:text-2xl font-extrabold text-[#FFFFFF]">
+                        {locale === "ar" ? sec.titleAr : sec.titleEn}
+                      </h2>
+                      <span
+                        className="text-[11px] font-bold px-2.5 py-0.5 rounded-full border"
+                        style={{
+                          color: sec.accentHex,
+                          borderColor: `${sec.accentHex}45`,
+                          backgroundColor: `${sec.accentHex}12`,
+                        }}
+                      >
+                        {locale === "ar"
+                          ? `${sec.items.length} ${sec.items.length === 1 ? "قالب" : sec.items.length === 2 ? "قالبان" : sec.items.length <= 10 ? "قوالب" : "قالباً"}`
+                          : `${sec.items.length} ${sec.items.length === 1 ? "template" : "templates"}`}
+                      </span>
+                    </div>
+                    <p className="text-xs sm:text-sm text-[#D4D0CD]/90 max-w-2xl leading-relaxed">
+                      {locale === "ar" ? sec.subtitleAr : sec.subtitleEn}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => selectCategoryAndScrollTop(sec.id)}
+                    className="min-h-[40px] px-4 py-2 rounded-xl bg-[#252322] hover:bg-[#2F2B29] border border-[#5A5759]/50 hover:border-[#BC9368] text-xs font-bold text-[#F4EFEA] transition-colors shrink-0 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <span>
+                      {locale === "ar" ? "عرض هذا القسم فقط" : "Open Section Only"}
+                    </span>
+                    {isRtl ? <ArrowLeft className="w-3.5 h-3.5 text-[#BC9368]" /> : <ArrowRight className="w-3.5 h-3.5 text-[#BC9368]" />}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
+                  {sec.items.map((item, idx) => (
+                    <DualPhoneCard
+                      key={item.slug}
+                      item={item}
+                      locale={locale}
+                      isRtl={isRtl}
+                      eager={secIdx === 0 && idx < 8}
+                      onQuickPreview={openQuickPreview}
+                    />
+                  ))}
+                </div>
+              </section>
             ))}
           </div>
         )}

@@ -10,6 +10,8 @@ import {
   DEFAULT_PLANS,
   resolveWeddingTheme,
   GALLERY_WEDDING_THEMES,
+  resolveTemplateOccasionSection,
+  getTemplateOccasionSectionSpec,
   resolveOccasionWorld,
   resolveThemeReelPreset,
   resolveAnimeStoryboard,
@@ -1886,12 +1888,32 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
     };
   }, [slug, curatedTheme]);
 
+  const currentOccasionSectionId = useMemo(
+    () => resolveTemplateOccasionSection(curatedTheme),
+    [curatedTheme]
+  );
+  const currentOccasionSection = useMemo(
+    () => getTemplateOccasionSectionSpec(currentOccasionSectionId),
+    [currentOccasionSectionId]
+  );
+
   const relatedThemes = useMemo(() => {
     const others = GALLERY_WEDDING_THEMES.filter((t) => t.slug !== template.slug);
-    const sameCategory = others.filter((t) => t.galleryCategory === curatedTheme.galleryCategory);
-    const remaining = others.filter((t) => t.galleryCategory !== curatedTheme.galleryCategory);
-    return [...sameCategory, ...remaining].slice(0, 4);
-  }, [template.slug, curatedTheme.galleryCategory]);
+    const sameSection = others.filter(
+      (t) => resolveTemplateOccasionSection(t) === currentOccasionSectionId
+    );
+    const sameCategory = others.filter(
+      (t) =>
+        resolveTemplateOccasionSection(t) !== currentOccasionSectionId &&
+        t.galleryCategory === curatedTheme.galleryCategory
+    );
+    const remaining = others.filter(
+      (t) =>
+        resolveTemplateOccasionSection(t) !== currentOccasionSectionId &&
+        t.galleryCategory !== curatedTheme.galleryCategory
+    );
+    return [...sameSection, ...sameCategory, ...remaining].slice(0, 4);
+  }, [template.slug, curatedTheme.galleryCategory, currentOccasionSectionId]);
 
   const [selectedPlanCode, setSelectedPlanCode] = useState<"B2C_PRO" | "B2C_LUXURY">("B2C_PRO");
   const proPlan = useMemo(() => DEFAULT_PLANS.find((p) => p.code === "B2C_PRO"), []);
@@ -2070,25 +2092,43 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
     if (animeStoryboard?.occasionKind === "NEWBORN") {
       return GALLERY_WEDDING_THEMES.filter((t) => t.galleryCategory === "newborn");
     }
+    if (currentOccasionSectionId === "birthdays") {
+      return GALLERY_WEDDING_THEMES.filter(
+        (t) => resolveTemplateOccasionSection(t) === "birthdays"
+      );
+    }
+    if (currentOccasionSectionId === "engagements") {
+      return GALLERY_WEDDING_THEMES.filter(
+        (t) => resolveTemplateOccasionSection(t) === "engagements"
+      );
+    }
+    if (currentOccasionSectionId === "joy-celebrations") {
+      return GALLERY_WEDDING_THEMES.filter(
+        (t) => resolveTemplateOccasionSection(t) === "joy-celebrations"
+      );
+    }
+    if (currentOccasionSectionId === "conferences") {
+      return GALLERY_WEDDING_THEMES.filter(
+        (t) => resolveTemplateOccasionSection(t) === "conferences"
+      );
+    }
+    if (currentOccasionSectionId === "graduations") {
+      return GALLERY_WEDDING_THEMES.filter((t) =>
+        ["graduation-honors", "royal-celebration-night", "leadership-majlis", "winter-opera-gala"].includes(t.slug)
+      );
+    }
     if (isCoutureTheme) {
       return GALLERY_WEDDING_THEMES.filter((t) => coutureSlugs.includes(t.slug));
-    }
-    if (
-      ["leadership-majlis", "executive-summit", "future-horizon", "graduation-honors"].includes(template.slug)
-    ) {
-      return GALLERY_WEDDING_THEMES.filter((t) =>
-        ["future-horizon", "leadership-majlis", "executive-summit", "graduation-honors", "diriyah-najdi"].includes(t.slug)
-      ).slice(0, 5);
     }
     return animeStoryboard
       ? GALLERY_WEDDING_THEMES.filter((t) =>
           ["anime-sea-captain", "anime-soccer-striker", "anime-sky-hero", "anime-ninja-scroll", "anime-ocean-coral"].includes(t.slug)
         ).slice(0, 5)
       : GALLERY_WEDDING_THEMES.filter((t) =>
-          ["silk-ribbon", "diriyah-najdi", "pearl-zafaf", "saffron-mehfil", "palace-gates"].includes(t.slug)
-        ).slice(0, 5);
+          resolveTemplateOccasionSection(t) === currentOccasionSectionId
+        ).slice(0, 6);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [animeStoryboard, isCoutureTheme, template.slug]);
+  }, [animeStoryboard, isCoutureTheme, template.slug, currentOccasionSectionId]);
 
   // Interactive RSVP toast state
   const [rsvpToast, setRsvpToast] = useState<string | null>(null);
@@ -2159,7 +2199,12 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
               <span>{locale === "ar" ? "معرض القوالب" : "Templates"}</span>
             </Link>
             <span className="text-[#ABA49D] hidden sm:inline shrink-0">/</span>
-            <span className="text-[#BC9368] font-semibold hidden sm:inline truncate">{locale === "ar" ? template.categoryTitleAr : template.categoryTitleEn}</span>
+            <Link
+              href={`/templates?category=${currentOccasionSection.id}`}
+              className="text-[#BC9368] hover:text-[#FDE68A] font-semibold hidden sm:inline truncate transition-colors"
+            >
+              {locale === "ar" ? currentOccasionSection.tabLabelAr : currentOccasionSection.tabLabelEn}
+            </Link>
             <span className="text-[#ABA49D] shrink-0">/</span>
             <span className="text-[#FFFFFF] font-bold truncate">
               {locale === "ar" ? template.titleAr : template.titleEn}
@@ -5111,8 +5156,13 @@ export default function TemplateDetailPage({ params }: TemplateDetailPageProps) 
                 <h3 className="text-sm font-extrabold text-[#FFFFFF] font-arabic">
                   {locale === "ar" ? "قد يعجبك أيضاً" : "You May Also Like"}
                 </h3>
-                <Link href="/templates" className="text-[11px] font-bold text-[#BC9368] hover:underline">
-                  {locale === "ar" ? "عرض الكل ←" : "View All →"}
+                <Link
+                  href={`/templates?category=${currentOccasionSection.id}`}
+                  className="text-[11px] font-bold text-[#BC9368] hover:underline"
+                >
+                  {locale === "ar"
+                    ? `عرض قسم ${currentOccasionSection.tabLabelAr} ←`
+                    : `View ${currentOccasionSection.tabLabelEn} →`}
                 </Link>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
