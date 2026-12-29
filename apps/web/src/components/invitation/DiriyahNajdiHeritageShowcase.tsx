@@ -391,11 +391,23 @@ export function DiriyahNajdiHeritageShowcase({
           ============================================================ */}
       {!gateOpen ? (
         <div className="relative flex min-h-[700px] flex-col items-center justify-end overflow-hidden bg-[#2A1C12] px-6 pb-12 text-center">
-          <img
-            src={DIRIYAH_ASSETS.mudGate}
-            alt={isAr ? titleAr : titleEn}
-            className="absolute inset-0 h-full w-full object-cover"
-          />
+          {heroVideoUrl ? (
+            <video
+              src={heroVideoUrl}
+              poster={DIRIYAH_ASSETS.mudGate}
+              autoPlay
+              loop
+              muted
+              playsInline
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          ) : (
+            <img
+              src={DIRIYAH_ASSETS.mudGate}
+              alt={isAr ? titleAr : titleEn}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          )}
           <div className="absolute inset-0 bg-gradient-to-t from-[#24160D]/94 via-[#24160D]/20 to-[#24160D]/55" />
 
           <div className="relative z-10 w-full max-w-xs overflow-hidden rounded-2xl border-2 border-[#C8A04A]/70 bg-[#3C2617]/88 shadow-2xl backdrop-blur-sm">
@@ -432,6 +444,7 @@ export function DiriyahNajdiHeritageShowcase({
                   ref={videoRef}
                   src={heroVideoUrl}
                   poster={DIRIYAH_ASSETS.aerialSunset}
+                  autoPlay
                   muted={videoMuted}
                   playsInline
                   loop

@@ -436,11 +436,23 @@ export function SilkRibbonAtelierShowcase({
           ============================================================ */}
       {!isOpened ? (
         <div className="relative flex min-h-[700px] flex-col items-center justify-center overflow-hidden bg-[#141210] px-6 py-12 text-center">
-          <img
-            src={SILK_ASSETS.silkCorridor}
-            alt={isAr ? titleAr : titleEn}
-            className="absolute inset-0 h-full w-full object-cover opacity-55"
-          />
+          {heroVideoUrl ? (
+            <video
+              src={heroVideoUrl}
+              poster={SILK_ASSETS.silkCorridor}
+              autoPlay
+              loop
+              muted
+              playsInline
+              className="absolute inset-0 h-full w-full object-cover opacity-70"
+            />
+          ) : (
+            <img
+              src={SILK_ASSETS.silkCorridor}
+              alt={isAr ? titleAr : titleEn}
+              className="absolute inset-0 h-full w-full object-cover opacity-55"
+            />
+          )}
           <div className="absolute inset-0 bg-gradient-to-b from-[#141210]/80 via-[#141210]/45 to-[#141210]/90" />
 
           {/* Vertical crossing satin ribbon */}
@@ -506,6 +518,7 @@ export function SilkRibbonAtelierShowcase({
                   ref={videoRef}
                   src={heroVideoUrl}
                   poster={SILK_ASSETS.silkCorridor}
+                  autoPlay
                   muted={videoMuted}
                   playsInline
                   loop

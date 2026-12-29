@@ -280,7 +280,7 @@ export function AnimeSakuraFestivalShowcase({
   const [paperMode, setPaperMode] = useState<"sakura" | "moonlight">(defaultPaperMode);
   const [isOpened, setIsOpened] = useState(false);
   const [isOpening, setIsOpening] = useState(false);
-  const [isPlayingFilm, setIsPlayingFilm] = useState(false);
+  const [isPlayingFilm, setIsPlayingFilm] = useState(true);
   const [filmReplayKey, setFilmReplayKey] = useState(0);
   const [activeStop, setActiveStop] = useState<FestivalStopId>("lanterns");
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);

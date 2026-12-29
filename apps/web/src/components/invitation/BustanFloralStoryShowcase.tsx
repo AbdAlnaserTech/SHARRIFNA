@@ -419,11 +419,23 @@ export function BustanFloralStoryShowcase({
           ============================================================ */}
       {!gateOpened ? (
         <div className="relative flex min-h-[700px] flex-col items-center justify-center overflow-hidden bg-[#172318] px-6 py-12 text-center">
-          <img
-            src={BUSTAN_ASSETS.gateWax}
-            alt={isAr ? titleAr : titleEn}
-            className="absolute inset-0 h-full w-full object-cover"
-          />
+          {heroVideoUrl ? (
+            <video
+              src={heroVideoUrl}
+              poster={BUSTAN_ASSETS.gateWax}
+              autoPlay
+              loop
+              muted
+              playsInline
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          ) : (
+            <img
+              src={BUSTAN_ASSETS.gateWax}
+              alt={isAr ? titleAr : titleEn}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          )}
           <div className="absolute inset-0 bg-gradient-to-b from-[#162217]/70 via-[#162217]/25 to-[#162217]/88" />
 
           {/* Left wrought-iron gate door */}
@@ -499,6 +511,7 @@ export function BustanFloralStoryShowcase({
                   ref={videoRef}
                   src={heroVideoUrl}
                   poster={BUSTAN_ASSETS.gateWax}
+                  autoPlay
                   muted={videoMuted}
                   playsInline
                   loop

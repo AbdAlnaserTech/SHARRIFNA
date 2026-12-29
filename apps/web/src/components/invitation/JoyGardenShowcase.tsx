@@ -258,7 +258,7 @@ export function JoyGardenShowcase({
   const [paperMode, setPaperMode] = useState<"ivory" | "sage">(defaultPaperMode);
   const [isOpened, setIsOpened] = useState(false);
   const [isOpening, setIsOpening] = useState(false);
-  const [isPlayingFilm, setIsPlayingFilm] = useState(false);
+  const [isPlayingFilm, setIsPlayingFilm] = useState(true);
   const [filmReplayKey, setFilmReplayKey] = useState(0);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const [mounted, setMounted] = useState(false);

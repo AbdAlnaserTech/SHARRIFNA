@@ -381,11 +381,23 @@ export function LilacDreamPavilionShowcase({
           ============================================================ */}
       {!entered ? (
         <div className="relative flex min-h-[700px] flex-col items-center justify-center overflow-hidden bg-[#101226] px-6 py-12 text-center">
-          <img
-            src={LILAC_ASSETS.pavilionNight}
-            alt={isAr ? titleAr : titleEn}
-            className="absolute inset-0 h-full w-full object-cover"
-          />
+          {heroVideoUrl ? (
+            <video
+              src={heroVideoUrl}
+              poster={LILAC_ASSETS.pavilionNight}
+              autoPlay
+              loop
+              muted
+              playsInline
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          ) : (
+            <img
+              src={LILAC_ASSETS.pavilionNight}
+              alt={isAr ? titleAr : titleEn}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          )}
           <div className="absolute inset-0 bg-gradient-to-b from-[#101226]/55 via-[#1C1F3E]/22 to-[#101226]/90" />
 
           <div className="glass-lilac relative z-10 w-full max-w-xs rounded-[2rem] p-7 shadow-[0_28px_70px_rgba(10,12,28,0.55)]">
@@ -423,6 +435,7 @@ export function LilacDreamPavilionShowcase({
                   ref={videoRef}
                   src={heroVideoUrl}
                   poster={LILAC_ASSETS.pavilionNight}
+                  autoPlay
                   muted={videoMuted}
                   playsInline
                   loop

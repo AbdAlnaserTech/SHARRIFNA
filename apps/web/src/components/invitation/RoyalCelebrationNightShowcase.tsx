@@ -260,7 +260,7 @@ export function RoyalCelebrationNightShowcase({
   const [paperMode, setPaperMode] = useState<"dark" | "ivory">(defaultPaperMode);
   const [isOpened, setIsOpened] = useState(false);
   const [isOpening, setIsOpening] = useState(false);
-  const [isPlayingFilm, setIsPlayingFilm] = useState(false);
+  const [isPlayingFilm, setIsPlayingFilm] = useState(true);
   const [filmReplayKey, setFilmReplayKey] = useState(0);
   const [musicOn, setMusicOn] = useState(false);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);

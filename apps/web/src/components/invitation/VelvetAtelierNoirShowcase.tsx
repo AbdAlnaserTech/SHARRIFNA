@@ -433,11 +433,23 @@ export function VelvetAtelierNoirShowcase({
           ============================================================ */}
       {!curtainsOpen ? (
         <div className="relative flex min-h-[700px] flex-col items-center justify-center overflow-hidden bg-[#0B0709] px-6 py-12 text-center">
-          <img
-            src={VELVET_ASSETS.salonCurtains}
-            alt={isAr ? titleAr : titleEn}
-            className="absolute inset-0 h-full w-full object-cover opacity-80"
-          />
+          {heroVideoUrl ? (
+            <video
+              src={heroVideoUrl}
+              poster={VELVET_ASSETS.salonCurtains}
+              autoPlay
+              loop
+              muted
+              playsInline
+              className="absolute inset-0 h-full w-full object-cover opacity-85"
+            />
+          ) : (
+            <img
+              src={VELVET_ASSETS.salonCurtains}
+              alt={isAr ? titleAr : titleEn}
+              className="absolute inset-0 h-full w-full object-cover opacity-80"
+            />
+          )}
           <div className="absolute inset-0 bg-gradient-to-b from-[#0B0709]/65 via-[#1C060D]/30 to-[#0B0709]/92" />
 
           {/* Theatrical Velvet Curtains */}
@@ -498,6 +510,7 @@ export function VelvetAtelierNoirShowcase({
                   ref={videoRef}
                   src={heroVideoUrl}
                   poster={VELVET_ASSETS.salonCurtains}
+                  autoPlay
                   muted={videoMuted}
                   playsInline
                   loop

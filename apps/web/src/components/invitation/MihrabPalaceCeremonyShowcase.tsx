@@ -408,11 +408,23 @@ export function MihrabPalaceCeremonyShowcase({
           ============================================================ */}
       {!doorsOpen ? (
         <div className="relative flex min-h-[700px] flex-col items-center justify-center overflow-hidden bg-[#091220] px-6 py-12 text-center">
-          <img
-            src={MIHRAB_ASSETS.doorsClosed}
-            alt={isAr ? titleAr : titleEn}
-            className="absolute inset-0 h-full w-full object-cover"
-          />
+          {heroVideoUrl ? (
+            <video
+              src={heroVideoUrl}
+              poster={MIHRAB_ASSETS.doorsClosed}
+              autoPlay
+              loop
+              muted
+              playsInline
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          ) : (
+            <img
+              src={MIHRAB_ASSETS.doorsClosed}
+              alt={isAr ? titleAr : titleEn}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          )}
           <div className="absolute inset-0 bg-gradient-to-b from-[#091220]/72 via-[#091220]/20 to-[#091220]/90" />
 
           {/* Left & Right Swinging Gilded Doors */}
@@ -473,6 +485,7 @@ export function MihrabPalaceCeremonyShowcase({
                   ref={videoRef}
                   src={heroVideoUrl}
                   poster={MIHRAB_ASSETS.doorsClosed}
+                  autoPlay
                   muted={videoMuted}
                   playsInline
                   loop

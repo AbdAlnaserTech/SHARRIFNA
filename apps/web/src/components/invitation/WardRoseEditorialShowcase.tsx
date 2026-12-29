@@ -412,11 +412,23 @@ export function WardRoseEditorialShowcase({
           ============================================================ */}
       {!issueOpened ? (
         <div className="relative min-h-[700px] overflow-hidden bg-[#3E0E1A]">
-          <img
-            src={customPhotoUrl || WARD_ASSETS.brideCover}
-            alt={isAr ? titleAr : titleEn}
-            className="absolute inset-0 h-full w-full object-cover object-top"
-          />
+          {heroVideoUrl && !customPhotoUrl ? (
+            <video
+              src={heroVideoUrl}
+              poster={WARD_ASSETS.brideCover}
+              autoPlay
+              loop
+              muted
+              playsInline
+              className="absolute inset-0 h-full w-full object-cover object-top"
+            />
+          ) : (
+            <img
+              src={customPhotoUrl || WARD_ASSETS.brideCover}
+              alt={isAr ? titleAr : titleEn}
+              className="absolute inset-0 h-full w-full object-cover object-top"
+            />
+          )}
           <div className="absolute inset-0 bg-gradient-to-t from-[#3E0E1A]/92 via-[#3E0E1A]/15 to-[#3E0E1A]/55" />
 
           {/* Magazine Masthead Top */}
@@ -469,6 +481,7 @@ export function WardRoseEditorialShowcase({
                   ref={videoRef}
                   src={heroVideoUrl}
                   poster={WARD_ASSETS.galleryEntrance}
+                  autoPlay
                   muted={videoMuted}
                   playsInline
                   loop

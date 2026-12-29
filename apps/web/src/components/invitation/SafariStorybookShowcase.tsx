@@ -123,6 +123,8 @@ export function SafariStorybookShowcase({
   const isTablet = viewportMode === "tablet";
 
   const [bookOpen, setBookOpen] = useState(false);
+  const [showIntroFilm, setShowIntroFilm] = useState(false);
+  const [introFilmMuted, setIntroFilmMuted] = useState(true);
   const [turningPage, setTurningPage] = useState(false);
   const [closingBook, setClosingBook] = useState(false);
   const [videoPlaying, setVideoPlaying] = useState(true);
@@ -205,8 +207,12 @@ export function SafariStorybookShowcase({
     if (turningPage) return;
     setTurningPage(true);
     window.setTimeout(() => {
-      setBookOpen(true);
       setTurningPage(false);
+      if (heroVideoUrl) {
+        setShowIntroFilm(true);
+      } else {
+        setBookOpen(true);
+      }
     }, 620);
   };
 
@@ -215,6 +221,7 @@ export function SafariStorybookShowcase({
     setClosingBook(true);
     window.setTimeout(() => {
       setBookOpen(false);
+      setShowIntroFilm(false);
       setClosingBook(false);
       setVideoPlaying(true);
       window.setTimeout(() => {
@@ -511,6 +518,45 @@ export function SafariStorybookShowcase({
             >
               <BookOpen className="w-4 h-4" />
               <span>{isAr ? "افتح كتاب القصة" : "Open the Storybook"}</span>
+            </button>
+          </div>
+        </section>
+      ) : showIntroFilm && heroVideoUrl ? (
+        <section className="relative w-full min-h-[700px] flex flex-col items-center justify-end overflow-hidden bg-[#3B2C20]">
+          <video
+            key="ssb-intro-film"
+            src={heroVideoUrl}
+            poster={SSB_ASSETS.bookCover}
+            autoPlay
+            playsInline
+            muted={introFilmMuted}
+            onEnded={() => {
+              setShowIntroFilm(false);
+              setBookOpen(true);
+            }}
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#3B2C20]/80 via-transparent to-transparent" />
+          <div className="relative z-20 w-full flex items-center justify-between px-5 pb-6">
+            <button
+              type="button"
+              onClick={() => setIntroFilmMuted((m) => !m)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#FAF5EB]/92 border border-[#C9B796] text-xs font-bold text-[#4D3A2C] cursor-pointer"
+            >
+              {introFilmMuted ? <VolumeX className="w-3.5 h-3.5 text-[#6F8668]" /> : <Volume2 className="w-3.5 h-3.5 text-[#6F8668]" />}
+              <span>{introFilmMuted ? (isAr ? "تشغيل الصوت" : "Unmute") : (isAr ? "كتم" : "Mute")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowIntroFilm(false);
+                setBookOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold text-[#FAF5EB] shadow cursor-pointer"
+              style={{ background: `linear-gradient(135deg, ${sageAccent}, #C67048)` }}
+            >
+              <Square className="w-3 h-3 fill-current" />
+              <span>{isAr ? "اقرأ الحكاية" : "Enter Storybook"}</span>
             </button>
           </div>
         </section>

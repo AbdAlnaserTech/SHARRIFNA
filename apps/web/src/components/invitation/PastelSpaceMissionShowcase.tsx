@@ -124,6 +124,8 @@ export function PastelSpaceMissionShowcase({
   const isTablet = viewportMode === "tablet";
 
   const [launched, setLaunched] = useState(false);
+  const [showIntroFilm, setShowIntroFilm] = useState(false);
+  const [introFilmMuted, setIntroFilmMuted] = useState(true);
   const [countdownStep, setCountdownStep] = useState<string | null>(null);
   const [videoPlaying, setVideoPlaying] = useState(true);
   const [soundOn, setSoundOn] = useState(false);
@@ -213,13 +215,18 @@ export function PastelSpaceMissionShowcase({
       } else {
         window.clearInterval(interval);
         setCountdownStep(null);
-        setLaunched(true);
+        if (heroVideoUrl) {
+          setShowIntroFilm(true);
+        } else {
+          setLaunched(true);
+        }
       }
     }, 280);
   };
 
   const handleReplayMission = () => {
     setLaunched(false);
+    setShowIntroFilm(Boolean(heroVideoUrl));
     setCountdownStep(null);
     setVideoPlaying(true);
     window.setTimeout(() => {
@@ -518,6 +525,45 @@ export function PastelSpaceMissionShowcase({
             >
               <Rocket className="w-4 h-4" />
               <span>{isAr ? "ابدأ المهمة" : "Start the Mission"}</span>
+            </button>
+          </div>
+        </section>
+      ) : showIntroFilm && heroVideoUrl ? (
+        <section className="relative w-full min-h-[700px] flex flex-col items-center justify-end overflow-hidden bg-[#1E1938]">
+          <video
+            key="psm-intro-film"
+            src={heroVideoUrl}
+            poster={PSM_ASSETS.rocketLaunch}
+            autoPlay
+            playsInline
+            muted={introFilmMuted}
+            onEnded={() => {
+              setShowIntroFilm(false);
+              setLaunched(true);
+            }}
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1E1938]/80 via-transparent to-transparent" />
+          <div className="relative z-20 w-full flex items-center justify-between px-5 pb-6">
+            <button
+              type="button"
+              onClick={() => setIntroFilmMuted((m) => !m)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/90 border border-[#CBBBE8] text-xs font-bold text-[#38315A] cursor-pointer"
+            >
+              {introFilmMuted ? <VolumeX className="w-3.5 h-3.5 text-[#8A74C9]" /> : <Volume2 className="w-3.5 h-3.5 text-[#8A74C9]" />}
+              <span>{introFilmMuted ? (isAr ? "تشغيل الصوت" : "Unmute") : (isAr ? "كتم" : "Mute")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setShowIntroFilm(false);
+                setLaunched(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-extrabold text-white shadow cursor-pointer"
+              style={{ background: `linear-gradient(135deg, #67A7D6, ${lavenderAccent})` }}
+            >
+              <Square className="w-3 h-3 fill-current" />
+              <span>{isAr ? "دخول المغامرة" : "Enter Mission"}</span>
             </button>
           </div>
         </section>

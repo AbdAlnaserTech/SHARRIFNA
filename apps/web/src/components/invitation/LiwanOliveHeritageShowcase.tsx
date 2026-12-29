@@ -398,11 +398,23 @@ export function LiwanOliveHeritageShowcase({
           ============================================================ */}
       {!villageEntered ? (
         <div className="relative flex min-h-[700px] flex-col items-center justify-between overflow-hidden bg-[#2E251E] px-6 py-10 text-center">
-          <img
-            src={LIWAN_ASSETS.villageSunset}
-            alt={isAr ? titleAr : titleEn}
-            className="absolute inset-0 h-full w-full object-cover"
-          />
+          {heroVideoUrl ? (
+            <video
+              src={heroVideoUrl}
+              poster={LIWAN_ASSETS.villageSunset}
+              autoPlay
+              loop
+              muted
+              playsInline
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          ) : (
+            <img
+              src={LIWAN_ASSETS.villageSunset}
+              alt={isAr ? titleAr : titleEn}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          )}
           <div className="absolute inset-0 bg-gradient-to-b from-[#2E251E]/65 via-transparent to-[#2E251E]/90" />
 
           <div className="relative z-10 space-y-2 pt-4">
@@ -448,6 +460,7 @@ export function LiwanOliveHeritageShowcase({
                   ref={videoRef}
                   src={heroVideoUrl}
                   poster={LIWAN_ASSETS.villageSunset}
+                  autoPlay
                   muted={videoMuted}
                   playsInline
                   loop
