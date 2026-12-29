@@ -3667,3 +3667,288 @@ export function resolveThemeMediaUrl(pathOrUrl?: string | null): string | null {
   }
   return trimmed;
 }
+
+export type TemplateOccasionSectionId =
+  | "weddings"
+  | "engagements"
+  | "joy-celebrations"
+  | "birthdays"
+  | "newborn"
+  | "graduations"
+  | "conferences"
+  | "anime-kids";
+
+export interface TemplateOccasionSectionSpec {
+  id: TemplateOccasionSectionId;
+  orderNumber: string;
+  titleAr: string;
+  titleEn: string;
+  tabLabelAr: string;
+  tabLabelEn: string;
+  cardBadgeAr: string;
+  cardBadgeEn: string;
+  subtitleAr: string;
+  subtitleEn: string;
+  accentHex: string;
+  prioritySlugs: readonly string[];
+}
+
+export const TEMPLATE_OCCASION_SECTIONS: readonly TemplateOccasionSectionSpec[] = [
+  {
+    id: "weddings",
+    orderNumber: "01",
+    titleAr: "قوالب حفلات الزفاف",
+    titleEn: "Luxury Wedding Templates",
+    tabLabelAr: "قوالب الزفاف",
+    tabLabelEn: "Weddings",
+    cardBadgeAr: "حفلات الزفاف",
+    cardBadgeEn: "Wedding Suite",
+    subtitleAr:
+      "تصاميم الزفاف الملكية والقصور والحدائق والأوبرا مع فيديو افتتاحي سينمائي، عدّ تنازلي، وخريطة وتأكيد حضور.",
+    subtitleEn:
+      "Royal palace, garden, couture, and opera wedding invitations with cinematic opening films, countdown, map, and RSVP.",
+    accentHex: "#D5B490",
+    prioritySlugs: [
+      "saudi-pearl-palace-wedding",
+      "najdi-heritage-wedding",
+      "luxury-unboxing-wedding",
+      "venue-story-wedding",
+      "neon-city-wedding",
+      "royal-rose-palace",
+      "pearl-palace-wedding",
+      "spring-garden-wedding",
+      "spring-garden-story",
+      "crimson-opera-curtains",
+      "pearl-zafaf",
+      "moonlit-coast-wedding",
+      "silk-ribbon",
+      "bustan-floral",
+      "velvet-atelier",
+      "palace-gates",
+      "diriyah-najdi",
+    ],
+  },
+  {
+    id: "engagements",
+    orderNumber: "02",
+    titleAr: "قوالب الجاهة والخطبة وعقد القران",
+    titleEn: "Jaha, Engagement & Nikah Templates",
+    tabLabelAr: "الجاهة والخطبة",
+    tabLabelEn: "Jaha & Engagements",
+    cardBadgeAr: "الجاهة والخطبة",
+    cardBadgeEn: "Jaha & Engagement",
+    subtitleAr:
+      "دعوات مخصصة للجاهة والخطوبة والملكة والشبكة وعقد القران بطابع شاعري وأصيل يجمع العائلتين.",
+    subtitleEn:
+      "Dedicated suites for Jaha, engagement, Milkah, ring ceremonies, and family promise gatherings.",
+    accentHex: "#F4A5B9",
+    prioritySlugs: [
+      "saffron-mehfil",
+      "emerald-ekran",
+      "ward-rose",
+      "lilac-lavender",
+      "liwan-olive",
+    ],
+  },
+  {
+    id: "joy-celebrations",
+    orderNumber: "03",
+    titleAr: "قوالب الفرح والاحتفالات الملكية",
+    titleEn: "Joy & Royal Gala Celebrations",
+    tabLabelAr: "قوالب الفرح",
+    tabLabelEn: "Joy & Galas",
+    cardBadgeAr: "قوالب الفرح",
+    cardBadgeEn: "Joy & Celebration",
+    subtitleAr:
+      "دعوات ليالي الفرح والأمسيات الاحتفالية وحفلات الاستقبال والعشاء الفاخر بأجواء سينمائية مبهجة.",
+    subtitleEn:
+      "Festive gala evenings, joyful family receptions, and grand celebration suites.",
+    accentHex: "#E8C374",
+    prioritySlugs: [
+      "winter-opera-gala",
+      "royal-celebration-night",
+      "joy-garden",
+      "celebration-joy",
+    ],
+  },
+  {
+    id: "birthdays",
+    orderNumber: "04",
+    titleAr: "قوالب أعياد الميلاد",
+    titleEn: "Birthday Invitation Templates",
+    tabLabelAr: "أعياد الميلاد",
+    tabLabelEn: "Birthdays",
+    cardBadgeAr: "أعياد الميلاد",
+    cardBadgeEn: "Birthday Suite",
+    subtitleAr:
+      "دعوات أعياد الميلاد التفاعلية للكبار والأطفال مع تخصيص الاسم والعمر والصور والعد التنازلي وتأكيد الحضور.",
+    subtitleEn:
+      "Interactive adult and children's birthday invitations with live name, age, photo upload, countdown, and VIP RSVP.",
+    accentHex: "#C084FC",
+    prioritySlugs: [
+      "chateaucore-princess",
+      "starlit-fashion-birthday",
+      "midnight-black-tie",
+      "rooftop-after-dark",
+      "pastel-space-mission",
+      "safari-storybook",
+    ],
+  },
+  {
+    id: "newborn",
+    orderNumber: "05",
+    titleAr: "قوالب قدوم المولود",
+    titleEn: "Newborn Arrival Templates",
+    tabLabelAr: "قدوم مولود",
+    tabLabelEn: "Newborn Arrival",
+    cardBadgeAr: "قدوم المولود",
+    cardBadgeEn: "Newborn Arrival",
+    subtitleAr:
+      "بشارات قدوم المولود وحفلات استقبال المواليد الأولاد والبنات بهويات ملكية ناعمة وتفاعلية.",
+    subtitleEn:
+      "Blessed newborn announcements and baby reception invitations for baby boys and girls.",
+    accentHex: "#7DD3FC",
+    prioritySlugs: [
+      "royal-baby-oasis",
+      "rose-pearl-princess",
+      "celestial-blue-prince",
+      "newborn-prince-cradle",
+      "newborn-princess-blossom",
+      "newborn-celestial-moon",
+      "newborn-royal-blue-reception",
+      "newborn-blush-pram-reception",
+      "newborn-pastel-table-welcome",
+      "newborn-sage-cart-reception",
+    ],
+  },
+  {
+    id: "graduations",
+    orderNumber: "06",
+    titleAr: "قوالب التخرج والنجاح",
+    titleEn: "Graduation & Honors Templates",
+    tabLabelAr: "حفلات التخرج",
+    tabLabelEn: "Graduations",
+    cardBadgeAr: "حفلات التخرج",
+    cardBadgeEn: "Graduation Honors",
+    subtitleAr:
+      "دعوات حفلات التخرج الجامعية والأكاديمية وتتويج التفوق بوشاح الشرف الذهبي ومعرض الصور.",
+    subtitleEn:
+      "Academic graduation and honors celebration templates with golden crests and photo albums.",
+    accentHex: "#F5C451",
+    prioritySlugs: ["graduation-honors"],
+  },
+  {
+    id: "conferences",
+    orderNumber: "07",
+    titleAr: "قوالب المؤتمرات والأعمال",
+    titleEn: "Conferences & Executive Summits",
+    tabLabelAr: "المؤتمرات والأعمال",
+    tabLabelEn: "Conferences",
+    cardBadgeAr: "المؤتمرات والأعمال",
+    cardBadgeEn: "Conference & Summit",
+    subtitleAr:
+      "دعوات المؤتمرات والقمم التنفيذية ومجالس الريادة والمنتديات مع جدول المتحدثين والجلسات وتسجيل الحضور.",
+    subtitleEn:
+      "Executive summits, leadership majlis, and corporate forum invitations with agenda, speakers, and registration.",
+    accentHex: "#34D399",
+    prioritySlugs: ["leadership-majlis", "future-horizon", "executive-summit"],
+  },
+  {
+    id: "anime-kids",
+    orderNumber: "08",
+    titleAr: "قوالب الأنمي والأطفال والأعياد",
+    titleEn: "Anime, Kids & Eid Adventures",
+    tabLabelAr: "الأنمي والأطفال",
+    tabLabelEn: "Anime & Kids",
+    cardBadgeAr: "الأنمي والأطفال",
+    cardBadgeEn: "Anime & Kids",
+    subtitleAr:
+      "عوالم أنمي تفاعلية مبهجة لمهرجانات الأطفال واحتفالات الأعياد والمغامرات الخيالية.",
+    subtitleEn:
+      "Playful interactive anime worlds for children's parties, Eid festivals, and imaginative adventures.",
+    accentHex: "#38BDF8",
+    prioritySlugs: [
+      "anime-kids-adventure",
+      "anime-sakura-festival",
+      "anime-eid-lanterns",
+      "anime-kids-balloons",
+      "anime-sea-captain",
+      "anime-soccer-striker",
+      "anime-ocean-coral",
+      "anime-royal-princess",
+      "anime-sky-hero",
+      "anime-ninja-scroll",
+      "anime-sakura-party",
+    ],
+  },
+] as const;
+
+const EXPLICIT_SLUG_TO_SECTION: Readonly<Record<string, TemplateOccasionSectionId>> = (() => {
+  const map: Record<string, TemplateOccasionSectionId> = {};
+  for (const sec of TEMPLATE_OCCASION_SECTIONS) {
+    for (const slug of sec.prioritySlugs) {
+      map[slug] = sec.id;
+    }
+  }
+  return map;
+})();
+
+export function resolveTemplateOccasionSection(
+  themeOrSlug: CanonicalWeddingTheme | string
+): TemplateOccasionSectionId {
+  const slug = typeof themeOrSlug === "string" ? themeOrSlug : themeOrSlug.slug;
+  const direct = EXPLICIT_SLUG_TO_SECTION[slug];
+  if (direct) return direct;
+
+  const theme =
+    typeof themeOrSlug === "string" ? findWeddingThemeOrNull(themeOrSlug) : themeOrSlug;
+  if (!theme) return "weddings";
+
+  if (theme.galleryCategory === "newborn" || theme.category === "NEWBORN") {
+    return theme.galleryCategory === "anime-kids" ? "anime-kids" : "newborn";
+  }
+  if (theme.galleryCategory === "anime-kids") return "anime-kids";
+  if (theme.galleryCategory === "conferences" || theme.category === "CONFERENCE") {
+    return "conferences";
+  }
+  if (theme.category === "GRADUATION") return "graduations";
+  if (
+    theme.category === "BIRTHDAY" ||
+    theme.category === "BIRTHDAY_GALA" ||
+    (theme.supportedEventTypes.includes("BIRTHDAY") && !theme.supportedEventTypes.includes("WEDDING"))
+  ) {
+    return "birthdays";
+  }
+  if (theme.category === "ENGAGEMENT") return "engagements";
+  if (theme.category === "GENERAL_GALA" || theme.category === "CELEBRATION") {
+    return "joy-celebrations";
+  }
+  return "weddings";
+}
+
+export function getTemplateOccasionSectionSpec(
+  sectionId: TemplateOccasionSectionId
+): TemplateOccasionSectionSpec {
+  return (
+    TEMPLATE_OCCASION_SECTIONS.find((s) => s.id === sectionId) ?? TEMPLATE_OCCASION_SECTIONS[0]!
+  );
+}
+
+export function getTemplatesByOccasionSection(
+  sectionId: TemplateOccasionSectionId,
+  themes: readonly CanonicalWeddingTheme[] = GALLERY_WEDDING_THEMES
+): CanonicalWeddingTheme[] {
+  const spec = getTemplateOccasionSectionSpec(sectionId);
+  const matching = themes.filter((t) => resolveTemplateOccasionSection(t) === sectionId);
+  const priorityIndex = new Map<string, number>();
+  spec.prioritySlugs.forEach((s, idx) => priorityIndex.set(s, idx));
+
+  return [...matching].sort((a, b) => {
+    const ai = priorityIndex.get(a.slug);
+    const bi = priorityIndex.get(b.slug);
+    if (ai !== undefined && bi !== undefined) return ai - bi;
+    if (ai !== undefined) return -1;
+    if (bi !== undefined) return 1;
+    return 0;
+  });
+}
