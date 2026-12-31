@@ -55,6 +55,7 @@ const SafariStorybookShowcase = dynamic(() => import("./SafariStorybookShowcase"
 const WinterOperaGalaShowcase = dynamic(() => import("./WinterOperaGalaShowcase").then((m) => m.WinterOperaGalaShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const WinterCarouselVillageShowcase = dynamic(() => import("./WinterCarouselVillageShowcase").then((m) => m.WinterCarouselVillageShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const AlpineWinterExpressShowcase = dynamic(() => import("./AlpineWinterExpressShowcase").then((m) => m.AlpineWinterExpressShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
+const RoseSnowCityShowcase = dynamic(() => import("./RoseSnowCityShowcase").then((m) => m.RoseSnowCityShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const SpringGardenStoryShowcase = dynamic(() => import("./SpringGardenStoryShowcase").then((m) => m.SpringGardenStoryShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const SpringGardenWeddingShowcase = dynamic(() => import("./SpringGardenWeddingShowcase").then((m) => m.SpringGardenWeddingShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const PearlPalaceWeddingShowcase = dynamic(() => import("./PearlPalaceWeddingShowcase").then((m) => m.PearlPalaceWeddingShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
@@ -98,6 +99,7 @@ export const REGISTERED_SHOWCASE_SLUGS = [
   "winter-opera-gala",
   "winter-carousel-village",
   "alpine-winter-express",
+  "rose-snow-city",
   "spring-garden-story",
   "spring-garden-wedding",
   "pearl-palace-wedding",
@@ -325,6 +327,30 @@ export function RegisteredTemplateShowcase({
     case "alpine-winter-express":
       return (
         <AlpineWinterExpressShowcase
+          {...baseProps}
+          mapUrl={data.mapUrl}
+          timezone={data.timezone}
+          guestNameProp={data.guestName}
+          birthdayNameProp={data.birthdayName}
+          ageLabelAr={data.ageLabelAr}
+          ageLabelEn={data.ageLabelEn}
+          brideNameProp={data.brideName}
+          groomNameProp={data.groomName}
+          closingMessageAr={data.closingMessage}
+          closingMessageEn={data.closingMessageEn}
+          dressCodeAr={data.dressCodeAr}
+          dressCodeEn={data.dressCodeEn}
+          notesAr={data.notesAr}
+          notesEn={data.notesEn}
+          storageScope={
+            data.invitationId || data.eventSlug || (data.isPreview ? "preview" : "live")
+          }
+          disableLocalDraftOverwrite={!data.isPreview && Boolean(data.eventId || data.eventSlug)}
+        />
+      );
+    case "rose-snow-city":
+      return (
+        <RoseSnowCityShowcase
           {...baseProps}
           mapUrl={data.mapUrl}
           timezone={data.timezone}

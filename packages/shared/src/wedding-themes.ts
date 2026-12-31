@@ -68,7 +68,8 @@ export type ThemeMotifKey =
   | "safari-storybook"
   | "winter-opera-gala"
   | "winter-carousel-village"
-  | "alpine-winter-express";
+  | "alpine-winter-express"
+  | "rose-snow-city";
 
 export interface CanonicalThemePalette {
   primary: string;
@@ -3569,6 +3570,62 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     },
     showInGallery: true,
   },
+  {
+    slug: "rose-snow-city",
+    aliases: ["paris-snow-city", "snow-rose", "french-winter-editorial"],
+    nameAr: "مدينة الثلج الوردية",
+    nameEn: "Rose Snow City",
+    descAr: "دعوة بأسلوب مجلة أزياء فرنسية فاخرة تبدأ بنافذة باريسية مكللة بالصقيع والستائر الوردية تنفتح مع الفيديو السينمائي على ترام عنابي وشوارع الثلج، مع ساعة شارع باريسية للعدّ التنازلي، وبطاقة بريدية فرنسية لتأكيد الحضور بختم عنابي متحرك.",
+    descEn: "High-fashion French editorial winter invitation opening at a frosted Parisian window with blush curtains, revealing a cinematic burgundy tram film, parallax magazine spreads, a scroll-tracked miniature tram indicator, a Parisian street-clock countdown, and a luxury French postcard RSVP with animated burgundy postal stamp.",
+    category: "CELEBRATION",
+    supportedEventTypes: ["BIRTHDAY", "ENGAGEMENT", "ANNIVERSARY", "GIRLS_PARTY", "NEWBORN_GIRL", "PRIVATE_DINNER", "WINTER_CELEBRATION"],
+    galleryCategory: "occasions",
+    categoryLabelAr: "شتاء واحتفالات فاخرة • مجلة فرنسية",
+    categoryLabelEn: "Winter & Luxury Celebrations • French Editorial",
+    openerVariant: "ROYAL_ENVELOPE",
+    animationProfile: "ELEGANT",
+    coverSvg: "/images/templates/rose-snow-city/french-window.webp",
+    artSvg: "/images/templates/rose-snow-city/paris-skyline.webp",
+    heroVideoUrl: "/videos/themes/reel_rose_snow_city.mp4",
+    durationSec: 10,
+    aspectRatio: "9:16",
+    isPremium: true,
+    dressCodeSwatches: ["#E8A2B8", "#8C2D42", "#FAF5F7", "#D4AF72", "#3B2635"],
+    defaultFontId: "Alexandria",
+    defaultMusicTrack: "ROMANTIC_HARP",
+    supportsCouplePhoto: true,
+    recommendedPlanCode: "B2C_PRO",
+    isLuxury: true,
+    badgeAr: "إصدار باريسي",
+    badgeEn: "Parisian Edition",
+    openerStyleLabelAr: "النافذة الفرنسية",
+    openerStyleLabelEn: "French Window",
+    inspirationTagAr: "مدينة ثلج • مجلة فرنسية",
+    inspirationTagEn: "Parisian Snow Editorial",
+    poemAr: "«خلف نوافذ المدينة المغطاة بالثلج الوردي، تبدأ حكاية استثنائية نرويها بحضوركم»",
+    poemEn: "Behind frosted Parisian windows bathed in snow rose light, an unforgettable story awaits your presence.",
+    motifKey: "rose-snow-city",
+    sampleCoupleAr: "أمسية مدينة الثلج الوردية",
+    sampleCoupleEn: "Rose Snow City Soirée",
+    sampleGroomAr: "[اسم صاحب المناسبة]",
+    sampleBrideAr: "[المناسبة]",
+    sampleGroomEn: "[Honoree Name]",
+    sampleBrideEn: "[Occasion]",
+    sampleHostsAr: "بدعوة رقيقة من أصحاب المناسبة",
+    sampleHostsEn: "Warmly invited by your hosts",
+    sampleVenueAr: "صالون الشانزليزيه الشتوي",
+    sampleVenueEn: "Winter Salon des Champs",
+    sampleDateStr: "السبت · 25 ديسمبر 2027 م",
+    palette: {
+      primary: "#E8A2B8",
+      secondary: "#8C2D42",
+      accent: "#D4AF72",
+      background: "#3B2635",
+      text: "#FAF5F7",
+      isLightBackground: false,
+    },
+    showInGallery: true,
+  },
 ];
 
 export const GALLERY_WEDDING_THEMES = CURATED_WEDDING_THEMES.filter((t) => t.showInGallery);
@@ -3879,6 +3936,7 @@ export const TEMPLATE_OCCASION_SECTIONS: readonly TemplateOccasionSectionSpec[] 
       "Festive gala evenings, joyful family receptions, and grand celebration suites.",
     accentHex: "#E8C374",
     prioritySlugs: [
+      "rose-snow-city",
       "alpine-winter-express",
       "winter-carousel-village",
       "winter-opera-gala",
