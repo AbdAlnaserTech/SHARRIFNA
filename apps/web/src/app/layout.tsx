@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Tajawal, Inter, Amiri, Playfair_Display, Cormorant_Garamond, Aref_Ruqaa } from "next/font/google";
+import { Tajawal, Inter, Amiri, Playfair_Display, Cormorant_Garamond, Aref_Ruqaa, IBM_Plex_Sans_Arabic, Cinzel } from "next/font/google";
 import "./globals.css";
 import { DirectionProvider } from "@/providers/DirectionProvider";
 import { StagingBanner } from "@/components/StagingBanner";
@@ -44,6 +44,20 @@ const arefRuqaa = Aref_Ruqaa({
   subsets: ["arabic", "latin"],
   weight: ["400", "700"],
   variable: "--font-aref-ruqaa",
+  display: "swap",
+});
+
+const ibmPlexArabic = IBM_Plex_Sans_Arabic({
+  subsets: ["arabic", "latin"],
+  weight: ["300", "400", "500", "600", "700"],
+  variable: "--font-ibm-plex-arabic",
+  display: "swap",
+});
+
+const cinzel = Cinzel({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-cinzel",
   display: "swap",
 });
 
@@ -115,7 +129,7 @@ export default function RootLayout({
     <html
       lang="ar"
       dir="rtl"
-      className={`${tajawal.variable} ${amiri.variable} ${inter.variable} ${playfair.variable} ${cormorant.variable} ${arefRuqaa.variable}`}
+      className={`${tajawal.variable} ${amiri.variable} ${inter.variable} ${playfair.variable} ${cormorant.variable} ${arefRuqaa.variable} ${ibmPlexArabic.variable} ${cinzel.variable}`}
     >
       <body className="bg-[#1B1B1B] text-[#FFFFFF] antialiased overflow-x-hidden font-sans">
         <DirectionProvider>

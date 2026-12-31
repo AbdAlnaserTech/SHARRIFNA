@@ -67,7 +67,8 @@ export type ThemeMotifKey =
   | "pastel-space-mission"
   | "safari-storybook"
   | "winter-opera-gala"
-  | "winter-carousel-village";
+  | "winter-carousel-village"
+  | "alpine-winter-express";
 
 export interface CanonicalThemePalette {
   primary: string;
@@ -3512,6 +3513,62 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     },
     showInGallery: true,
   },
+  {
+    slug: "alpine-winter-express",
+    aliases: ["winter-express", "golden-winter-train", "alpine-express"],
+    nameAr: "قطار الشتاء الذهبي",
+    nameEn: "Alpine Winter Express",
+    descAr: "رحلة سكك حديدية فاخرة تبدأ بتذكرة صعود ألبية تُثقب وتُختم بالذهب، ثم فيديو سينمائي للقطار البخاري القرمزي عبر الجسر الحجري، ومسار تفاعلي من خمس محطات مع لوحة عدّ تنازلي ميكانيكية وتأكيد حضور على شكل بطاقة مقعد محفورة.",
+    descEn: "Luxury alpine railway invitation opening with a perforated boarding ticket that gets punched and gold-stamped before unveiling a cinematic steam-train film, five scroll-tracked stations, a mechanical split-flap countdown board, compartment-window gallery, route map, and engraved boarding-pass RSVP.",
+    category: "CELEBRATION",
+    supportedEventTypes: ["BIRTHDAY", "ANNIVERSARY", "ENGAGEMENT", "FAMILY_GATHERING", "PRIVATE_DINNER", "WINTER_CELEBRATION", "CORPORATE_CELEBRATION"],
+    galleryCategory: "occasions",
+    categoryLabelAr: "شتاء واحتفالات فاخرة • قطار ألبي",
+    categoryLabelEn: "Winter & Luxury Celebrations • Alpine Railway",
+    openerVariant: "ROYAL_ENVELOPE",
+    animationProfile: "ELEGANT",
+    coverSvg: "/images/templates/alpine-winter-express/boarding-ticket.webp",
+    artSvg: "/images/templates/alpine-winter-express/alpine-valley-train.webp",
+    heroVideoUrl: "/videos/themes/reel_alpine_winter_express.mp4",
+    durationSec: 10,
+    aspectRatio: "9:16",
+    isPremium: true,
+    dressCodeSwatches: ["#7A1F24", "#E5A952", "#26323E", "#F7F1E6", "#493126"],
+    defaultFontId: "IBM Plex Sans Arabic",
+    defaultMusicTrack: "CELLO_AMBIENT",
+    supportsCouplePhoto: true,
+    recommendedPlanCode: "B2C_PRO",
+    isLuxury: true,
+    badgeAr: "رحلة الشتاء",
+    badgeEn: "Alpine Express",
+    openerStyleLabelAr: "تذكرة صعود القطار",
+    openerStyleLabelEn: "Boarding Ticket",
+    inspirationTagAr: "قطار بخاري • جبال الألب",
+    inspirationTagEn: "Luxury Alpine Railway",
+    poemAr: "«بين قمم الألب المكللة بالثلوج ودفء المقصورة الملكية، ندعوكم لمرافقتنا في رحلة استثنائية لا تُنسى»",
+    poemEn: "Across snow-crowned alpine peaks and the warmth of a private mahogany compartment, join us for an unforgettable journey.",
+    motifKey: "alpine-winter-express",
+    sampleCoupleAr: "رحلة قطار الشتاء الذهبي",
+    sampleCoupleEn: "Alpine Winter Express Soiree",
+    sampleGroomAr: "[اسم صاحب المناسبة]",
+    sampleBrideAr: "[المناسبة]",
+    sampleGroomEn: "[Honoree Name]",
+    sampleBrideEn: "[Occasion]",
+    sampleHostsAr: "بدعوة كريمة من العائلة الكريمة",
+    sampleHostsEn: "Hosted with warm regards",
+    sampleVenueAr: "فندق القمة الألبي الكبير",
+    sampleVenueEn: "Grand Alpine Summit Hotel",
+    sampleDateStr: "السبت · 18 ديسمبر 2027 م",
+    palette: {
+      primary: "#E5A952",
+      secondary: "#7A1F24",
+      accent: "#F7F1E6",
+      background: "#26323E",
+      text: "#F7F1E6",
+      isLightBackground: false,
+    },
+    showInGallery: true,
+  },
 ];
 
 export const GALLERY_WEDDING_THEMES = CURATED_WEDDING_THEMES.filter((t) => t.showInGallery);
@@ -3822,6 +3879,7 @@ export const TEMPLATE_OCCASION_SECTIONS: readonly TemplateOccasionSectionSpec[] 
       "Festive gala evenings, joyful family receptions, and grand celebration suites.",
     accentHex: "#E8C374",
     prioritySlugs: [
+      "alpine-winter-express",
       "winter-carousel-village",
       "winter-opera-gala",
       "royal-celebration-night",
