@@ -66,7 +66,8 @@ export type ThemeMotifKey =
   | "rooftop-after-dark"
   | "pastel-space-mission"
   | "safari-storybook"
-  | "winter-opera-gala";
+  | "winter-opera-gala"
+  | "winter-carousel-village";
 
 export interface CanonicalThemePalette {
   primary: string;
@@ -3455,6 +3456,62 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     },
     showInGallery: true,
   },
+  {
+    slug: "winter-carousel-village",
+    aliases: ["carousel-village", "snow-globe-village", "winter-village"],
+    nameAr: "قرية الثلج والدوّامة الذهبية",
+    nameEn: "Winter Carousel Village",
+    descAr: "دعوة شتوية ساحرة تبدأ بكرة ثلج كريستالية تفاعلية تنفتح نحو قرية ألبية مضاءة بدوّامة ذهبية، شرفة دافئة، برج ساعة عتيق للعدّ التنازلي، ظرف شمعي شتوي لتأكيد الحضور، ومعرض نوافذ القرية المضيئة.",
+    descEn: "Interactive winter fairytale invitation beginning with a crystal snow globe that opens into a glowing alpine village, golden carousel, cozy balcony, antique clock-tower countdown, wax-sealed winter envelope RSVP, illuminated village-window gallery, and panoramic finale.",
+    category: "CELEBRATION",
+    supportedEventTypes: ["BIRTHDAY", "GENERAL_GALA", "ENGAGEMENT", "PRIVATE", "WEDDING"],
+    galleryCategory: "occasions",
+    categoryLabelAr: "شتاء واحتفالات فاخرة • كرة ثلج",
+    categoryLabelEn: "Winter & Luxury Celebrations • Snow Globe",
+    openerVariant: "ROYAL_ENVELOPE",
+    animationProfile: "ELEGANT",
+    coverSvg: "/images/templates/winter-carousel-village/snow-globe.webp",
+    artSvg: "/images/templates/winter-carousel-village/golden-carousel.webp",
+    heroVideoUrl: "/videos/themes/reel_winter_carousel_village.mp4",
+    durationSec: 10,
+    aspectRatio: "9:16",
+    isPremium: true,
+    dressCodeSwatches: ["#0E1B2E", "#E8B86D", "#F5F7FA", "#1F3A3D", "#6C4E2E"],
+    defaultFontId: "Aref Ruqaa",
+    defaultMusicTrack: "WALTZ_STRINGS",
+    supportsCouplePhoto: true,
+    recommendedPlanCode: "B2C_PRO",
+    isLuxury: true,
+    badgeAr: "إصدار الشتاء",
+    badgeEn: "Winter Edition",
+    openerStyleLabelAr: "كرة الثلج الكريستالية",
+    openerStyleLabelEn: "Crystal Snow Globe",
+    inspirationTagAr: "قرية ثلج • دوّامة ذهبية",
+    inspirationTagEn: "Alpine Carousel Village",
+    poemAr: "«تحت أضواء القرية الثلجية وبريق الدوّامة الذهبية، ندعوكم لمشاركتنا أمسية دافئة من السحر والفرح»",
+    poemEn: "Beneath glowing winter lights and the golden carousel, join us for a warm evening of timeless wonder.",
+    motifKey: "winter-carousel-village",
+    sampleCoupleAr: "أمسية قرية الثلج",
+    sampleCoupleEn: "Winter Village Evening",
+    sampleGroomAr: "[اسم صاحب المناسبة]",
+    sampleBrideAr: "[المناسبة]",
+    sampleGroomEn: "[Honoree Name]",
+    sampleBrideEn: "[Occasion]",
+    sampleHostsAr: "بدعوة كريمة من العائلة الكريمة",
+    sampleHostsEn: "Warmly hosted by the family",
+    sampleVenueAr: "قاعة القرية الشتوية",
+    sampleVenueEn: "Winter Village Hall",
+    sampleDateStr: "السبت · 18 ديسمبر 2027 م",
+    palette: {
+      primary: "#E8B86D",
+      secondary: "#1F3A3D",
+      accent: "#F5F7FA",
+      background: "#0E1B2E",
+      text: "#F5F7FA",
+      isLightBackground: false,
+    },
+    showInGallery: true,
+  },
 ];
 
 export const GALLERY_WEDDING_THEMES = CURATED_WEDDING_THEMES.filter((t) => t.showInGallery);
@@ -3765,6 +3822,7 @@ export const TEMPLATE_OCCASION_SECTIONS: readonly TemplateOccasionSectionSpec[] 
       "Festive gala evenings, joyful family receptions, and grand celebration suites.",
     accentHex: "#E8C374",
     prioritySlugs: [
+      "winter-carousel-village",
       "winter-opera-gala",
       "royal-celebration-night",
       "joy-garden",

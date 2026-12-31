@@ -28,10 +28,11 @@ const PROTECTED_WEDDING_SLUGS = [
 ] as const;
 
 describe("Phase 54: Unified Template Registry, InvitationRenderData & Customer Isolation", () => {
-  it("registers all 39 bespoke showcase templates including the 4 pilot and 4 protected themes", () => {
-    expect(REGISTERED_SHOWCASE_SLUGS.length).toBe(39);
+  it("registers all 40 bespoke showcase templates including the 4 pilot, winter-carousel-village, and 4 protected themes", () => {
+    expect(REGISTERED_SHOWCASE_SLUGS.length).toBe(40);
     const unique = new Set(REGISTERED_SHOWCASE_SLUGS);
-    expect(unique.size).toBe(39);
+    expect(unique.size).toBe(40);
+    expect(hasRegisteredShowcase("winter-carousel-village")).toBe(true);
 
     for (const slug of [...PILOT_FOUR_SLUGS, ...PROTECTED_WEDDING_SLUGS]) {
       expect(hasRegisteredShowcase(slug), `Missing ${slug} in registry`).toBe(true);

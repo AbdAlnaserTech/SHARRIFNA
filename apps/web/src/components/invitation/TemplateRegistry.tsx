@@ -53,6 +53,7 @@ const RooftopAfterDarkShowcase = dynamic(() => import("./RooftopAfterDarkShowcas
 const PastelSpaceMissionShowcase = dynamic(() => import("./PastelSpaceMissionShowcase").then((m) => m.PastelSpaceMissionShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const SafariStorybookShowcase = dynamic(() => import("./SafariStorybookShowcase").then((m) => m.SafariStorybookShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const WinterOperaGalaShowcase = dynamic(() => import("./WinterOperaGalaShowcase").then((m) => m.WinterOperaGalaShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
+const WinterCarouselVillageShowcase = dynamic(() => import("./WinterCarouselVillageShowcase").then((m) => m.WinterCarouselVillageShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const SpringGardenStoryShowcase = dynamic(() => import("./SpringGardenStoryShowcase").then((m) => m.SpringGardenStoryShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const SpringGardenWeddingShowcase = dynamic(() => import("./SpringGardenWeddingShowcase").then((m) => m.SpringGardenWeddingShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const PearlPalaceWeddingShowcase = dynamic(() => import("./PearlPalaceWeddingShowcase").then((m) => m.PearlPalaceWeddingShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
@@ -94,6 +95,7 @@ export const REGISTERED_SHOWCASE_SLUGS = [
   "pastel-space-mission",
   "safari-storybook",
   "winter-opera-gala",
+  "winter-carousel-village",
   "spring-garden-story",
   "spring-garden-wedding",
   "pearl-palace-wedding",
@@ -288,6 +290,30 @@ export function RegisteredTemplateShowcase({
       return (
         <WinterOperaGalaShowcase
           {...baseProps}
+          storageScope={
+            data.invitationId || data.eventSlug || (data.isPreview ? "preview" : "live")
+          }
+          disableLocalDraftOverwrite={!data.isPreview && Boolean(data.eventId || data.eventSlug)}
+        />
+      );
+    case "winter-carousel-village":
+      return (
+        <WinterCarouselVillageShowcase
+          {...baseProps}
+          mapUrl={data.mapUrl}
+          timezone={data.timezone}
+          guestNameProp={data.guestName}
+          birthdayNameProp={data.birthdayName}
+          ageLabelAr={data.ageLabelAr}
+          ageLabelEn={data.ageLabelEn}
+          brideNameProp={data.brideName}
+          groomNameProp={data.groomName}
+          closingMessageAr={data.closingMessage}
+          closingMessageEn={data.closingMessageEn}
+          dressCodeAr={data.dressCodeAr}
+          dressCodeEn={data.dressCodeEn}
+          notesAr={data.notesAr}
+          notesEn={data.notesEn}
           storageScope={
             data.invitationId || data.eventSlug || (data.isPreview ? "preview" : "live")
           }
