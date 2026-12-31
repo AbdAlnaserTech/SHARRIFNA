@@ -37,7 +37,12 @@ import {
   resolveAnimeStoryboard,
   findWeddingThemeOrNull,
   resolveOpenerVariantMedia,
+  buildInvitationRenderData,
 } from "@sharrifna/shared";
+import {
+  RegisteredTemplateShowcase,
+  hasRegisteredShowcase,
+} from "./invitation/TemplateRegistry";
 import { InvitationCanvasCard } from "./InvitationCanvasCard";
 import { AddToCalendar } from "./invitation/AddToCalendar";
 import { ScrollRevealSection } from "./invitation/ScrollRevealSection";
@@ -102,6 +107,7 @@ export interface InvitationRendererProps {
     } | null;
   } | null;
   invitation?: {
+    id?: string | null;
     headline?: string | null;
     subheadline?: string | null;
     body?: string | null;
@@ -255,8 +261,65 @@ export function InvitationRenderer({
   onBuyTicketsClick,
   previewMode = false,
 }: InvitationRendererProps) {
-  const { locale, direction } = useDirection();
+  const { locale, direction, setLocale } = useDirection();
   const isIvory = paperMode === "ivory";
+
+  // Unified Template Registry resolution (maps all 39 bespoke showcases across
+  // preview, studio, and live guest pages /e/[slug] + /e/[slug]/invitation/[token])
+  const resolvedRegistrySlug = String(
+    invitation?.template?.slug ||
+      (event?.themeConfig as Record<string, any> | null | undefined)?.templateSlug ||
+      ""
+  ).trim();
+  const shouldUseRegisteredShowcase =
+    !(invitation?.layoutConfig?.layers && Array.isArray(invitation.layoutConfig.layers)) &&
+    hasRegisteredShowcase(resolvedRegistrySlug);
+
+  const registryRenderData = useMemo(() => {
+    if (!shouldUseRegisteredShowcase) return null;
+    return buildInvitationRenderData({
+      event: {
+        id: event.id,
+        slug: event.slug,
+        name: event.name,
+        eventType: event.eventType,
+        startDateTime: event.startDateTime,
+        venueName: event.venueName,
+        venueAddress: event.venueAddress,
+        themeConfig: event.themeConfig as Record<string, any> | null | undefined,
+      },
+      invitation: {
+        id: invitation?.id || null,
+        headline: invitation?.headline,
+        subheadline: invitation?.subheadline,
+        body: invitation?.body,
+        template: invitation?.template,
+        layoutConfig: invitation?.layoutConfig,
+        styleConfig: invitation?.styleConfig,
+        sectionConfig: invitation?.sectionConfig,
+      },
+      brand: brand as Record<string, any> | null | undefined,
+      guest: guest
+        ? {
+            name: guest.name,
+            rsvpStatus: guest.rsvpStatus,
+            companionsConfirmed: guest.companionsConfirmed,
+          }
+        : null,
+      previewTokens: previewTokens as Record<string, any> | undefined,
+      locale: locale === "en" ? "en" : "ar",
+      isPreview: previewMode,
+    });
+  }, [
+    shouldUseRegisteredShowcase,
+    event,
+    invitation,
+    brand,
+    guest,
+    previewTokens,
+    locale,
+    previewMode,
+  ]);
 
   const isCorporateEvent = isCorporateNetworkingEvent(
     event.eventType,
@@ -496,6 +559,51 @@ export function InvitationRenderer({
     setNetworkingExchanged(true);
     setTimeout(() => setNetworkingExchanged(false), 2600);
   };
+
+  if (shouldUseRegisteredShowcase && registryRenderData) {
+    return (
+      <div
+        data-testid="invitation-renderer"
+        data-registry-slug={resolvedRegistrySlug}
+        data-paper-mode={paperMode}
+        className="w-full max-w-full flex flex-col items-center justify-start overflow-x-hidden"
+        dir={direction}
+      >
+        {guest && guest.name && (
+          <div
+            data-testid="live-guest-banner"
+            className="w-full max-w-2xl mx-auto mb-3 px-4 py-3 rounded-2xl bg-[#181411]/95 border border-[#BC9368]/45 text-center shadow-lg"
+          >
+            <p className="text-[11px] text-[#D4D0CD]">
+              {locale === "ar" ? "دعوة خاصة ومميزة موجهة إلى" : "Distinguished Invitation For"}
+            </p>
+            <div className="text-base sm:text-lg font-extrabold text-[#F5DFB0] font-amiri mt-0.5 break-words">
+              {guest.name}
+            </div>
+            {guest.rsvpStatus && guest.rsvpStatus !== "PENDING" && (
+              <div className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-black/40 border border-[#BC9368]/40 text-[#E4D3C4]">
+                {guest.rsvpStatus === "CONFIRMED"
+                  ? locale === "ar"
+                    ? "تم تأكيد الحضور"
+                    : "RSVP Confirmed"
+                  : locale === "ar"
+                  ? "تم الاعتذار عن الحضور"
+                  : "RSVP Declined"}
+              </div>
+            )}
+          </div>
+        )}
+        <RegisteredTemplateShowcase
+          slug={resolvedRegistrySlug}
+          data={registryRenderData}
+          viewportMode={viewport === "tablet" ? "tablet" : "mobile"}
+          defaultPaperMode={paperMode}
+          onToggleLocale={(next) => setLocale?.(next)}
+          onRsvpConfirm={onRsvpClick}
+        />
+      </div>
+    );
+  }
 
   return (
     <div

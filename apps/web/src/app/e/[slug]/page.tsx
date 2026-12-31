@@ -29,6 +29,7 @@ import { InvitationOpeningExperience } from "@/components/invitation/InvitationO
 import { BotanicalBloomStage } from "@/components/invitation/BotanicalBloomStage";
 import { RoyalInvitationSkeleton, PaperModeTogglePill } from "@/components/invitation/RoyalInvitationSkeleton";
 import { resolveOccasionWorld, resolveOpenerVariantMedia } from "@sharrifna/shared";
+import { hasRegisteredShowcase } from "@/components/invitation/TemplateRegistry";
 
 interface PublicEventPageProps {
   params: Promise<{ slug: string }>;
@@ -362,6 +363,29 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
       {/* Main Hero & Public Info */}
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-8 pb-28 space-y-8 text-start">
         {/* Interactive Theatrical Opening + Royal Scrollable Experience */}
+        {hasRegisteredShowcase(effectiveInvitation?.template?.slug) ? (
+          <div
+            data-testid="live-registered-showcase-wrapper"
+            className="rounded-3xl overflow-hidden border border-[#BC9368]/45 shadow-[0_25px_75px_rgba(0,0,0,0.8)] bg-[#141210]/95"
+          >
+            <InvitationRenderer
+              event={event}
+              brand={event.brand}
+              invitation={effectiveInvitation}
+              paperMode={paperMode}
+              activeOpenerVariant={activeOpenerVariant || resolvedOpenerVariant}
+              hideCountdownScratch={true}
+              onRsvpClick={() => setShowRegModal(true)}
+              onRegisterClick={() => setShowRegModal(true)}
+              onBuyTicketsClick={() => {
+                if (ticketTypes.length > 0) {
+                  setSelectedTicketId(ticketTypes[0].id);
+                  setShowCheckoutModal(true);
+                }
+              }}
+            />
+          </div>
+        ) : (
         <div className="rounded-3xl overflow-hidden border border-[#BC9368]/45 shadow-[0_25px_75px_rgba(0,0,0,0.8)] bg-[#141210]/95">
           <InvitationOpeningExperience
             variant={resolvedOpenerVariant}
@@ -408,6 +432,7 @@ export default function PublicEventPage({ params }: PublicEventPageProps) {
               />
             </InvitationOpeningExperience>
           </div>
+        )}
 
         {/* Access CTA Bar for Public Registration & Ticketed Events */}
         {event.accessModel !== "PRIVATE_INVITATION" && (

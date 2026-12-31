@@ -57,6 +57,8 @@ export interface WinterOperaGalaShowcaseProps {
   viewportMode?: "mobile" | "tablet";
   onToggleLocale?: (nextLocale: "ar" | "en") => void;
   onRsvpConfirm?: () => void;
+  storageScope?: string;
+  disableLocalDraftOverwrite?: boolean;
 }
 
 type EventKind = "GALA" | "WEDDING" | "BIRTHDAY" | "ANNIVERSARY" | "GRADUATION";
@@ -191,8 +193,11 @@ export function WinterOperaGalaShowcase({
   viewportMode = "mobile",
   onToggleLocale,
   onRsvpConfirm,
+  storageScope = "preview",
+  disableLocalDraftOverwrite = false,
 }: WinterOperaGalaShowcaseProps) {
   const isAr = locale !== "en";
+  const scopedStorageKey = `${STORAGE_KEY}:${storageScope}`;
   const isTablet = viewportMode === "tablet";
   const gold = accentColor && accentColor.startsWith("#") ? accentColor : "#C9A45C";
 
@@ -260,11 +265,12 @@ export function WinterOperaGalaShowcase({
     galleryImages: [],
   });
 
-  // Load persisted personalization from localStorage
+  // Load persisted personalization from localStorage (scoped per customer event/invitation)
   useEffect(() => {
     setMounted(true);
+    if (disableLocalDraftOverwrite) return;
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
+      const raw = window.localStorage.getItem(scopedStorageKey);
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<PersonalizationState>;
         setSettings((prev) => ({
@@ -276,13 +282,14 @@ export function WinterOperaGalaShowcase({
     } catch {
       // Ignore storage access errors
     }
-  }, []);
+  }, [scopedStorageKey, disableLocalDraftOverwrite]);
 
   // Save personalization changes to localStorage
   const persistSettings = useCallback((next: PersonalizationState) => {
     setSettings(next);
+    if (disableLocalDraftOverwrite) return;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      window.localStorage.setItem(scopedStorageKey, JSON.stringify(next));
     } catch {
       setUploadError(
         isAr
@@ -290,7 +297,7 @@ export function WinterOperaGalaShowcase({
           : "Could not persist media locally (storage quota exceeded)."
       );
     }
-  }, [isAr]);
+  }, [isAr, scopedStorageKey, disableLocalDraftOverwrite]);
 
   const effectiveEventIso = useMemo(() => {
     const d = settings.date || defaultDatePart;

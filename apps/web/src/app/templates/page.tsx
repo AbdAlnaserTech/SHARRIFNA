@@ -20,9 +20,14 @@ import {
   resolveThemeReelPreset,
   resolveAnimeStoryboard,
   resolveThemeMediaUrl,
+  buildInvitationRenderData,
   type CanonicalWeddingTheme,
   type TemplateOccasionSectionId,
 } from "@sharrifna/shared";
+import {
+  RegisteredTemplateShowcase,
+  hasRegisteredShowcase,
+} from "@/components/invitation/TemplateRegistry";
 import {
   Sparkles,
   Check,
@@ -1733,6 +1738,65 @@ function TemplatesContent() {
                           onCustomCharacterUpload={setCustomModalAnimeImg}
                           onGenerateVideoClick={() => setPreviewTab("video")}
                           locale={locale === "en" ? "en" : "ar"}
+                        />
+                      </div>
+                    ) : hasRegisteredShowcase(previewingTemplate.slug) ? (
+                      <div
+                        data-testid="gallery-modal-registered-showcase"
+                        className="w-full max-w-[430px] mx-auto"
+                      >
+                        <RegisteredTemplateShowcase
+                          slug={previewingTemplate.slug}
+                          data={buildInvitationRenderData({
+                            event: {
+                              id: `gallery-preview-${previewingTemplate.slug}`,
+                              slug: previewingTemplate.slug,
+                              name:
+                                locale === "ar"
+                                  ? previewingTemplate.sampleCoupleAr
+                                  : previewingTemplate.sampleCoupleEn,
+                              eventType: previewingTemplate.category,
+                              startDateTime: "2027-05-29T20:00:00.000Z",
+                              venueName:
+                                locale === "ar"
+                                  ? previewingTemplate.sampleVenueAr
+                                  : previewingTemplate.sampleVenueEn,
+                            },
+                            invitation: {
+                              template: previewingTemplate,
+                              headline:
+                                locale === "ar"
+                                  ? previewingTemplate.sampleCoupleAr
+                                  : previewingTemplate.sampleCoupleEn,
+                              body:
+                                locale === "ar"
+                                  ? previewingTemplate.poemAr || previewingTemplate.descAr
+                                  : previewingTemplate.poemEn || previewingTemplate.descEn,
+                              layoutConfig: {
+                                openerVariant: previewingTemplate.openerVariant,
+                                weddingDetails: {
+                                  groomName:
+                                    locale === "ar"
+                                      ? previewingTemplate.sampleGroomAr
+                                      : previewingTemplate.sampleGroomEn,
+                                  brideName:
+                                    locale === "ar"
+                                      ? previewingTemplate.sampleBrideAr
+                                      : previewingTemplate.sampleBrideEn,
+                                  hostsText:
+                                    locale === "ar"
+                                      ? previewingTemplate.sampleHostsAr
+                                      : previewingTemplate.sampleHostsEn,
+                                },
+                              },
+                            },
+                            locale: locale === "en" ? "en" : "ar",
+                            isPreview: true,
+                          })}
+                          viewportMode="mobile"
+                          defaultPaperMode={
+                            previewingTemplate.palette.isLightBackground ? "ivory" : "dark"
+                          }
                         />
                       </div>
                     ) : COUTURE_VIDEO_SUITE_SET.has(previewingTemplate.slug) ? (

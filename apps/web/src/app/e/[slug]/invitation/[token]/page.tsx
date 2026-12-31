@@ -9,6 +9,7 @@ import { GuestbookWishesWall } from "@/components/invitation/GuestbookWishesWall
 import { BotanicalBloomStage } from "@/components/invitation/BotanicalBloomStage";
 import { RoyalInvitationSkeleton, PaperModeTogglePill } from "@/components/invitation/RoyalInvitationSkeleton";
 import { resolveOccasionWorld } from "@sharrifna/shared";
+import { hasRegisteredShowcase } from "@/components/invitation/TemplateRegistry";
 import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent, Badge } from "@sharrifna/ui";
 import {
   Calendar,
@@ -407,6 +408,28 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
           return (
             <div className="space-y-4">
               <div className="rounded-3xl overflow-hidden border border-[#BC9368]/40 shadow-2xl">
+                {hasRegisteredShowcase(effectiveInvitation?.template?.slug) ? (
+                  <InvitationRenderer
+                    event={event}
+                    brand={event.brand}
+                    invitation={effectiveInvitation}
+                    paperMode={paperMode}
+                    activeOpenerVariant={activeOpenerVariant || resolvedVariant}
+                    hideCountdownScratch={true}
+                    guest={{
+                      ...guest,
+                      seating: seating || null,
+                    }}
+                    onRsvpClick={() => {
+                      setStatusDecision("CONFIRMED");
+                      document.getElementById("rsvp-decision-section")?.scrollIntoView({ behavior: "smooth" });
+                    }}
+                    onDeclineClick={() => {
+                      setStatusDecision("DECLINED");
+                      document.getElementById("rsvp-decision-section")?.scrollIntoView({ behavior: "smooth" });
+                    }}
+                  />
+                ) : (
                 <InvitationOpeningExperience
                   variant={resolvedVariant}
                   particleMood={worldSpec.particleMood}
@@ -450,6 +473,7 @@ export default function PublicInvitationPage({ params }: PublicInvitationPagePro
                     }}
                   />
                 </InvitationOpeningExperience>
+                )}
               </div>
 
               {/* Guest Video Invitation Story Player Toggle */}

@@ -26,6 +26,7 @@ export * from "./event-operations";
 export * from "./sector-profiles";
 export * from "./venue-seating";
 export * from "./wedding-themes";
+export * from "./invitation-render-data";
 export * from "./occasion-worlds";
 export * from "./ai-concierge";
 export * from "./ai-copywriter";
