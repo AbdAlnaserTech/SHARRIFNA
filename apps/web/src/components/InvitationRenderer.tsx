@@ -289,7 +289,8 @@ export function InvitationRenderer({
       resolvedRegistrySlug === "newborn-royal-blue-reception" ||
       resolvedRegistrySlug === "newborn-blush-pram-reception" ||
       resolvedRegistrySlug === "newborn-pastel-table-welcome" ||
-      resolvedRegistrySlug === "newborn-sage-cart-reception") &&
+      resolvedRegistrySlug === "newborn-sage-cart-reception" ||
+      resolvedRegistrySlug === "anime-sea-captain") &&
     resolvedTemplateVersion !== "v2";
   const shouldUseRegisteredShowcase =
     !isVersionedLegacyV1 &&
