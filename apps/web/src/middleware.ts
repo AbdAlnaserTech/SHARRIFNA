@@ -306,8 +306,8 @@ export async function middleware(request: any) {
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("X-Frame-Options", "DENY");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  // Explicitly allow camera for same-origin (self) so Phase 5 Gate Scanner works seamlessly
-  response.headers.set("Permissions-Policy", "camera=(self), microphone=(), geolocation=(), browsing-topics=()");
+  // Explicitly allow camera (Gate Scanner) and microphone (Swan Lullaby parent voice note) for same-origin only
+  response.headers.set("Permissions-Policy", "camera=(self), microphone=(self), geolocation=(), browsing-topics=()");
 
   // Content Security Policy (Hardened for Production Next.js App Router)
   const isProd = process.env.NODE_ENV === "production";
