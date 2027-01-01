@@ -70,7 +70,8 @@ export type ThemeMotifKey =
   | "winter-carousel-village"
   | "alpine-winter-express"
   | "rose-snow-city"
-  | "dream-carnival-birthday";
+  | "dream-carnival-birthday"
+  | "royal-midnight-wedding";
 
 export interface CanonicalThemePalette {
   primary: string;
@@ -3683,6 +3684,62 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     },
     showInGallery: true,
   },
+  {
+    slug: "royal-midnight-wedding",
+    aliases: ["royal-midnight", "laylat-al-omr", "saudi-royal-night"],
+    nameAr: "ليلة العمر",
+    nameEn: "Royal Midnight",
+    descAr: "رحلة زفاف سعودية ليلية فاخرة داخل قصر آرت ديكو من الرخام الأسود والذهب المصقول والأوركيد الأبيض، تبدأ بمفتاح القصر الملكي، ثم فيديو فتح الأبواب السينمائي، المرآة الملكية لأسماء العروسين، ممر الحكاية مع خيار خصوصية كامل بدون صور أشخاص، الساعة السويسرية الملكية، ظرف الدعوة العاجي المختوم، برنامج الليلة، مخطط القصر الذهبي، سجل الضيوف الجلدي بالتوقيع، ونهاية فوق أفق الرياض الليلي.",
+    descEn: "Luxury nocturnal Saudi royal palace wedding experience in Art Deco obsidian marble, brushed gold, and white orchids — opening with The Royal Key, cinematic sunburst door-opening film, The Royal Mirror name reveal, Palace Portrait Gallery with full Saudi privacy mode (hide people photos & video), Swiss-style Royal Timepiece countdown, wax-sealed ivory letter, Evening Journey timeline, golden palace blueprint map, black-leather Royal Guestbook RSVP, and Riyadh skyline fireworks finale.",
+    category: "WEDDING",
+    supportedEventTypes: ["WEDDING", "ENGAGEMENT"],
+    galleryCategory: "wax-sealed",
+    categoryLabelAr: "زفاف ليلي فاخر • قصر ملكي",
+    categoryLabelEn: "Luxury Night Wedding • Royal Palace",
+    openerVariant: "PALACE_DOORS",
+    animationProfile: "ELEGANT",
+    coverSvg: "/images/templates/royal-midnight-wedding/01-gates.webp",
+    artSvg: "/images/templates/royal-midnight-wedding/02-kosha.webp",
+    heroVideoUrl: "/videos/themes/reel_royal_midnight_wedding.mp4",
+    durationSec: 10,
+    aspectRatio: "9:16",
+    isPremium: true,
+    dressCodeSwatches: ["#090807", "#151210", "#D9AF70", "#B88948", "#FAF1E2"],
+    defaultFontId: "Amiri",
+    defaultMusicTrack: "ROYAL_ZAFFA",
+    supportsCouplePhoto: true,
+    recommendedPlanCode: "B2C_LUXURY",
+    isLuxury: true,
+    badgeAr: "ليلة ملكية",
+    badgeEn: "Royal Night",
+    openerStyleLabelAr: "مفتاح القصر الملكي",
+    openerStyleLabelEn: "The Royal Key",
+    inspirationTagAr: "زفاف ليلي • قصر الرياض",
+    inspirationTagEn: "Nocturnal Art Deco Palace",
+    poemAr: "«بكل الحب والسرور، نتشرف بدعوتكم لحضور حفل زفافنا في ليلةٍ تليق بكم وبفرحتنا»",
+    poemEn: "With endless love and honor, we invite you to celebrate our royal midnight union beneath the chandeliers of Riyadh.",
+    motifKey: "royal-midnight-wedding",
+    sampleCoupleAr: "عبدالعزيز & الجوهرة",
+    sampleCoupleEn: "Abdulaziz & Aljawharah",
+    sampleGroomAr: "عبدالعزيز",
+    sampleBrideAr: "الجوهرة",
+    sampleGroomEn: "Abdulaziz",
+    sampleBrideEn: "Aljawharah",
+    sampleHostsAr: "بدعوة كريمة من عائلتي العروسين",
+    sampleHostsEn: "Hosted with honor by both families",
+    sampleVenueAr: "قصر المملكة للاحتفالات الملكية",
+    sampleVenueEn: "Kingdom Royal Palace Hall",
+    sampleDateStr: "الجمعة · 19 نوفمبر 2027 م",
+    palette: {
+      primary: "#D9AF70",
+      secondary: "#B88948",
+      accent: "#FAF1E2",
+      background: "#090807",
+      text: "#FFFDF8",
+      isLightBackground: false,
+    },
+    showInGallery: true,
+  },
 ];
 
 export const GALLERY_WEDDING_THEMES = CURATED_WEDDING_THEMES.filter((t) => t.showInGallery);
@@ -3937,6 +3994,7 @@ export const TEMPLATE_OCCASION_SECTIONS: readonly TemplateOccasionSectionSpec[] 
       "Royal palace, garden, couture, and opera wedding invitations with cinematic opening films, countdown, map, and RSVP.",
     accentHex: "#D5B490",
     prioritySlugs: [
+      "royal-midnight-wedding",
       "saudi-pearl-palace-wedding",
       "najdi-heritage-wedding",
       "luxury-unboxing-wedding",
