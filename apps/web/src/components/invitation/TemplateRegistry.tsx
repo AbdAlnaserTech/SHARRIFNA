@@ -63,6 +63,7 @@ const ButterflyBloomShowcase = dynamic(() => import("./ButterflyBloomShowcase").
 const ArabianHennaNightShowcase = dynamic(() => import("./ArabianHennaNightShowcase").then((m) => m.ArabianHennaNightShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const LittleAviatorShowcase = dynamic(() => import("./LittleAviatorShowcase").then((m) => m.LittleAviatorShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const SwanLullabyShowcase = dynamic(() => import("./SwanLullabyShowcase").then((m) => m.SwanLullabyShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
+const NajmDarnaShowcase = dynamic(() => import("./NajmDarnaShowcase").then((m) => m.NajmDarnaShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const SpringGardenStoryShowcase = dynamic(() => import("./SpringGardenStoryShowcase").then((m) => m.SpringGardenStoryShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const SpringGardenWeddingShowcase = dynamic(() => import("./SpringGardenWeddingShowcase").then((m) => m.SpringGardenWeddingShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const PearlPalaceWeddingShowcase = dynamic(() => import("./PearlPalaceWeddingShowcase").then((m) => m.PearlPalaceWeddingShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
@@ -114,6 +115,7 @@ export const REGISTERED_SHOWCASE_SLUGS = [
   "saffron-mehfil",
   "newborn-prince-cradle",
   "newborn-princess-blossom",
+  "newborn-celestial-moon",
   "spring-garden-story",
   "spring-garden-wedding",
   "pearl-palace-wedding",
@@ -516,6 +518,24 @@ export function RegisteredTemplateShowcase({
     case "newborn-princess-blossom":
       return (
         <SwanLullabyShowcase
+          {...baseProps}
+          mapUrl={data.mapUrl}
+          timezone={data.timezone}
+          guestNameProp={data.guestName}
+          closingMessageAr={data.closingMessage}
+          closingMessageEn={data.closingMessageEn}
+          notesAr={data.notesAr}
+          notesEn={data.notesEn}
+          isPreview={data.isPreview}
+          storageScope={
+            data.invitationId || data.eventSlug || (data.isPreview ? "preview" : "live")
+          }
+          disableLocalDraftOverwrite={!data.isPreview && Boolean(data.eventId || data.eventSlug)}
+        />
+      );
+    case "newborn-celestial-moon":
+      return (
+        <NajmDarnaShowcase
           {...baseProps}
           mapUrl={data.mapUrl}
           timezone={data.timezone}

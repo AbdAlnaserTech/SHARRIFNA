@@ -76,6 +76,7 @@ const STYLE_FILTER_ID_SET = new Set<string>([
 ]);
 
 const COUTURE_VIDEO_SUITE_SLUGS = [
+  "newborn-celestial-moon",
   "newborn-princess-blossom",
   "newborn-prince-cradle",
   "saffron-mehfil",
