@@ -76,6 +76,7 @@ const STYLE_FILTER_ID_SET = new Set<string>([
 ]);
 
 const COUTURE_VIDEO_SUITE_SLUGS = [
+  "dream-carnival-birthday",
   "rose-snow-city",
   "alpine-winter-express",
   "winter-carousel-village",
@@ -429,6 +430,7 @@ function DualPhoneCard({
     "winter-carousel-village",
     "alpine-winter-express",
     "rose-snow-city",
+    "dream-carnival-birthday",
     "safari-storybook",
     "pastel-space-mission",
     "rooftop-after-dark",

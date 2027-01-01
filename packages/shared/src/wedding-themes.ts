@@ -69,7 +69,8 @@ export type ThemeMotifKey =
   | "winter-opera-gala"
   | "winter-carousel-village"
   | "alpine-winter-express"
-  | "rose-snow-city";
+  | "rose-snow-city"
+  | "dream-carnival-birthday";
 
 export interface CanonicalThemePalette {
   primary: string;
@@ -3626,6 +3627,62 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     },
     showInGallery: true,
   },
+  {
+    slug: "dream-carnival-birthday",
+    aliases: ["dream-carnival", "luxury-carnival", "carnival-birthday"],
+    nameAr: "كرنفال الأحلام",
+    nameEn: "Dream Carnival",
+    descAr: "دعوة عيد ميلاد كرنفالية فاخرة تبدأ ببوابة السيرك والزرافتين وتذكرة ذهبية طافية ثلاثية الأبعاد، ثم فيديو سينمائي مبهر، مسرح رئيسي لاسم الطفل وعمره، قطار SVG متحرك لتفاصيل المناسبة، عدّاد Flip مضيء مع الكيكة، برنامج أكشاك الحفلة القابل للتخصيص، معرض خيول دوّارة، وتأكيد حضور بتذكرة كرنفال مثقبة.",
+    descEn: "Luxury interactive carnival birthday invitation opening at a marquee gate with a 3D floating golden ticket, leading into a cinematic film, spotlight stage frame for child name & age, scroll-tracked SVG circus details train, flip-counter countdown over the cake tower, customizable food-stall program, rotating carousel photo gallery, theme-park map, perforated golden RSVP ticket, and fireworks finale.",
+    category: "BIRTHDAY",
+    supportedEventTypes: ["BIRTHDAY"],
+    galleryCategory: "occasions",
+    categoryLabelAr: "أعياد الميلاد • كرنفال فاخر",
+    categoryLabelEn: "Birthdays • Luxury Carnival",
+    openerVariant: "SILK_CURTAINS",
+    animationProfile: "ELEGANT",
+    coverSvg: "/images/templates/dream-carnival-birthday/01-entrance.webp",
+    artSvg: "/images/templates/dream-carnival-birthday/08-finale.webp",
+    heroVideoUrl: "/videos/themes/reel_dream_carnival_birthday.mp4",
+    durationSec: 10,
+    aspectRatio: "9:16",
+    isPremium: true,
+    dressCodeSwatches: ["#D92332", "#2459C4", "#FFC928", "#E8B75B", "#FFF7E8"],
+    defaultFontId: "Tajawal",
+    defaultMusicTrack: "WALTZ_STRINGS",
+    supportsCouplePhoto: true,
+    recommendedPlanCode: "B2C_LUXURY",
+    isLuxury: true,
+    badgeAr: "كرنفال فاخر",
+    badgeEn: "Premium Carnival",
+    openerStyleLabelAr: "تذكرة الكرنفال الذهبية",
+    openerStyleLabelEn: "Golden Carnival Ticket",
+    inspirationTagAr: "كرنفال فاخر • عيد ميلاد",
+    inspirationTagEn: "Luxury Interactive Carnival",
+    poemAr: "«أهلاً بكم في عالم المرح والأضواء الذهبية، حيث تتحوّل أجمل الأحلام إلى ليلة احتفالية لا تُنسى»",
+    poemEn: "Welcome to a glittering carnival of dreams, golden lights, and unforgettable birthday joy.",
+    motifKey: "dream-carnival-birthday",
+    sampleCoupleAr: "كرنفال الأحلام",
+    sampleCoupleEn: "Dream Carnival Celebration",
+    sampleGroomAr: "[اسم الطفل]",
+    sampleBrideAr: "[العمر]",
+    sampleGroomEn: "[Child Name]",
+    sampleBrideEn: "[Age]",
+    sampleHostsAr: "بانتظاركم لنحتفل معاً في عالمنا المليء بالفرح",
+    sampleHostsEn: "Waiting to celebrate together in a world of joy",
+    sampleVenueAr: "قاعة كرنفال الأحلام الكبرى",
+    sampleVenueEn: "Grand Dream Carnival Courtyard",
+    sampleDateStr: "السبت · 14 أغسطس 2027 م",
+    palette: {
+      primary: "#D92332",
+      secondary: "#2459C4",
+      accent: "#FFC928",
+      background: "#1A1215",
+      text: "#FFF7E8",
+      isLightBackground: false,
+    },
+    showInGallery: true,
+  },
 ];
 
 export const GALLERY_WEDDING_THEMES = CURATED_WEDDING_THEMES.filter((t) => t.showInGallery);
@@ -3960,6 +4017,7 @@ export const TEMPLATE_OCCASION_SECTIONS: readonly TemplateOccasionSectionSpec[] 
       "Interactive adult and children's birthday invitations with live name, age, photo upload, countdown, and VIP RSVP.",
     accentHex: "#C084FC",
     prioritySlugs: [
+      "dream-carnival-birthday",
       "chateaucore-princess",
       "starlit-fashion-birthday",
       "midnight-black-tie",
