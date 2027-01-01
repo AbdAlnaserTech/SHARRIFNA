@@ -16,8 +16,6 @@ import {
   Trash2,
   ArrowUp,
   ArrowDown,
-  Calendar,
-  Clock,
   MapPin,
   Navigation,
   Share2,
@@ -38,6 +36,9 @@ import {
   MessageCircle,
   Eye,
   EyeOff,
+  Crop,
+  Star,
+  Pencil,
 } from "lucide-react";
 import { AddToCalendar } from "./AddToCalendar";
 
@@ -84,6 +85,7 @@ export interface DreamCarnivalBirthdayShowcaseProps {
 }
 
 type ChildGender = "girl" | "boy";
+type CropFocus = "center" | "top" | "bottom";
 
 type SceneAssetKey =
   | "entrance"
@@ -104,6 +106,8 @@ interface GalleryPhoto {
   id: string;
   src: string;
   caption: string;
+  crop: CropFocus;
+  isPrimary?: boolean;
 }
 
 interface DcSectionToggles {
@@ -113,14 +117,18 @@ interface DcSectionToggles {
   showGallery: boolean;
   showMap: boolean;
   showRsvp: boolean;
+  showAge: boolean;
 }
 
 interface DcPersonalization {
   childName: string;
   ageText: string;
   gender: ChildGender;
+  familyName: string;
+  guestName: string;
   invitationTitle: string;
   welcomeLine: string;
+  occasionBody: string;
   closingMessage: string;
   date: string;
   time: string;
@@ -139,7 +147,7 @@ interface DcPersonalization {
   sections: DcSectionToggles;
 }
 
-const DC_BASE_KEY = "invailix:dream-carnival-birthday:v1";
+const DC_BASE_KEY = "invailix:dream-carnival-premium:v2";
 
 const DC_ASSETS: Record<SceneAssetKey, string> & { defaultVideo: string } = {
   entrance: "/images/templates/dream-carnival-birthday/01-entrance.webp",
@@ -153,28 +161,39 @@ const DC_ASSETS: Record<SceneAssetKey, string> & { defaultVideo: string } = {
 };
 
 const SCENE_LABELS: Array<{ key: SceneAssetKey; ar: string; en: string }> = [
-  { key: "entrance", ar: "بوابة الدخول الرئيسية", en: "Entrance Gate" },
-  { key: "ticket", ar: "التذكرة الذهبية", en: "Golden Ticket" },
+  { key: "ticket", ar: "التذكرة الذهبية (البداية)", en: "Golden Ticket" },
+  { key: "entrance", ar: "بوابة الكرنفال والزرافتين", en: "Carnival Gate" },
   { key: "stage", ar: "المسرح الرئيسي", en: "Main Stage" },
   { key: "cake", ar: "الكيكة والعد التنازلي", en: "Cake & Countdown" },
-  { key: "food", ar: "أكشاك الحفلة والضيافة", en: "Food & Program Stalls" },
-  { key: "carousel", ar: "لعبة الخيول الدوارة", en: "Carousel Backdrop" },
-  { key: "finale", ar: "المشهد الختامي والألعاب النارية", en: "Fireworks Finale" },
+  { key: "food", ar: "أكشاك الحلويات والفعاليات", en: "Food & Program Stalls" },
+  { key: "carousel", ar: "دوّارة الخيول (المعرض)", en: "Carousel Backdrop" },
+  { key: "finale", ar: "النهاية والألعاب النارية", en: "Grand Finale" },
 ];
 
 // Deterministic decorative particles (zero Math.random for SSR hydration parity)
 const CONFETTI_PIECES = [
-  { id: 1, left: 6, color: "#FFC928", delay: 0.1, dur: 4.8 },
-  { id: 2, left: 16, color: "#D92332", delay: 0.6, dur: 5.2 },
-  { id: 3, left: 28, color: "#2459C4", delay: 0.3, dur: 4.5 },
-  { id: 4, left: 40, color: "#E8B75B", delay: 1.0, dur: 5.4 },
-  { id: 5, left: 53, color: "#FFF7E8", delay: 0.4, dur: 4.9 },
-  { id: 6, left: 66, color: "#FFC928", delay: 0.8, dur: 5.1 },
-  { id: 7, left: 79, color: "#D92332", delay: 0.2, dur: 4.6 },
-  { id: 8, left: 91, color: "#2459C4", delay: 0.7, dur: 5.3 },
+  { id: 1, left: 6, color: "#FFC928", delay: 0.0, dur: 4.4 },
+  { id: 2, left: 16, color: "#D92332", delay: 0.5, dur: 4.9 },
+  { id: 3, left: 27, color: "#FFF7E8", delay: 0.2, dur: 4.6 },
+  { id: 4, left: 39, color: "#E8B75B", delay: 0.8, dur: 5.1 },
+  { id: 5, left: 52, color: "#102452", delay: 0.3, dur: 4.7 },
+  { id: 6, left: 65, color: "#FFC928", delay: 0.7, dur: 5.0 },
+  { id: 7, left: 78, color: "#D92332", delay: 0.1, dur: 4.5 },
+  { id: 8, left: 91, color: "#E8B75B", delay: 0.6, dur: 4.8 },
 ];
 
-const BULB_INDICES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+const STARS = [
+  { id: 1, top: 8, left: 12, size: 3, delay: 0.2 },
+  { id: 2, top: 14, left: 31, size: 2, delay: 1.0 },
+  { id: 3, top: 6, left: 55, size: 3.5, delay: 0.5 },
+  { id: 4, top: 19, left: 72, size: 2.5, delay: 1.4 },
+  { id: 5, top: 11, left: 88, size: 3, delay: 0.8 },
+  { id: 6, top: 24, left: 20, size: 2, delay: 1.7 },
+  { id: 7, top: 22, left: 64, size: 2.5, delay: 0.3 },
+];
+
+const BULBS_12 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+const BULBS_8 = [0, 1, 2, 3, 4, 5, 6, 7];
 
 const COMMON_TIMEZONES = [
   "Asia/Riyadh",
@@ -186,6 +205,12 @@ const COMMON_TIMEZONES = [
   "America/New_York",
   "UTC",
 ];
+
+function cropToPos(crop?: CropFocus): string {
+  if (crop === "top") return "center top";
+  if (crop === "bottom") return "center bottom";
+  return "center center";
+}
 
 function computeTargetEpochMs(dateIso: string, timeStr: string, timezone: string): number {
   const safeDate = /^\d{4}-\d{2}-\d{2}$/.test(dateIso) ? dateIso : "2027-08-14";
@@ -238,13 +263,15 @@ function readFileAsDataUrl(file: File, maxBytes = 4 * 1024 * 1024): Promise<stri
   });
 }
 
-function CarnivalFlipDigit({
-  value,
-  label,
-}: {
-  value: string;
-  label: string;
-}) {
+function computeDynamicNameFontSize(name: string): string {
+  const len = name.trim().length;
+  if (len <= 6) return "clamp(1.6rem, 6vw, 2.35rem)";
+  if (len <= 12) return "clamp(1.3rem, 4.8vw, 1.85rem)";
+  if (len <= 20) return "clamp(1.05rem, 3.8vw, 1.45rem)";
+  return "clamp(0.9rem, 3.1vw, 1.2rem)";
+}
+
+function CarnivalFlipBoardUnit({ value, label }: { value: string; label: string }) {
   const [tick, setTick] = useState(0);
   const prev = useRef(value);
   useEffect(() => {
@@ -256,119 +283,154 @@ function CarnivalFlipDigit({
 
   return (
     <div className="flex flex-col items-center gap-1.5">
-      <div className="relative min-w-[3.75rem] sm:min-w-[4.5rem] h-16 sm:h-[4.5rem] px-2 rounded-xl bg-[#D92332] border-2 border-[#FFC928] shadow-[0_6px_18px_rgba(0,0,0,0.45),inset_0_2px_0_rgba(255,247,232,0.35)] flex items-center justify-center overflow-hidden">
+      <div className="relative min-w-[3.75rem] sm:min-w-[4.5rem] h-16 sm:h-[4.6rem] px-2 rounded-xl bg-[#102452] border-2 border-[#E8B75B] shadow-[0_8px_20px_rgba(7,22,50,0.65),inset_0_2px_0_rgba(255,247,232,0.28)] flex items-center justify-center overflow-hidden">
         <div
           aria-hidden="true"
-          className="absolute inset-x-0 top-1/2 h-[1.5px] bg-[#7A101A]/70 z-10"
+          className="absolute inset-x-0 top-1/2 h-[1.5px] bg-[#071632] z-10"
+        />
+        <span
+          aria-hidden="true"
+          className="absolute top-0 inset-x-0 h-1.5 bg-[#D92332]"
         />
         <span
           key={tick}
-          className="dc-flip text-2xl sm:text-3xl font-black text-[#FFF7E8] tabular-nums relative z-20"
+          className="dc-flip relative z-20 text-2xl sm:text-3xl font-black text-[#FFF7E8] tabular-nums"
         >
           {value}
         </span>
       </div>
-      <span className="text-[11px] font-bold text-[#FFC928] drop-shadow">{label}</span>
+      <span className="text-[11px] font-extrabold text-[#FFC928] drop-shadow">
+        {label}
+      </span>
     </div>
   );
 }
 
-function CircusSvgTrain({
-  carriages,
+function CurvedCarnivalExpress({
+  stations,
   scrollRatio,
   enableEffects,
 }: {
-  carriages: Array<{ label: string; value: string; accent: string }>;
+  stations: Array<{ code: string; title: string; value: string; color: string }>;
   scrollRatio: number;
   enableEffects: boolean;
 }) {
-  const shiftPct = enableEffects ? Math.min(Math.max(scrollRatio * 14 - 4, -4), 10) : 0;
+  const clamped = Math.min(Math.max(scrollRatio, 0), 1);
+  const activeIdx = Math.min(3, Math.floor(clamped * 4.2));
+  const trainX = enableEffects ? Math.round(clamped * 230) : 115;
 
   return (
-    <div className="w-full overflow-x-auto pb-2">
-      {/* Moving SVG locomotive banner */}
-      <div
-        className="transition-transform duration-300 ease-out mb-3"
-        style={{ transform: `translateX(${shiftPct}%)` }}
-      >
+    <div className="space-y-4">
+      {/* Custom SVG Curved Track + Moving Locomotive */}
+      <div className="rounded-2xl bg-[#071632] border-2 border-[#E8B75B]/70 p-3 shadow-inner overflow-hidden">
         <svg
-          viewBox="0 0 380 86"
-          className="w-full max-w-[360px] mx-auto h-20"
+          viewBox="0 0 360 112"
+          className="w-full h-24 sm:h-28"
           role="img"
-          aria-label="Dream Carnival Train"
+          aria-label="The Carnival Express curved route"
         >
-          {/* Golden rail track */}
-          <line x1="6" y1="76" x2="374" y2="76" stroke="#E8B75B" strokeWidth="3.5" strokeLinecap="round" />
-          <line x1="6" y1="81" x2="374" y2="81" stroke="#4D351E" strokeWidth="2.5" strokeDasharray="8 6" />
-          {/* Steam puffs */}
-          <circle cx="305" cy="18" r="8" fill="#FFF7E8" opacity="0.55" className={enableEffects ? "dc-steam" : ""} />
-          <circle cx="288" cy="13" r="10" fill="#FFF7E8" opacity="0.4" className={enableEffects ? "dc-steam" : ""} />
-          {/* Locomotive body */}
-          <rect x="260" y="34" width="66" height="32" rx="6" fill="#D92332" stroke="#E8B75B" strokeWidth="2" />
-          <rect x="246" y="20" width="28" height="46" rx="4" fill="#2459C4" stroke="#E8B75B" strokeWidth="2" />
-          <rect x="250" y="26" width="18" height="14" rx="2" fill="#FFF7E8" />
-          <rect x="302" y="18" width="11" height="18" rx="2" fill="#2459C4" stroke="#FFC928" strokeWidth="1.5" />
-          <polygon points="326,48 344,66 326,66" fill="#FFC928" />
-          <circle cx="328" cy="42" r="4" fill="#FFC928" />
-          {/* Locomotive wheels */}
-          {[262, 286, 314].map((cx) => (
-            <g key={cx} className={enableEffects ? "dc-wheel" : ""} style={{ transformOrigin: `${cx}px 68px` }}>
-              <circle cx={cx} cy="68" r="8" fill="#1A1215" stroke="#E8B75B" strokeWidth="2.5" />
-              <line x1={cx - 5} y1="68" x2={cx + 5} y2="68" stroke="#FFC928" strokeWidth="1.5" />
-            </g>
-          ))}
-          {/* Coupler */}
-          <line x1="226" y1="58" x2="246" y2="58" stroke="#E8B75B" strokeWidth="3" />
-          {/* Miniature trailing carriages */}
+          {/* Curved railway sleepers & golden rail */}
+          <path
+            d="M 18 82 Q 110 28, 180 62 T 342 54"
+            fill="none"
+            stroke="#3B2A1E"
+            strokeWidth="12"
+            strokeLinecap="round"
+          />
+          <path
+            d="M 18 82 Q 110 28, 180 62 T 342 54"
+            fill="none"
+            stroke="#E8B75B"
+            strokeWidth="3"
+            strokeDasharray="10 7"
+          />
+          {/* 4 glowing station stops along the curve */}
           {[
-            { x: 158, fill: "#2459C4" },
-            { x: 92, fill: "#D92332" },
-            { x: 26, fill: "#2459C4" },
-          ].map((c, idx) => (
-            <g key={c.x}>
-              <rect x={c.x} y="36" width="60" height="28" rx="5" fill={c.fill} stroke="#FFC928" strokeWidth="2" />
-              <rect x={c.x + 8} y="42" width="18" height="12" rx="2" fill="#FFF7E8" opacity="0.9" />
-              <rect x={c.x + 34} y="42" width="18" height="12" rx="2" fill="#FFF7E8" opacity="0.9" />
-              <rect x={c.x - 3} y="31" width="66" height="6" rx="2" fill="#FFC928" />
-              <circle cx={c.x + 14} cy="68" r="7" fill="#1A1215" stroke="#E8B75B" strokeWidth="2" />
-              <circle cx={c.x + 46} cy="68" r="7" fill="#1A1215" stroke="#E8B75B" strokeWidth="2" />
-              {idx < 2 && <line x1={c.x - 6} y1="58" x2={c.x} y2="58" stroke="#E8B75B" strokeWidth="3" />}
-            </g>
-          ))}
+            { cx: 36, cy: 74, label: "01" },
+            { cx: 132, cy: 48, label: "02" },
+            { cx: 230, cy: 64, label: "03" },
+            { cx: 326, cy: 55, label: "04" },
+          ].map((pt, idx) => {
+            const lit = idx <= activeIdx;
+            return (
+              <g key={pt.label}>
+                <circle
+                  cx={pt.cx}
+                  cy={pt.cy}
+                  r={lit ? 9 : 6.5}
+                  fill={lit ? "#FFC928" : "#102452"}
+                  stroke={lit ? "#D92332" : "#E8B75B"}
+                  strokeWidth="2.5"
+                />
+                <text
+                  x={pt.cx}
+                  y={pt.cy + 22}
+                  textAnchor="middle"
+                  fill={lit ? "#FFC928" : "#FFF7E8"}
+                  fontSize="9"
+                  fontWeight="bold"
+                >
+                  {pt.label}
+                </text>
+              </g>
+            );
+          })}
+
+          {/* Scroll-driven animated locomotive */}
+          <g
+            transform={`translate(${24 + trainX}, ${46 - Math.sin(clamped * Math.PI) * 16})`}
+            style={{ transition: "transform 280ms ease-out" }}
+          >
+            {/* Steam puffs */}
+            <circle cx="52" cy="-16" r="5" fill="#FFF7E8" opacity="0.6" className={enableEffects ? "dc-steam" : ""} />
+            <circle cx="42" cy="-24" r="7" fill="#FFF7E8" opacity="0.4" className={enableEffects ? "dc-steam" : ""} />
+            {/* Boiler & cab */}
+            <rect x="8" y="-8" width="22" height="22" rx="3" fill="#102452" stroke="#E8B75B" strokeWidth="1.5" />
+            <rect x="12" y="-3" width="12" height="9" rx="1.5" fill="#FFF7E8" />
+            <rect x="28" y="0" width="32" height="14" rx="4" fill="#D92332" stroke="#E8B75B" strokeWidth="1.5" />
+            <rect x="49" y="-10" width="7" height="10" rx="1" fill="#102452" stroke="#FFC928" strokeWidth="1.2" />
+            <polygon points="60,4 69,14 60,14" fill="#FFC928" />
+            {/* Wheels */}
+            {[16, 36, 52].map((cx) => (
+              <g key={cx} className={enableEffects ? "dc-wheel" : ""} style={{ transformOrigin: `${cx}px 16px` }}>
+                <circle cx={cx} cy="16" r="5" fill="#071632" stroke="#FFC928" strokeWidth="1.8" />
+                <line x1={cx - 3} y1="16" x2={cx + 3} y2="16" stroke="#FFC928" strokeWidth="1.2" />
+              </g>
+            ))}
+          </g>
         </svg>
       </div>
 
-      {/* 4 Accessible Detail Carriages */}
+      {/* 4 Station Detail Strips (accessible even with animations disabled) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {carriages.map((car, idx) => (
-          <div
-            key={car.label}
-            className="relative rounded-2xl bg-[#FFF7E8] text-[#1A1215] border-2 border-[#E8B75B] p-4 shadow-lg"
-          >
+        {stations.map((st, idx) => {
+          const lit = idx <= activeIdx;
+          return (
             <div
-              aria-hidden="true"
-              className="absolute top-0 inset-x-0 h-2 rounded-t-[14px]"
-              style={{ backgroundColor: car.accent }}
-            />
-            <div className="flex items-start justify-between gap-2 pt-1.5">
-              <div className="min-w-0">
-                <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#2459C4]">
-                  {`0${idx + 1}`} · {car.label}
-                </p>
-                <p className="text-sm font-bold text-[#1A1215] mt-1 break-words leading-snug">
-                  {car.value}
-                </p>
+              key={st.code}
+              className={`relative rounded-2xl p-4 border-2 transition-all ${
+                lit
+                  ? "bg-[#FFF7E8] text-[#071632] border-[#FFC928] shadow-[0_8px_24px_rgba(255,201,40,0.22)]"
+                  : "bg-[#102452]/85 text-[#FFF7E8] border-[#E8B75B]/55"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <span
+                  className="text-[10px] font-extrabold tracking-wider uppercase"
+                  style={{ color: lit ? st.color : "#FFC928" }}
+                >
+                  {st.code}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className={`w-2.5 h-2.5 rounded-full ${lit ? "bg-[#FFC928] shadow-[0_0_8px_#FFC928]" : "bg-[#E8B75B]/35"}`}
+                />
               </div>
-              <span
-                aria-hidden="true"
-                className="w-6 h-6 rounded-full border-2 border-[#E8B75B] flex items-center justify-center text-[10px] font-black text-[#FFF7E8] shrink-0"
-                style={{ backgroundColor: car.accent }}
-              >
-                {idx + 1}
-              </span>
+              <p className="text-xs font-bold opacity-80">{st.title}</p>
+              <p className="text-sm font-black mt-0.5 break-words leading-snug">{st.value}</p>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
@@ -379,6 +441,8 @@ export function DreamCarnivalBirthdayShowcase({
   titleEn,
   headlineAr,
   headlineEn,
+  hostsAr,
+  hostsEn,
   poemAr,
   poemEn,
   venueAr,
@@ -437,19 +501,22 @@ export function DreamCarnivalBirthdayShowcase({
   const buildInitialData = useCallback((): DcPersonalization => {
     return {
       childName: birthdayNameProp || (isAr ? "لينا" : "Lina"),
-      ageText: (isAr ? ageLabelAr : ageLabelEn) || (isAr ? "أُتمّ عامي الخامس" : "Turning 5"),
+      ageText: (isAr ? ageLabelAr : ageLabelEn) || (isAr ? "الخامس" : "5th"),
       gender: "girl",
+      familyName: (isAr ? hostsAr : hostsEn) || "",
+      guestName: guestNameProp || "",
       invitationTitle:
         (isAr ? headlineAr || titleAr : headlineEn || titleEn) ||
-        (isAr ? "أهلاً بكم في كرنفال" : "Welcome to the Dream Carnival of"),
+        (isAr ? "أهلاً بكم في" : "Welcome to"),
       welcomeLine:
         (isAr ? poemAr : poemEn) ||
-        (isAr ? "وأنتظركم لنحتفل معاً" : "Join us to celebrate together!"),
+        (isAr ? "وجودكم يجعل يومي أجمل" : "Your presence makes my day brighter"),
+      occasionBody: isAr
+        ? "ننتظركم في رحلة مبهجة بين أضواء الكرنفال وأحلى الذكريات."
+        : "Join us for a joyful evening under twinkling carnival lights.",
       closingMessage:
         (isAr ? closingMessageAr : closingMessageEn) ||
-        (isAr
-          ? "وجودكم أجمل هدية · بانتظاركم في عالمنا المليء بالفرح"
-          : "Your presence is the finest gift — see you in our world of joy!"),
+        (isAr ? "فرحتي ما تكمل إلا بوجودكم" : "My joy is only complete with you here"),
       date: defaultDate,
       time: defaultTime,
       timezone: timezone || "Asia/Riyadh",
@@ -464,8 +531,8 @@ export function DreamCarnivalBirthdayShowcase({
       extraDetail:
         (isAr ? dressCodeAr || notesAr : dressCodeEn || notesEn) ||
         (isAr
-          ? "إطلالة احتفالية مرحة بألوان الكرنفال"
-          : "Festive attire inspired by carnival colors"),
+          ? "إطلالة احتفالية بألوان الكرنفال الذهبية والحمراء والكحلية"
+          : "Festive carnival attire in gold, red, or royal navy"),
       allowCompanions: true,
       maxGuests: 5,
       enableEffects: true,
@@ -473,10 +540,10 @@ export function DreamCarnivalBirthdayShowcase({
       sceneOverrides: {},
       program: [
         { id: "p1", title: isAr ? "استقبال الضيوف" : "Guest Welcome", time: "18:00" },
-        { id: "p2", title: isAr ? "الألعاب والمسابقات" : "Carnival Games", time: "18:45" },
-        { id: "p3", title: isAr ? "تقطيع الكيكة" : "Cake Cutting", time: "19:30" },
-        { id: "p4", title: isAr ? "توزيع الهدايا" : "Gift Distribution", time: "20:00" },
-        { id: "p5", title: isAr ? "الضيافة والأكشاك" : "Treats & Stalls", time: "20:15" },
+        { id: "p2", title: isAr ? "الألعاب والمسابقات" : "Carnival Games", time: "18:40" },
+        { id: "p3", title: isAr ? "عرض الترفيه" : "Magic & Show", time: "19:15" },
+        { id: "p4", title: isAr ? "تقطيع الكيكة" : "Cake Cutting", time: "19:45" },
+        { id: "p5", title: isAr ? "توزيع الهدايا" : "Gift Sharing", time: "20:15" },
       ],
       galleryPhotos: [],
       sections: {
@@ -486,6 +553,7 @@ export function DreamCarnivalBirthdayShowcase({
         showGallery: true,
         showMap: true,
         showRsvp: true,
+        showAge: true,
       },
     };
   }, [
@@ -493,6 +561,9 @@ export function DreamCarnivalBirthdayShowcase({
     birthdayNameProp,
     ageLabelAr,
     ageLabelEn,
+    hostsAr,
+    hostsEn,
+    guestNameProp,
     headlineAr,
     headlineEn,
     titleAr,
@@ -518,11 +589,14 @@ export function DreamCarnivalBirthdayShowcase({
 
   const [data, setData] = useState<DcPersonalization>(buildInitialData);
   const [customVideoUrl, setCustomVideoUrl] = useState<string | null>(null);
-  const [stage, setStage] = useState<"entrance" | "zooming" | "video" | "main">("entrance");
+  // Two-beat premium opening: ticket → gate curtains → video → main carnival
+  const [stage, setStage] = useState<"ticket" | "stamping" | "gate" | "video" | "main">("ticket");
+  const [ticketTilt, setTicketTilt] = useState({ rx: 0, ry: 0 });
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
   const [videoFailed, setVideoFailed] = useState(false);
   const [scrollRatio, setScrollRatio] = useState(0);
+  const [activeBoothId, setActiveBoothId] = useState<string | null>(null);
   const [carouselIdx, setCarouselIdx] = useState(0);
   const [carouselPaused, setCarouselPaused] = useState(false);
   const [lightboxPhoto, setLightboxPhoto] = useState<GalleryPhoto | null>(null);
@@ -534,6 +608,7 @@ export function DreamCarnivalBirthdayShowcase({
   const [mounted, setMounted] = useState(false);
   const [newProgTitle, setNewProgTitle] = useState("");
   const [newProgTime, setNewProgTime] = useState("20:30");
+  const [editingProgId, setEditingProgId] = useState<string | null>(null);
 
   // RSVP state
   const [rsvpChoice, setRsvpChoice] = useState<"yes" | "no" | null>(null);
@@ -608,7 +683,6 @@ export function DreamCarnivalBirthdayShowcase({
     };
   }, [customVideoUrl]);
 
-  // Track scroll progress for train & top bar
   useEffect(() => {
     if (stage !== "main") return;
     const onScroll = () => {
@@ -624,7 +698,6 @@ export function DreamCarnivalBirthdayShowcase({
     return () => window.removeEventListener("scroll", onScroll);
   }, [stage]);
 
-  // Gentle auto-rotate for personal photo carousel
   useEffect(() => {
     if (carouselPaused || data.galleryPhotos.length <= 1 || !data.enableEffects) return;
     const timer = setInterval(() => {
@@ -636,17 +709,21 @@ export function DreamCarnivalBirthdayShowcase({
   const activeVideoSrc = customVideoUrl || heroVideoUrl || DC_ASSETS.defaultVideo;
   const getScene = (k: SceneAssetKey) => data.sceneOverrides[k] || DC_ASSETS[k];
 
-  const handleOpenTicket = () => {
-    if (stage !== "entrance") return;
+  // Beat 1 (Ticket) → stamp → Beat 2 (Carnival Gate 0.75s) → Video
+  const handleEnterCarnival = () => {
+    if (stage !== "ticket") return;
     setVideoFailed(false);
-    setStage("zooming");
+    setStage("stamping");
     setTimeout(() => {
-      setStage("video");
-      setIsPlaying(true);
-      requestAnimationFrame(() => {
-        videoRef.current?.play().catch(() => setIsPlaying(false));
-      });
-    }, 520);
+      setStage("gate");
+      setTimeout(() => {
+        setStage("video");
+        setIsPlaying(true);
+        requestAnimationFrame(() => {
+          videoRef.current?.play().catch(() => setIsPlaying(false));
+        });
+      }, 750);
+    }, 650);
   };
 
   const handleSkipVideo = () => {
@@ -752,7 +829,7 @@ export function DreamCarnivalBirthdayShowcase({
     } catch {
       setRsvpError(
         isAr
-          ? "تعذر حفظ تأكيد الحضور الآن، يرجى المحاولة مرة أخرى."
+          ? "تعذر حفظ تأكيد الحضور الآن. يرجى التحقق من الاتصال والمحاولة مجدداً."
           : "Could not save your RSVP right now. Please try again."
       );
     } finally {
@@ -779,8 +856,8 @@ export function DreamCarnivalBirthdayShowcase({
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `${data.invitationTitle} ${data.childName}`,
-          text: `${data.welcomeLine}`,
+          title: `${isAr ? "كرنفال" : "Carnival"} ${data.childName}`,
+          text: data.welcomeLine,
           url: window.location.href,
         });
       } catch {
@@ -793,10 +870,10 @@ export function DreamCarnivalBirthdayShowcase({
 
   const whatsappHref = useMemo(() => {
     const msg = encodeURIComponent(
-      `${data.invitationTitle} ${data.childName}\n${formattedDate} · ${data.venue}`
+      `${isAr ? "لديك دعوة مميزة إلى كرنفال" : "You are invited to"} ${data.childName}\n${formattedDate} · ${data.venue}`
     );
     return `https://wa.me/?text=${msg}`;
-  }, [data.invitationTitle, data.childName, formattedDate, data.venue]);
+  }, [isAr, data.childName, formattedDate, data.venue]);
 
   const showTempNotice = (msg: string) => {
     setNotice(msg);
@@ -808,7 +885,7 @@ export function DreamCarnivalBirthdayShowcase({
     try {
       const url = await readFileAsDataUrl(file);
       updateData({ sceneOverrides: { ...data.sceneOverrides, [key]: url } });
-      showTempNotice(isAr ? "تم تحديث صورة المشهد." : "Scene image updated.");
+      showTempNotice(isAr ? "تم تحديث صورة المشهد بنجاح." : "Scene updated.");
     } catch {
       showTempNotice(isAr ? "حجم الملف أكبر من 4MB أو تعذرت القراءة." : "Upload failed (4MB max).");
     }
@@ -819,7 +896,7 @@ export function DreamCarnivalBirthdayShowcase({
     try {
       const url = await readFileAsDataUrl(file);
       updateData({ childPhoto: url });
-      showTempNotice(isAr ? "تم تحديث صورة الطفل على المسرح." : "Main photo updated.");
+      showTempNotice(isAr ? "تم تحديث صورة صاحب المناسبة." : "Main photo updated.");
     } catch {
       showTempNotice(isAr ? "تعذر رفع الصورة (4MB كحد أقصى)." : "Upload failed (4MB max).");
     }
@@ -835,11 +912,13 @@ export function DreamCarnivalBirthdayShowcase({
           {
             id: `dc-g-${Date.now()}`,
             src: url,
-            caption: isAr ? `لحظة من كرنفال ${data.childName}` : `${data.childName}'s Moment`,
+            caption: isAr ? `ذكرى من كرنفال ${data.childName}` : `${data.childName}'s Memory`,
+            crop: "center",
+            isPrimary: data.galleryPhotos.length === 0,
           },
         ],
       });
-      showTempNotice(isAr ? "أضيفت الصورة إلى معرض الدوّامة." : "Added to carousel gallery.");
+      showTempNotice(isAr ? "أضيفت الصورة إلى الدوّارة." : "Photo added to carousel.");
     } catch {
       showTempNotice(isAr ? "تعذر رفع الصورة (4MB كحد أقصى)." : "Upload failed (4MB max).");
     }
@@ -856,6 +935,16 @@ export function DreamCarnivalBirthdayShowcase({
     }
   };
 
+  const handleSetPrimaryPhoto = (id: string) => {
+    const target = data.galleryPhotos.find((g) => g.id === id);
+    if (!target) return;
+    updateData({
+      childPhoto: target.src,
+      galleryPhotos: data.galleryPhotos.map((g) => ({ ...g, isPrimary: g.id === id })),
+    });
+    showTempNotice(isAr ? "تم تعيينها كصورة رئيسية على المسرح." : "Set as primary stage portrait.");
+  };
+
   const handleVideoUpload = (file?: File | null) => {
     if (!file) return;
     if (!file.type.startsWith("video/")) {
@@ -869,8 +958,8 @@ export function DreamCarnivalBirthdayShowcase({
     setVideoFailed(false);
     showTempNotice(
       isAr
-        ? "تمت معاينة الفيديو البديل محلياً دون المساس بالفيديو الأصلي."
-        : "Custom video preview set locally."
+        ? "تم تعيين الفيديو البديل محلياً دون المساس بالفيديو الأصلي."
+        : "Local preview video loaded without overwriting original."
     );
   };
 
@@ -884,55 +973,88 @@ export function DreamCarnivalBirthdayShowcase({
       sceneOverrides: {},
       galleryPhotos: [],
     });
-    showTempNotice(isAr ? "تمت استعادة وسائط الكرنفال الأصلية." : "Original media restored.");
+    showTempNotice(isAr ? "تمت استعادة الوسائط الأصلية." : "Original media restored.");
   };
 
-  const handleAddProgram = () => {
+  const handleSaveProgramItem = () => {
     if (!newProgTitle.trim()) return;
-    updateData({
-      program: [
-        ...data.program,
-        { id: `p-${Date.now()}`, title: newProgTitle.trim(), time: newProgTime },
-      ],
-    });
+    if (editingProgId) {
+      updateData({
+        program: data.program.map((p) =>
+          p.id === editingProgId ? { ...p, title: newProgTitle.trim(), time: newProgTime } : p
+        ),
+      });
+      setEditingProgId(null);
+    } else {
+      updateData({
+        program: [
+          ...data.program,
+          { id: `p-${Date.now()}`, title: newProgTitle.trim(), time: newProgTime },
+        ],
+      });
+    }
     setNewProgTitle("");
   };
 
-  const childPronounWelcome = isAr
+  const handleMoveProgram = (idx: number, delta: -1 | 1) => {
+    const nextIdx = idx + delta;
+    if (nextIdx < 0 || nextIdx >= data.program.length) return;
+    const copy = [...data.program];
+    const [moved] = copy.splice(idx, 1);
+    if (moved) {
+      copy.splice(nextIdx, 0, moved);
+      updateData({ program: copy });
+    }
+  };
+
+  const ageHeadline = isAr
     ? data.gender === "girl"
-      ? `أهلاً بكم في كرنفال أميرتنا`
-      : `أهلاً بكم في كرنفال أميرنا`
-    : data.invitationTitle;
+      ? `اليوم أُكمل عامي ${data.ageText}`
+      : `اليوم أُتمّ عامي ${data.ageText}`
+    : `Celebrating ${data.ageText} Birthday`;
 
   const containerWidth = viewportMode === "tablet" ? "max-w-[780px] mx-auto" : "max-w-[560px] mx-auto";
   const arFont = "var(--font-tajawal), var(--font-alexandria), sans-serif";
   const enFont = "var(--font-playfair), var(--font-cormorant), serif";
+  const activeGalleryItem = data.galleryPhotos[carouselIdx] || data.galleryPhotos[0];
 
   return (
     <div
       dir={dir}
-      className="relative w-full min-h-[680px] bg-[#1A1215] text-[#FFF7E8] overflow-x-hidden"
+      className="relative w-full min-h-[680px] bg-[#071632] text-[#FFF7E8] overflow-x-hidden"
       style={{ fontFamily: isAr ? arFont : enFont }}
     >
       <style>{`
         @keyframes dc-bulb-chase {
-          0%, 100% { opacity: 0.45; transform: scale(0.92); }
-          50% { opacity: 1; transform: scale(1.18); box-shadow: 0 0 12px #FFC928; }
+          0%, 100% { opacity: 0.4; transform: scale(0.9); }
+          50% { opacity: 1; transform: scale(1.22); box-shadow: 0 0 12px #FFC928; }
         }
         @keyframes dc-float-ticket {
-          0%, 100% { transform: perspective(900px) rotateY(-4deg) translateY(0px); }
-          50% { transform: perspective(900px) rotateY(4deg) translateY(-10px); }
+          0%, 100% { transform: perspective(900px) rotateY(-3deg) translateY(0px); }
+          50% { transform: perspective(900px) rotateY(3deg) translateY(-9px); }
+        }
+        @keyframes dc-shimmer {
+          0% { transform: translateX(-140%) skewX(-22deg); }
+          100% { transform: translateX(220%) skewX(-22deg); }
         }
         @keyframes dc-ticket-zoom {
-          0% { transform: scale(1) translateZ(0); opacity: 1; }
-          100% { transform: scale(2.4); opacity: 0; }
+          0% { transform: scale(1); opacity: 1; }
+          100% { transform: scale(2.2); opacity: 0; }
         }
         @keyframes dc-confetti-drop {
-          0% { transform: translateY(-20px) rotate(0deg); opacity: 0.9; }
+          0% { transform: translateY(-20px) rotate(0deg); opacity: 0.95; }
           100% { transform: translateY(105vh) rotate(520deg); opacity: 0; }
         }
+        @keyframes dc-curtain-left {
+          0% { transform: translateX(0); }
+          100% { transform: translateX(-100%); }
+        }
+        @keyframes dc-curtain-right {
+          0% { transform: translateX(0); }
+          100% { transform: translateX(100%); }
+        }
         @keyframes dc-flip {
-          0% { transform: rotateX(-78deg); opacity: 0.3; }
+          0% { transform: rotateX(-78deg); opacity: 0.25; }
           100% { transform: rotateX(0deg); opacity: 1; }
         }
         @keyframes dc-stamp {
@@ -941,77 +1063,85 @@ export function DreamCarnivalBirthdayShowcase({
           100% { transform: scale(1) rotate(-8deg); opacity: 1; }
         }
         @keyframes dc-steam-puff {
-          0%, 100% { opacity: 0.3; transform: translateY(0) scale(0.9); }
-          50% { opacity: 0.7; transform: translateY(-8px) scale(1.2); }
+          0%, 100% { opacity: 0.25; transform: translateY(0) scale(0.9); }
+          50% { opacity: 0.7; transform: translateY(-9px) scale(1.25); }
         }
         @keyframes dc-wheel-spin {
           0% { transform: rotate(0deg); }
           100% { transform: rotate(360deg); }
         }
         @keyframes dc-firework {
-          0% { transform: scale(0.2); opacity: 0; }
+          0% { transform: scale(0.25); opacity: 0; }
           45% { opacity: 0.95; }
-          100% { transform: scale(1.5); opacity: 0; }
+          100% { transform: scale(1.55); opacity: 0; }
         }
-        .dc-bulb { animation: dc-bulb-chase 1.8s ease-in-out infinite; }
+        @keyframes dc-twinkle {
+          0%, 100% { opacity: 0.25; }
+          50% { opacity: 1; }
+        }
+        .dc-bulb { animation: dc-bulb-chase 1.7s ease-in-out infinite; }
         .dc-float-ticket { animation: dc-float-ticket 4.8s ease-in-out infinite; }
-        .dc-zoom-ticket { animation: dc-ticket-zoom 0.55s ease-in forwards; }
+        .dc-shimmer { animation: dc-shimmer 3.6s ease-in-out infinite; }
+        .dc-zoom-ticket { animation: dc-ticket-zoom 0.6s ease-in forwards; }
         .dc-confetti { animation: dc-confetti-drop linear infinite; }
+        .dc-curtain-l { animation: dc-curtain-left 0.72s cubic-bezier(0.7, 0, 0.2, 1) forwards; }
+        .dc-curtain-r { animation: dc-curtain-right 0.72s cubic-bezier(0.7, 0, 0.2, 1) forwards; }
         .dc-flip { animation: dc-flip 0.42s ease-out both; display: inline-block; }
         .dc-stamp { animation: dc-stamp 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-        .dc-steam { animation: dc-steam-puff 2.2s ease-in-out infinite; }
+        .dc-steam { animation: dc-steam-puff 2.1s ease-in-out infinite; }
         .dc-wheel { animation: dc-wheel-spin 4s linear infinite; }
         .dc-firework { animation: dc-firework 2.8s ease-out infinite; }
+        .dc-twinkle { animation: dc-twinkle 2.4s ease-in-out infinite; }
         @media (prefers-reduced-motion: reduce) {
-          .dc-bulb, .dc-float-ticket, .dc-zoom-ticket, .dc-confetti, .dc-flip, .dc-stamp, .dc-steam, .dc-wheel, .dc-firework {
+          .dc-bulb, .dc-float-ticket, .dc-shimmer, .dc-zoom-ticket, .dc-confetti, .dc-curtain-l, .dc-curtain-r, .dc-flip, .dc-stamp, .dc-steam, .dc-wheel, .dc-firework, .dc-twinkle {
             animation: none !important;
           }
         }
       `}</style>
 
       {/* ================================================================= */}
-      {/* FULLSCREEN CINEMATIC CARNIVAL ENTRANCE + 3D GOLDEN TICKET         */}
+      {/* BEAT 1 — THE GOLDEN TICKET (02-ticket.webp)                       */}
       {/* ================================================================= */}
-      {(stage === "entrance" || stage === "zooming") && (
+      {(stage === "ticket" || stage === "stamping") && (
         <section
           data-testid="dc-entrance-screen"
-          className="relative min-h-[100svh] flex flex-col items-center justify-between p-5 sm:p-8 overflow-hidden bg-[#1A1215]"
+          className="relative min-h-[100svh] flex flex-col items-center justify-between p-5 sm:p-8 overflow-hidden bg-[#A91425]"
         >
           <img
-            src={getScene("entrance")}
-            alt={isAr ? "بوابة كرنفال الأحلام" : "Dream Carnival Entrance"}
-            className="absolute inset-0 w-full h-full object-cover"
+            src={getScene("ticket")}
+            alt={isAr ? "تذكرة كرنفال الأحلام الذهبية" : "Golden Carnival Ticket"}
+            className="absolute inset-0 w-full h-full object-cover opacity-55"
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-[#1A1215]/90 via-[#1A1215]/30 to-[#2459C4]/35"
+            className="absolute inset-0 bg-gradient-to-t from-[#071632]/90 via-[#A91425]/45 to-[#071632]/70"
           />
 
-          {/* Sequential Golden Marquee Chase Lights */}
+          {/* Marquee Bulbs */}
           {data.enableEffects && (
-            <div aria-hidden="true" className="pointer-events-none absolute top-0 inset-x-0 flex justify-between px-4 py-2 z-20">
-              {BULB_INDICES.map((b) => (
+            <div aria-hidden="true" className="pointer-events-none absolute top-0 inset-x-0 flex justify-between px-4 py-2.5 z-20">
+              {BULBS_12.map((b) => (
                 <span
                   key={b}
                   className="dc-bulb w-2.5 h-2.5 rounded-full bg-[#FFC928]"
-                  style={{ animationDelay: `${b * 0.14}s` }}
+                  style={{ animationDelay: `${b * 0.13}s` }}
                 />
               ))}
             </div>
           )}
 
-          {/* Subtle Confetti */}
-          {data.enableEffects && (
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden z-10 motion-reduce:hidden">
+          {/* Burst Confetti on Stamp */}
+          {stage === "stamping" && data.enableEffects && (
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden z-30">
               {CONFETTI_PIECES.map((c) => (
                 <span
                   key={c.id}
-                  className="dc-confetti absolute -top-3 w-2 h-3 rounded-sm"
+                  className="dc-confetti absolute -top-2 w-2.5 h-3.5 rounded-sm"
                   style={{
                     left: `${c.left}%`,
                     backgroundColor: c.color,
-                    animationDuration: `${c.dur}s`,
-                    animationDelay: `${c.delay}s`,
+                    animationDuration: `${c.dur * 0.6}s`,
+                    animationDelay: `${c.delay * 0.25}s`,
                   }}
                 />
               ))}
@@ -1024,7 +1154,7 @@ export function DreamCarnivalBirthdayShowcase({
               <button
                 type="button"
                 onClick={() => onToggleLocale(isAr ? "en" : "ar")}
-                className="px-3 py-1.5 rounded-full bg-[#1A1215]/80 border border-[#E8B75B] text-[#FFF7E8] text-xs font-bold flex items-center gap-1.5"
+                className="px-3 py-1.5 rounded-full bg-[#071632]/85 border border-[#E8B75B] text-[#FFF7E8] text-xs font-bold flex items-center gap-1.5"
               >
                 <Globe className="w-3.5 h-3.5 text-[#FFC928]" />
                 {isAr ? "EN" : "AR"}
@@ -1034,22 +1164,36 @@ export function DreamCarnivalBirthdayShowcase({
               type="button"
               onClick={() => setDrawerOpen(true)}
               data-testid="dc-open-customize-btn"
-              className="px-3.5 py-1.5 rounded-full bg-[#D92332] border border-[#FFC928] text-[#FFF7E8] text-xs font-bold flex items-center gap-1.5 shadow-lg"
+              className="px-3.5 py-1.5 rounded-full bg-[#102452] border border-[#FFC928] text-[#FFF7E8] text-xs font-bold flex items-center gap-1.5 shadow-lg"
             >
               <SlidersHorizontal className="w-3.5 h-3.5 text-[#FFC928]" />
               {isAr ? "تخصيص" : "Customize"}
             </button>
           </div>
 
-          {/* Center 3D Floating Golden Ticket Button */}
-          <div className="relative z-20 flex flex-col items-center my-auto py-8 w-full max-w-[380px]">
+          {/* Interactive 3D Pointer-Tilting Golden Ticket */}
+          <div className="relative z-20 flex flex-col items-center my-auto py-8 w-full max-w-[400px]">
             <button
               type="button"
-              onClick={handleOpenTicket}
-              disabled={stage === "zooming"}
+              onClick={handleEnterCarnival}
+              disabled={stage === "stamping"}
+              onMouseMove={(e) => {
+                if (!data.enableEffects) return;
+                const r = e.currentTarget.getBoundingClientRect();
+                const rx = ((e.clientY - r.top) / r.height - 0.5) * -10;
+                const ry = ((e.clientX - r.left) / r.width - 0.5) * 10;
+                setTicketTilt({ rx, ry });
+              }}
+              onMouseLeave={() => setTicketTilt({ rx: 0, ry: 0 })}
               data-testid="dc-golden-ticket-btn"
-              className={`relative w-full rounded-2xl overflow-hidden border-2 border-[#FFC928] shadow-[0_24px_55px_rgba(0,0,0,0.65)] cursor-pointer transition-transform hover:scale-[1.03] ${
-                stage === "zooming"
+              style={{
+                transform:
+                  stage === "stamping"
+                    ? undefined
+                    : `perspective(900px) rotateX(${ticketTilt.rx}deg) rotateY(${ticketTilt.ry}deg)`,
+              }}
+              className={`relative w-full rounded-2xl overflow-hidden border-2 border-[#FFC928] shadow-[0_26px_64px_rgba(7,22,50,0.75)] cursor-pointer transition-transform duration-150 ${
+                stage === "stamping"
                   ? "dc-zoom-ticket"
                   : data.enableEffects
                   ? "dc-float-ticket"
@@ -1058,24 +1202,43 @@ export function DreamCarnivalBirthdayShowcase({
             >
               <img
                 src={getScene("ticket")}
-                alt={isAr ? "تذكرة الكرنفال الذهبية" : "Golden Carnival Ticket"}
-                className="w-full h-56 sm:h-64 object-cover"
+                alt={isAr ? "تذكرة الكرنفال الذهبية" : "Golden Ticket"}
+                className="w-full h-60 sm:h-64 object-cover"
               />
+              {/* Metallic Gold Light Shimmer Sweep */}
+              {data.enableEffects && (
+                <div
+                  aria-hidden="true"
+                  className="dc-shimmer pointer-events-none absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-[#FFF7E8]/35 to-transparent"
+                />
+              )}
               <div
                 aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-[#1A1215]/75 via-[#1A1215]/25 to-transparent"
+                className="absolute inset-0 bg-gradient-to-t from-[#071632]/80 via-[#071632]/25 to-[#A91425]/35"
               />
+
+              {stage === "stamping" && (
+                <span className="dc-stamp absolute top-4 end-4 z-30 px-3 py-1 rounded-full bg-[#D92332] border-2 border-[#FFC928] text-[10px] font-black text-[#FFF7E8]">
+                  {isAr ? "ختم الدخول الذهبي" : "ADMITTED"}
+                </span>
+              )}
+
               <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
-                <span className="px-3 py-1 rounded-full bg-[#D92332]/90 border border-[#FFC928] text-[10px] font-extrabold tracking-widest uppercase text-[#FFF7E8] mb-2">
-                  {isAr ? "تذكرة الدخول الذهبية" : "VIP GOLDEN TICKET"}
+                <span className="px-3 py-1 rounded-full bg-[#102452]/90 border border-[#E8B75B] text-[10px] font-extrabold tracking-widest uppercase text-[#FFC928] mb-2">
+                  {isAr ? "لديك دعوة مميزة" : "SPECIAL VIP INVITATION"}
                 </span>
                 <h1 className="text-xl sm:text-2xl font-black text-[#FFF7E8] drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] leading-snug">
-                  {isAr ? "أنت مدعو إلى عالم المرح" : "You Are Invited to a World of Joy"}
+                  {isAr ? `إلى كرنفال ${data.childName}` : `To ${data.childName}'s Dream Carnival`}
                 </h1>
-                <p className="mt-2 px-4 py-1.5 rounded-full bg-[#FFC928] text-[#1A1215] text-xs font-black shadow-lg flex items-center gap-1.5">
-                  <Ticket className="w-3.5 h-3.5" />
-                  <span>{isAr ? "اضغط لفتح دعوتك" : "Tap to Open Your Invitation"}</span>
-                </p>
+                {data.guestName && (
+                  <p className="text-xs font-bold text-[#FFC928] mt-1">
+                    {isAr ? `الضيف الكريم: ${data.guestName}` : `Honored Guest: ${data.guestName}`}
+                  </p>
+                )}
+                <span className="mt-4 px-5 py-2 rounded-full bg-[#FFC928] text-[#071632] text-xs font-black shadow-lg flex items-center gap-1.5">
+                  <Ticket className="w-4 h-4" />
+                  <span>{isAr ? "ادخل عالم المرح" : "Enter the World of Joy"}</span>
+                </span>
               </div>
             </button>
 
@@ -1092,12 +1255,39 @@ export function DreamCarnivalBirthdayShowcase({
       )}
 
       {/* ================================================================= */}
+      {/* BEAT 2 — 3-LAYER CARNIVAL GATE & CURTAIN PARTING (01-entrance)    */}
+      {/* ================================================================= */}
+      {stage === "gate" && (
+        <section
+          data-testid="dc-gate-stage"
+          className="relative min-h-[100svh] overflow-hidden bg-[#071632] flex items-center justify-center"
+        >
+          <img
+            src={getScene("entrance")}
+            alt={isAr ? "بوابة الكرنفال" : "Carnival Gate"}
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+          <div
+            aria-hidden="true"
+            className="dc-curtain-l absolute inset-y-0 start-0 w-1/2 bg-gradient-to-r from-[#6E0C17] via-[#A91425] to-[#D92332] border-e-2 border-[#E8B75B]"
+          />
+          <div
+            aria-hidden="true"
+            className="dc-curtain-r absolute inset-y-0 end-0 w-1/2 bg-gradient-to-l from-[#6E0C17] via-[#A91425] to-[#D92332] border-s-2 border-[#E8B75B]"
+          />
+          <div className="relative z-20 px-6 py-3 rounded-full bg-[#071632]/85 border border-[#FFC928] text-sm font-black text-[#FFC928]">
+            {isAr ? "جارٍ فتح بوابة الكرنفال..." : "Opening Carnival Gates..."}
+          </div>
+        </section>
+      )}
+
+      {/* ================================================================= */}
       {/* CINEMATIC VIDEO STAGE                                             */}
       {/* ================================================================= */}
       {stage === "video" && (
         <section
           data-testid="dc-video-stage"
-          className="relative min-h-[100svh] bg-[#1A1215] flex flex-col items-center justify-center overflow-hidden"
+          className="relative min-h-[100svh] bg-[#071632] flex flex-col items-center justify-center overflow-hidden"
         >
           {!videoFailed ? (
             <video
@@ -1115,9 +1305,9 @@ export function DreamCarnivalBirthdayShowcase({
           ) : (
             <div className="relative w-full min-h-[100svh] flex flex-col items-center justify-center p-6 text-center">
               <img src={getScene("stage")} alt={data.childName} className="absolute inset-0 w-full h-full object-cover opacity-50" />
-              <div className="relative z-10 max-w-sm rounded-3xl bg-[#1A1215]/90 border-2 border-[#FFC928] p-6">
+              <div className="relative z-10 max-w-sm rounded-3xl bg-[#102452]/95 border-2 border-[#FFC928] p-6">
                 <p className="text-sm font-bold mb-3">
-                  {isAr ? "تعذر تحميل الفيديو حالياً — يمكنك الدخول للمسرح مباشرة." : "Video unavailable — enter the stage directly."}
+                  {isAr ? "تم عرض صورة المسرح لضمان سرعة التحميل." : "Showing stage poster for smooth viewing."}
                 </p>
                 <button
                   type="button"
@@ -1130,16 +1320,16 @@ export function DreamCarnivalBirthdayShowcase({
             </div>
           )}
 
-          <div className="absolute bottom-6 inset-x-4 z-20 max-w-lg mx-auto flex flex-wrap items-center justify-center gap-2 rounded-full bg-[#1A1215]/85 border border-[#FFC928]/70 px-4 py-2 backdrop-blur-md">
-            <button type="button" onClick={handleTogglePlay} data-testid="dc-video-play-toggle" className="px-3 py-1.5 rounded-full bg-[#2459C4] text-[#FFF7E8] text-xs font-bold flex items-center gap-1">
+          <div className="absolute bottom-6 inset-x-4 z-20 max-w-lg mx-auto flex flex-wrap items-center justify-center gap-2 rounded-full bg-[#071632]/85 border border-[#E8B75B]/80 px-4 py-2 backdrop-blur-md">
+            <button type="button" onClick={handleTogglePlay} data-testid="dc-video-play-toggle" className="px-3 py-1.5 rounded-full bg-[#102452] text-[#FFF7E8] text-xs font-bold flex items-center gap-1">
               {isPlaying ? <Pause className="w-3.5 h-3.5 text-[#FFC928]" /> : <Play className="w-3.5 h-3.5 text-[#FFC928]" />}
               {isPlaying ? (isAr ? "إيقاف" : "Pause") : isAr ? "تشغيل" : "Play"}
             </button>
-            <button type="button" onClick={handleToggleMute} data-testid="dc-video-mute-toggle" className="px-3 py-1.5 rounded-full bg-[#2459C4] text-[#FFF7E8] text-xs font-bold flex items-center gap-1">
+            <button type="button" onClick={handleToggleMute} data-testid="dc-video-mute-toggle" className="px-3 py-1.5 rounded-full bg-[#102452] text-[#FFF7E8] text-xs font-bold flex items-center gap-1">
               {isMuted ? <VolumeX className="w-3.5 h-3.5 text-[#FFC928]" /> : <Volume2 className="w-3.5 h-3.5 text-[#FFC928]" />}
               {isMuted ? (isAr ? "صوت" : "Sound") : isAr ? "كتم" : "Mute"}
             </button>
-            <button type="button" onClick={handleReplayVideo} data-testid="dc-video-replay" className="px-3 py-1.5 rounded-full bg-[#2459C4] text-[#FFF7E8] text-xs font-bold flex items-center gap-1">
+            <button type="button" onClick={handleReplayVideo} data-testid="dc-video-replay" className="px-3 py-1.5 rounded-full bg-[#102452] text-[#FFF7E8] text-xs font-bold flex items-center gap-1">
               <RotateCcw className="w-3.5 h-3.5 text-[#FFC928]" />
               {isAr ? "إعادة" : "Replay"}
             </button>
@@ -1152,12 +1342,12 @@ export function DreamCarnivalBirthdayShowcase({
       )}
 
       {/* ================================================================= */}
-      {/* MAIN CARNIVAL INVITATION CANVAS                                   */}
+      {/* MAIN CARNIVAL JOURNEY                                             */}
       {/* ================================================================= */}
       {stage === "main" && (
         <div ref={mainRef} data-testid="dc-main-canvas" className="relative pb-12">
-          {/* Sticky Carnival Top Header */}
-          <header className="sticky top-0 z-40 bg-[#1A1215]/95 border-b border-[#E8B75B]/55 backdrop-blur-md">
+          {/* Sticky Header */}
+          <header className="sticky top-0 z-40 bg-[#071632]/95 border-b border-[#E8B75B]/55 backdrop-blur-md">
             <div className={`${containerWidth} px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2`}>
               <div className="flex items-center gap-2 min-w-0">
                 <span className="w-7 h-7 rounded-full bg-[#D92332] border border-[#FFC928] flex items-center justify-center shrink-0">
@@ -1168,11 +1358,11 @@ export function DreamCarnivalBirthdayShowcase({
                 </p>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
-                <button type="button" onClick={handleReplayVideo} aria-label={isAr ? "إعادة الفيديو" : "Replay"} className="p-1.5 rounded-full bg-[#2459C4] border border-[#FFC928]/60 text-[#FFF7E8]">
+                <button type="button" onClick={handleReplayVideo} aria-label={isAr ? "إعادة الفيديو" : "Replay"} className="p-1.5 rounded-full bg-[#102452] border border-[#E8B75B]/70 text-[#FFF7E8]">
                   <Film className="w-3.5 h-3.5" />
                 </button>
                 {onToggleLocale && (
-                  <button type="button" onClick={() => onToggleLocale(isAr ? "en" : "ar")} className="px-2 py-1 rounded-full bg-[#FFF7E8] text-[#1A1215] text-[10px] font-black">
+                  <button type="button" onClick={() => onToggleLocale(isAr ? "en" : "ar")} className="px-2 py-1 rounded-full bg-[#FFF7E8] text-[#071632] text-[10px] font-black">
                     {isAr ? "EN" : "AR"}
                   </button>
                 )}
@@ -1187,101 +1377,116 @@ export function DreamCarnivalBirthdayShowcase({
                 </button>
               </div>
             </div>
-            <div className="h-1 bg-[#2D1F23] w-full">
+            <div className="h-1 bg-[#102452] w-full">
               <div
-                className="h-full bg-gradient-to-r from-[#D92332] via-[#FFC928] to-[#2459C4] transition-all duration-150"
+                className="h-full bg-gradient-to-r from-[#A91425] via-[#FFC928] to-[#E8B75B] transition-all duration-150"
                 style={{ width: `${Math.max(4, scrollRatio * 100)}%` }}
               />
             </div>
           </header>
 
-          {/* 4. MAIN MARQUEE STAGE (03-stage.webp) */}
-          <section data-testid="dc-stage-section" className={`${containerWidth} px-3 sm:px-4 pt-5 pb-8`}>
-            <div className="relative rounded-3xl overflow-hidden border-2 border-[#E8B75B] shadow-2xl bg-[#1A1215]">
+          {/* 05 — THE BIRTHDAY REVEAL (MAIN STAGE 03-stage.webp) */}
+          <section data-testid="dc-stage-section" className={`${containerWidth} px-3 sm:px-4 pt-5 pb-9`}>
+            <div className="relative rounded-3xl overflow-hidden border-2 border-[#E8B75B] shadow-2xl bg-[#071632]">
               <img
                 src={getScene("stage")}
-                alt={isAr ? "المسرح الرئيسي" : "Main Carnival Stage"}
-                className="w-full h-[520px] sm:h-[580px] object-cover"
+                alt={isAr ? "المسرح الرئيسي" : "Main Stage"}
+                className="w-full h-[540px] sm:h-[580px] object-cover"
               />
-              {/* Precision Overlay Inside the Empty Illuminated Marquee Frame */}
+              {/* Precision framed inside empty lit marquee between lion & elephant */}
               <div className="absolute inset-x-[23%] top-[38%] bottom-[35%] flex flex-col items-center justify-center text-center px-2">
                 {data.childPhoto && (
                   <img
                     src={data.childPhoto}
                     alt={data.childName}
-                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border-2 border-[#D92332] shadow-lg mb-2 ring-2 ring-[#FFC928]"
+                    className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover border-2 border-[#A91425] ring-2 ring-[#FFC928] shadow-lg mb-1.5"
                   />
                 )}
-                <p className="text-[11px] sm:text-xs font-extrabold text-[#2459C4] leading-tight">
-                  {data.invitationTitle || childPronounWelcome}
+                <p className="text-[10px] sm:text-xs font-extrabold text-[#102452] leading-tight">
+                  {data.invitationTitle}
                 </p>
                 <h2
-                  className="font-black text-[#D92332] leading-tight my-1 break-words max-w-full"
-                  style={{ fontSize: "clamp(1.35rem, 5.5vw, 2.2rem)" }}
+                  className="font-black text-[#A91425] leading-tight my-1 break-words max-w-full"
+                  style={{ fontSize: computeDynamicNameFontSize(data.childName) }}
                 >
-                  {data.childName}
+                  {isAr ? `كرنفال ${data.childName}` : data.childName}
                 </h2>
-                {data.ageText && (
-                  <span className="inline-block px-3 py-0.5 rounded-full bg-gradient-to-r from-[#D92332] via-[#E8B75B] to-[#D92332] text-[#FFF7E8] text-[10px] sm:text-xs font-black shadow">
-                    {data.ageText}
+                {data.sections.showAge && data.ageText && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#102452] border border-[#FFC928] text-[#FFC928] text-[10px] sm:text-[11px] font-black shadow">
+                    <Star className="w-2.5 h-2.5 fill-[#FFC928]" />
+                    <span>{ageHeadline}</span>
                   </span>
                 )}
-                <p className="text-[10px] sm:text-[11px] font-bold text-[#3D2618] mt-1.5 leading-snug max-w-[95%]">
+                <p className="text-[10px] font-bold text-[#3D2618] mt-1.5 leading-snug max-w-[96%]">
                   {data.welcomeLine}
                 </p>
               </div>
             </div>
+            {data.familyName && (
+              <p className="text-center text-xs font-semibold text-[#E8B75B] mt-3">
+                {data.familyName}
+              </p>
+            )}
           </section>
 
-          {/* 5. INTERACTIVE SVG & CSS DETAILS TRAIN */}
+          {/* 06 — THE CARNIVAL EXPRESS (CURVED SVG TRAIN) */}
           {data.sections.showTrain && (
             <section data-testid="dc-train-section" className={`${containerWidth} px-3 sm:px-4 pb-10`}>
-              <div className="rounded-3xl bg-[#2459C4]/20 border-2 border-[#E8B75B]/75 p-5 shadow-2xl">
+              <div className="rounded-3xl bg-[#102452]/85 border-2 border-[#E8B75B] p-5 shadow-2xl">
                 <div className="text-center mb-4">
                   <span className="text-[10px] font-extrabold tracking-widest uppercase text-[#FFC928]">
-                    {isAr ? "قطار تفاصيل المناسبة" : "CIRCUS DETAILS EXPRESS"}
+                    THE CARNIVAL EXPRESS
                   </span>
                   <h3 className="text-xl font-black text-[#FFF7E8] mt-0.5">
-                    {isAr ? "محطات حفلتنا السعيدة" : "All Aboard for the Party!"}
+                    {isAr ? "رحلة القطار وتفاصيل الحفلة" : "All Aboard for the Party"}
                   </h3>
                 </div>
-                <CircusSvgTrain
+                <CurvedCarnivalExpress
                   scrollRatio={scrollRatio}
                   enableEffects={data.enableEffects}
-                  carriages={[
-                    { label: isAr ? "التاريخ" : "DATE", value: formattedDate, accent: "#D92332" },
-                    { label: isAr ? "الساعة" : "TIME", value: `${formattedTime} (${data.timezone})`, accent: "#2459C4" },
-                    { label: isAr ? "مكان الاحتفال" : "VENUE", value: `${data.venue} — ${data.address}`, accent: "#E8B75B" },
-                    { label: isAr ? "تفاصيل إضافية" : "DETAILS", value: data.extraDetail, accent: "#D92332" },
+                  stations={[
+                    { code: isAr ? "المحطة الأولى" : "STATION 01", title: isAr ? "يوم الاحتفال" : "Celebration Day", value: formattedDate, color: "#D92332" },
+                    { code: isAr ? "المحطة الثانية" : "STATION 02", title: isAr ? "موعد الانطلاق" : "Departure Time", value: `${formattedTime} (${data.timezone})`, color: "#102452" },
+                    { code: isAr ? "المحطة الثالثة" : "STATION 03", title: isAr ? "وجهتنا" : "Destination", value: `${data.venue} — ${data.address}`, color: "#A91425" },
+                    { code: isAr ? "المحطة الرابعة" : "STATION 04", title: isAr ? "تفاصيل الرحلة" : "Journey Details", value: data.extraDetail, color: "#102452" },
                   ]}
                 />
               </div>
             </section>
           )}
 
-          {/* 6. CAKE COUNTDOWN FLIP COUNTER (05-cake.webp) */}
+          {/* 07 — CARNIVAL COUNTDOWN (05-cake.webp) */}
           {data.sections.showCountdown && (
             <section data-testid="dc-countdown-section" className={`${containerWidth} px-3 sm:px-4 pb-10`}>
-              <div className="relative rounded-3xl overflow-hidden border-2 border-[#FFC928] shadow-2xl">
-                <img src={getScene("cake")} alt={isAr ? "كيكة كرنفال الأحلام" : "Carnival Cake"} className="w-full h-[380px] object-cover" />
-                <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#1A1215]/95 via-[#1A1215]/55 to-[#1A1215]/25" />
-                <div className="absolute inset-x-4 bottom-6 text-center">
-                  <p className="text-[11px] font-extrabold tracking-widest uppercase text-[#FFC928] mb-3">
-                    {isAr ? "العدّ التنازلي للحظة الاحتفال" : "COUNTDOWN TO CELEBRATION"}
+              <div className="relative rounded-3xl overflow-hidden border-2 border-[#FFC928] shadow-2xl bg-[#071632]">
+                <img src={getScene("cake")} alt={isAr ? "كيكة الكرنفال" : "Carnival Cake"} className="w-full h-[400px] object-cover" />
+                <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#071632]/95 via-[#102452]/55 to-transparent" />
+
+                {/* Marquee Chase Bulbs around countdown panel */}
+                <div className="absolute inset-x-4 bottom-5 rounded-2xl bg-[#071632]/85 border-2 border-[#E8B75B] px-3 py-4 text-center backdrop-blur-sm">
+                  {data.enableEffects && (
+                    <div aria-hidden="true" className="flex justify-between px-3 -mt-6 mb-3">
+                      {BULBS_8.map((b) => (
+                        <span key={b} className="dc-bulb w-2.5 h-2.5 rounded-full bg-[#FFC928]" style={{ animationDelay: `${b * 0.16}s` }} />
+                      ))}
+                    </div>
+                  )}
+                  <p className="text-xs font-extrabold text-[#FFC928] mb-3 tracking-wide">
+                    {isAr ? "باقي على بداية المرح" : "Time Until the Fun Begins"}
                   </p>
                   {countdown.done ? (
-                    <div className="rounded-2xl bg-[#D92332]/90 border-2 border-[#FFC928] p-4 flex items-center justify-center gap-2">
+                    <div className="rounded-xl bg-[#D92332] border border-[#FFC928] p-3 flex items-center justify-center gap-2">
                       <PartyPopper className="w-5 h-5 text-[#FFC928]" />
-                      <span className="font-black text-base text-[#FFF7E8]">
-                        {isAr ? `حان وقت الاحتفال بعيد ميلاد ${data.childName}!` : `It's ${data.childName}'s Party Time!`}
+                      <span className="font-black text-sm text-[#FFF7E8]">
+                        {isAr ? `بدأ كرنفال ${data.childName}!` : `${data.childName}'s Carnival Is Live!`}
                       </span>
                     </div>
                   ) : (
                     <div className="flex items-center justify-center gap-2 sm:gap-3" dir="ltr">
-                      <CarnivalFlipDigit value={countdown.days} label={isAr ? "الأيام" : "DAYS"} />
-                      <CarnivalFlipDigit value={countdown.hours} label={isAr ? "الساعات" : "HRS"} />
-                      <CarnivalFlipDigit value={countdown.minutes} label={isAr ? "الدقائق" : "MIN"} />
-                      <CarnivalFlipDigit value={countdown.seconds} label={isAr ? "الثواني" : "SEC"} />
+                      <CarnivalFlipBoardUnit value={countdown.days} label={isAr ? "الأيام" : "DAYS"} />
+                      <CarnivalFlipBoardUnit value={countdown.hours} label={isAr ? "الساعات" : "HRS"} />
+                      <CarnivalFlipBoardUnit value={countdown.minutes} label={isAr ? "الدقائق" : "MIN"} />
+                      <CarnivalFlipBoardUnit value={countdown.seconds} label={isAr ? "الثواني" : "SEC"} />
                     </div>
                   )}
                 </div>
@@ -1289,120 +1494,141 @@ export function DreamCarnivalBirthdayShowcase({
             </section>
           )}
 
-          {/* 7. PARTY PROGRAM & FOOD STALLS (06-food.webp) */}
+          {/* 08 — WORLD OF SWEETS & EVENTS (06-food.webp) */}
           {data.sections.showProgram && data.program.length > 0 && (
             <section data-testid="dc-program-section" className={`${containerWidth} px-3 sm:px-4 pb-10`}>
-              <div className="relative rounded-3xl overflow-hidden border-2 border-[#E8B75B] bg-[#FFF7E8] text-[#1A1215] shadow-2xl">
-                <div className="relative h-48 overflow-hidden">
-                  <img src={getScene("food")} alt={isAr ? "أكشاك الكرنفال والضيافة" : "Carnival Food Stalls"} className="w-full h-full object-cover" />
+              <div className="rounded-3xl overflow-hidden border-2 border-[#E8B75B] bg-[#FFF7E8] text-[#071632] shadow-2xl">
+                <div className="relative h-52 overflow-hidden">
+                  <img src={getScene("food")} alt={isAr ? "عالم الحلويات والفعاليات" : "Sweets & Events"} className="w-full h-full object-cover" />
                   <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#FFF7E8] via-transparent to-transparent" />
-                  <span className="absolute top-3 start-3 px-3 py-1 rounded-full bg-[#D92332] border border-[#FFC928] text-[#FFF7E8] text-[10px] font-extrabold">
-                    {isAr ? "برنامج الحفلة والضيافة" : "PARTY PROGRAM"}
+                  <span className="absolute top-3 start-3 px-3 py-1 rounded-full bg-[#A91425] border border-[#FFC928] text-[#FFF7E8] text-[10px] font-extrabold">
+                    {isAr ? "عالم الحلويات والفعاليات" : "CARNIVAL BOOTHS & PROGRAM"}
                   </span>
                 </div>
                 <div className="p-5 space-y-2.5">
-                  {data.program.map((ev, i) => (
-                    <div
-                      key={ev.id}
-                      className="flex items-center justify-between gap-3 rounded-xl bg-white border-2 border-dashed border-[#E8B75B] px-4 py-2.5 shadow-sm"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span className={`w-6 h-6 rounded-full text-[#FFF7E8] text-xs font-black flex items-center justify-center shrink-0 ${i % 2 === 0 ? "bg-[#D92332]" : "bg-[#2459C4]"}`}>
-                          {i + 1}
+                  {data.program.map((ev, i) => {
+                    const active = activeBoothId === ev.id;
+                    return (
+                      <button
+                        key={ev.id}
+                        type="button"
+                        onClick={() => setActiveBoothId(active ? null : ev.id)}
+                        className={`w-full flex items-center justify-between gap-3 rounded-xl px-4 py-3 border-2 transition-all text-start cursor-pointer ${
+                          active
+                            ? "bg-[#102452] text-[#FFF7E8] border-[#FFC928] shadow-[0_6px_18px_rgba(255,201,40,0.3)]"
+                            : "bg-white text-[#071632] border-dashed border-[#E8B75B] hover:border-[#D92332]"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className={`w-7 h-7 rounded-full text-xs font-black flex items-center justify-center shrink-0 text-[#FFF7E8] ${i % 2 === 0 ? "bg-[#D92332]" : "bg-[#102452]"}`}>
+                            {i + 1}
+                          </span>
+                          <span className="text-sm font-extrabold truncate">{ev.title}</span>
+                        </div>
+                        <span className={`text-xs font-mono font-bold px-2.5 py-0.5 rounded-full border shrink-0 ${active ? "bg-[#FFC928] text-[#071632] border-[#FFF7E8]" : "bg-[#FFF7E8] text-[#A91425] border-[#E8B75B]"}`}>
+                          {ev.time}
                         </span>
-                        <span className="text-sm font-bold text-[#1A1215] truncate">{ev.title}</span>
-                      </div>
-                      <span className="text-xs font-mono font-bold text-[#D92332] bg-[#FFF7E8] px-2.5 py-0.5 rounded-full border border-[#E8B75B] shrink-0">
-                        {ev.time}
-                      </span>
-                    </div>
-                  ))}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </section>
           )}
 
-          {/* 8. CAROUSEL PERSONAL PHOTO GALLERY (07-carousel.webp) */}
-          {data.sections.showGallery && data.galleryPhotos.length > 0 && (
+          {/* 09 — MAGICAL CAROUSEL GALLERY (07-carousel.webp, ZERO FAKE CHILD PHOTOS) */}
+          {data.sections.showGallery && (
             <section data-testid="dc-carousel-section" className={`${containerWidth} px-3 sm:px-4 pb-10`}>
-              <div className="relative rounded-3xl overflow-hidden border-2 border-[#FFC928] shadow-2xl">
-                <img src={getScene("carousel")} alt={isAr ? "معرض دوّارة الأحلام" : "Carousel Gallery"} className="w-full h-[380px] object-cover" />
-                <div aria-hidden="true" className="absolute inset-0 bg-[#1A1215]/55 backdrop-blur-[1px]" />
-                <div
-                  className="absolute inset-0 flex flex-col items-center justify-center p-5 text-center"
-                  onTouchStart={(e) => { touchStartX.current = e.touches[0]?.clientX ?? null; }}
-                  onTouchEnd={(e) => {
-                    if (touchStartX.current === null) return;
-                    const delta = (e.changedTouches[0]?.clientX ?? 0) - touchStartX.current;
-                    if (Math.abs(delta) > 40) {
-                      setCarouselIdx((i) => (i + (delta > 0 ? -1 : 1) + data.galleryPhotos.length) % data.galleryPhotos.length);
-                    }
-                    touchStartX.current = null;
-                  }}
-                >
-                  <p className="text-[11px] font-extrabold text-[#FFC928] mb-3 tracking-widest uppercase">
-                    {isAr ? `معرض صور ${data.childName}` : `${data.childName}'s Carousel`}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setLightboxPhoto(data.galleryPhotos[carouselIdx] || null)}
-                    className="relative w-52 h-52 sm:w-56 sm:h-56 rounded-full p-2 bg-gradient-to-tr from-[#D92332] via-[#FFC928] to-[#2459C4] shadow-2xl cursor-pointer"
-                  >
-                    <img
-                      src={data.galleryPhotos[carouselIdx]?.src}
-                      alt={data.galleryPhotos[carouselIdx]?.caption || ""}
-                      className="w-full h-full rounded-full object-cover border-2 border-[#FFF7E8]"
-                    />
-                    <span className="absolute bottom-2 end-2 p-1.5 rounded-full bg-[#1A1215]/80 text-[#FFC928]">
-                      <Maximize2 className="w-3.5 h-3.5" />
-                    </span>
-                  </button>
-                  <p className="mt-3 text-xs font-bold text-[#FFF7E8]">
-                    {data.galleryPhotos[carouselIdx]?.caption}
-                  </p>
-                  <div className="mt-3 flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setCarouselIdx((i) => (i - 1 + data.galleryPhotos.length) % data.galleryPhotos.length)}
-                      className="p-2 rounded-full bg-[#1A1215]/80 border border-[#FFC928] text-[#FFF7E8]"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setCarouselPaused((p) => !p)}
-                      className="px-3 py-1.5 rounded-full bg-[#D92332] border border-[#FFC928] text-[10px] font-bold"
-                    >
-                      {carouselPaused ? (isAr ? "تشغيل الحركة" : "Play") : isAr ? "إيقاف الحركة" : "Pause"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setCarouselIdx((i) => (i + 1) % data.galleryPhotos.length)}
-                      className="p-2 rounded-full bg-[#1A1215]/80 border border-[#FFC928] text-[#FFF7E8]"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
+              <div className="relative rounded-3xl overflow-hidden border-2 border-[#FFC928] shadow-2xl bg-[#071632]">
+                <img src={getScene("carousel")} alt={isAr ? "دوّارة الذكريات" : "Magical Carousel"} className="w-full h-[390px] object-cover" />
+                <div aria-hidden="true" className="absolute inset-0 bg-[#071632]/45 backdrop-blur-[1px]" />
+
+                {data.galleryPhotos.length === 0 ? (
+                  <div className="absolute inset-0 flex flex-col items-center justify-end p-6 text-center">
+                    <div className="rounded-2xl bg-[#071632]/80 border border-[#E8B75B] px-5 py-3.5 max-w-xs">
+                      <p className="text-xs font-extrabold text-[#FFC928]">
+                        {isAr ? "معرض الذكريات · Magical Carousel" : "Magical Carousel Gallery"}
+                      </p>
+                      <p className="text-[11px] text-[#FFF7E8]/85 mt-1">
+                        {isAr
+                          ? "يمكنك رفع صورك الشخصية من زر التخصيص لتظهر داخل مرايا الكاروسيل الذهبية."
+                          : "Upload personal photos in Customize to display them in golden carousel mirrors."}
+                      </p>
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  <div
+                    className="absolute inset-0 flex flex-col items-center justify-center p-5 text-center"
+                    onTouchStart={(e) => { touchStartX.current = e.touches[0]?.clientX ?? null; }}
+                    onTouchEnd={(e) => {
+                      if (touchStartX.current === null) return;
+                      const delta = (e.changedTouches[0]?.clientX ?? 0) - touchStartX.current;
+                      if (Math.abs(delta) > 40) {
+                        setCarouselIdx((i) => (i + (delta > 0 ? -1 : 1) + data.galleryPhotos.length) % data.galleryPhotos.length);
+                      }
+                      touchStartX.current = null;
+                    }}
+                  >
+                    <p className="text-[11px] font-extrabold text-[#FFC928] mb-3 tracking-widest uppercase">
+                      {isAr ? `معرض ذكريات ${data.childName}` : `${data.childName}'s Memories`}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setLightboxPhoto(activeGalleryItem || null)}
+                      className="relative w-52 h-56 rounded-t-full rounded-b-3xl p-2 bg-gradient-to-tr from-[#A91425] via-[#FFC928] to-[#102452] shadow-2xl cursor-pointer"
+                    >
+                      <img
+                        src={activeGalleryItem?.src}
+                        alt={activeGalleryItem?.caption || ""}
+                        className="w-full h-full rounded-t-full rounded-b-2xl object-cover border-2 border-[#FFF7E8]"
+                        style={{ objectPosition: cropToPos(activeGalleryItem?.crop) }}
+                      />
+                      <span className="absolute bottom-2 end-2 p-1.5 rounded-full bg-[#071632]/85 text-[#FFC928]">
+                        <Maximize2 className="w-3.5 h-3.5" />
+                      </span>
+                    </button>
+                    <p className="mt-3 text-xs font-bold text-[#FFF7E8]">{activeGalleryItem?.caption}</p>
+                    <div className="mt-3 flex items-center gap-2">
+                      <button type="button" onClick={() => setCarouselIdx((i) => (i - 1 + data.galleryPhotos.length) % data.galleryPhotos.length)} className="p-2 rounded-full bg-[#071632]/85 border border-[#E8B75B]">
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                      <button type="button" onClick={() => setCarouselPaused((p) => !p)} className="px-3 py-1.5 rounded-full bg-[#D92332] border border-[#FFC928] text-[10px] font-bold">
+                        {carouselPaused ? (isAr ? "تشغيل" : "Play") : isAr ? "إيقاف" : "Pause"}
+                      </button>
+                      <button type="button" onClick={() => setCarouselIdx((i) => (i + 1) % data.galleryPhotos.length)} className="p-2 rounded-full bg-[#071632]/85 border border-[#E8B75B]">
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             </section>
           )}
 
-          {/* 9. THEME-PARK MAP LOCATION CARD */}
+          {/* 10 — THEME-PARK MAP */}
           {data.sections.showMap && (
             <section data-testid="dc-map-section" className={`${containerWidth} px-3 sm:px-4 pb-10`}>
-              <div className="rounded-3xl bg-[#FFF7E8] text-[#1A1215] border-2 border-[#E8B75B] p-5 shadow-2xl">
-                <div className="flex items-center gap-3 mb-4">
-                  <span className="w-11 h-11 rounded-2xl bg-[#D92332] border-2 border-[#FFC928] flex items-center justify-center shrink-0 animate-bounce motion-reduce:animate-none">
-                    <MapPin className="w-5 h-5 text-[#FFC928]" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-[10px] font-extrabold text-[#2459C4] uppercase">
-                      {isAr ? "خريطة مدينة الملاهي" : "CARNIVAL PARK MAP"}
-                    </p>
-                    <h4 className="text-base font-black text-[#1A1215] truncate">{data.venue}</h4>
-                    <p className="text-xs text-[#4D351E] truncate">{data.address}</p>
-                  </div>
+              <div className="rounded-3xl bg-[#FFF7E8] text-[#071632] border-2 border-[#E8B75B] p-5 shadow-2xl">
+                <p className="text-[10px] font-extrabold text-[#A91425] uppercase tracking-widest mb-2">
+                  {isAr ? "خريطة الوصول إلى الحفلة" : "CARNIVAL PARK ROUTE"}
+                </p>
+
+                {/* Stylized Dashed Golden Path to Carnival Tent SVG */}
+                <div className="rounded-2xl bg-[#071632] p-3 mb-4 border border-[#E8B75B]/70">
+                  <svg viewBox="0 0 320 76" className="w-full h-16" role="img" aria-label="Carnival map route">
+                    <path d="M 24 58 C 90 12, 200 72, 286 30" fill="none" stroke="#FFC928" strokeWidth="3" strokeDasharray="7 6" />
+                    <circle cx="24" cy="58" r="6" fill="#FFF7E8" stroke="#D92332" strokeWidth="2.5" />
+                    <polygon points="286,10 268,36 304,36" fill="#D92332" stroke="#FFC928" strokeWidth="2" />
+                    <rect x="275" y="36" width="22" height="14" fill="#FFF7E8" stroke="#E8B75B" strokeWidth="1.5" />
+                    <text x="286" y="65" textAnchor="middle" fill="#FFC928" fontSize="9" fontWeight="bold">
+                      {isAr ? "خيمة الحفلة" : "PARTY TENT"}
+                    </text>
+                  </svg>
+                </div>
+
+                <div className="mb-4">
+                  <h4 className="text-base font-black text-[#071632]">{data.venue}</h4>
+                  <p className="text-xs text-[#4D351E] mt-0.5">{data.address}</p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1411,15 +1637,15 @@ export function DreamCarnivalBirthdayShowcase({
                     target="_blank"
                     rel="noopener noreferrer"
                     data-testid="dc-map-link"
-                    className="py-2.5 px-4 rounded-full bg-[#2459C4] hover:bg-[#1b469c] text-[#FFF7E8] text-xs font-extrabold flex items-center justify-center gap-1.5"
+                    className="py-3 px-4 rounded-full bg-[#D92332] hover:bg-[#A91425] text-[#FFF7E8] border-2 border-[#FFC928] text-xs font-black flex items-center justify-center gap-1.5"
                   >
-                    <Navigation className="w-3.5 h-3.5 text-[#FFC928]" />
-                    <span>{isAr ? "فتح الموقع على الخرائط" : "Open in Maps"}</span>
+                    <Navigation className="w-4 h-4 text-[#FFC928]" />
+                    <span>{isAr ? "خذني إلى الحفلة" : "Take Me to the Party"}</span>
                   </a>
                   <button
                     type="button"
                     onClick={() => handleCopyText(`${data.venue} — ${data.address}`, "addr")}
-                    className="py-2.5 px-4 rounded-full bg-[#D92332] hover:bg-[#b51c29] text-[#FFF7E8] text-xs font-extrabold flex items-center justify-center gap-1.5"
+                    className="py-3 px-4 rounded-full bg-[#102452] text-[#FFF7E8] border border-[#E8B75B] text-xs font-extrabold flex items-center justify-center gap-1.5"
                   >
                     {copiedAddr ? <Check className="w-3.5 h-3.5 text-[#FFC928]" /> : <Copy className="w-3.5 h-3.5 text-[#FFC928]" />}
                     <span>{copiedAddr ? (isAr ? "تم نسخ العنوان" : "Address Copied") : isAr ? "نسخ العنوان" : "Copy Address"}</span>
@@ -1427,8 +1653,8 @@ export function DreamCarnivalBirthdayShowcase({
                 </div>
                 <div className="mt-3 flex justify-center">
                   <AddToCalendar
-                    title={`${data.invitationTitle} ${data.childName}`}
-                    description={data.welcomeLine}
+                    title={`${isAr ? "كرنفال" : "Carnival"} ${data.childName}`}
+                    description={data.occasionBody}
                     location={`${data.venue} - ${data.address}`}
                     startDateTime={calendarStartIso}
                   />
@@ -1437,17 +1663,17 @@ export function DreamCarnivalBirthdayShowcase({
             </section>
           )}
 
-          {/* 10. PERFORATED GOLDEN TICKET RSVP */}
+          {/* 11 — TICKET-BOOTH RSVP */}
           {data.sections.showRsvp && (
             <section data-testid="dc-rsvp-section" className={`${containerWidth} px-3 sm:px-4 pb-10`}>
-              <div className="relative rounded-3xl overflow-hidden border-2 border-[#FFC928] bg-[#FFF7E8] text-[#1A1215] shadow-2xl">
-                <div className="bg-[#D92332] text-[#FFF7E8] px-5 py-4 border-b-2 border-dashed border-[#FFC928] flex items-center justify-between">
+              <div className="relative rounded-3xl overflow-hidden border-2 border-[#FFC928] bg-[#FFF7E8] text-[#071632] shadow-2xl">
+                <div className="bg-[#A91425] text-[#FFF7E8] px-5 py-4 border-b-2 border-dashed border-[#FFC928] flex items-center justify-between">
                   <div>
                     <p className="text-[10px] font-extrabold tracking-widest uppercase text-[#FFC928]">
-                      {isAr ? "تذكرة تأكيد الحضور" : "VIP ADMISSION RSVP"}
+                      TICKET BOOTH · RSVP
                     </p>
                     <h4 className="text-lg font-black mt-0.5">
-                      {isAr ? "احجز مقعدك في الكرنفال" : "Reserve Your Carnival Spot"}
+                      {isAr ? "احجز مكانك في عالم المرح" : "Reserve Your Spot in the Fun"}
                     </h4>
                   </div>
                   <Ticket className="w-6 h-6 text-[#FFC928]" />
@@ -1457,41 +1683,33 @@ export function DreamCarnivalBirthdayShowcase({
                   {rsvpConfirmed ? (
                     <div
                       data-testid="dc-rsvp-confirmed"
-                      className="text-center py-6 px-4 rounded-2xl border-2 border-dashed border-[#D92332]/50 bg-white"
+                      className="text-center py-6 px-4 rounded-2xl border-2 border-dashed border-[#A91425]/55 bg-white"
                     >
-                      <div className="dc-stamp inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#D92332] border-2 border-[#FFC928] text-[#FFF7E8] text-xs font-black shadow-lg mb-3">
+                      <div className="dc-stamp inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#A91425] border-2 border-[#FFC928] text-[#FFF7E8] text-xs font-black shadow-lg mb-3">
                         <Stamp className="w-4 h-4 text-[#FFC928]" />
                         <span>
                           {rsvpChoice === "yes"
-                            ? isAr
-                              ? "تم تأكيد حضورك"
-                              : "ATTENDANCE CONFIRMED"
-                            : isAr
-                            ? "تم استلام اعتذاركم"
-                            : "DECLINE RECORDED"}
+                            ? isAr ? "تم تأكيد حضورك" : "ATTENDANCE CONFIRMED"
+                            : isAr ? "تم استلام اعتذاركم" : "DECLINE RECORDED"}
                         </span>
                       </div>
-                      <p className="text-sm font-bold text-[#1A1215]">
+                      <p className="text-sm font-bold text-[#071632]">
                         {rsvpChoice === "yes"
                           ? isAr
-                            ? `نرحب بك بكل سرور يا ${rsvpName} (${rsvpGuests}).`
-                            : `We can't wait to celebrate with you, ${rsvpName} (${rsvpGuests}).`
+                            ? `بانتظارك لنصنع أجمل الذكريات يا ${rsvpName} (${rsvpGuests}).`
+                            : `We can't wait to make memories with you, ${rsvpName} (${rsvpGuests}).`
                           : isAr
-                          ? "نقدّر تواصلك ونتمنى رؤيتك في مناسبات سعيدة قادمة."
+                          ? "نقدّر إبلاغنا ونتمنى رؤيتك في مناسبات قادمة."
                           : "Thank you for letting us know!"}
                       </p>
                       {!onRsvpConfirm && (
                         <p className="text-[11px] text-[#4D351E] mt-2">
                           {isAr
-                            ? "تنبيه: وضع المعاينة يؤكد الرد داخل الجلسة الحالية فقط؛ عند نشر الدعوة يُربط تلقائياً بلوحة إدارة الضيوف وقاعدة البيانات."
-                            : "Preview mode only — live published invitations save directly to the INVAILIX Guest Dashboard."}
+                            ? "ملاحظة: في وضع المعاينة لا يتم الإرسال لخادم خارجي؛ عند نشر الدعوة يُربط تلقائياً بلوحة إدارة الضيوف وقاعدة البيانات."
+                            : "Preview mode only — live invitations save directly to the INVAILIX Guest Dashboard."}
                         </p>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => setRsvpConfirmed(false)}
-                        className="mt-3 text-xs font-extrabold text-[#2459C4] underline"
-                      >
+                      <button type="button" onClick={() => setRsvpConfirmed(false)} className="mt-3 text-xs font-extrabold text-[#102452] underline">
                         {isAr ? "تعديل الرد" : "Edit RSVP"}
                       </button>
                     </div>
@@ -1504,8 +1722,8 @@ export function DreamCarnivalBirthdayShowcase({
                           data-testid="dc-rsvp-yes"
                           className={`py-3 rounded-full border-2 text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer ${
                             rsvpChoice === "yes"
-                              ? "bg-[#D92332] border-[#FFC928] text-[#FFF7E8]"
-                              : "bg-white border-[#E8B75B] text-[#1A1215]"
+                              ? "bg-[#A91425] border-[#FFC928] text-[#FFF7E8]"
+                              : "bg-white border-[#E8B75B] text-[#071632]"
                           }`}
                         >
                           <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -1517,8 +1735,8 @@ export function DreamCarnivalBirthdayShowcase({
                           data-testid="dc-rsvp-no"
                           className={`py-3 rounded-full border-2 text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer ${
                             rsvpChoice === "no"
-                              ? "bg-[#2459C4] border-[#FFC928] text-[#FFF7E8]"
-                              : "bg-white border-[#E8B75B] text-[#1A1215]"
+                              ? "bg-[#102452] border-[#FFC928] text-[#FFF7E8]"
+                              : "bg-white border-[#E8B75B] text-[#071632]"
                           }`}
                         >
                           <X className="w-4 h-4 shrink-0" />
@@ -1531,17 +1749,17 @@ export function DreamCarnivalBirthdayShowcase({
                         required
                         value={rsvpName}
                         onChange={(e) => setRsvpName(e.target.value)}
-                        placeholder={isAr ? "اسم الضيف" : "Guest Name"}
-                        className="w-full rounded-xl border-2 border-[#E8B75B] bg-white px-3.5 py-2.5 text-sm text-[#1A1215]"
+                        placeholder={isAr ? "اسم المدعو" : "Guest Name"}
+                        className="w-full rounded-xl border-2 border-[#E8B75B] bg-white px-3.5 py-2.5 text-sm text-[#071632]"
                       />
 
                       {rsvpChoice === "yes" && data.allowCompanions && (
                         <div className="flex items-center gap-2">
-                          <Users className="w-4 h-4 text-[#D92332]" />
+                          <Users className="w-4 h-4 text-[#A91425]" />
                           <select
                             value={rsvpGuests}
                             onChange={(e) => setRsvpGuests(Number(e.target.value))}
-                            className="flex-1 rounded-xl border-2 border-[#E8B75B] bg-white px-3 py-2 text-sm text-[#1A1215]"
+                            className="flex-1 rounded-xl border-2 border-[#E8B75B] bg-white px-3 py-2 text-sm text-[#071632]"
                           >
                             {Array.from({ length: Math.max(1, data.maxGuests) }, (_, i) => i + 1).map((n) => (
                               <option key={n} value={n}>
@@ -1556,25 +1774,23 @@ export function DreamCarnivalBirthdayShowcase({
                         rows={2}
                         value={rsvpNote}
                         onChange={(e) => setRsvpNote(e.target.value)}
-                        placeholder={isAr ? "رسالة تهنئة اختيارية..." : "Optional birthday wish..."}
-                        className="w-full rounded-xl border-2 border-[#E8B75B] bg-white px-3.5 py-2 text-sm text-[#1A1215]"
+                        placeholder={isAr ? "رسالة تهنئة اختيارية..." : "Optional wish..."}
+                        className="w-full rounded-xl border-2 border-[#E8B75B] bg-white px-3.5 py-2 text-sm text-[#071632]"
                       />
 
-                      {rsvpError && (
-                        <p className="text-xs font-bold text-[#D92332]">{rsvpError}</p>
-                      )}
+                      {rsvpError && <p className="text-xs font-bold text-[#D92332]">{rsvpError}</p>}
 
                       <button
                         type="submit"
                         disabled={!rsvpChoice || rsvpSubmitting}
                         data-testid="dc-rsvp-submit"
-                        className="w-full py-3 rounded-full bg-[#D92332] hover:bg-[#b51c29] disabled:opacity-45 text-[#FFF7E8] border-2 border-[#FFC928] text-xs font-black flex items-center justify-center gap-2 cursor-pointer"
+                        className="w-full py-3 rounded-full bg-[#A91425] hover:bg-[#8a101e] disabled:opacity-45 text-[#FFF7E8] border-2 border-[#FFC928] text-xs font-black flex items-center justify-center gap-2 cursor-pointer"
                       >
                         <Stamp className="w-4 h-4 text-[#FFC928]" />
                         <span>
                           {rsvpSubmitting
-                            ? isAr ? "جارٍ الحفظ..." : "Saving..."
-                            : isAr ? "اعتماد تذكرة الحضور" : "Confirm & Stamp Ticket"}
+                            ? isAr ? "جارٍ التأكيد..." : "Saving..."
+                            : isAr ? "تأكيد وختم التذكرة" : "Confirm & Stamp Ticket"}
                         </span>
                       </button>
                     </form>
@@ -1584,30 +1800,40 @@ export function DreamCarnivalBirthdayShowcase({
             </section>
           )}
 
-          {/* 11. FIREWORKS GRAND FINALE (08-finale.webp) */}
+          {/* 12 — GRAND FINALE (08-finale.webp, MIDNIGHT BLUE UPPER SKY) */}
           <section data-testid="dc-finale-section" className={`${containerWidth} px-3 sm:px-4`}>
-            <div className="relative rounded-3xl overflow-hidden border-2 border-[#FFC928] shadow-2xl bg-[#1A1215]">
-              <img src={getScene("finale")} alt={isAr ? "المشهد الختامي والألعاب النارية" : "Fireworks Finale"} className="w-full h-[410px] object-cover" />
-              <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#1A1215]/95 via-[#1A1215]/35 to-transparent" />
+            <div className="relative rounded-3xl overflow-hidden border-2 border-[#FFC928] shadow-2xl bg-[#071632]">
+              <img src={getScene("finale")} alt={isAr ? "النهاية السينمائية" : "Grand Finale"} className="w-full h-[460px] object-cover" />
+              <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-[#071632]/90 via-transparent to-[#071632]/95" />
 
               {data.enableEffects && (
                 <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden motion-reduce:hidden">
-                  <span className="dc-firework absolute top-12 start-10 w-16 h-16 rounded-full border-2 border-dashed border-[#FFC928]/80" />
-                  <span className="dc-firework absolute top-16 end-12 w-20 h-20 rounded-full border-2 border-dashed border-[#E8B75B]/80" style={{ animationDelay: "1.1s" }} />
+                  {STARS.map((s) => (
+                    <span
+                      key={s.id}
+                      className="dc-twinkle absolute rounded-full bg-[#FFF7E8]"
+                      style={{ top: `${s.top}%`, left: `${s.left}%`, width: `${s.size}px`, height: `${s.size}px`, animationDelay: `${s.delay}s` }}
+                    />
+                  ))}
+                  <span className="dc-firework absolute top-14 start-8 w-16 h-16 rounded-full border-2 border-dashed border-[#FFC928]/80" />
+                  <span className="dc-firework absolute top-16 end-10 w-20 h-20 rounded-full border-2 border-dashed border-[#E8B75B]/80" style={{ animationDelay: "1.1s" }} />
                 </div>
               )}
 
-              <div className="absolute bottom-6 inset-x-5 text-center z-10">
-                <p className="text-base sm:text-lg font-black text-[#FFF7E8] leading-relaxed mb-5 drop-shadow">
+              {/* Upper Midnight Sky Closing Copy */}
+              <div className="absolute top-8 inset-x-6 text-center z-10">
+                <p className="text-lg sm:text-xl font-black text-[#FFF7E8] leading-snug drop-shadow">
                   {data.closingMessage}
                 </p>
+                <p className="mt-2 text-sm font-extrabold text-[#FFC928]">
+                  {isAr ? `مع حبي · ${data.childName}` : `With love · ${data.childName}`}
+                </p>
+              </div>
+
+              {/* Bottom Action Bar */}
+              <div className="absolute bottom-5 inset-x-4 text-center z-10">
                 <div className="flex flex-wrap items-center justify-center gap-2">
-                  <a
-                    href={whatsappHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-3.5 py-2 rounded-full bg-[#25D366] text-[#0b2a14] text-xs font-black flex items-center gap-1"
-                  >
+                  <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="px-3.5 py-2 rounded-full bg-[#25D366] text-[#0b2a14] text-xs font-black flex items-center gap-1">
                     <MessageCircle className="w-3.5 h-3.5" />
                     {isAr ? "واتساب" : "WhatsApp"}
                   </a>
@@ -1615,24 +1841,20 @@ export function DreamCarnivalBirthdayShowcase({
                     <Share2 className="w-3.5 h-3.5 text-[#FFC928]" />
                     {isAr ? "مشاركة" : "Share"}
                   </button>
-                  <button type="button" onClick={() => handleCopyText(window.location.href, "link")} className="px-3.5 py-2 rounded-full bg-[#2459C4] border border-[#FFC928]/70 text-xs font-bold flex items-center gap-1">
+                  <button type="button" onClick={() => handleCopyText(window.location.href, "link")} className="px-3.5 py-2 rounded-full bg-[#102452] border border-[#E8B75B] text-xs font-bold flex items-center gap-1">
                     {copiedLink ? <Check className="w-3.5 h-3.5 text-[#FFC928]" /> : <Copy className="w-3.5 h-3.5 text-[#FFC928]" />}
                     {copiedLink ? (isAr ? "تم النسخ" : "Copied") : isAr ? "نسخ الرابط" : "Copy"}
                   </button>
-                  <button type="button" onClick={handleReplayVideo} className="px-3.5 py-2 rounded-full bg-[#1A1215]/85 border border-[#E8B75B] text-xs font-bold flex items-center gap-1">
+                  <button type="button" onClick={handleReplayVideo} className="px-3.5 py-2 rounded-full bg-[#071632]/85 border border-[#E8B75B] text-xs font-bold flex items-center gap-1">
                     <RotateCcw className="w-3.5 h-3.5 text-[#FFC928]" />
-                    {isAr ? "إعادة الفيديو" : "Replay"}
+                    {isAr ? "إعادة" : "Replay"}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-                    className="px-3.5 py-2 rounded-full bg-[#1A1215]/85 border border-[#E8B75B] text-xs font-bold flex items-center gap-1"
-                  >
+                  <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="px-3.5 py-2 rounded-full bg-[#071632]/85 border border-[#E8B75B] text-xs font-bold flex items-center gap-1">
                     <ArrowUpToLine className="w-3.5 h-3.5 text-[#FFC928]" />
                     {isAr ? "البداية" : "Top"}
                   </button>
                 </div>
-                <p className="mt-4 text-[10px] tracking-[0.25em] uppercase text-[#FFC928]/85">
+                <p className="mt-3 text-[10px] tracking-[0.26em] uppercase text-[#FFC928]/85">
                   INVAILIX · DREAM CARNIVAL
                 </p>
               </div>
@@ -1654,7 +1876,7 @@ export function DreamCarnivalBirthdayShowcase({
             onClick={() => setDrawerOpen(false)}
           >
             <div
-              className="w-full max-w-md bg-[#1A1215] text-[#FFF7E8] h-full overflow-y-auto border-s-2 border-[#FFC928] p-5 shadow-2xl"
+              className="w-full max-w-md bg-[#071632] text-[#FFF7E8] h-full overflow-y-auto border-s-2 border-[#FFC928] p-5 shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between border-b border-[#E8B75B]/40 pb-3 mb-4">
@@ -1663,7 +1885,7 @@ export function DreamCarnivalBirthdayShowcase({
                     {isAr ? "تخصيص كرنفال الأحلام" : "Customize Dream Carnival"}
                   </h3>
                   <p className="text-[11px] text-[#FFF7E8]/70">
-                    {isAr ? "حفظ مستقل داخل نسخة العميل" : "Scoped safely per customer"}
+                    {isAr ? "تخصيص مستقل وآمن لكل عميل" : "Isolated per customer"}
                   </p>
                 </div>
                 <button type="button" onClick={() => setDrawerOpen(false)} className="p-1.5 rounded-full bg-[#D92332]">
@@ -1672,7 +1894,7 @@ export function DreamCarnivalBirthdayShowcase({
               </div>
 
               {notice && (
-                <div className="mb-3 rounded-xl bg-[#2459C4]/40 border border-[#FFC928] px-3 py-2 text-xs font-bold">
+                <div className="mb-3 rounded-xl bg-[#102452] border border-[#FFC928] px-3 py-2 text-xs font-bold">
                   {notice}
                 </div>
               )}
@@ -1686,14 +1908,10 @@ export function DreamCarnivalBirthdayShowcase({
                     className={`py-2 rounded-full font-extrabold border ${
                       drawerTab === tab
                         ? "bg-[#D92332] border-[#FFC928] text-[#FFF7E8]"
-                        : "bg-[#2A1D21] border-[#E8B75B]/35 text-[#FFF7E8]/80"
+                        : "bg-[#102452] border-[#E8B75B]/35 text-[#FFF7E8]/80"
                     }`}
                   >
-                    {tab === "details"
-                      ? isAr ? "البيانات" : "Details"
-                      : tab === "program"
-                      ? isAr ? "البرنامج والأقسام" : "Program"
-                      : isAr ? "الصور والفيديو" : "Media"}
+                    {tab === "details" ? (isAr ? "البيانات" : "Details") : tab === "program" ? (isAr ? "البرنامج والأقسام" : "Program") : isAr ? "الوسائط" : "Media"}
                   </button>
                 ))}
               </div>
@@ -1703,115 +1921,135 @@ export function DreamCarnivalBirthdayShowcase({
                   <div className="grid grid-cols-2 gap-2">
                     <div>
                       <label className="block font-bold text-[#FFC928] mb-1">{isAr ? "اسم الطفل" : "Child Name"}</label>
-                      <input type="text" value={data.childName} onChange={(e) => updateData({ childName: e.target.value })} className="w-full rounded-xl bg-[#2A1D21] border border-[#E8B75B]/60 px-3 py-2 text-[#FFF7E8]" />
+                      <input type="text" value={data.childName} onChange={(e) => updateData({ childName: e.target.value })} className="w-full rounded-xl bg-[#102452] border border-[#E8B75B]/60 px-3 py-2 text-[#FFF7E8]" />
                     </div>
                     <div>
                       <label className="block font-bold text-[#FFC928] mb-1">{isAr ? "العمر" : "Age"}</label>
-                      <input type="text" value={data.ageText} onChange={(e) => updateData({ ageText: e.target.value })} className="w-full rounded-xl bg-[#2A1D21] border border-[#E8B75B]/60 px-3 py-2 text-[#FFF7E8]" />
+                      <input type="text" value={data.ageText} onChange={(e) => updateData({ ageText: e.target.value })} className="w-full rounded-xl bg-[#102452] border border-[#E8B75B]/60 px-3 py-2 text-[#FFF7E8]" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block font-bold text-[#FFC928] mb-1">{isAr ? "الجنس" : "Gender"}</label>
+                      <select value={data.gender} onChange={(e) => updateData({ gender: e.target.value as ChildGender })} className="w-full rounded-xl bg-[#102452] border border-[#E8B75B]/60 px-3 py-2 text-[#FFF7E8]">
+                        <option value="girl">{isAr ? "بنوتة" : "Girl"}</option>
+                        <option value="boy">{isAr ? "ولد" : "Boy"}</option>
+                      </select>
+                    </div>
+                    <div className="flex items-end">
+                      <button
+                        type="button"
+                        onClick={() => updateData({ sections: { ...data.sections, showAge: !data.sections.showAge } })}
+                        className="w-full py-2 px-3 rounded-xl bg-[#102452] border border-[#FFC928]/70 font-bold flex items-center justify-between"
+                      >
+                        <span>{isAr ? "إظهار العمر" : "Show Age"}</span>
+                        {data.sections.showAge ? <Eye className="w-3.5 h-3.5 text-[#FFC928]" /> : <EyeOff className="w-3.5 h-3.5 text-gray-400" />}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block font-bold text-[#FFC928] mb-1">{isAr ? "اسم العائلة" : "Family Name"}</label>
+                      <input type="text" value={data.familyName} onChange={(e) => updateData({ familyName: e.target.value })} className="w-full rounded-xl bg-[#102452] border border-[#E8B75B]/60 px-3 py-2 text-[#FFF7E8]" />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-[#FFC928] mb-1">{isAr ? "اسم المدعو" : "Guest Name"}</label>
+                      <input type="text" value={data.guestName} onChange={(e) => updateData({ guestName: e.target.value })} className="w-full rounded-xl bg-[#102452] border border-[#E8B75B]/60 px-3 py-2 text-[#FFF7E8]" />
                     </div>
                   </div>
                   <div>
-                    <label className="block font-bold text-[#FFC928] mb-1">{isAr ? "الجنس (صيغة الخطاب)" : "Gender"}</label>
-                    <select value={data.gender} onChange={(e) => updateData({ gender: e.target.value as ChildGender })} className="w-full rounded-xl bg-[#2A1D21] border border-[#E8B75B]/60 px-3 py-2 text-[#FFF7E8]">
-                      <option value="girl">{isAr ? "بنوتة (صيغة المؤنث)" : "Girl"}</option>
-                      <option value="boy">{isAr ? "ولد (صيغة المذكر)" : "Boy"}</option>
-                    </select>
-                  </div>
-                  <div>
                     <label className="block font-bold text-[#FFC928] mb-1">{isAr ? "عنوان الدعوة" : "Invitation Title"}</label>
-                    <input type="text" value={data.invitationTitle} onChange={(e) => updateData({ invitationTitle: e.target.value })} className="w-full rounded-xl bg-[#2A1D21] border border-[#E8B75B]/60 px-3 py-2 text-[#FFF7E8]" />
+                    <input type="text" value={data.invitationTitle} onChange={(e) => updateData({ invitationTitle: e.target.value })} className="w-full rounded-xl bg-[#102452] border border-[#E8B75B]/60 px-3 py-2 text-[#FFF7E8]" />
                   </div>
                   <div>
-                    <label className="block font-bold text-[#FFC928] mb-1">{isAr ? "رسالة الترحيب" : "Welcome Line"}</label>
-                    <input type="text" value={data.welcomeLine} onChange={(e) => updateData({ welcomeLine: e.target.value })} className="w-full rounded-xl bg-[#2A1D21] border border-[#E8B75B]/60 px-3 py-2 text-[#FFF7E8]" />
+                    <label className="block font-bold text-[#FFC928] mb-1">{isAr ? "النص الترحيبي" : "Welcome Line"}</label>
+                    <input type="text" value={data.welcomeLine} onChange={(e) => updateData({ welcomeLine: e.target.value })} className="w-full rounded-xl bg-[#102452] border border-[#E8B75B]/60 px-3 py-2 text-[#FFF7E8]" />
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
                       <label className="block font-bold text-[#FFC928] mb-1">{isAr ? "التاريخ" : "Date"}</label>
-                      <input type="date" value={data.date} onChange={(e) => updateData({ date: e.target.value })} className="w-full rounded-xl bg-[#2A1D21] border border-[#E8B75B]/60 px-3 py-2 text-[#FFF7E8]" />
+                      <input type="date" value={data.date} onChange={(e) => updateData({ date: e.target.value })} className="w-full rounded-xl bg-[#102452] border border-[#E8B75B]/60 px-3 py-2 text-[#FFF7E8]" />
                     </div>
                     <div>
                       <label className="block font-bold text-[#FFC928] mb-1">{isAr ? "الوقت" : "Time"}</label>
-                      <input type="time" value={data.time} onChange={(e) => updateData({ time: e.target.value })} className="w-full rounded-xl bg-[#2A1D21] border border-[#E8B75B]/60 px-3 py-2 text-[#FFF7E8]" />
+                      <input type="time" value={data.time} onChange={(e) => updateData({ time: e.target.value })} className="w-full rounded-xl bg-[#102452] border border-[#E8B75B]/60 px-3 py-2 text-[#FFF7E8]" />
                     </div>
                   </div>
                   <div>
                     <label className="block font-bold text-[#FFC928] mb-1">{isAr ? "المنطقة الزمنية" : "Timezone"}</label>
-                    <select value={data.timezone} onChange={(e) => updateData({ timezone: e.target.value })} className="w-full rounded-xl bg-[#2A1D21] border border-[#E8B75B]/60 px-3 py-2 text-[#FFF7E8]">
+                    <select value={data.timezone} onChange={(e) => updateData({ timezone: e.target.value })} className="w-full rounded-xl bg-[#102452] border border-[#E8B75B]/60 px-3 py-2 text-[#FFF7E8]">
                       {COMMON_TIMEZONES.map((tz) => <option key={tz} value={tz}>{tz}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className="block font-bold text-[#FFC928] mb-1">{isAr ? "اسم المكان" : "Venue"}</label>
-                    <input type="text" value={data.venue} onChange={(e) => updateData({ venue: e.target.value })} className="w-full rounded-xl bg-[#2A1D21] border border-[#E8B75B]/60 px-3 py-2 text-[#FFF7E8]" />
+                    <label className="block font-bold text-[#FFC928] mb-1">{isAr ? "المكان" : "Venue"}</label>
+                    <input type="text" value={data.venue} onChange={(e) => updateData({ venue: e.target.value })} className="w-full rounded-xl bg-[#102452] border border-[#E8B75B]/60 px-3 py-2 text-[#FFF7E8]" />
                   </div>
                   <div>
                     <label className="block font-bold text-[#FFC928] mb-1">{isAr ? "العنوان" : "Address"}</label>
-                    <input type="text" value={data.address} onChange={(e) => updateData({ address: e.target.value })} className="w-full rounded-xl bg-[#2A1D21] border border-[#E8B75B]/60 px-3 py-2 text-[#FFF7E8]" />
+                    <input type="text" value={data.address} onChange={(e) => updateData({ address: e.target.value })} className="w-full rounded-xl bg-[#102452] border border-[#E8B75B]/60 px-3 py-2 text-[#FFF7E8]" />
                   </div>
                   <div>
-                    <label className="block font-bold text-[#FFC928] mb-1">{isAr ? "رابط خرائط Google" : "Map URL"}</label>
-                    <input type="url" value={data.mapUrl} onChange={(e) => updateData({ mapUrl: e.target.value })} className="w-full rounded-xl bg-[#2A1D21] border border-[#E8B75B]/60 px-3 py-2 text-[#FFF7E8]" />
+                    <label className="block font-bold text-[#FFC928] mb-1">{isAr ? "رابط الخرائط" : "Map URL"}</label>
+                    <input type="url" value={data.mapUrl} onChange={(e) => updateData({ mapUrl: e.target.value })} className="w-full rounded-xl bg-[#102452] border border-[#E8B75B]/60 px-3 py-2 text-[#FFF7E8]" />
                   </div>
                   <div>
-                    <label className="block font-bold text-[#FFC928] mb-1">{isAr ? "تفاصيل العربة الرابعة" : "Extra Details"}</label>
-                    <input type="text" value={data.extraDetail} onChange={(e) => updateData({ extraDetail: e.target.value })} className="w-full rounded-xl bg-[#2A1D21] border border-[#E8B75B]/60 px-3 py-2 text-[#FFF7E8]" />
+                    <label className="block font-bold text-[#FFC928] mb-1">{isAr ? "تفاصيل الرحلة (المحطة 4)" : "Extra Details"}</label>
+                    <input type="text" value={data.extraDetail} onChange={(e) => updateData({ extraDetail: e.target.value })} className="w-full rounded-xl bg-[#102452] border border-[#E8B75B]/60 px-3 py-2 text-[#FFF7E8]" />
                   </div>
                   <div>
                     <label className="block font-bold text-[#FFC928] mb-1">{isAr ? "الرسالة الختامية" : "Closing Message"}</label>
-                    <textarea rows={2} value={data.closingMessage} onChange={(e) => updateData({ closingMessage: e.target.value })} className="w-full rounded-xl bg-[#2A1D21] border border-[#E8B75B]/60 px-3 py-2 text-[#FFF7E8]" />
+                    <textarea rows={2} value={data.closingMessage} onChange={(e) => updateData({ closingMessage: e.target.value })} className="w-full rounded-xl bg-[#102452] border border-[#E8B75B]/60 px-3 py-2 text-[#FFF7E8]" />
                   </div>
                 </div>
               )}
 
               {drawerTab === "program" && (
                 <div className="space-y-4 text-xs pb-8">
-                  {/* Add Program Item */}
-                  <div className="p-3 rounded-2xl bg-[#2A1D21] border border-[#E8B75B]/50 space-y-2">
-                    <p className="font-bold text-[#FFC928]">{isAr ? "إضافة فعالية للبرنامج" : "Add Program Activity"}</p>
+                  <div className="p-3 rounded-2xl bg-[#102452] border border-[#E8B75B]/50 space-y-2">
+                    <p className="font-bold text-[#FFC928]">
+                      {editingProgId ? (isAr ? "تعديل فعالية" : "Edit Activity") : isAr ? "إضافة فعالية للبرنامج" : "Add Activity"}
+                    </p>
                     <div className="flex gap-2">
-                      <input type="text" value={newProgTitle} onChange={(e) => setNewProgTitle(e.target.value)} placeholder={isAr ? "اسم الفعالية..." : "Activity title..."} className="flex-1 rounded-lg bg-[#1A1215] border border-[#E8B75B]/50 px-2.5 py-1.5 text-[#FFF7E8]" />
-                      <input type="time" value={newProgTime} onChange={(e) => setNewProgTime(e.target.value)} className="rounded-lg bg-[#1A1215] border border-[#E8B75B]/50 px-2 py-1.5 text-[#FFF7E8]" />
+                      <input type="text" value={newProgTitle} onChange={(e) => setNewProgTitle(e.target.value)} placeholder={isAr ? "اسم الفعالية..." : "Title..."} className="flex-1 rounded-lg bg-[#071632] border border-[#E8B75B]/50 px-2.5 py-1.5 text-[#FFF7E8]" />
+                      <input type="time" value={newProgTime} onChange={(e) => setNewProgTime(e.target.value)} className="rounded-lg bg-[#071632] border border-[#E8B75B]/50 px-2 py-1.5 text-[#FFF7E8]" />
                     </div>
-                    <button type="button" onClick={handleAddProgram} className="w-full py-2 rounded-full bg-[#D92332] border border-[#FFC928] font-bold flex items-center justify-center gap-1">
+                    <button type="button" onClick={handleSaveProgramItem} className="w-full py-2 rounded-full bg-[#D92332] border border-[#FFC928] font-bold flex items-center justify-center gap-1">
                       <Plus className="w-3.5 h-3.5" />
-                      {isAr ? "إضافة" : "Add"}
+                      {editingProgId ? (isAr ? "حفظ التعديل" : "Save") : isAr ? "إضافة" : "Add"}
                     </button>
                   </div>
 
-                  {/* Existing items */}
                   <div className="space-y-2">
-                    {data.program.map((ev) => (
-                      <div key={ev.id} className="flex items-center justify-between gap-2 bg-[#2A1D21] px-3 py-2 rounded-xl border border-[#E8B75B]/30">
-                        <span className="truncate font-semibold">{ev.title}</span>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <span className="text-[#FFC928] font-mono">{ev.time}</span>
-                          <button type="button" onClick={() => updateData({ program: data.program.filter((x) => x.id !== ev.id) })} className="text-red-400">
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
+                    {data.program.map((ev, i) => (
+                      <div key={ev.id} className="flex items-center justify-between gap-2 bg-[#102452] px-3 py-2 rounded-xl border border-[#E8B75B]/35">
+                        <span className="truncate font-semibold flex-1">{ev.title}</span>
+                        <span className="text-[#FFC928] font-mono shrink-0">{ev.time}</span>
+                        <button type="button" onClick={() => handleMoveProgram(i, -1)} className="text-[#E8B75B]"><ArrowUp className="w-3 h-3" /></button>
+                        <button type="button" onClick={() => handleMoveProgram(i, 1)} className="text-[#E8B75B]"><ArrowDown className="w-3 h-3" /></button>
+                        <button type="button" onClick={() => { setEditingProgId(ev.id); setNewProgTitle(ev.title); setNewProgTime(ev.time); }} className="text-[#FFC928]"><Pencil className="w-3 h-3" /></button>
+                        <button type="button" onClick={() => updateData({ program: data.program.filter((x) => x.id !== ev.id) })} className="text-red-400"><Trash2 className="w-3 h-3" /></button>
                       </div>
                     ))}
                   </div>
 
-                  {/* Section Visibility + Effects */}
-                  <div className="p-3 rounded-2xl bg-[#2A1D21] border border-[#E8B75B]/50 space-y-2">
-                    <p className="font-bold text-[#FFC928] mb-1">{isAr ? "إظهار / إخفاء الأقسام والمؤثرات" : "Visibility & Effects"}</p>
+                  <div className="p-3 rounded-2xl bg-[#102452] border border-[#E8B75B]/50 space-y-2">
+                    <p className="font-bold text-[#FFC928]">{isAr ? "إظهار / إخفاء الأقسام" : "Section Visibility"}</p>
                     {(
                       [
-                        ["showTrain", isAr ? "قطار التفاصيل" : "Details Train"],
+                        ["showTrain", isAr ? "قطار التفاصيل" : "Express Train"],
                         ["showCountdown", isAr ? "العدّ التنازلي" : "Countdown"],
-                        ["showProgram", isAr ? "برنامج الحفلة" : "Party Program"],
-                        ["showGallery", isAr ? "معرض الدوّامة" : "Carousel Gallery"],
-                        ["showMap", isAr ? "الخريطة والموقع" : "Park Map"],
-                        ["showRsvp", isAr ? "تأكيد الحضور RSVP" : "RSVP Ticket"],
+                        ["showProgram", isAr ? "أكشاك البرنامج" : "Program"],
+                        ["showGallery", isAr ? "معرض الدوّارة" : "Carousel"],
+                        ["showMap", isAr ? "الخريطة" : "Map"],
+                        ["showRsvp", isAr ? "تأكيد الحضور" : "RSVP"],
                       ] as const
                     ).map(([key, label]) => (
                       <button
                         key={key}
                         type="button"
                         onClick={() => updateData({ sections: { ...data.sections, [key]: !data.sections[key] } })}
-                        className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[#1A1215] border border-[#E8B75B]/25"
+                        className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[#071632] border border-[#E8B75B]/25"
                       >
                         <span>{label}</span>
                         {data.sections[key] ? <Eye className="w-4 h-4 text-[#FFC928]" /> : <EyeOff className="w-4 h-4 text-gray-400" />}
@@ -1820,9 +2058,9 @@ export function DreamCarnivalBirthdayShowcase({
                     <button
                       type="button"
                       onClick={() => updateData({ enableEffects: !data.enableEffects })}
-                      className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[#2459C4]/40 border border-[#FFC928]/50 font-bold"
+                      className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[#A91425] border border-[#FFC928] font-bold"
                     >
-                      <span>{isAr ? "المؤثرات والحركة" : "Animations & Effects"}</span>
+                      <span>{isAr ? "المؤثرات والحركة" : "Effects"}</span>
                       <span>{data.enableEffects ? (isAr ? "مفعّلة" : "ON") : isAr ? "موقفة" : "OFF"}</span>
                     </button>
                   </div>
@@ -1837,40 +2075,36 @@ export function DreamCarnivalBirthdayShowcase({
                     <input type="file" accept="image/*" className="hidden" onChange={(e) => handleChildPhotoUpload(e.target.files?.[0])} />
                   </label>
 
-                  <label className="flex items-center justify-center gap-2 py-2.5 rounded-full bg-[#2459C4] border border-[#FFC928]/70 font-bold cursor-pointer">
+                  <label className="flex items-center justify-center gap-2 py-2.5 rounded-full bg-[#102452] border border-[#FFC928] font-bold cursor-pointer">
                     <Film className="w-3.5 h-3.5 text-[#FFC928]" />
                     <span>{isAr ? "استبدال فيديو الافتتاح (معاينة محلية)" : "Replace Opening Video"}</span>
                     <input type="file" accept="video/*" className="hidden" onChange={(e) => handleVideoUpload(e.target.files?.[0])} />
                   </label>
 
-                  <div className="p-3 rounded-2xl bg-[#2A1D21] border border-[#E8B75B]/50 space-y-2">
+                  <div className="p-3 rounded-2xl bg-[#102452] border border-[#E8B75B]/50 space-y-2">
                     <div className="flex items-center justify-between">
-                      <p className="font-bold text-[#FFC928]">{isAr ? "معرض الدوّامة" : "Carousel Photos"}</p>
+                      <p className="font-bold text-[#FFC928]">{isAr ? "صور الكاروسيل" : "Carousel Photos"}</p>
                       <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#D92332] border border-[#FFC928] text-[10px] font-bold cursor-pointer">
                         <Plus className="w-3 h-3" />
                         {isAr ? "إضافة" : "Add"}
                         <input type="file" accept="image/*" className="hidden" onChange={(e) => handleAddGallery(e.target.files?.[0])} />
                       </label>
                     </div>
-                    {data.galleryPhotos.length === 0 ? (
-                      <p className="text-[11px] text-[#FFF7E8]/60">{isAr ? "لا توجد صور مضافة بعد — يختفي القسم تلقائياً حتى تضيف صورة." : "No photos yet — section stays hidden until uploaded."}</p>
-                    ) : (
-                      data.galleryPhotos.map((g, i) => (
-                        <div key={g.id} className="flex items-center justify-between gap-2 bg-[#1A1215] p-2 rounded-xl">
-                          <img src={g.src} alt={g.caption} className="w-8 h-8 rounded object-cover shrink-0" />
-                          <span className="truncate flex-1">{g.caption}</span>
-                          <div className="flex items-center gap-1 shrink-0">
-                            <button type="button" onClick={() => handleMoveGallery(i, -1)} className="p-1 text-[#FFC928]"><ArrowUp className="w-3 h-3" /></button>
-                            <button type="button" onClick={() => handleMoveGallery(i, 1)} className="p-1 text-[#FFC928]"><ArrowDown className="w-3 h-3" /></button>
-                            <button type="button" onClick={() => updateData({ galleryPhotos: data.galleryPhotos.filter((x) => x.id !== g.id) })} className="p-1 text-red-400"><Trash2 className="w-3 h-3" /></button>
-                          </div>
-                        </div>
-                      ))
-                    )}
+                    {data.galleryPhotos.map((g, i) => (
+                      <div key={g.id} className="flex items-center justify-between gap-1.5 bg-[#071632] p-2 rounded-xl">
+                        <img src={g.src} alt={g.caption} className="w-8 h-8 rounded object-cover shrink-0" />
+                        <span className="truncate flex-1">{g.caption}</span>
+                        <button type="button" title={isAr ? "صورة رئيسية" : "Primary"} onClick={() => handleSetPrimaryPhoto(g.id)} className={g.isPrimary ? "text-[#FFC928]" : "text-gray-400"}><Star className="w-3 h-3" /></button>
+                        <button type="button" title={isAr ? "قص" : "Crop"} onClick={() => updateData({ galleryPhotos: data.galleryPhotos.map((x) => x.id === g.id ? { ...x, crop: x.crop === "center" ? "top" : x.crop === "top" ? "bottom" : "center" } : x) })} className="text-[#E8B75B]"><Crop className="w-3 h-3" /></button>
+                        <button type="button" onClick={() => handleMoveGallery(i, -1)} className="text-[#FFC928]"><ArrowUp className="w-3 h-3" /></button>
+                        <button type="button" onClick={() => handleMoveGallery(i, 1)} className="text-[#FFC928]"><ArrowDown className="w-3 h-3" /></button>
+                        <button type="button" onClick={() => updateData({ galleryPhotos: data.galleryPhotos.filter((x) => x.id !== g.id) })} className="text-red-400"><Trash2 className="w-3 h-3" /></button>
+                      </div>
+                    ))}
                   </div>
 
-                  <div className="p-3 rounded-2xl bg-[#2A1D21] border border-[#E8B75B]/50 space-y-2">
-                    <p className="font-bold text-[#FFC928]">{isAr ? "استبدال صور المشاهد" : "Replace Scene Assets"}</p>
+                  <div className="p-3 rounded-2xl bg-[#102452] border border-[#E8B75B]/50 space-y-2">
+                    <p className="font-bold text-[#FFC928]">{isAr ? "استبدال الصور الافتراضية" : "Replace Default Scenes"}</p>
                     {SCENE_LABELS.map((s) => (
                       <div key={s.key} className="flex items-center justify-between gap-2 pt-1.5 border-t border-[#E8B75B]/15">
                         <div className="flex items-center gap-2 min-w-0">
@@ -1885,7 +2119,7 @@ export function DreamCarnivalBirthdayShowcase({
                     ))}
                   </div>
 
-                  <button type="button" onClick={handleRestoreDefaults} className="w-full py-2.5 rounded-full bg-[#2459C4] border border-[#FFC928] font-bold flex items-center justify-center gap-1.5">
+                  <button type="button" onClick={handleRestoreDefaults} className="w-full py-2.5 rounded-full bg-[#102452] border border-[#FFC928] font-bold flex items-center justify-center gap-1.5">
                     <RotateCcw className="w-3.5 h-3.5 text-[#FFC928]" />
                     {isAr ? "استعادة الوسائط الأصلية" : "Restore Defaults"}
                   </button>

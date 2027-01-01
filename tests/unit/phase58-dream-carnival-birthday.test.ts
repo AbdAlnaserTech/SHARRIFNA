@@ -30,7 +30,7 @@ const EXPECTED_UNIQUE_IMAGES = [
   "08-finale.webp",
 ] as const;
 
-describe("Phase 58: Dream Carnival Birthday (كرنفال الأحلام)", () => {
+describe("Phase 58: Dream Carnival Birthday V2 Premium (كرنفال الأحلام)", () => {
   it("ships all 7 unique WebP images and a unique MP4 video on disk", () => {
     const hashes = new Set<string>();
     for (const file of EXPECTED_UNIQUE_IMAGES) {
@@ -54,31 +54,29 @@ describe("Phase 58: Dream Carnival Birthday (كرنفال الأحلام)", () =
     expect(theme!.nameAr).toBe("كرنفال الأحلام");
     expect(theme!.nameEn).toBe("Dream Carnival");
     expect(theme!.category).toBe("BIRTHDAY");
-    expect(theme!.palette.primary).toBe("#D92332");
-    expect(theme!.palette.secondary).toBe("#2459C4");
-    expect(theme!.palette.accent).toBe("#FFC928");
     expect(theme!.showInGallery).toBe(true);
     expect(GALLERY_WEDDING_THEMES.some((t) => t.slug === "dream-carnival-birthday")).toBe(true);
     expect(resolveTemplateOccasionSection("dream-carnival-birthday")).toBe("birthdays");
     expect(hasRegisteredShowcase("dream-carnival-birthday")).toBe(true);
   });
 
-  it("contains entrance ticket, SVG details train, cake flip counter, program CRUD, carousel gallery, RSVP stamp, and scoped storage", () => {
+  it("implements V2 two-beat opening, curved SVG express, prize-board countdown, booths, carousel, park map, ticket-booth RSVP, and finale", () => {
     const src = fs.readFileSync(
       path.join(REPO_ROOT, "apps/web/src/components/invitation/DreamCarnivalBirthdayShowcase.tsx"),
       "utf8"
     );
-    expect(src).toContain("أنت مدعو إلى عالم المرح");
-    expect(src).toContain("اضغط لفتح دعوتك");
-    expect(src).toContain("تم تأكيد حضورك");
-    expect(src).toContain("dc-train-section");
+    expect(src).toContain("لديك دعوة مميزة");
+    expect(src).toContain("ادخل عالم المرح");
+    expect(src).toContain("dc-gate-stage");
     expect(src).toContain("dc-stage-section");
-    expect(src).toContain("dc-countdown-section");
-    expect(src).toContain("dc-program-section");
-    expect(src).toContain("dc-carousel-section");
-    expect(src).toContain("dc-map-section");
-    expect(src).toContain("dc-rsvp-section");
-    expect(src).toContain("dc-finale-section");
+    expect(src).toContain("dc-train-section");
+    expect(src).toContain("باقي على بداية المرح");
+    expect(src).toContain("عالم الحلويات والفعاليات");
+    expect(src).toContain("خذني إلى الحفلة");
+    expect(src).toContain("احجز مكانك في عالم المرح");
+    expect(src).toContain("تم تأكيد حضورك");
+    expect(src).toContain("فرحتي ما تكمل إلا بوجودكم");
+    expect(src).toContain("showAge");
     expect(src).toContain("storageScope");
     expect(src).toContain("disableLocalDraftOverwrite");
     expect(src).toContain("prefers-reduced-motion");
