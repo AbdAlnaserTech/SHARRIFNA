@@ -28,16 +28,17 @@ const PROTECTED_WEDDING_SLUGS = [
 ] as const;
 
 describe("Phase 54: Unified Template Registry, InvitationRenderData & Customer Isolation", () => {
-  it("registers all 45 bespoke showcase templates including the 4 pilot, winter-carousel-village, alpine-winter-express, rose-snow-city, dream-carnival-birthday, royal-midnight-wedding, moonlight-garden-wedding, and 4 protected themes", () => {
-    expect(REGISTERED_SHOWCASE_SLUGS.length).toBe(45);
+  it("registers all 46 bespoke showcase templates including the 4 pilot, winter-carousel-village, alpine-winter-express, rose-snow-city, dream-carnival-birthday, royal-midnight-wedding, moonlight-garden-wedding, celebration-joy (Butterfly Bloom v2), and 4 protected themes", () => {
+    expect(REGISTERED_SHOWCASE_SLUGS.length).toBe(46);
     const unique = new Set(REGISTERED_SHOWCASE_SLUGS);
-    expect(unique.size).toBe(45);
+    expect(unique.size).toBe(46);
     expect(hasRegisteredShowcase("winter-carousel-village")).toBe(true);
     expect(hasRegisteredShowcase("alpine-winter-express")).toBe(true);
     expect(hasRegisteredShowcase("rose-snow-city")).toBe(true);
     expect(hasRegisteredShowcase("dream-carnival-birthday")).toBe(true);
     expect(hasRegisteredShowcase("royal-midnight-wedding")).toBe(true);
     expect(hasRegisteredShowcase("moonlight-garden-wedding")).toBe(true);
+    expect(hasRegisteredShowcase("celebration-joy")).toBe(true);
 
     for (const slug of [...PILOT_FOUR_SLUGS, ...PROTECTED_WEDDING_SLUGS]) {
       expect(hasRegisteredShowcase(slug), `Missing ${slug} in registry`).toBe(true);
@@ -45,7 +46,6 @@ describe("Phase 54: Unified Template Registry, InvitationRenderData & Customer I
     }
 
     // Legacy & hidden templates must gracefully fall back (not claim registered showcase)
-    expect(hasRegisteredShowcase("celebration-joy")).toBe(false);
     expect(hasRegisteredShowcase("anime-sea-captain")).toBe(false);
     expect(hasRegisteredShowcase("signature-elegance")).toBe(false);
     expect(hasRegisteredShowcase(null)).toBe(false);

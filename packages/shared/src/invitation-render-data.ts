@@ -44,6 +44,7 @@ export interface InvitationSectionVisibility {
 export interface InvitationRenderData {
   templateId: string;
   templateSlug: string;
+  templateVersion?: string | null;
   invitationId?: string | null;
   eventId?: string | null;
   eventSlug?: string | null;
@@ -383,9 +384,16 @@ export function buildInvitationRenderData(
   const ageLabelAr = rawAge ? `${rawAge}` : null;
   const ageLabelEn = rawAge ? `${rawAge}` : null;
 
+  const templateVersion =
+    (typeof layout.templateVersion === "string" && layout.templateVersion.trim()) ||
+    (typeof input.event.themeConfig?.templateVersion === "string" &&
+      input.event.themeConfig.templateVersion.trim()) ||
+    null;
+
   return {
     templateId: String(input.invitation?.template?.id || templateSlug || "default"),
     templateSlug,
+    templateVersion,
     invitationId: input.invitation?.id || null,
     eventId: input.event.id || null,
     eventSlug: input.event.slug || null,

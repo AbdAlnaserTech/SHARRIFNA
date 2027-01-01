@@ -271,7 +271,20 @@ export function InvitationRenderer({
       (event?.themeConfig as Record<string, any> | null | undefined)?.templateSlug ||
       ""
   ).trim();
+  // Backwards-compatibility versioning guard: legacy live `celebration-joy`
+  // invitations without `templateVersion: "v2"` continue rendering their
+  // original gold-and-onyx v1 layout untouched.
+  const resolvedTemplateVersion = String(
+    invitation?.layoutConfig?.templateVersion ||
+      (event?.themeConfig as Record<string, any> | null | undefined)?.templateVersion ||
+      ""
+  ).trim();
+  const isLegacyCelebrationJoy =
+    !previewMode &&
+    resolvedRegistrySlug === "celebration-joy" &&
+    resolvedTemplateVersion !== "v2";
   const shouldUseRegisteredShowcase =
+    !isLegacyCelebrationJoy &&
     !(invitation?.layoutConfig?.layers && Array.isArray(invitation.layoutConfig.layers)) &&
     hasRegisteredShowcase(resolvedRegistrySlug);
 

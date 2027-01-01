@@ -30,6 +30,13 @@
 | `spring-garden-wedding` *(Protected)* | حدائق الربيع | Spring botanical garden | Protected | Protected | Protected | Protected | Protected |
 | `spring-garden-story` *(Protected)* | حدائق الربيع التفاعلية | Interactive garden journey | Protected | Protected | Protected | Protected | Protected |
 
+## Active Flagship Celebration Suites Creative Map
+
+| Slug | Arabic / English Name | Setting & Atmosphere | Opening Interaction | Names Presentation | Countdown Motif | Map / RSVP Motif | Finale Motif |
+|---|---|---|---|---|---|---|---|
+| `celebration-joy` *(v2 · legacy v1 preserved)* | حكاية فراشة — Butterfly Bloom | Evening / Night · Glass botanical conservatory, royal violet, lilac, emerald, crystal butterflies | **Awaken the Butterfly** (crystal butterfly rests on purple peony bud → wing flutter & petal scatter → hands off seamlessly to garden fly-through video without duplicating bloom) | **Blooming Name Reveal** (SVG petals part around connected Arabic/English name; zero broken ligatures) | **The Blooming Countdown** (multi-layered crystal lotus petal dial over `04-lotus-stage.webp`, progress tied to event window) | **The Botanical Path** (scroll-growing SVG vine revealing 5 flowers) + **The Butterfly Route** dotted map + **The Wish Butterfly RSVP** (wings colorize as guest writes private wish, flies upward after real save) | **The Grand Bloom** glasshouse banquet with waterfalls & rising crystal butterflies (no-people safe) |
+
 ## Exclusive Concept Ownership (Do NOT Reuse in Other Templates)
+- **`Butterfly Bloom` (`celebration-joy` v2):** Exclusive crystal butterfly awakening on peony bud, butterfly-arch glasshouse entry, connected-script petal-parting name reveal, multi-layer lotus-petal countdown, butterfly-wing photo gallery, scroll-growing botanical vine path, dotted butterfly venue route, and colorizing Wish Butterfly RSVP with private host-only wishes.
 - **`Moonlight Garden` (`moonlight-garden-wedding`):** Exclusive outdoor lake reflections, touch water ripples, floating boat letter, star constellation names, lunar-phase countdown, wish lantern RSVP, and sky full of lanterns.
 - **`Royal Midnight` (`royal-midnight-wedding`):** Exclusive Art Deco black marble + sunburst brass doors + Royal Key + Royal Mirror + Riyadh skyline twin fireworks + Saudi privacy mode (`دعوة بدون صور أشخاص`).

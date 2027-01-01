@@ -76,6 +76,7 @@ const STYLE_FILTER_ID_SET = new Set<string>([
 ]);
 
 const COUTURE_VIDEO_SUITE_SLUGS = [
+  "celebration-joy",
   "moonlight-garden-wedding",
   "royal-midnight-wedding",
   "dream-carnival-birthday",
