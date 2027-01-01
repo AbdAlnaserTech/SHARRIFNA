@@ -28,15 +28,16 @@ const PROTECTED_WEDDING_SLUGS = [
 ] as const;
 
 describe("Phase 54: Unified Template Registry, InvitationRenderData & Customer Isolation", () => {
-  it("registers all 44 bespoke showcase templates including the 4 pilot, winter-carousel-village, alpine-winter-express, rose-snow-city, dream-carnival-birthday, royal-midnight-wedding, and 4 protected themes", () => {
-    expect(REGISTERED_SHOWCASE_SLUGS.length).toBe(44);
+  it("registers all 45 bespoke showcase templates including the 4 pilot, winter-carousel-village, alpine-winter-express, rose-snow-city, dream-carnival-birthday, royal-midnight-wedding, moonlight-garden-wedding, and 4 protected themes", () => {
+    expect(REGISTERED_SHOWCASE_SLUGS.length).toBe(45);
     const unique = new Set(REGISTERED_SHOWCASE_SLUGS);
-    expect(unique.size).toBe(44);
+    expect(unique.size).toBe(45);
     expect(hasRegisteredShowcase("winter-carousel-village")).toBe(true);
     expect(hasRegisteredShowcase("alpine-winter-express")).toBe(true);
     expect(hasRegisteredShowcase("rose-snow-city")).toBe(true);
     expect(hasRegisteredShowcase("dream-carnival-birthday")).toBe(true);
     expect(hasRegisteredShowcase("royal-midnight-wedding")).toBe(true);
+    expect(hasRegisteredShowcase("moonlight-garden-wedding")).toBe(true);
 
     for (const slug of [...PILOT_FOUR_SLUGS, ...PROTECTED_WEDDING_SLUGS]) {
       expect(hasRegisteredShowcase(slug), `Missing ${slug} in registry`).toBe(true);

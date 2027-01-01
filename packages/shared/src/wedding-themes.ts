@@ -71,7 +71,8 @@ export type ThemeMotifKey =
   | "alpine-winter-express"
   | "rose-snow-city"
   | "dream-carnival-birthday"
-  | "royal-midnight-wedding";
+  | "royal-midnight-wedding"
+  | "moonlight-garden-wedding";
 
 export interface CanonicalThemePalette {
   primary: string;
@@ -3740,6 +3741,62 @@ export const CURATED_WEDDING_THEMES: CanonicalWeddingTheme[] = [
     },
     showInGallery: true,
   },
+  {
+    slug: "moonlight-garden-wedding",
+    aliases: ["moonlight-garden", "taht-daw-al-qamar", "lake-moon-wedding"],
+    nameAr: "تحت ضوء القمر",
+    nameEn: "Moonlight Garden",
+    descAr: "رحلة زفاف سعودية ليلية خارجية عبر بحيرة هادئة مضاءة بالقمر، تبدأ بلمسة على انعكاس القمر لتوليد تموجات مائية حقيقية، ثم قارب يحمل رسالة الدعوة، وكوكبات نجوم ترسم أسماء العروسين، وعدّاد مراحل القمر، ورحلة قارب بين محطات الليلة، ومرسى الوصول، وإطلاق فانوس أمنيات مضيء عند تأكيد الحضور نحو سماء مليئة بالفوانيس.",
+    descEn: "Poetic outdoor nocturnal Saudi lakeside wedding experience — touch the moon reflection to ripple the water, open the floating silver-ribbon boat letter, watch celestial star constellations unite the couple's names, browse privacy-aware water reflections, track the Lunar Countdown, sail along the Lake Journey timeline, arrive at the lit dock, and release a Wish Lantern RSVP into a sky full of lanterns.",
+    category: "WEDDING",
+    supportedEventTypes: ["WEDDING", "ENGAGEMENT"],
+    galleryCategory: "wax-sealed",
+    categoryLabelAr: "زفاف ليلي خارجي • بحيرة وحديقة",
+    categoryLabelEn: "Night Outdoor Wedding • Moonlight Lake",
+    openerVariant: "SILK_RIBBON",
+    animationProfile: "ELEGANT",
+    coverSvg: "/images/templates/moonlight-garden-wedding/01-lake.webp",
+    artSvg: "/images/templates/moonlight-garden-wedding/06-crescent-kosha.webp",
+    heroVideoUrl: "/videos/themes/reel_moonlight_garden_wedding.mp4",
+    durationSec: 10,
+    aspectRatio: "9:16",
+    isPremium: true,
+    dressCodeSwatches: ["#07182E", "#C9D8E8", "#F8F8F5", "#A9D6EC", "#164B50"],
+    defaultFontId: "Amiri",
+    defaultMusicTrack: "ROMANTIC_HARP",
+    supportsCouplePhoto: true,
+    recommendedPlanCode: "B2C_LUXURY",
+    isLuxury: true,
+    badgeAr: "حديقة القمر",
+    badgeEn: "Moonlight Lake",
+    openerStyleLabelAr: "لمسة انعكاس القمر",
+    openerStyleLabelEn: "Touch the Moon",
+    inspirationTagAr: "زفاف ليلي خارجي • بحيرة",
+    inspirationTagEn: "Outdoor Lakeside Moonlight",
+    poemAr: "«في ليلةٍ يضيئها القمر فوق ماء البحيرة، نتشرف بدعوتكم لمشاركتنا فرحة العمر»",
+    poemEn: "Beneath the silver moonlit lake, we are honored to invite you to share our forever night.",
+    motifKey: "moonlight-garden-wedding",
+    sampleCoupleAr: "نورة & سلمان",
+    sampleCoupleEn: "Noura & Salman",
+    sampleGroomAr: "سلمان",
+    sampleBrideAr: "نورة",
+    sampleGroomEn: "Salman",
+    sampleBrideEn: "Noura",
+    sampleHostsAr: "بدعوة كريمة من عائلتي العروسين",
+    sampleHostsEn: "Hosted warmly by both families",
+    sampleVenueAr: "منتجع بحيرة القمر للاحتفالات",
+    sampleVenueEn: "Moonlight Lake Garden Resort",
+    sampleDateStr: "الجمعة · 26 نوفمبر 2027 م",
+    palette: {
+      primary: "#C9D8E8",
+      secondary: "#164B50",
+      accent: "#A9D6EC",
+      background: "#07182E",
+      text: "#F8F8F5",
+      isLightBackground: false,
+    },
+    showInGallery: true,
+  },
 ];
 
 export const GALLERY_WEDDING_THEMES = CURATED_WEDDING_THEMES.filter((t) => t.showInGallery);
@@ -3994,6 +4051,7 @@ export const TEMPLATE_OCCASION_SECTIONS: readonly TemplateOccasionSectionSpec[] 
       "Royal palace, garden, couture, and opera wedding invitations with cinematic opening films, countdown, map, and RSVP.",
     accentHex: "#D5B490",
     prioritySlugs: [
+      "moonlight-garden-wedding",
       "royal-midnight-wedding",
       "saudi-pearl-palace-wedding",
       "najdi-heritage-wedding",

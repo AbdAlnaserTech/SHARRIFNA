@@ -7,6 +7,7 @@
 | Slug | Arabic / English Name | Setting & Atmosphere | Opening Interaction | Names Presentation | Countdown Motif | Map / RSVP Motif | Finale Motif |
 |---|---|---|---|---|---|---|---|
 | `royal-midnight-wedding` | ليلة العمر — Royal Midnight | Night · Art Deco black marble, brushed gold, white orchids, Riyadh skyline | **The Royal Key** (drag or tap brass key into keyhole → lights sunburst lines → hands off to door-opening film) | **The Royal Mirror** (gold filigree frame & calligraphic reveal over kosha aisle) | **The Royal Timepiece** (Swiss mechanical dial over rings) | Architectural golden blueprint route + **Black-leather Royal Guestbook** with signature & gold seal | Riyadh skyline twin golden fireworks (or crystal ballroom fallback in privacy mode) |
+| `moonlight-garden-wedding` | تحت ضوء القمر — Moonlight Garden | Night Outdoor · Lake, moonlight silver, ice blue, teal, white florals | **Touch the Moon** (interactive water ripple at touch point → **Floating Boat Letter** with silver ribbon) | **Written in the Stars** (SVG constellation lines connecting two stars into couple names) | **The Lunar Countdown** (4 decorative moon-phase discs over crescent kosha) | Curved lake-boat journey + **Arrival Dock** + **Wish Lantern RSVP** (lantern lights up & floats skyward) | Sky Full of Wishes rising lanterns over moonlit lake (or crescent kosha in privacy mode) |
 | `saudi-pearl-palace-wedding` | قصر اللؤلؤ الملكي — Saudi Pearl Palace | Ballroom · Pearl ivory, emerald & champagne | Pearl entrance reveal | Palace royal header | Pearl & gold clock | Palace route + mother-of-pearl RSVP card | Ballroom couple pearl fade |
 | `najdi-heritage-wedding` | التراث النجدي — Najdi Heritage | Heritage mud-brick courtyard · Clay, sand, sadu | Najdi doorway button | Arabic heritage arch | Antique brass Najdi clock | Courtyard route + Sadu-bordered card | Glowing lanterns courtyard |
 | `luxury-unboxing-wedding` | الصندوق الملكي — Luxury Unboxing | Studio flat-lay · Ivory, satin beige, ribbon | Closed invitation box opening + ribbon/wax seal | Luxury product campaign | Engraved gold pocket watch | Sealed location card + detachable reply card | Open box with moving ribbon |
@@ -29,6 +30,6 @@
 | `spring-garden-wedding` *(Protected)* | حدائق الربيع | Spring botanical garden | Protected | Protected | Protected | Protected | Protected |
 | `spring-garden-story` *(Protected)* | حدائق الربيع التفاعلية | Interactive garden journey | Protected | Protected | Protected | Protected | Protected |
 
-## Reserved Concepts (Do NOT Reuse in Other Templates)
-- **`Moonlight Garden` (Upcoming Wedding #2):** Reserved exclusively for lake reflections, full moon centerpiece, floating sky lanterns, and water-ripple transitions.
+## Exclusive Concept Ownership (Do NOT Reuse in Other Templates)
+- **`Moonlight Garden` (`moonlight-garden-wedding`):** Exclusive outdoor lake reflections, touch water ripples, floating boat letter, star constellation names, lunar-phase countdown, wish lantern RSVP, and sky full of lanterns.
 - **`Royal Midnight` (`royal-midnight-wedding`):** Exclusive Art Deco black marble + sunburst brass doors + Royal Key + Royal Mirror + Riyadh skyline twin fireworks + Saudi privacy mode (`دعوة بدون صور أشخاص`).

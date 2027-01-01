@@ -76,6 +76,7 @@ const STYLE_FILTER_ID_SET = new Set<string>([
 ]);
 
 const COUTURE_VIDEO_SUITE_SLUGS = [
+  "moonlight-garden-wedding",
   "royal-midnight-wedding",
   "dream-carnival-birthday",
   "rose-snow-city",
@@ -433,6 +434,7 @@ function DualPhoneCard({
     "rose-snow-city",
     "dream-carnival-birthday",
     "royal-midnight-wedding",
+    "moonlight-garden-wedding",
     "safari-storybook",
     "pastel-space-mission",
     "rooftop-after-dark",
