@@ -76,6 +76,7 @@ const STYLE_FILTER_ID_SET = new Set<string>([
 ]);
 
 const COUTURE_VIDEO_SUITE_SLUGS = [
+  "newborn-prince-cradle",
   "saffron-mehfil",
   "celebration-joy",
   "moonlight-garden-wedding",
@@ -419,6 +420,7 @@ function DualPhoneCard({
     "diriyah-najdi",
     "pearl-zafaf",
     "saffron-mehfil",
+    "newborn-prince-cradle",
     "royal-rose-palace",
     "pearl-palace-wedding",
     "spring-garden-wedding",

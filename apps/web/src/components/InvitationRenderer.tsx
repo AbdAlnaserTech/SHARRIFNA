@@ -272,8 +272,8 @@ export function InvitationRenderer({
       ""
   ).trim();
   // Backwards-compatibility versioning guard: legacy live v1 invitations for
-  // upgraded slugs (`celebration-joy`, `saffron-mehfil`) without
-  // `templateVersion: "v2"` continue rendering their original v1 layout untouched.
+  // upgraded slugs (`celebration-joy`, `saffron-mehfil`, `newborn-prince-cradle`)
+  // without `templateVersion: "v2"` continue rendering their original v1 layout.
   const resolvedTemplateVersion = String(
     invitation?.layoutConfig?.templateVersion ||
       (event?.themeConfig as Record<string, any> | null | undefined)?.templateVersion ||
@@ -282,7 +282,8 @@ export function InvitationRenderer({
   const isVersionedLegacyV1 =
     !previewMode &&
     (resolvedRegistrySlug === "celebration-joy" ||
-      resolvedRegistrySlug === "saffron-mehfil") &&
+      resolvedRegistrySlug === "saffron-mehfil" ||
+      resolvedRegistrySlug === "newborn-prince-cradle") &&
     resolvedTemplateVersion !== "v2";
   const shouldUseRegisteredShowcase =
     !isVersionedLegacyV1 &&
