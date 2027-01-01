@@ -60,6 +60,7 @@ const DreamCarnivalBirthdayShowcase = dynamic(() => import("./DreamCarnivalBirth
 const RoyalMidnightWeddingShowcase = dynamic(() => import("./RoyalMidnightWeddingShowcase").then((m) => m.RoyalMidnightWeddingShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const MoonlightGardenWeddingShowcase = dynamic(() => import("./MoonlightGardenWeddingShowcase").then((m) => m.MoonlightGardenWeddingShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const ButterflyBloomShowcase = dynamic(() => import("./ButterflyBloomShowcase").then((m) => m.ButterflyBloomShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
+const ArabianHennaNightShowcase = dynamic(() => import("./ArabianHennaNightShowcase").then((m) => m.ArabianHennaNightShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const SpringGardenStoryShowcase = dynamic(() => import("./SpringGardenStoryShowcase").then((m) => m.SpringGardenStoryShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const SpringGardenWeddingShowcase = dynamic(() => import("./SpringGardenWeddingShowcase").then((m) => m.SpringGardenWeddingShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const PearlPalaceWeddingShowcase = dynamic(() => import("./PearlPalaceWeddingShowcase").then((m) => m.PearlPalaceWeddingShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
@@ -108,6 +109,7 @@ export const REGISTERED_SHOWCASE_SLUGS = [
   "royal-midnight-wedding",
   "moonlight-garden-wedding",
   "celebration-joy",
+  "saffron-mehfil",
   "spring-garden-story",
   "spring-garden-wedding",
   "pearl-palace-wedding",
@@ -454,6 +456,28 @@ export function RegisteredTemplateShowcase({
           birthdayNameProp={data.birthdayName}
           ageLabelAr={data.ageLabelAr}
           ageLabelEn={data.ageLabelEn}
+          closingMessageAr={data.closingMessage}
+          closingMessageEn={data.closingMessageEn}
+          dressCodeAr={data.dressCodeAr}
+          dressCodeEn={data.dressCodeEn}
+          notesAr={data.notesAr}
+          notesEn={data.notesEn}
+          isPreview={data.isPreview}
+          storageScope={
+            data.invitationId || data.eventSlug || (data.isPreview ? "preview" : "live")
+          }
+          disableLocalDraftOverwrite={!data.isPreview && Boolean(data.eventId || data.eventSlug)}
+        />
+      );
+    case "saffron-mehfil":
+      return (
+        <ArabianHennaNightShowcase
+          {...baseProps}
+          mapUrl={data.mapUrl}
+          timezone={data.timezone}
+          guestNameProp={data.guestName}
+          brideNameProp={data.brideName}
+          groomNameProp={data.groomName}
           closingMessageAr={data.closingMessage}
           closingMessageEn={data.closingMessageEn}
           dressCodeAr={data.dressCodeAr}

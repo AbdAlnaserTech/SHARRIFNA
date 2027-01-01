@@ -101,7 +101,7 @@ describe("Phase 61: Butterfly Bloom v2 (حكاية فراشة — celebration-jo
       path.join(REPO_ROOT, "apps/web/src/components/InvitationRenderer.tsx"),
       "utf8"
     );
-    expect(rendererSrc).toContain("isLegacyCelebrationJoy");
+    expect(rendererSrc).toContain("isVersionedLegacyV1");
     expect(rendererSrc).toContain('resolvedTemplateVersion !== "v2"');
   });
 

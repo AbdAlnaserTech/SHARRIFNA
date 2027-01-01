@@ -271,20 +271,21 @@ export function InvitationRenderer({
       (event?.themeConfig as Record<string, any> | null | undefined)?.templateSlug ||
       ""
   ).trim();
-  // Backwards-compatibility versioning guard: legacy live `celebration-joy`
-  // invitations without `templateVersion: "v2"` continue rendering their
-  // original gold-and-onyx v1 layout untouched.
+  // Backwards-compatibility versioning guard: legacy live v1 invitations for
+  // upgraded slugs (`celebration-joy`, `saffron-mehfil`) without
+  // `templateVersion: "v2"` continue rendering their original v1 layout untouched.
   const resolvedTemplateVersion = String(
     invitation?.layoutConfig?.templateVersion ||
       (event?.themeConfig as Record<string, any> | null | undefined)?.templateVersion ||
       ""
   ).trim();
-  const isLegacyCelebrationJoy =
+  const isVersionedLegacyV1 =
     !previewMode &&
-    resolvedRegistrySlug === "celebration-joy" &&
+    (resolvedRegistrySlug === "celebration-joy" ||
+      resolvedRegistrySlug === "saffron-mehfil") &&
     resolvedTemplateVersion !== "v2";
   const shouldUseRegisteredShowcase =
-    !isLegacyCelebrationJoy &&
+    !isVersionedLegacyV1 &&
     !(invitation?.layoutConfig?.layers && Array.isArray(invitation.layoutConfig.layers)) &&
     hasRegisteredShowcase(resolvedRegistrySlug);
 
