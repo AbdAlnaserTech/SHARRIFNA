@@ -28,10 +28,10 @@ const PROTECTED_WEDDING_SLUGS = [
 ] as const;
 
 describe("Phase 54: Unified Template Registry, InvitationRenderData & Customer Isolation", () => {
-  it("registers all 52 bespoke showcase templates including the 4 pilot, winter-carousel-village, alpine-winter-express, rose-snow-city, dream-carnival-birthday, royal-midnight-wedding, moonlight-garden-wedding, celebration-joy (Butterfly Bloom v2), saffron-mehfil (Arabian Henna Night v2), newborn-prince-cradle (Little Aviator v2), newborn-princess-blossom (Swan Lullaby v2), newborn-celestial-moon (Najm Darna v2), newborn-royal-blue-reception (Balloon Adventure v2), newborn-blush-pram-reception (Baby Boutique v2), and 4 protected themes", () => {
-    expect(REGISTERED_SHOWCASE_SLUGS.length).toBe(52);
+  it("registers all 53 bespoke showcase templates including the 4 pilot, winter-carousel-village, alpine-winter-express, rose-snow-city, dream-carnival-birthday, royal-midnight-wedding, moonlight-garden-wedding, celebration-joy (Butterfly Bloom v2), saffron-mehfil (Arabian Henna Night v2), newborn-prince-cradle (Little Aviator v2), newborn-princess-blossom (Swan Lullaby v2), newborn-celestial-moon (Najm Darna v2), newborn-royal-blue-reception (Balloon Adventure v2), newborn-blush-pram-reception (Baby Boutique v2), newborn-pastel-table-welcome (Sweet Arrival v2), and 4 protected themes", () => {
+    expect(REGISTERED_SHOWCASE_SLUGS.length).toBe(53);
     const unique = new Set(REGISTERED_SHOWCASE_SLUGS);
-    expect(unique.size).toBe(52);
+    expect(unique.size).toBe(53);
     expect(hasRegisteredShowcase("winter-carousel-village")).toBe(true);
     expect(hasRegisteredShowcase("alpine-winter-express")).toBe(true);
     expect(hasRegisteredShowcase("rose-snow-city")).toBe(true);
@@ -45,6 +45,7 @@ describe("Phase 54: Unified Template Registry, InvitationRenderData & Customer I
     expect(hasRegisteredShowcase("newborn-celestial-moon")).toBe(true);
     expect(hasRegisteredShowcase("newborn-royal-blue-reception")).toBe(true);
     expect(hasRegisteredShowcase("newborn-blush-pram-reception")).toBe(true);
+    expect(hasRegisteredShowcase("newborn-pastel-table-welcome")).toBe(true);
 
     for (const slug of [...PILOT_FOUR_SLUGS, ...PROTECTED_WEDDING_SLUGS]) {
       expect(hasRegisteredShowcase(slug), `Missing ${slug} in registry`).toBe(true);

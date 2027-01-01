@@ -76,6 +76,7 @@ const STYLE_FILTER_ID_SET = new Set<string>([
 ]);
 
 const COUTURE_VIDEO_SUITE_SLUGS = [
+  "newborn-pastel-table-welcome",
   "newborn-blush-pram-reception",
   "newborn-royal-blue-reception",
   "newborn-celestial-moon",
