@@ -289,7 +289,16 @@ export function InvitationRenderer({
       resolvedRegistrySlug === "newborn-royal-blue-reception" ||
       resolvedRegistrySlug === "newborn-blush-pram-reception" ||
       resolvedRegistrySlug === "newborn-pastel-table-welcome" ||
-      resolvedRegistrySlug === "newborn-sage-cart-reception") &&
+      resolvedRegistrySlug === "newborn-sage-cart-reception" ||
+      resolvedRegistrySlug === "anime-eid-lanterns" ||
+      resolvedRegistrySlug === "anime-kids-balloons" ||
+      resolvedRegistrySlug === "anime-sea-captain" ||
+      resolvedRegistrySlug === "anime-soccer-striker" ||
+      resolvedRegistrySlug === "anime-ocean-coral" ||
+      resolvedRegistrySlug === "anime-royal-princess" ||
+      resolvedRegistrySlug === "anime-sky-hero" ||
+      resolvedRegistrySlug === "anime-ninja-scroll" ||
+      resolvedRegistrySlug === "anime-sakura-party") &&
     resolvedTemplateVersion !== "v2";
   const shouldUseRegisteredShowcase =
     !isVersionedLegacyV1 &&
