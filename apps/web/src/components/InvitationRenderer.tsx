@@ -294,7 +294,8 @@ export function InvitationRenderer({
       resolvedRegistrySlug === "anime-kids-balloons" ||
       resolvedRegistrySlug === "anime-sea-captain" ||
       resolvedRegistrySlug === "anime-soccer-striker" ||
-      resolvedRegistrySlug === "anime-ocean-coral") &&
+      resolvedRegistrySlug === "anime-ocean-coral" ||
+      resolvedRegistrySlug === "anime-royal-princess") &&
     resolvedTemplateVersion !== "v2";
   const shouldUseRegisteredShowcase =
     !isVersionedLegacyV1 &&

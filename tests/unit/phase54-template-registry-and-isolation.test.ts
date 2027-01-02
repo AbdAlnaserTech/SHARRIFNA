@@ -53,6 +53,7 @@ describe("Phase 54: Unified Template Registry, InvitationRenderData & Customer I
     expect(hasRegisteredShowcase("anime-sea-captain")).toBe(true);
     expect(hasRegisteredShowcase("anime-soccer-striker")).toBe(true);
     expect(hasRegisteredShowcase("anime-ocean-coral")).toBe(true);
+    expect(hasRegisteredShowcase("anime-royal-princess")).toBe(true);
 
     for (const slug of [...PILOT_FOUR_SLUGS, ...PROTECTED_WEDDING_SLUGS]) {
       expect(hasRegisteredShowcase(slug), `Missing ${slug} in registry`).toBe(true);

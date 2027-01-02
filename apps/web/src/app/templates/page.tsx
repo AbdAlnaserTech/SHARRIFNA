@@ -81,6 +81,7 @@ const COUTURE_VIDEO_SUITE_SLUGS = [
   "anime-sea-captain",
   "anime-soccer-striker",
   "anime-ocean-coral",
+  "anime-royal-princess",
   "newborn-sage-cart-reception",
   "newborn-pastel-table-welcome",
   "newborn-blush-pram-reception",
