@@ -293,7 +293,8 @@ export function InvitationRenderer({
       resolvedRegistrySlug === "anime-eid-lanterns" ||
       resolvedRegistrySlug === "anime-kids-balloons" ||
       resolvedRegistrySlug === "anime-sea-captain" ||
-      resolvedRegistrySlug === "anime-soccer-striker") &&
+      resolvedRegistrySlug === "anime-soccer-striker" ||
+      resolvedRegistrySlug === "anime-ocean-coral") &&
     resolvedTemplateVersion !== "v2";
   const shouldUseRegisteredShowcase =
     !isVersionedLegacyV1 &&
