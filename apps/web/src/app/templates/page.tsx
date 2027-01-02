@@ -79,6 +79,7 @@ const COUTURE_VIDEO_SUITE_SLUGS = [
   "anime-eid-lanterns",
   "anime-kids-balloons",
   "anime-sea-captain",
+  "anime-soccer-striker",
   "newborn-sage-cart-reception",
   "newborn-pastel-table-welcome",
   "newborn-blush-pram-reception",
