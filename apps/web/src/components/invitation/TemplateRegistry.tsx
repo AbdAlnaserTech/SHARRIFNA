@@ -68,6 +68,15 @@ const BalloonAdventureShowcase = dynamic(() => import("./BalloonAdventureShowcas
 const BabyBoutiqueShowcase = dynamic(() => import("./BabyBoutiqueShowcase").then((m) => m.BabyBoutiqueShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const SweetArrivalShowcase = dynamic(() => import("./SweetArrivalShowcase").then((m) => m.SweetArrivalShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const LittleSafariShowcase = dynamic(() => import("./LittleSafariShowcase").then((m) => m.LittleSafariShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
+const EidWonderlandShowcase = dynamic(() => import("./EidWonderlandShowcase").then((m) => m.EidWonderlandShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
+const LittleStarsCinemaShowcase = dynamic(() => import("./LittleStarsCinemaShowcase").then((m) => m.LittleStarsCinemaShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
+const GrandPrixBirthdayShowcase = dynamic(() => import("./GrandPrixBirthdayShowcase").then((m) => m.GrandPrixBirthdayShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
+const StarStudioShowcase = dynamic(() => import("./StarStudioShowcase").then((m) => m.StarStudioShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
+const LittleChefShowcase = dynamic(() => import("./LittleChefShowcase").then((m) => m.LittleChefShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
+const DinoExpeditionShowcase = dynamic(() => import("./DinoExpeditionShowcase").then((m) => m.DinoExpeditionShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
+const LittleArtistShowcase = dynamic(() => import("./LittleArtistShowcase").then((m) => m.LittleArtistShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
+const OrbitOneShowcase = dynamic(() => import("./OrbitOneShowcase").then((m) => m.OrbitOneShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
+const SecretFileShowcase = dynamic(() => import("./SecretFileShowcase").then((m) => m.SecretFileShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const SpringGardenStoryShowcase = dynamic(() => import("./SpringGardenStoryShowcase").then((m) => m.SpringGardenStoryShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const SpringGardenWeddingShowcase = dynamic(() => import("./SpringGardenWeddingShowcase").then((m) => m.SpringGardenWeddingShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const PearlPalaceWeddingShowcase = dynamic(() => import("./PearlPalaceWeddingShowcase").then((m) => m.PearlPalaceWeddingShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
@@ -124,6 +133,15 @@ export const REGISTERED_SHOWCASE_SLUGS = [
   "newborn-blush-pram-reception",
   "newborn-pastel-table-welcome",
   "newborn-sage-cart-reception",
+  "anime-eid-lanterns",
+  "anime-kids-balloons",
+  "anime-sea-captain",
+  "anime-soccer-striker",
+  "anime-ocean-coral",
+  "anime-royal-princess",
+  "anime-sky-hero",
+  "anime-ninja-scroll",
+  "anime-sakura-party",
   "spring-garden-story",
   "spring-garden-wedding",
   "pearl-palace-wedding",
@@ -616,6 +634,174 @@ export function RegisteredTemplateShowcase({
     case "newborn-sage-cart-reception":
       return (
         <LittleSafariShowcase
+          {...baseProps}
+          mapUrl={data.mapUrl}
+          timezone={data.timezone}
+          guestNameProp={data.guestName}
+          closingMessageAr={data.closingMessage}
+          closingMessageEn={data.closingMessageEn}
+          notesAr={data.notesAr}
+          notesEn={data.notesEn}
+          isPreview={data.isPreview}
+          storageScope={
+            data.invitationId || data.eventSlug || (data.isPreview ? "preview" : "live")
+          }
+          disableLocalDraftOverwrite={!data.isPreview && Boolean(data.eventId || data.eventSlug)}
+        />
+      );
+    case "anime-eid-lanterns":
+      return (
+        <EidWonderlandShowcase
+          {...baseProps}
+          mapUrl={data.mapUrl || undefined}
+          timezone={data.timezone || undefined}
+          guestNameProp={data.guestName || undefined}
+          closingMessageAr={data.closingMessage || undefined}
+          closingMessageEn={data.closingMessageEn || undefined}
+          notesAr={data.notesAr || undefined}
+          notesEn={data.notesEn || undefined}
+          isPreview={data.isPreview}
+          storageScope={
+            data.invitationId || data.eventSlug || (data.isPreview ? "preview" : "live")
+          }
+          disableLocalDraftOverwrite={!data.isPreview && Boolean(data.eventId || data.eventSlug)}
+        />
+      );
+    case "anime-kids-balloons":
+      return (
+        <LittleStarsCinemaShowcase
+          {...baseProps}
+          mapUrl={data.mapUrl}
+          timezone={data.timezone}
+          guestNameProp={data.guestName}
+          ageLabelAr={data.ageLabelAr}
+          ageLabelEn={data.ageLabelEn}
+          closingMessageAr={data.closingMessage}
+          closingMessageEn={data.closingMessageEn}
+          notesAr={data.notesAr}
+          notesEn={data.notesEn}
+          isPreview={data.isPreview}
+          storageScope={
+            data.invitationId || data.eventSlug || (data.isPreview ? "preview" : "live")
+          }
+          disableLocalDraftOverwrite={!data.isPreview && Boolean(data.eventId || data.eventSlug)}
+        />
+      );
+    case "anime-sea-captain":
+      return (
+        <GrandPrixBirthdayShowcase
+          {...baseProps}
+          mapUrl={data.mapUrl}
+          timezone={data.timezone}
+          guestNameProp={data.guestName}
+          ageLabelAr={data.ageLabelAr}
+          ageLabelEn={data.ageLabelEn}
+          closingMessageAr={data.closingMessage}
+          closingMessageEn={data.closingMessageEn}
+          notesAr={data.notesAr}
+          notesEn={data.notesEn}
+          isPreview={data.isPreview}
+          storageScope={
+            data.invitationId || data.eventSlug || (data.isPreview ? "preview" : "live")
+          }
+          disableLocalDraftOverwrite={!data.isPreview && Boolean(data.eventId || data.eventSlug)}
+        />
+      );
+    case "anime-soccer-striker":
+      return (
+        <StarStudioShowcase
+          {...baseProps}
+          mapUrl={data.mapUrl}
+          timezone={data.timezone}
+          guestNameProp={data.guestName}
+          ageLabelAr={data.ageLabelAr}
+          ageLabelEn={data.ageLabelEn}
+          closingMessageAr={data.closingMessage}
+          closingMessageEn={data.closingMessageEn}
+          notesAr={data.notesAr}
+          notesEn={data.notesEn}
+          isPreview={data.isPreview}
+          storageScope={
+            data.invitationId || data.eventSlug || (data.isPreview ? "preview" : "live")
+          }
+          disableLocalDraftOverwrite={!data.isPreview && Boolean(data.eventId || data.eventSlug)}
+        />
+      );
+    case "anime-ocean-coral":
+      return (
+        <LittleChefShowcase
+          {...baseProps}
+          mapUrl={data.mapUrl}
+          timezone={data.timezone}
+          guestNameProp={data.guestName}
+          closingMessageAr={data.closingMessage}
+          closingMessageEn={data.closingMessageEn}
+          notesAr={data.notesAr}
+          notesEn={data.notesEn}
+          isPreview={data.isPreview}
+          storageScope={
+            data.invitationId || data.eventSlug || (data.isPreview ? "preview" : "live")
+          }
+          disableLocalDraftOverwrite={!data.isPreview && Boolean(data.eventId || data.eventSlug)}
+        />
+      );
+    case "anime-royal-princess":
+      return (
+        <DinoExpeditionShowcase
+          {...baseProps}
+          mapUrl={data.mapUrl}
+          timezone={data.timezone}
+          guestNameProp={data.guestName}
+          closingMessageAr={data.closingMessage}
+          closingMessageEn={data.closingMessageEn}
+          notesAr={data.notesAr}
+          notesEn={data.notesEn}
+          isPreview={data.isPreview}
+          storageScope={
+            data.invitationId || data.eventSlug || (data.isPreview ? "preview" : "live")
+          }
+          disableLocalDraftOverwrite={!data.isPreview && Boolean(data.eventId || data.eventSlug)}
+        />
+      );
+    case "anime-sky-hero":
+      return (
+        <LittleArtistShowcase
+          {...baseProps}
+          mapUrl={data.mapUrl}
+          timezone={data.timezone}
+          guestNameProp={data.guestName}
+          closingMessageAr={data.closingMessage}
+          closingMessageEn={data.closingMessageEn}
+          notesAr={data.notesAr}
+          notesEn={data.notesEn}
+          isPreview={data.isPreview}
+          storageScope={
+            data.invitationId || data.eventSlug || (data.isPreview ? "preview" : "live")
+          }
+          disableLocalDraftOverwrite={!data.isPreview && Boolean(data.eventId || data.eventSlug)}
+        />
+      );
+    case "anime-ninja-scroll":
+      return (
+        <OrbitOneShowcase
+          {...baseProps}
+          mapUrl={data.mapUrl}
+          timezone={data.timezone}
+          guestNameProp={data.guestName}
+          closingMessageAr={data.closingMessage}
+          closingMessageEn={data.closingMessageEn}
+          notesAr={data.notesAr}
+          notesEn={data.notesEn}
+          isPreview={data.isPreview}
+          storageScope={
+            data.invitationId || data.eventSlug || (data.isPreview ? "preview" : "live")
+          }
+          disableLocalDraftOverwrite={!data.isPreview && Boolean(data.eventId || data.eventSlug)}
+        />
+      );
+    case "anime-sakura-party":
+      return (
+        <SecretFileShowcase
           {...baseProps}
           mapUrl={data.mapUrl}
           timezone={data.timezone}

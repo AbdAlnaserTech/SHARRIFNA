@@ -289,7 +289,16 @@ export function InvitationRenderer({
       resolvedRegistrySlug === "newborn-royal-blue-reception" ||
       resolvedRegistrySlug === "newborn-blush-pram-reception" ||
       resolvedRegistrySlug === "newborn-pastel-table-welcome" ||
-      resolvedRegistrySlug === "newborn-sage-cart-reception") &&
+      resolvedRegistrySlug === "newborn-sage-cart-reception" ||
+      resolvedRegistrySlug === "anime-eid-lanterns" ||
+      resolvedRegistrySlug === "anime-kids-balloons" ||
+      resolvedRegistrySlug === "anime-sea-captain" ||
+      resolvedRegistrySlug === "anime-soccer-striker" ||
+      resolvedRegistrySlug === "anime-ocean-coral" ||
+      resolvedRegistrySlug === "anime-royal-princess" ||
+      resolvedRegistrySlug === "anime-sky-hero" ||
+      resolvedRegistrySlug === "anime-ninja-scroll" ||
+      resolvedRegistrySlug === "anime-sakura-party") &&
     resolvedTemplateVersion !== "v2";
   const shouldUseRegisteredShowcase =
     !isVersionedLegacyV1 &&
@@ -610,6 +619,24 @@ export function InvitationRenderer({
                   : locale === "ar"
                   ? "تم الاعتذار عن الحضور"
                   : "RSVP Declined"}
+              </div>
+            )}
+            {onRsvpClick && (
+              <div className="mt-2.5">
+                <button
+                  type="button"
+                  data-testid="live-guest-rsvp-btn"
+                  onClick={onRsvpClick}
+                  className="inline-flex items-center justify-center px-5 py-2 rounded-full text-xs font-extrabold bg-[#BC9368] text-[#110E0C] hover:bg-[#D5B490] transition shadow-md cursor-pointer"
+                >
+                  {guest.rsvpStatus && guest.rsvpStatus !== "PENDING"
+                    ? locale === "ar"
+                      ? "تحديث تأكيد الحضور الرسمي (RSVP)"
+                      : "Update Official RSVP"
+                    : locale === "ar"
+                    ? "تأكيد الحضور الرسمي (RSVP)"
+                    : "Confirm Official RSVP"}
+                </button>
               </div>
             )}
           </div>
