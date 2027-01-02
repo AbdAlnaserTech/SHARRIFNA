@@ -32,8 +32,6 @@ describe("Phase 54: Unified Template Registry, InvitationRenderData & Customer I
     expect(REGISTERED_SHOWCASE_SLUGS.length).toBe(63);
     const unique = new Set(REGISTERED_SHOWCASE_SLUGS);
     expect(unique.size).toBe(63);
-    expect(REGISTERED_SHOWCASE_SLUGS.length).toBe(55);
-    const unique = new Set(REGISTERED_SHOWCASE_SLUGS);
     expect(unique.size).toBe(55);
     expect(hasRegisteredShowcase("winter-carousel-village")).toBe(true);
     expect(hasRegisteredShowcase("alpine-winter-express")).toBe(true);
@@ -52,6 +50,7 @@ describe("Phase 54: Unified Template Registry, InvitationRenderData & Customer I
     expect(hasRegisteredShowcase("newborn-sage-cart-reception")).toBe(true);
     expect(hasRegisteredShowcase("anime-eid-lanterns")).toBe(true);
     expect(hasRegisteredShowcase("anime-kids-balloons")).toBe(true);
+    expect(hasRegisteredShowcase("anime-sea-captain")).toBe(true);
 
     for (const slug of [...PILOT_FOUR_SLUGS, ...PROTECTED_WEDDING_SLUGS]) {
       expect(hasRegisteredShowcase(slug), `Missing ${slug} in registry`).toBe(true);
@@ -59,7 +58,7 @@ describe("Phase 54: Unified Template Registry, InvitationRenderData & Customer I
     }
 
     // Legacy & hidden templates must gracefully fall back (not claim registered showcase)
-    expect(hasRegisteredShowcase("anime-sea-captain")).toBe(false);
+    expect(hasRegisteredShowcase("anime-soccer-striker")).toBe(false);
     expect(hasRegisteredShowcase("signature-elegance")).toBe(false);
     expect(hasRegisteredShowcase(null)).toBe(false);
   });
