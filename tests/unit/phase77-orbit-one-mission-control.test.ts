@@ -35,7 +35,7 @@ describe("Phase 77: Orbit One — Mission Control (anime-ninja-scroll v2)", () =
     expect(hasRegisteredShowcase("anime-ninja-scroll")).toBe(true);
 
     const animeSection = TEMPLATE_OCCASION_SECTIONS.find((s) => s.id === "anime-kids");
-    expect(animeSection?.prioritySlugs[0]).toBe("anime-ninja-scroll");
+    expect(animeSection?.prioritySlugs).toContain("anime-ninja-scroll");
 
     expect(fs.existsSync(path.join(REPO_ROOT, "apps/web/public/images/anime/anime_ninja_scroll.jpg"))).toBe(true);
     expect(fs.existsSync(path.join(REPO_ROOT, "apps/web/public/videos/themes/reel_anime_ninja_scroll.mp4"))).toBe(true);

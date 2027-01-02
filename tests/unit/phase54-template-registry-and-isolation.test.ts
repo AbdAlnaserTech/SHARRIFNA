@@ -32,7 +32,6 @@ describe("Phase 54: Unified Template Registry, InvitationRenderData & Customer I
     expect(REGISTERED_SHOWCASE_SLUGS.length).toBe(63);
     const unique = new Set(REGISTERED_SHOWCASE_SLUGS);
     expect(unique.size).toBe(63);
-    expect(unique.size).toBe(55);
     expect(hasRegisteredShowcase("winter-carousel-village")).toBe(true);
     expect(hasRegisteredShowcase("alpine-winter-express")).toBe(true);
     expect(hasRegisteredShowcase("rose-snow-city")).toBe(true);
@@ -64,8 +63,8 @@ describe("Phase 54: Unified Template Registry, InvitationRenderData & Customer I
     }
 
     // Legacy & hidden templates must gracefully fall back (not claim registered showcase)
-    expect(hasRegisteredShowcase("anime-soccer-striker")).toBe(false);
     expect(hasRegisteredShowcase("signature-elegance")).toBe(false);
+    expect(hasRegisteredShowcase("nonexistent-legacy-template")).toBe(false);
     expect(hasRegisteredShowcase(null)).toBe(false);
   });
 

@@ -35,7 +35,7 @@ describe("Phase 74: Little Chef — Pizza Party (anime-ocean-coral v2)", () => {
     expect(hasRegisteredShowcase("anime-ocean-coral")).toBe(true);
 
     const animeSection = TEMPLATE_OCCASION_SECTIONS.find((sec) => sec.id === "anime-kids");
-    expect(animeSection?.prioritySlugs[0]).toBe("anime-ocean-coral");
+    expect(animeSection?.prioritySlugs).toContain("anime-ocean-coral");
 
     // Legacy v1 files preserved untouched
     expect(fs.existsSync(path.join(REPO_ROOT, "apps/web/public/images/anime/anime_ocean_coral.jpg"))).toBe(true);

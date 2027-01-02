@@ -38,7 +38,7 @@ describe("Phase 76: The Little Artist — Our Masterpiece (anime-sky-hero v2)", 
     expect(hasRegisteredShowcase("anime-sky-hero")).toBe(true);
 
     const animeSection = TEMPLATE_OCCASION_SECTIONS.find((s) => s.id === "anime-kids");
-    expect(animeSection?.prioritySlugs[0]).toBe("anime-sky-hero");
+    expect(animeSection?.prioritySlugs).toContain("anime-sky-hero");
 
     // Legacy v1 files preserved untouched
     expect(fs.existsSync(path.join(REPO_ROOT, "apps/web/public/images/anime/anime_sky_hero.jpg"))).toBe(true);

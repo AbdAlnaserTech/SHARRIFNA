@@ -40,7 +40,7 @@ describe("Phase 75: Dino Expedition — The Lost Fossils (anime-royal-princess v
     expect(hasRegisteredShowcase("anime-royal-princess")).toBe(true);
 
     const animeSection = TEMPLATE_OCCASION_SECTIONS.find((s) => s.id === "anime-kids");
-    expect(animeSection?.prioritySlugs[0]).toBe("anime-royal-princess");
+    expect(animeSection?.prioritySlugs).toContain("anime-royal-princess");
 
     // Legacy v1 files preserved untouched
     expect(fs.existsSync(path.join(REPO_ROOT, "apps/web/public/images/anime/anime_royal_princess.jpg"))).toBe(true);
