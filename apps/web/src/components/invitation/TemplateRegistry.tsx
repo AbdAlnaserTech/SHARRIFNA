@@ -68,6 +68,7 @@ const BalloonAdventureShowcase = dynamic(() => import("./BalloonAdventureShowcas
 const BabyBoutiqueShowcase = dynamic(() => import("./BabyBoutiqueShowcase").then((m) => m.BabyBoutiqueShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const SweetArrivalShowcase = dynamic(() => import("./SweetArrivalShowcase").then((m) => m.SweetArrivalShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const LittleSafariShowcase = dynamic(() => import("./LittleSafariShowcase").then((m) => m.LittleSafariShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
+const DinoExpeditionShowcase = dynamic(() => import("./DinoExpeditionShowcase").then((m) => m.DinoExpeditionShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const SpringGardenStoryShowcase = dynamic(() => import("./SpringGardenStoryShowcase").then((m) => m.SpringGardenStoryShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const SpringGardenWeddingShowcase = dynamic(() => import("./SpringGardenWeddingShowcase").then((m) => m.SpringGardenWeddingShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const PearlPalaceWeddingShowcase = dynamic(() => import("./PearlPalaceWeddingShowcase").then((m) => m.PearlPalaceWeddingShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
@@ -124,6 +125,7 @@ export const REGISTERED_SHOWCASE_SLUGS = [
   "newborn-blush-pram-reception",
   "newborn-pastel-table-welcome",
   "newborn-sage-cart-reception",
+  "anime-royal-princess",
   "spring-garden-story",
   "spring-garden-wedding",
   "pearl-palace-wedding",
@@ -616,6 +618,24 @@ export function RegisteredTemplateShowcase({
     case "newborn-sage-cart-reception":
       return (
         <LittleSafariShowcase
+          {...baseProps}
+          mapUrl={data.mapUrl}
+          timezone={data.timezone}
+          guestNameProp={data.guestName}
+          closingMessageAr={data.closingMessage}
+          closingMessageEn={data.closingMessageEn}
+          notesAr={data.notesAr}
+          notesEn={data.notesEn}
+          isPreview={data.isPreview}
+          storageScope={
+            data.invitationId || data.eventSlug || (data.isPreview ? "preview" : "live")
+          }
+          disableLocalDraftOverwrite={!data.isPreview && Boolean(data.eventId || data.eventSlug)}
+        />
+      );
+    case "anime-royal-princess":
+      return (
+        <DinoExpeditionShowcase
           {...baseProps}
           mapUrl={data.mapUrl}
           timezone={data.timezone}
