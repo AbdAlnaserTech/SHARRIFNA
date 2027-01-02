@@ -34,6 +34,7 @@ export * from "./business-circle";
 export * from "./anime-storyboards";
 export * from "./ai-credits-policy";
 export * from "./zatca-qr";
+export * from "./invitation-activities";
 
 // Environment Schema
 export const envSchema = z.object({

@@ -259,6 +259,9 @@ model Event {
   // Phase 2: Numbered Seating & Venue Maps
   venueMap        VenueMap?
 
+  // Phase 79: Unified Cross-Guest Interactive Activities
+  invitationActivities InvitationActivity[]
+
   @@index([organizationId])
   @@index([status])
   @@index([slug])
@@ -353,6 +356,7 @@ model Guest {
   checkIns            CheckIn[]
   seatAssignment      TableSeatAssignment?
   venueSeat           VenueSeat?
+  invitationActivities InvitationActivity[]
 
   @@index([eventId])
   @@index([guestGroupId])
@@ -723,8 +727,9 @@ model Invitation {
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
-  event    Event               @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  template InvitationTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  event      Event                @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  template   InvitationTemplate?  @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  activities InvitationActivity[]
 
   @@index([eventId])
   @@index([status])
@@ -1587,4 +1592,40 @@ model VenueSeat {
   @@index([currentHoldToken])
   @@index([organizationId])
   @@map("venue_seats")
+}
+
+// ============================================================
+// Phase 79: Unified Cross-Guest Interactive Activities
+// ============================================================
+
+enum InvitationActivityStatus {
+  PENDING
+  APPROVED
+  HIDDEN
+  CANCELLED
+}
+
+model InvitationActivity {
+  id            String                   @id @default(uuid())
+  eventId       String
+  invitationId  String
+  guestId       String?
+  moduleKey     String
+  uniqueSlotKey String?
+  authorName    String?
+  status        InvitationActivityStatus @default(APPROVED)
+  payloadJson   Json
+  createdAt     DateTime                 @default(now())
+  updatedAt     DateTime                 @updatedAt
+
+  event      Event      @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  invitation Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  guest      Guest?     @relation(fields: [guestId], references: [id], onDelete: SetNull)
+
+  // Atomic uniqueness for seat reservations, baby gift locks, and per-guest launch check-ins
+  @@unique([invitationId, moduleKey, uniqueSlotKey])
+  @@index([invitationId, moduleKey, status])
+  @@index([eventId, moduleKey])
+  @@index([guestId])
+  @@map("invitation_activities")
 }

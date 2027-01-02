@@ -145,3 +145,4 @@ export * from "./services";
 export * from "./backup-restore";
 export * from "./admission-crypto";
 export * from "./venue-seating-services";
+export * from "./invitation-activities-services";
