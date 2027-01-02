@@ -28,7 +28,10 @@ const PROTECTED_WEDDING_SLUGS = [
 ] as const;
 
 describe("Phase 54: Unified Template Registry, InvitationRenderData & Customer Isolation", () => {
-  it("registers all 55 bespoke showcase templates including the 4 pilot, winter-carousel-village, alpine-winter-express, rose-snow-city, dream-carnival-birthday, royal-midnight-wedding, moonlight-garden-wedding, celebration-joy (Butterfly Bloom v2), saffron-mehfil (Arabian Henna Night v2), newborn-prince-cradle (Little Aviator v2), newborn-princess-blossom (Swan Lullaby v2), newborn-celestial-moon (Najm Darna v2), newborn-royal-blue-reception (Balloon Adventure v2), newborn-blush-pram-reception (Baby Boutique v2), newborn-pastel-table-welcome (Sweet Arrival v2), newborn-sage-cart-reception (Little Safari v2), anime-eid-lanterns (Eid Wonderland v2), and 4 protected themes", () => {
+  it("registers all 63 bespoke showcase templates including all 9 anime v2 upgrades", () => {
+    expect(REGISTERED_SHOWCASE_SLUGS.length).toBe(63);
+    const unique = new Set(REGISTERED_SHOWCASE_SLUGS);
+    expect(unique.size).toBe(63);
     expect(REGISTERED_SHOWCASE_SLUGS.length).toBe(55);
     const unique = new Set(REGISTERED_SHOWCASE_SLUGS);
     expect(unique.size).toBe(55);
@@ -48,6 +51,7 @@ describe("Phase 54: Unified Template Registry, InvitationRenderData & Customer I
     expect(hasRegisteredShowcase("newborn-pastel-table-welcome")).toBe(true);
     expect(hasRegisteredShowcase("newborn-sage-cart-reception")).toBe(true);
     expect(hasRegisteredShowcase("anime-eid-lanterns")).toBe(true);
+    expect(hasRegisteredShowcase("anime-kids-balloons")).toBe(true);
 
     for (const slug of [...PILOT_FOUR_SLUGS, ...PROTECTED_WEDDING_SLUGS]) {
       expect(hasRegisteredShowcase(slug), `Missing ${slug} in registry`).toBe(true);
