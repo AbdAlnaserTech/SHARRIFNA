@@ -75,6 +75,7 @@ const StarStudioShowcase = dynamic(() => import("./StarStudioShowcase").then((m)
 const LittleChefShowcase = dynamic(() => import("./LittleChefShowcase").then((m) => m.LittleChefShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const DinoExpeditionShowcase = dynamic(() => import("./DinoExpeditionShowcase").then((m) => m.DinoExpeditionShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const LittleArtistShowcase = dynamic(() => import("./LittleArtistShowcase").then((m) => m.LittleArtistShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
+const OrbitOneShowcase = dynamic(() => import("./OrbitOneShowcase").then((m) => m.OrbitOneShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const SpringGardenStoryShowcase = dynamic(() => import("./SpringGardenStoryShowcase").then((m) => m.SpringGardenStoryShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const SpringGardenWeddingShowcase = dynamic(() => import("./SpringGardenWeddingShowcase").then((m) => m.SpringGardenWeddingShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
 const PearlPalaceWeddingShowcase = dynamic(() => import("./PearlPalaceWeddingShowcase").then((m) => m.PearlPalaceWeddingShowcase), { ssr: false, loading: () => <ShowcaseLoadingFallback /> });
@@ -138,6 +139,7 @@ export const REGISTERED_SHOWCASE_SLUGS = [
   "anime-ocean-coral",
   "anime-royal-princess",
   "anime-sky-hero",
+  "anime-ninja-scroll",
   "spring-garden-story",
   "spring-garden-wedding",
   "pearl-palace-wedding",
@@ -674,6 +676,9 @@ export function RegisteredTemplateShowcase({
     case "anime-sky-hero":
       return (
         <LittleArtistShowcase
+    case "anime-ninja-scroll":
+      return (
+        <OrbitOneShowcase
           {...baseProps}
           mapUrl={data.mapUrl}
           timezone={data.timezone}
